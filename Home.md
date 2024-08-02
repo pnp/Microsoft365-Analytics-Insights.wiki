@@ -30,7 +30,7 @@ Some of these solutions require additional configuration after the analytics eng
 ### Installation Procedures
 
 * [Installation (with installer)](Deployment Guidance)
-* [Manual installation](Installation–Manual%20Setup)
+* [Manual installation](Installation%20–%20Manual%20Setup)
 * [Updating solution with new versions](Updating%20the%20solution)
 * [Optional: enable private endpoints](Private%20Endpoints)
 * [Optional: use certificates for application authentication](Certificate%20Authentication)

@@ -5,7 +5,7 @@ In this section:
 * [Description](#description)
 * [Dependent Azure resources](#dependent-azure-resources)
 * [Reports deployment](#reports-deployment)
-* [Data model description and available metrics](Analytics-Data%20model)
+* [Data model description and available metrics](Analytics%20-%20Data%20model)
 
 ## Description
 
@@ -124,7 +124,7 @@ Now link another schedule for this runbook to create one for weekly DB maintenan
 * Schedule: `Weekly Sunday 11pm`
 * Parameters:
 
-    * MAINTENANCETYPE = `weekly`
+  * MAINTENANCETYPE = `weekly`
 
 ![Schedule configured](media/80ce070624fd7ca7fcea1854f1870724.png)
 
@@ -157,7 +157,7 @@ Run again the `Aggregation_Status` runbook. If you see data in the profiling.* t
 
 ### 4. Connect and publish the reports
 
-There are two report templates in this folder: [Analytics reports](/reports/Usage%20Analytics/)
+There are two report templates in this folder: [Analytics reports](https://github.com/pnp/Microsoft365-Analytics-Insights/tree/main/reports/Usage%20Analytics)
 
 #### 1st report: Data model
 
