@@ -14,35 +14,35 @@ Troubleshooting guides for common errors and problems are also in the readme fil
 
 ## System Docs
 
-[Prerequisites](docs/prerequisites.md)
+[Prerequisites](Prerequisites)
 
 ### Installation Procedures
 
-[Installation (with installer)](Installation)
+[Installation (with installer)](Deployment Guidance)
 
-[Manual installation](docs/install_manually.md)
+[Manual installation](Installation–Manual%20Setup)
 
-[Optional: enable private endpoints](docs/privateendpoints.md)
+[Optional: enable private endpoints](Private%20Endpoints)
 
-[Optional: use certificates for application authentication](docs/certappauth.md)
+[Optional: use certificates for application authentication](Certificate%20Authentication)
 
-[Updating solution with new versions](docs/updatingsolution.md)
+[Updating solution with new versions](Updating%20the%20solution)
 
 ### Post Install Tasks
 
-[Verify deployment](docs/verify.md)
+[Verify deployment](Verify)
 
-[Monitoring system](docs/monitoring.md)
+[Monitoring system](Monitoring)
 
-[Troubleshooting](docs/troubleshooting.md)
+[Troubleshooting](Troubleshooting)
 
 ### Miscellaneous
 
-[Product notes](docs/productnotes.md)
+[Product notes](Product%20Notes)
 
-[Known issues](docs/knownissues.md)
+[Known issues](Known%20Issues)
 
-[Uninstallation](docs/uninstall.md)
+[Uninstallation](Uninstall)
 
 ## Data Collection Map
 
