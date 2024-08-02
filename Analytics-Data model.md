@@ -1,8 +1,8 @@
-# Data model description
+This is a description of the data model used in the activity analytics solution.
 
-## Analytics SQL tables
+## SQL tables
 
-The following tables are used by the report:
+The following tables are used contain the activity data showed in the report:
 
 Table | Description | Data type
 -|-|-
@@ -26,26 +26,30 @@ The following metrics show the number of activities of this type performed by th
 
 ### Activity metrics
 
-**OneDrive**
+#### OneDrive
+
 * Shared Externally
 * Shared Internally
 * Synced
 * Viewed/Edited
 
-**Outlook**
-* Emails Read 
+#### Outlook
+
+* Emails Read
 * Emails Received
-* Emails Sent 
+* Emails Sent
 * Outlook Meetings Created
 * Outlook Meetings Interacted
 
-**SharePoint**
+#### SharePoint
+
 * Shared Externally
 * Shared Internally
 * Synced
 * Viewed/Edited
 
-**Teams**
+#### Teams
+
 * Private Chats
 * Calls
 * Meetings Attended
@@ -63,14 +67,16 @@ The following metrics show the number of activities of this type performed by th
 * Post Messages
 * Reply Messages
 
-**Yammer**
+#### Yammer
+
 * Liked
 * Posted
 * Read
 
-**Copilot**
+#### Copilot
 
 Hosts where Copilot has been used:
+
 * Assist365
 * Bing
 * BashTool
@@ -93,7 +99,7 @@ Hosts where Copilot has been used:
 * Whiteboard
 * Word
 
-**Copilot interactions**
+#### Copilot interactions
 
 * Number of chat interactions.
 * Number of files where there was an interaction (ie. used Copilot to create a slide in PowerPoint).
@@ -103,19 +109,20 @@ Hosts where Copilot has been used:
 
 The following metrics' values are true/false. These are available in the `UsageWeekly` table.
 
-**M365 Apps (Office apps)**
+#### M365 Apps (Office apps)
 
-| Totals per OS | Totals per App |
-|-|-
-| <ul><li>Windows</li><li>Mac</li><li>Mobile</li><li>Web</li></ul>|<ul><li>Outlook</li><li>Word</li><li>Excel</li><li>Powerpoint</li><li>Onenote</li><li>Teams</li></ul> | <ul><li>Outlook Windows</li><li>Word Windows</li><li>Excel Windows</li><li>Powerpoint Windows</li><li>Onenote Windows</li><li>Teams Windows</li></ul> | <ul><li>Outlook Mac</li><li>Word Mac</li><li>Excel Mac</li><li>Powerpoint Mac</li><li>Onenote Mac</li><li>Teams Mac</li></ul>
+Totals per OS | Totals per App
+-|-
+<ul><li>Windows</li><li>Mac</li><li>Mobile</li><li>Web</li></ul>|<ul><li>Outlook</li><li>Word</li><li>Excel</li><li>Powerpoint</li><li>Onenote</li><li>Teams</li></ul> | <ul><li>Outlook Windows</li><li>Word Windows</li><li>Excel Windows</li><li>Powerpoint Windows</li><li>Onenote Windows</li><li>Teams Windows</li></ul> | <ul><li>Outlook Mac</li><li>Word Mac</li><li>Excel Mac</li><li>Powerpoint Mac</li><li>Onenote Mac</li><li>Teams Mac</li></ul>
 
 App per platform
 
-| Windows | Mac | Mobile | Web
-|-|-|-|-
-| <ul><li>Outlook Windows</li><li>Word Windows</li><li>Excel Windows</li><li>Powerpoint Windows</li><li>Onenote Windows</li><li>Teams Windows</li></ul> | <ul><li>Outlook Mac</li><li>Word Mac</li><li>Excel Mac</li><li>Powerpoint Mac</li><li>Onenote Mac</li><li>Teams Mac</li></ul> | <ul><li>Outlook Mobile</li><li>Word Mobile</li><li>Excel Mobile</li><li>Powerpoint Mobile</li><li>Onenote Mobile</li><li>Teams Mobile</li></ul> | <ul><li>Outlook Web</li><li>Word Web</li><li>Excel Web</li><li>Powerpoint Web</li><li>Onenote Web</li><li>Teams Web</li></ul>
+Windows | Mac | Mobile | Web
+-|-|-|-
+<ul><li>Outlook Windows</li><li>Word Windows</li><li>Excel Windows</li><li>Powerpoint Windows</li><li>Onenote Windows</li><li>Teams Windows</li></ul> | <ul><li>Outlook Mac</li><li>Word Mac</li><li>Excel Mac</li><li>Powerpoint Mac</li><li>Onenote Mac</li><li>Teams Mac</li></ul> | <ul><li>Outlook Mobile</li><li>Word Mobile</li><li>Excel Mobile</li><li>Powerpoint Mobile</li><li>Onenote Mobile</li><li>Teams Mobile</li></ul> | <ul><li>Outlook Web</li><li>Word Web</li><li>Excel Web</li><li>Powerpoint Web</li><li>Onenote Web</li><li>Teams Web</li></ul>
 
-**Teams Devices by Platform/OS**
+#### Teams Devices by Platform/OS
+
 * Used Web
 * Used Mobile
 * Used Windows
@@ -126,7 +133,8 @@ App per platform
 * Used Android
 * Used WinPhone
 
-**Yammer Devices by Platoform/OS**
+#### Yammer Devices by Platoform/OS
+
 * Used Web
 * Used Mobile
 * Used Others

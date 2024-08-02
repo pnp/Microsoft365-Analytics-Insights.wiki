@@ -1,4 +1,4 @@
-## Optional: Enable Private Endpoints
+>This is optional
 
 If you need to ensure that all endpoints are private, you can integrate with a virtual network and restrict access to each resource via the same VNet.
 
@@ -6,16 +6,16 @@ Example network:
 
 The resources in Azure should be accessible only via private IP addresses, accessible optionally via another private, on-premises network.
 
-### Limitations
+## Limitations
 
 In this mode, the system does have some limitations around data collection and configuration.
 
--   The installer does not take into account private endpoint resources, so once an installation is converted to private endpoints, manual upgrades are needed if version updates are deployed. The manual process for installation and upgrade is documented.
--   Also, due to how calls are tracked with Graph pushing notifications to the app service, this won’t be possible with privately protected endpoint.
+* The installer does not take into account private endpoint resources, so once an installation is converted to private endpoints, manual upgrades are needed if version updates are deployed. The manual process for installation and upgrade is documented.
+* Also, due to how calls are tracked with Graph pushing notifications to the app service, this won’t be possible with privately protected endpoint.
 
 The lack of calls can be mitigated if the only app service has a public endpoint, but assuming that too is private, it’s impossible to receive [webhook notifications from Graph API for calls](https://learn.microsoft.com/en-us/graph/api/resources/callrecords-callrecord?view=graph-rest-1.0) and therefore we can’t log call data.
 
-### VNet Configuration
+## VNet Configuration
 
 For these steps to work, we need a virtual network (VNet) pre-configured with x2 subnets – a default one and then one for app services.
 
@@ -25,7 +25,7 @@ All the dependencies will use the default subnet, and the app service will integ
 
 Private endpoints are created on the VNet and add DNS zones for each resource as needed, so that each service has a private, internal IP address.
 
-**Example**: for App Insights, when we create the endpoint, we get a new network interface card for it with a private IP address (10.0.0.X) + a DNS “westeurope-5.in.ai.privatelink.monitor.azure.com” (same as the public address).
+**Example**: for App Insights, when we create the endpoint, we get a new network interface card for it with a private IP address (10.0.0.X) + a DNS "westeurope-5.in.ai.privatelink.monitor.azure.com" (same as the public address).
 
 ![A blue screen with white text Description automatically generated](media/0bff62c53b172e2428ae5155d5c45506.png)
 
@@ -39,19 +39,19 @@ Your own infrastructure may have different requirements.
 
 **Important**: if you have your own DNS infrastructure to integrate with, please add verification steps for each Azure service added below.
 
-### Configure Services for Private Access Only
+## Configure Services for Private Access Only
 
 In this guide, we assume that you have a working system created by either the installer or the manual configuration method.
 
-#### App Service
+### App Service
 
-Add a private endpoint so access to it is restricted. In the “networking” blade of the app service:
+Add a private endpoint so access to it is restricted. In the "networking" blade of the app service:
 
 ![A screenshot of a computer Description automatically generated](media/386c34ecf2b4c5a779c7b34f1cad27f3.png)
 
 <https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview>
 
-Next, we need to integrate the app service into our VNet so the web-jobs can access private resources. Back in the networking blade click “VNet integration”
+Next, we need to integrate the app service into our VNet so the web-jobs can access private resources. Back in the networking blade click "VNet integration"
 
 ![A screenshot of a computer Description automatically generated](media/9cb767127f3c9fa89d283b008a4f23d7.png)
 
@@ -59,7 +59,7 @@ Next, we need to integrate the app service into our VNet so the web-jobs can acc
 
 Now, any HTTP calls from outside the private network will not arrive at the app service.
 
-#### SQL Server
+### SQL Server
 
 Restrict public access and enable a private endpoint.
 
@@ -81,7 +81,7 @@ You may wish to create a specific IP address. We’re going for automatic config
 
 Now, apps need to use this internal address to connect to any database on this server.
 
-#### Redis Cache
+### Redis Cache
 
 A similar setup with Redis is needed.
 
@@ -93,9 +93,9 @@ https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/cache-private-link
 
 ![A screenshot of a computer Description automatically generated](media/28d8ea01a58ea6c69369f196e5c330d3.png)
 
-#### Service Bus
+### Service Bus
 
-Private endpoints and network isolation require a Premium tier service-bus. The installer creates a basic tier bus, so this needs to be upgraded first – via a “standard tier” level too.
+Private endpoints and network isolation require a Premium tier service-bus. The installer creates a basic tier bus, so this needs to be upgraded first – via a "standard tier" level too.
 
 ![A screenshot of a computer Description automatically generated](media/b74342fd0705e1205f36cbdc382d16fb.png)
 
@@ -119,7 +119,7 @@ Once done we can create private endpoints as before:
 
 As before this will create a network interface in the selected VNet + register with DNS if managed by Azure.
 
-#### Storage Account
+### Storage Account
 
 For storage, we need to configure private endpoints for table + blob services.
 
@@ -139,7 +139,7 @@ DNS configuration is done if managed by Azure. Manual configuration will be need
 
 Repeat the same for blob storage.
 
-#### Optional: Language Service
+### Optional: Language Service
 
 Language service is optionally used for Teams channel sentiment analysis and other areas of M365. If your configuration doesn’t include this, you don’t need to follow this step.
 
@@ -163,9 +163,9 @@ Specify DNS
 
 No changes should be needed for configuration thanks to the CNAME above mapping the public DNS to the private DNS.
 
-#### Application Insights
+### Application Insights
 
-Access to App Insights ingestion and tracking is limited via “Azure Monitor Private Link Scopes” on the “Network Isolation” blade.
+Access to App Insights ingestion and tracking is limited via "Azure Monitor Private Link Scopes" on the "Network Isolation" blade.
 
 ![A screenshot of a web page Description automatically generated](media/96399f7dae0d3368b80bc596e7d8d819.png)
 
@@ -195,7 +195,7 @@ Equally with reading the data:
 
 You can only now read/write telemetry data from a device on the same VNet.
 
-#### Log Analytics
+### Log Analytics
 
 Configure the workspace in the same way as Application Insights.
 
@@ -203,11 +203,11 @@ Configure the workspace in the same way as Application Insights.
 
 Important: if you don’t configure log analytics with the same Azure Monitor Private Link Scope, no telemetry data will be readable.
 
-### Configure App Services
+## Configure App Services
 
 Once components have been configured, the app service configuration will need to be updated.
 
-#### Disable Call Imports
+### Disable Call Imports
 
 As public endpoints are needed for webhooks and this is precisely what we’ve disabled, we should stop the solution from even trying to setup the webhook as it will fail and generate errors.
 
@@ -217,7 +217,7 @@ In the app-services configuration, disable the calls import:
 
 Save changes.
 
-#### Change SQL Connection
+### Change SQL Connection
 
 Changing the SQL server connection will start the web-jobs to crash as they’ll no longer be able to access SQL from the previous DNS with this error:
 
@@ -235,19 +235,18 @@ Verify web-jobs are running:
 
 ![A screenshot of a web jobs application Description automatically generated](media/d44a6591b92d51e9020270aafd3d12f2.png)
 
-Both web-jobs should be in the “running” state, without restarts.
+Both web-jobs should be in the "running" state, without restarts.
 
-#### Redis
+### Redis
 
-Redis doesn’t require a change as a CNAME record is added so, in my example, “advanalyticsdev.redis.cache.windows.net” points to “advanalyticsdev.privatelink.redis.cache.windows.net”, which is pointed at the local VNet IP address.
+Redis doesn’t require a change as a CNAME record is added so, in my example, "advanalyticsdev.redis.cache.windows.net" points to "advanalyticsdev.privatelink.redis.cache.windows.net", which is pointed at the local VNet IP address.
 
 This means that no changes should be needed for the app-service to work with the old, public DNS.
 
-#### Service Bus
+### Service Bus
 
 Equally the service-bus DNS should still work for the same reasons.
 
-### Power BI Service (Optional)
+## Power BI Service (Optional)
 
 The Power BI service will need to access the private endpoint for SQL if you’re using PBI reports - <https://learn.microsoft.com/en-us/power-bi/enterprise/service-security-private-links>
-

@@ -1,14 +1,14 @@
-# Known Issues & Common Errors
+## Known Issues & Common Errors
 
 At the time of writing, these are the known issues with the solution.
 
-This subscription cannot create TextAnalytics until you agree to Responsible AI terms for this resource
+## This subscription cannot create TextAnalytics until you agree to Responsible AI terms for this resource
 
 **Reason**: everyone must agree to responsible AI usage before deploying any AI resource in Azure. More information: <https://go.microsoft.com/fwlink/?linkid=2164190>
 
-**Workaround**: create a dummy text analytics service (also called “Language service”) in the portal & agree terms there, then delete it.
+**Workaround**: create a dummy text analytics service (also called "Language service") in the portal & agree terms there, then delete it.
 
-Find “language” in the Azure portal:
+Find "language" in the Azure portal:
 
 ![Graphical user interface, text, application, chat or text message Description automatically generated](media/50777175522f8471c45cc9b4153d9815.png)
 
@@ -32,11 +32,12 @@ Once agreed to the terms you won’t need to do so again, and the installer can 
 
 If you see this message on logging into the app-service website, you may need to consent to the Graph permissions still or if the delegated permission are incorrect.
 
--   First, check all the permissions are present – both application & delegated (see “prerequisite permissions” above).
-    -   **Note**: “Team.ReadBasic.All” is both an application permission and a delegated one. We need specifically the “user delegated” permission. If this distinction is incorrect, you will see the above error message.
--   Next check the consent URL works by opening this in a browser with a tenant admin user account:
+* First, check all the permissions are present – both application & delegated (see "prerequisite permissions" above).
+  * **Note**: "Team.ReadBasic.All" is both an application permission and a delegated one. We need specifically the "user delegated" permission. If this distinction is incorrect, you will see the above error message.
 
-    https://login.microsoftonline.com/TENANT_ID/adminconsent?client_id=RUNTIME_APP_CLIENT_ID
+* Next check the consent URL works by opening this in a browser with a tenant admin user account:
+
+    <https://login.microsoftonline.com/TENANT_ID/adminconsent?client_id=RUNTIME_APP_CLIENT_ID>
 
     This should show you the consent form:
 
@@ -44,8 +45,8 @@ If you see this message on logging into the app-service website, you may need to
 
     Consent for all the organization too is possible. Ensure you can at least consent for yourself.
 
--   Try accessing the app-service again with a browser “private/incognito” mode. Each test should be done this way.
--   Failing all these, try revoking the Graph permissions of the runtime application and reconsenting either from Azure AD portal or the URL above.
+* Try accessing the app-service again with a browser "private/incognito" mode. Each test should be done this way.
+* Failing all these, try revoking the Graph permissions of the runtime application and consenting again either from Azure AD portal or the URL above.
 
     ![Graphical user interface, application Description automatically generated](media/3f72d03e97f2367f86fd073cb2e08354.png)
 
@@ -55,12 +56,12 @@ If you see this message on logging into the app-service website, you may need to
 
 Still not working? Check there are no enterprise application policies that block any of these permissions/scopes, which are requested by the web-application from Azure AD:
 
--   openid
--   email
--   profile
--   offline_access
--   Team.ReadBasic.All - delegated
--   ChannelMessage.Read.All - delegated
+* openid
+* email
+* profile
+* offline_access
+* Team.ReadBasic.All - delegated
+* ChannelMessage.Read.All - delegated
 
 ## Database Schema Migration Errors
 
@@ -68,8 +69,8 @@ Sometimes it may be necessary to manually migrate the database schema outside of
 
 Recommendation for larger databases:
 
-1.  Upscale database tier to Premium.
-2.  Run the database migration manually.
+1. Upscale database tier to Premium.
+2. Run the database migration manually.
 
 This should significantly speed up the migration time.
 
@@ -93,7 +94,7 @@ The migration can take several hours if the database is an old schema & very lar
 
 ## SQL Server Persist Security Info Requirement
 
-Because of the connection-reuse design of some of the code, “persist security info=True;” is required for the connection-strings used. Without this, you will see unexpected SQL login failures during web-job execution.
+Because of the connection-reuse design of some of the code, "persist security info=True;" is required for the connection-strings used. Without this, you will see unexpected SQL login failures during web-job execution.
 
 ## User Data Won’t Refresh Correctly
 
@@ -101,29 +102,18 @@ Users are read from Graph and updated when needed thanks to the Graph delta func
 
 You need your tenant ID to form the cache key used to store the value in this format:
 
-“UserDeltaCode-\$tenantGuid”
+`UserDeltaCode-$tenantGuid`
 
-For example, “UserDeltaCode-ffcdb539-892e-4eef-94f6-0d9851c479ba”.
+For example, "UserDeltaCode-ffcdb539-892e-4eef-94f6-0d9851c479ba".
 
 ![Graphical user interface, application Description automatically generated](media/8e7b630baa9e11beafd64de74cbcce38.png)
 
 In Azure portal you can connect to the Redis console (or use your own connection).
 
-Run:
+Run `del $key` with the key name generated above.
 
--   del \$key (key name generated above)
-
-Verify this worked by executing “keys \*”.
+Verify this worked by executing `keys *`.
 
 ## Unexpected Error Installing App Service Contents
 
-If you get any errors during this stage, and assuming the FTP tests work during “test configuration” stage, just delete the app service and have the installer reinstall it on the next run. The app service is just a compute container and hold no special data that needs to be kept.
-
-# Uninstallation Instructions
-
-There is no fully automatic uninstallation process, so this process is as follows:
-
--   Delete Azure components as needed
-    -   You can delete the whole resource-group, or just individual components – leaving just the SQL database for example.
-    -   Note: deleting the SQL server will lose your ability to restore deleted databases later.
--   Optional: remove the installer & runtime from Azure AD
+If you get any errors during this stage, and assuming the FTP tests work during "test configuration" stage, just delete the app service and have the installer reinstall it on the next run. The app service is just a compute container and hold no special data that needs to be kept.
