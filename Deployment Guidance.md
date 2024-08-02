@@ -8,7 +8,10 @@ First, go ahead and read the [prerequisites page](prerequisites.md). Then come b
 
 ## Getting the installer
 
-Solution assets are available via the downloads site - <https://m365advancedanalytics.azurewebsites.net>
+Solution assets are available via:
+
+* Github Releases: <https://github.com/pnp/Microsoft365-Analytics-Insights/releases>
+* The downloads site: <https://m365advancedanalytics.azurewebsites.net>
 
 This site contains the latest stable & testing builds from the DevOps repository pipelines.
 

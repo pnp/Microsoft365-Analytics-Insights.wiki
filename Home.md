@@ -183,4 +183,4 @@ Expected data-range for a medium-sized environment:
 
 Some components can be moved out of Azure; the app-service and the SQL database if needed, but we recommend keeping it in Azure so the automatic installer update process will work with the architecture.
 
-![Architecture diagram](/media/architecture.jpg)
+![Architecture diagram](media/architecture.jpg)
