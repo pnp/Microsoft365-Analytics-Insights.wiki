@@ -18,7 +18,7 @@ Troubleshooting guides for common errors and problems are also in the readme fil
 
 ### Installation Procedures
 
-[Installation (with installer)](Installation.md)
+[Installation (with installer)](Installation)
 
 [Manual installation](docs/install_manually.md)
 
