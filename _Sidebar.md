@@ -1,3 +1,6 @@
 * [Prerequisites](Prerequisites)
 * [Installation](Deployment%20Guidance)
-* [Analytics reports](https://github.com/pnp/Microsoft365-Analytics-Insights/wiki/Analytics)
+* [Release notes](Release%20Notes)
+* [Analytics reports](Analytics)
+* [Troubleshooting](Troubleshooting)
+* [Known issues](Known%20Issues)

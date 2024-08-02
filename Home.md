@@ -1,48 +1,51 @@
-# Office 365 Advanced Analytics
-
 ![Design Header](https://github.com/pnp/Microsoft365-Analytics-Insights/wiki/media/design.jpg)
 
-Welcome to the "Office 365 Advanced Analytics" project home. This is an analytics engine that extracts much more analytics from M365 than is available out of the box. The core part of this solution is an ingestion engine that collects enhanced M365 usage data and stores it into a single SQL Server database. Other solutions then use this dataset to offer enhanced functionality or reporting.
+Welcome to the **Office 365 Advanced Analytics** project home.
+
+This is an analytics engine that extracts much more analytics from M365 than is available out of the box. The core part of this solution is an ingestion engine that collects enhanced M365 usage data and stores it into a single SQL Server database. Other solutions then use this dataset to offer enhanced functionality or reporting.
 
 A complete list of data this engine can collect is below.
 
 **Important**: this guide explains the full setup for all areas of the analytics engine. You may not need all parts/data the solution provides, so please be clear which areas of data-collection are needed first, so the right permissions & prerequisites are clear too.
 
-Troubleshooting guides for common errors and problems are also in the readme files.
+Troubleshooting guides for common errors and problems can also be found in the wiki.
 
->_Note_: please note that all the documentation has been converted from DOCX format, so may have some formatting issues.
+>_Note_: please note that all the documentation has been converted from DOCX format, so it may have some formatting issues.
 
-## System Docs
+## Documentation
 
-[Prerequisites](Prerequisites)
+These docs aim to give detailed information of the requirements, installation process and set up of the solution so that you can install it in a Microsoft 365 tenant.
+
+1. First, head over to the [prerequisites](Prerequisites) to learn what's needed.
+2. Then, read the [installation docs](Deployment%20Guidance) to learn about the installation process.
+
+There are several solutions built with the analytics engine:
+
+- [Activity and Usage Analytics](Analytics)
+- Adoptify
+- SharePoint Insights
+
+Some of these solutions require additional configuration after the analytics engine has been installed. Please review the [post-install docs](Deployment%20Guidance#additional-solutions).
 
 ### Installation Procedures
 
-[Installation (with installer)](Deployment Guidance)
-
-[Manual installation](Installation–Manual%20Setup)
-
-[Updating solution with new versions](Updating%20the%20solution)
-
-[Optional: enable private endpoints](Private%20Endpoints)
-
-[Optional: use certificates for application authentication](Certificate%20Authentication)
+* [Installation (with installer)](Deployment Guidance)
+* [Manual installation](Installation–Manual%20Setup)
+* [Updating solution with new versions](Updating%20the%20solution)
+* [Optional: enable private endpoints](Private%20Endpoints)
+* [Optional: use certificates for application authentication](Certificate%20Authentication)
 
 ### Post Install Tasks
 
-[Verify deployment](Verify)
-
-[Monitoring system](Monitoring)
-
-[Troubleshooting](Troubleshooting)
+* [Verify deployment](Verify)
+* [Monitoring system](Monitoring)
+* [Troubleshooting](Troubleshooting)
 
 ### Miscellaneous
 
-[Product notes](Product%20Notes)
-
-[Known issues](Known%20Issues)
-
-[Uninstallation](Uninstall)
+* [Product notes](Product%20Notes)
+* [Known issues](Known%20Issues)
+* [Uninstallation](Uninstall)
 
 ## Data Collection Map
 
