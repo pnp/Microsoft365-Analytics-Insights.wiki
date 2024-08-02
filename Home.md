@@ -22,11 +22,11 @@ Troubleshooting guides for common errors and problems are also in the readme fil
 
 [Manual installation](Installation–Manual%20Setup)
 
+[Updating solution with new versions](Updating%20the%20solution)
+
 [Optional: enable private endpoints](Private%20Endpoints)
 
 [Optional: use certificates for application authentication](Certificate%20Authentication)
-
-[Updating solution with new versions](Updating%20the%20solution)
 
 ### Post Install Tasks
 
