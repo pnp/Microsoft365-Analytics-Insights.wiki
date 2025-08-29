@@ -26,7 +26,7 @@ App settings:
 | -| -| -|
 | AppInsightsApiKey             | h01yi....fa                                                                                                              | Yes       |
 | AppInsightsAppId              | 4da38010-2f83-40e2-0000-f0d96d292529                                                                                           | Yes       |
-| AppInsightsInstrumentationKey | 84535beb-a3c1-4546-0000-1d8a56355213                                                                                           | Yes       |
+| AppInsightsConnectionString | InstrumentationKey=XXXXXX-0XXXX-4792-9713-3a06b75dc987;IngestionEndpoint=https://northeurope-2.in.applicationinsights.azure.com/;LiveEndpoint=https://northeurope.livediagnostics.monitor.azure.com/;ApplicationId=XXXXXX | Yes       |
 | ClientID                      | 550bf80f-c279-47a5-0000-d9546493a882                                                                                           | Yes       |
 | ClientSecret | veM..h  | Yes |
 | CognitiveEndpoint | westeurope                                                                                                                     | No        |
