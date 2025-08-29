@@ -288,29 +288,7 @@ Finally, with everything prepared, we need to configure the app service with the
 
             ![A screenshot of a computer Description automatically generated](media/9b2b5d4818e1d0fd322967384c14a048.png)
 
-    2. Configure "application settings":
-        1. **ClientID** – runtime account application registration ID.
-        2. **ClientSecret** – runtime account application key created for app registration.
-        3. **TenantGUID** – runtime account Azure AD directory GUID.
-        4. **TenantDomain** – "XXX.**onmicrosoft.com**" (not any custom domain – "contoso.onmicrosoft.com" for example).
-        5. **StorageConnectionString** – connection-string of storage account.
-        6. **AppInsightsInstrumentationKey** – Application Insights key (a GUID) for trace logging.
-        7. **CognitiveEndpoint** – *optional* – cognitive services endpoint, if used.
-        8. **CognitiveKey** – *optional* – the API key for accessing cognitive services.
-        9. **WebAppURL** – the root URL for your app service, with trailing slash – e.g <https://spoinsightsdemo.azurewebsites.net/>
-        10. **AppInsightsApiKey** – API key for App Insights REST access
-        11. **AppInsightsAppId** – API app ID for App Insights REST access (not the same as instrumentation key)
-    3. **Optional**: enable import logging (not recommended for production).
-        1. In "app settings" add "ImportLogging" with value "True". This will enable verbose logging for both web-jobs which can help troubleshooting if there’s any problem later.
-    4. Connection strings:
-        1. **SPOInsightsEntities**, type "**SQL Server**". Copy and paste this connection-string, changing the highlighted areas –
-
-![](media/38352f4cc5e72b895d21f0c1b81dd684.png)
-
-1. **AzureWebJobsStorage**, "custom" – storage connection from above.
-    1. **AzureWebJobsDashboard**, "custom" – storage connection from above.
-        1. **Redis**, "custom" – Redis primary connection string.
-        2. **ServiceBus**, "custom", service-bus connection string.
+    2. Configure "environment variables" from "Configuration Inventory" above. 
 
 ![A screenshot of a computer Description automatically generated](media/dde6ffdf5721df0eb47e95fd228d28a2.png)
 
