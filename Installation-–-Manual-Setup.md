@@ -28,9 +28,9 @@ App settings:
 | AppInsightsAppId              | 4da38010-2f83-40e2-0000-f0d96d292529                                                                                           | Yes       |
 | AppInsightsInstrumentationKey | 84535beb-a3c1-4546-0000-1d8a56355213                                                                                           | Yes       |
 | ClientID                      | 550bf80f-c279-47a5-0000-d9546493a882                                                                                           | Yes       |
-| ClientSecret                  | veM..h                                                                                                              | Yes       |
-| CognitiveEndpoint             | westeurope                                                                                                                     | No        |
-| CognitiveKey                  | b06f6f....8                                                                                                             | No        |
+| ClientSecret | veM..h  | Yes |
+| CognitiveEndpoint | westeurope                                                                                                                     | No        |
+| CognitiveKey | b06f6f....8                                                                                                             | No        |
 | ImportJobSettings             | Calls=True;GraphUsersMetadata=True;GraphUserApps=True;GraphUsageReports=True;GraphTeams=True;ActivityLog=True;WebTraffic=False | Yes       |
 | TenantGUID                    | 4bcb41fb-fd0a-4fb3-0000-578912d2d4ed                                                                                           | Yes       |
 | WebAppURL | <https://contosoofficeanalytics.azurewebsites.net/> | Yes   |
@@ -38,14 +38,15 @@ App settings:
 
 Connection strings:
 
-| Name                  | Example                                                                                                                                                                                                  | Type     |
+| Name | Example | Type |
 | -| -| -|
-| AzureWebJobsDashboard |  -same as storage -                                                                                                                                                                                      | Custom   |
-| AzureWebJobsStorage   |  -same as storage -                                                                                                                                                                                      | Custom   |
-| Redis                 | contoso.redis.cache.windows.net:6380,password=...=,ssl=True,abortConnect=False                                                                                                                            | Custom   |
+| AzureWebJobsDashboard |  -same as storage -                                                                                                                                                                                      | Custom |
+| AzureWebJobsStorage   |  -same as storage -                                                                                                                                                                                      | Custom |
+| Redis | contoso.redis.cache.windows.net:6380,password=...=,ssl=True,abortConnect=False                                                                                                                            | Custom   |
 | ServiceBus            | Endpoint=sb://contoso.servicebus.windows.net/;SharedAccessKeyName=ListenAndSendPolicy;SharedAccessKey=...;EntityPath=graphcalls                                                                           | Custom   |
 | SPOInsightsEntities   | data source=metlifeanalyticsdemosvr.database.windows.net,1433;initial catalog=o365analytics;persist security info=True;user id=sqladmin;password=...;MultipleActiveResultSets=True;Connection Timeout=120 | SQLAzure |
-| Storage               | DefaultEndpointsProtocol=https;AccountName=contoso;AccountKey=...;EndpointSuffix=core.windows.net                                                                                                         | Custom   |
+| Storage | DefaultEndpointsProtocol=https;AccountName=contoso;AccountKey=...;EndpointSuffix=core.windows.net                                                                                                         | Custom |
+| ServiceBus | Endpoint=sb://contoso.servicebus.windows.net/;SharedAccessKeyName=ListenAndSendPolicy;SharedAccessKey=X...Q=;EntityPath=graphcalls | Custom
 
 All the connection strings are required.
 
