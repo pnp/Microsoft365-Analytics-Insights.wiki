@@ -73,6 +73,7 @@ Graph | Reports.Read.All | Reading user and device usage reports.
 Graph | TeamsAppInstallation.ReadForUser.All | (Optional) Reading Teams apps users have installed for themselves
 Graph | User.Read.All | Resolving user IDs to email addresses. Required for various processes.
 Office 365 Management | ActivityFeed.Read | Reading audit data for SharePoint Online events.
+Application Insights API | Data.Read | Reading Application Insights data. Only needed for web-traffic imports. 
 
 (Optional) If you need to access Yammer data, the setup needed is explained in [/export · Yammer Developer Site](https://developer.yammer.com/docs/data-export-api).
 
