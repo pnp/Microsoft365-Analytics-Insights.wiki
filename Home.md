@@ -22,6 +22,7 @@ These docs aim to give detailed information of the requirements, installation pr
 There are several solutions built with the analytics engine:
 
 * [Activity and Usage Analytics](Analytics)
+* [Copilot Analytics](Copilot)
 * Adoptify
 * SharePoint Insights
 
@@ -153,8 +154,12 @@ The SQL database table schema is explained below.
 
 | Element | Description |
 |-|-|
-| Interactions with copilot (new chat thread) <https://learn.microsoft.com/en-us/office/office-365-management-api/copilot-schema> | Date User App host (the type of Copilot used during the interaction – either Teams/Bing, or within an Office app) |
-| Files involved with copilot | File name |
+| Interactions with copilot (new chat thread) | Date. User. App host. Copilot agent (including custom agents). Estimated credit consumption. See <https://learn.microsoft.com/en-us/office/office-365-management-api/copilot-schema> |
+| Files involved with copilot | File name, extension, URL, and site. |
+| Meetings involved with copilot | Meeting name and ID. |
+| Accessed resources | Resource ID, name, site URL, type, and sensitivity label. |
+| AI models used | Model name (e.g. deep reasoning models). |
+| Response messages | Message ID per copilot interaction. |
 
 ## Azure Runtime Costs & Architecture
 

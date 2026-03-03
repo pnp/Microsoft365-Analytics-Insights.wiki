@@ -2,5 +2,6 @@
 * [Installation](Deployment%20Guidance)
 * [Release notes](Release%20Notes)
 * [Analytics reports](Analytics)
+* [Copilot analytics](Copilot)
 * [Troubleshooting](Troubleshooting)
 * [Known issues](Known%20Issues)
