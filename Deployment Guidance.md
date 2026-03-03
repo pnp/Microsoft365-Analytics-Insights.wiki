@@ -19,7 +19,7 @@ The primary package you will need is the installer/control-panel application whi
 
 Copy the Office 365 Advanced Analytics Engine solution component build assets provided to a machine that complies with the installer machines prerequisites.
 
-![Sources tab in the installer](media/installer-tab-sources.png) [](c94515385760cccd66433b8c62b92a63.png)
+![Sources tab in the installer](media/installer-tab-sources.png)
 
 To deploy via the installer, you need only download that which will then download the other assets automatically. The installer is in `ControlPanelApp`; download, extract and run `AnalyticsInstaller.exe` (note: it's called "Control Panel" as it was originally intended to do more than just install the solution).
 
@@ -34,7 +34,7 @@ Website.zip|The app service website contents including the Graph webhook endpoin
 
 The installer can install a specific build if needed:
 
-![Sources tab in the installer](media/installer-tab-sources-manual.png) [](5d1b762dd3a837412c460e9a1d32a35a.png)
+![Sources tab in the installer](media/installer-tab-sources-manual.png)
 
 Unless otherwise requested, we recommend installing the latest stable build.
 
@@ -112,21 +112,21 @@ For both accounts follow this process:
 
 Create an app registration with Entra ID. Find the Entra ID section:
 
-![AAD in Azure Portal](media/a196d0f6ee3d1e7b6059fd8f7eeed03b.png)
+![AAD in Azure Portal](media/deployment-guidance-aad-in-azure-portal.png)
 
 Add new app registration through portal.azure.com – the Entra ID blade.
 
-![New app registration](media/bc5eb45ced4963ceeaba9a2286c93249.png)
+![New app registration](media/deployment-guidance-new-app-registration.png)
 
 New registration name: `O365 Advanced Analytics - Runtime` or `O365 Advanced Analytics - Installer` (you need to repeat this process for each registration).
 
-![Create app registration. 1st step](media/de474e2c0347b2adcd1d13efde18f76e.png)
+![Create app registration. 1st step](media/deployment-guidance-create-app-registration-1st-step.png)
 
 Leave the "redirect URIs" for now, but we will need to add them later for the runtime application. Click "Register" to create the application registration.
 
 You should now be sent to the new application you've just created. Next, we need to add a client secret.
 
-![Adding a new secret](media/9aad9f576049483a0e45e4a0f882f53a.png)
+![Adding a new secret](media/deployment-guidance-adding-a-new-secret.png)
 
 Create a new client secret for the app registration with the following information:
 
@@ -135,15 +135,15 @@ Create a new client secret for the app registration with the following informati
 
 Click "add" and the secret will be generated. Copy & store the key that is shown.
 
-![Add button](media/6cbc8ab4643a9a5f8a91d0e197744030.png)
+![Add button](media/deployment-guidance-add-button.png)
 
 Remember to save the secret `value` – we will need this later. Do NOT copy the `Key ID`.
 
-![Copy the secret value](media/c0110e416f66b6f5f9187442e90950ff.png)
+![Copy the secret value](media/deployment-guidance-copy-the-secret-value.png)
 
 Go to application overview. Copy & store application registration ID and the directory ID:
 
-![App registration details](media/7aaf21b910480d7501ed2c69c6622238.png)
+![App registration details](media/deployment-guidance-app-registration-details.png)
 
 The application should be now created. You need the client ID, secret value, and directory ID for **both** installer & runtime applications.
 
@@ -161,13 +161,13 @@ There are two sources we need to read data from: `Office 365 Management API` and
 
 The permissions for the Office runtime application should look like this if you need all the permissions used (see your solution specific documentation):
 
-![API permissions](media/f98aa6209b3127c8ea5ba493237dcd0d.png)
+![API permissions](media/deployment-guidance-api-permissions.png)
 
 When permissions are added initially, they are not granted until an Entra ID administrator can consent to them.
 
 >**Important:** grant admin consent to the application to complete configuration.
 
-![Admin consent button](media/7898765c0ac76cd76debe89f696e2630.png)
+![Admin consent button](media/deployment-guidance-admin-consent-button.png)
 
 This may take some time internally within your organisation to get approved.
 
@@ -194,7 +194,7 @@ For the web application to correctly authenticate users, its URL must be set up 
 1.  In the app registration, add a new platform configuration by clicking in Authentication and then "Add a platform".
 2.  Choose "Web application" and add the URL of the app service as redirect URL.
 
-    ![Configure platforms](media/4738a3424f2ed66462c948e4cab51ae2.png)
+    ![Configure platforms](media/deployment-guidance-configure-platforms.png)
 
     Add your web application URL as seen in the configuration wizard:
 
@@ -202,7 +202,7 @@ For the web application to correctly authenticate users, its URL must be set up 
 
     Once the web-app is created (so you know the name is valid), copy the root URL into the application registration configuration.
 
-    ![Configure Web platform in app registration panel](media/d4537de61acf4ead0c0f31c0ec350be4.png)
+    ![Configure Web platform in app registration panel](media/deployment-guidance-configure-web-platform-in-app-registration-panel.png)
 
     This redirect URL needs to be the root of your app service, HTTPS.
 
@@ -216,7 +216,7 @@ Follow the same process above to create a runtime service principal. For this ac
 
 For the installer we need to grant it permissions to an existing resource group in the Azure subscription. From the portal, create a new resource group:
 
-![Create a resource group](media/84f304f27c6a0433022a24ab42e7a340.png)
+![Create a resource group](media/deployment-guidance-create-a-resource-group.png)
 
 Once created we can add the installer permissions to it.
 
@@ -224,45 +224,45 @@ Once created we can add the installer permissions to it.
 
 In the resource group, add the installer account to list of role assignments:
 
-![Resource group IAM](media/443d2edc6a3bfea4c831a71f072545a9.png)
+![Resource group IAM](media/deployment-guidance-resource-group-iam.png)
 
 Next find the role `owner`.
 
-![Add role assignment](media/e74bf35c5ecc768b45a850b3d3a5bf62.png)
+![Add role assignment](media/deployment-guidance-add-role-assignment.png)
 
 Next pick who we want to add as "owner" to this group.
 
-![Select the service principal as member](media/d3eb4bbb95a78e8d33065a54f12382f5.png)
+![Select the service principal as member](media/deployment-guidance-select-the-service-principal-as-member.png)
 
 Select members and search for the installer account. Selecting it will add it to the select list.
 
-![Select button](media/ffa1743f58cd9c5580f36ae083df264e.png)
+![Select button](media/deployment-guidance-select-button.png)
 
 Confirm we have the right permissions:
 
-![Double check everything](media/a0e008298a995e6cd93963836f60379c.png)
+![Double check everything](media/deployment-guidance-double-check-everything.png)
 
 Click "review + assign" to verify one last time.
 
-![Triple check again](media/b9b52036ed149c4c7de030a32a678027.png)
+![Triple check again](media/deployment-guidance-triple-check-again.png)
 
 When you click this a 2nd time, Azure will add the role:
 
-![Azure banner showing the status](media/1b1944a661d90d23bd12e602c2d7f0cc.png)
+![Azure banner showing the status](media/deployment-guidance-azure-banner-showing-the-status.png)
 
 The installer account has been added to the resource group.
 
 Next, we need to do the same for the subscription, but with `reader` permissions. Go to the subscription that hosts the resource group:
 
-![Subscriptions list](media/1ee81dde4649fa9bb62ae37a4fa812ce.png)
+![Subscriptions list](media/deployment-guidance-subscriptions-list.png)
 
 In access control, add a new role:
 
-![Subscription IAM](media/994347d77b8f86bb8493c0e9fa4bddcc.png)
+![Subscription IAM](media/deployment-guidance-subscription-iam.png)
 
 This time add `reader` role:
 
-![Assgn the role](media/bba8e04e4513742c1aa62ad96b2b2c13.png)
+![Assgn the role](media/deployment-guidance-assgn-the-role.png)
 
 Great! The installer should now be able to create all the resources needed.
 
@@ -274,15 +274,15 @@ Implicit grant flow must be enabled so that users can login to the web applicati
 
 First, we need to add "web" as a platform on the runtime app registration:
 
-![Add a Redirect URI](media/81bcce83be776f9fb9c09cd74df089d2.png)
+![Add a Redirect URI](media/deployment-guidance-add-a-redirect-uri.png)
 
 From the "authentication" blade, add "web":
 
-![Add the Web platform](media/40df65730125736738fbb503ddf286d6.png)
+![Add the Web platform](media/deployment-guidance-add-the-web-platform.png)
 
 Enter the base URL of your app service:
 
-![Adding the app service as redirect URI](media/d3409c2eea8ab6f1c70c8b19061d7ed5.png)
+![Adding the app service as redirect URI](media/deployment-guidance-adding-the-app-service-as-redirect-uri.png)
 
 Make sure that both `Access tokens` and `ID tokens` checkboxes are ticked.
 
@@ -302,7 +302,7 @@ There is an installer application to help setup everything, but it needs permiss
 
 Extract the control panel application & run `AnalyticsInstaller.exe`. You may be interrupted by Windows SmartScreen:
 
-![Windows SmartScreen](media/857ae04a27035a8193c41f59be11085b.png)
+![Windows SmartScreen](media/deployment-guidance-windows-smartscreen.png)
 
 Click "more info" and then "run anyway". If you don't have that option, you need to configure Windows Defender SmartScreen to only warn (the default Windows setting).
 
@@ -310,7 +310,7 @@ Click "more info" and then "run anyway". If you don't have that option, you need
 
 All the Azure resources will be created in a single resource group. We recommend pre-creating this resource group and assigning `owner` rights to the installer account for this group only.
 
-![Resource group IAM](media/06b91806b12c6881548ef4f0656c180b.png)
+![Resource group IAM](media/deployment-guidance-resource-group-iam-2.png)
 
 The installer can also create the resource group if the installer account has the right permissions on the subscription.
 
@@ -397,7 +397,7 @@ Click "Install/Upgrade" button once ready.
 
 If there are any validation errors, this is when you'll see them:
 
-![Example error](media/b301d47ea83cb0be2c5a84fb31b55651.png)
+![Example error](media/deployment-guidance-example-error.png)
 
 When the installer has all the required data it will begin the process.
 
@@ -411,7 +411,7 @@ If possible that errors will occur the first time at least; naming conflicts etc
 
 In order so you don't have to fill out everything again, you can save the configuration data as a JSon file for later. The files are encrypted (or at least the sensitive fields in the file are), so a password is needed to load & save configuration files:
 
-![Password to save configuration file](media/5d304eebd47769941b4c1d60caecc976.png)
+![Password to save configuration file](media/deployment-guidance-password-to-save-configuration-file.png)
 
 Once you are ready to go, click "install/upgrade" to apply your chosen configuration.
 
@@ -437,7 +437,7 @@ On the administration website is also where you can give analytics deeper access
 
 In order to do this though, a user has to give analytics access to each Team proactively.
 
-![](media/4fd6054ad5962d9385f10875b94eb9b0.png)
+![](media/deployment-guidance-teams-analytics-access.png)
 
 Note: the page can take a few seconds to load the 1st time.
 
@@ -449,13 +449,13 @@ If you're running Yammer analytics, you need to grant access to Yammer data as a
 
 Open the administration website and navigate to "/yammerauth" page.
 
-![Yammer auth page](media/436a8eb606e0d6a16c618502e5e8a673.png)
+![Yammer auth page](media/deployment-guidance-yammer-auth-page.png)
 
 You'll be asked to login and authorise the application.
 
 Once successful, Yammer will redirect back to the analytics site with a code that'll be converted into an access key & stored in Redis for yammer crawling.
 
-![Yammer code got got](media/179746c4dbe6209c0fbe23e60bcbe4f1.png)
+![Yammer code got got](media/deployment-guidance-yammer-code-got-got.png)
 
 The Yammer export uses the [export](https://developer.yammer.com/docs/data-export-api) endpoint to retrieve data.
 

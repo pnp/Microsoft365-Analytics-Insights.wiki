@@ -59,11 +59,11 @@ Create storage account to use for web-jobs storage.
 
 >Locally Redundant Storage (LRS) is fine for this scenario, and the most economical.
 
-![A screenshot of a computer Description automatically generated](media/83fb20c35897112e06cd84a07a386e9f.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-create-storage-account.png)
 
 Copy the connection string for this storage account; they will be needed to configure the web-jobs later.
 
-![A screenshot of a computer Description automatically generated](media/df094ee65909534424c1c5e5f291bc1c.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-create-storage-account-2.png)
 
 >**Keep a copy of this key.** We’ll need it for later.
 
@@ -73,13 +73,13 @@ Application Insights is what Office 365 Advanced Analytics Engine uses to build 
 
 Create Application Insights app to receive telemetry data from SharePoint. Use the same region as your storage account to avoid unnecessary data transfer fees.
 
-![A screenshot of a computer Description automatically generated](media/eeabde4f1da0206a497ab8143a0bd585.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-create-configure-application-insights.png)
 
 >**Recommended**: create a workspace-based instance, which will also create a log analytics instance too. Classic-based Application Insights will be deprecated in the coming years.
 
 1. Take note of the Application Insights **instrumentation key**, from properties blade.
 
-    ![A screenshot of a computer Description automatically generated](media/a0ed979ffdd3b067e68a22a17a8717f3.png)
+    ![A screenshot of a computer Description automatically generated](media/manual-setup-create-configure-application-insights-2.png)
 
     You also will need this instrumentation key later to configure the client-side code (AITracker.js) for Office 365 Advanced Analytics Engine.
 
@@ -88,7 +88,7 @@ Create Application Insights app to receive telemetry data from SharePoint. Use t
 2. Configure API access to Application Insights. Create a new API called "O365 Adv Analytics" and add permissions "Read telemetry" only. Click "generate key"
 3. Copy the key value of the new permission:
 
-    ![Graphical user interface, application Description automatically generated](media/7757725ca318495fd5753442f68e4006.png)
+    ![Graphical user interface, application Description automatically generated](media/manual-setup-create-configure-application-insights-3.png)
 
     The key value is the "**AppInsightsApiKey**" configuration value for the app-service.
 
@@ -115,22 +115,22 @@ No website content is needed; it’s purely for the continuously running web-job
         2. Location: **same location as storage account**.
         3. Enabled Application Insights (monitoring tab): **no** – we don’t a separate instance from what we’ve already created.
 
-![A screenshot of a computer Description automatically generated](media/d8cef3473272d799498207ea9905421f.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-create-configure-app-service-deployment-credentials.png)
 
 1. We’re now going to note the FTP credentials to use later.
     1. Go to the app-service "deployment center" and select "FTPS credentials", then "dashboard":
 
-        ![A screenshot of a computer Description automatically generated](media/631d611894627fc19d1598c9925789fe.png)
+        ![A screenshot of a computer Description automatically generated](media/manual-setup-create-configure-app-service-deployment-credentials-2.png)
 
     2. **Copy the app-service FTP URL, username & password and save for later**.
 1. Let’s just test the credentials & firewall exceptions work..
     1. Open FTP URL copied above into Windows Explorer or other FTP tool, to make sure credentials work.
 
-        ![A screenshot of a computer Description automatically generated](media/421aef78fec35b3978ebcb2e8dde5701.png)
+        ![A screenshot of a computer Description automatically generated](media/manual-setup-create-configure-app-service-deployment-credentials-3.png)
 
 If successful, you should see the contents of the app-service. If the app-service is new, it won’t contain much:
 
-![A screenshot of a computer Description automatically generated](media/c730e776a651f7ddef1694e14b3ef5a5.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-create-configure-app-service-deployment-credentials-4.png)
 
 Later, we will copy the web-jobs into this FTP location – see "Publish Web-Jobs into App Service via FTP".
 
@@ -145,7 +145,7 @@ Office 365 Advanced Analytics Engine data is held within a SQL Server database, 
 1. Create new SQL Database Server..
     1. Search at the top of Azure portal "SQL" and select "SQL servers".
 
-        ![A screenshot of a computer Description automatically generated](media/21715592539272bc07a69c1e5296ccfe.png)
+        ![A screenshot of a computer Description automatically generated](media/manual-setup-create-sql-database-for-office-365-advanced-analytics-engine.png)
 
         **Note**: a "SQL server" is not actually a server, just a virtual endpoint which will host databases later.
 
@@ -155,11 +155,11 @@ Office 365 Advanced Analytics Engine data is held within a SQL Server database, 
     3. Server name as you wish.
     4. Create admin logon + password. **Save these details for later.** We need them to build a database connection-string.
 
-        ![A screenshot of a computer Description automatically generated](media/f28e962b8b30530d9b4dcfb82125f136.png)
+        ![A screenshot of a computer Description automatically generated](media/manual-setup-create-sql-database-for-office-365-advanced-analytics-engine-2.png)
 
     5. In networking, make sure you enable
 
-        ![A screenshot of a computer error Description automatically generated](media/9f343325ac238bcfbdc300020816e1e3.png)
+        ![A screenshot of a computer error Description automatically generated](media/manual-setup-create-sql-database-for-office-365-advanced-analytics-engine-3.png)
 
 2. ..or select existing server in same region as App Service + storage account.
 3. Create new database on the SQL server you created/selected:
@@ -178,12 +178,12 @@ The solution depends on a Redis instance for various caching layers, so we need 
 1. Search for "Azure Cache for Redis" and create an instance.
     1. Cache type: can be basic C0, as we do not make heavy use of Redis.
 
-![A screenshot of a computer Description automatically generated](media/b652b67a9b237ba9f64d97e0431b15d2.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-create-azure-cache-for-redis.png)
 
 1. Leave the defaults and let it create.
 2. Once created, copy the primary connection string, and **save the value for later**:
 
-![A screenshot of a computer Description automatically generated](media/5a1d96e0be5d8a3f189d45aee2a816f3.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-create-azure-cache-for-redis-2.png)
 
 Create Service Bus Namespace + Queue
 
@@ -191,24 +191,24 @@ The solution uses service-bus to queue asynchronous events for background proces
 
 1. Search for "Service Bus" and create a new namespace.
 
-![A screenshot of a computer Description automatically generated](media/ea32bccb6da187706d501bfab81496aa.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-create-azure-cache-for-redis-3.png)
 
 Basic tier is enough for our needs for this solution, for now.
 
 1. Once the namespace is created, we need to add a queue with name "graphcalls".
 
-    ![A screenshot of a computer Description automatically generated](media/a5d4a6b63f39156650ed7c52496e3ba2.png)
+    ![A screenshot of a computer Description automatically generated](media/manual-setup-create-azure-cache-for-redis-4.png)
 
     The default values are fine.
 
 2. Add access policy to the namespace root.
 
-![A screenshot of a computer Description automatically generated](media/f05a9d8b39f54d3e40f1f94184475d8f.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-create-azure-cache-for-redis-5.png)
 
 1. Name "ListenAndSendPolicy", permissions "listen" and "send".
     1. Once created, click on the policy to copy the connection string:
 
-        ![A screenshot of a computer Description automatically generated](media/8af7598f53d1f0e18b8e8f90a965604d.png)
+        ![A screenshot of a computer Description automatically generated](media/manual-setup-create-azure-cache-for-redis-6.png)
 
     2. At the end of this copied value, add to the end ";EntityPath=graphcalls" (no quotes).
     3. Your connection-string should look like something this:
@@ -223,17 +223,17 @@ The solution can use cognitive services to extract sentiment analysis from Teams
 
 Search for "cognitive services" in the marketplace.
 
-![A screenshot of a computer Description automatically generated](media/711de38c85c3d4405ba5afbcf8379954.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-optional-cognitive-services.png)
 
 Create a new resource.
 
-![A screenshot of a computer Description automatically generated](media/1e39b69b15e695ac942750921e9d9eb0.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-optional-cognitive-services-2.png)
 
 Ensure the same location is used as the rest of the solution.
 
 Once created, copy the endpoint & 1st key values & **store for later**.
 
-![A screenshot of a computer Description automatically generated](media/3a26eb4ef7443f7d00ab556382ed3ff5.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-optional-cognitive-services-3.png)
 
 All Azure PaaS resources have now been created!
 
@@ -243,11 +243,11 @@ Having prepared the web-jobs & the app-service, we need to upload them to the Ap
 
 You’ll need to extract "Website.zip", "AppInsightsImporter.zip" and "Office365ActivityImporter.zip" as below:
 
-![A screenshot of a computer Description automatically generated](media/ce8a7be5ee6b72d6f877d51d61326764.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-publish-web-jobs-into-app-service-via-ftp.png)
 
 Make sure there’s only one subdirectory per folder
 
-![A screenshot of a computer Description automatically generated](media/6b1a1a613485b2f5f56d1a7b0e09c8bc.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-publish-web-jobs-into-app-service-via-ftp-2.png)
 
 Now we can upload the web-jobs & website to the app-service.
 
@@ -261,7 +261,7 @@ You’ll need the FTP details configured earlier otherwise most FTP details are 
         **Note**: by default, only `/site/wwwroot` exists in new app services, so you need to create `app_data/jobs/continuous` manually.
     2. In this folder, copy the web-job parent directories (make sure the web-job contents are directly in each web-job folder, and not in a sub-folder).
 
-![A screenshot of a computer Description automatically generated](media/0ba88f62c2e9169a2aa9fc61fa74383e.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-publish-web-jobs-into-app-service-via-ftp-3.png)
 
 The web-jobs should be started automatically but verify this is the case from the app-service "web jobs" page in the Azure portal.
 
@@ -269,13 +269,13 @@ The web-jobs should be started automatically but verify this is the case from th
 
 As above, we need to also upload the contents of the app-service website via FTP.
 
-![A screenshot of a computer Description automatically generated](media/656e13e1c28c6717437a064e47494894.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-publish-app-service-website.png)
 
 Extract the website zip (website.zip doesn’t have a nested folder at the time of writing).
 
 Copy the contents of the zip into the `wwwroot` folder of the app-service.
 
-![A screenshot of a computer Description automatically generated](media/305ec1e3a945b5820e0b8815b2bfaa6b.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-publish-app-service-website-2.png)
 
 Verify the website worked by visiting the app-service URL, after configuring the app service below. See section 2.4.1 for how to verify the app-service.
 
@@ -287,11 +287,11 @@ Finally, with everything prepared, we need to configure the app service with the
     1. Open "configuration" section of app-service.
         1. Under "general settings" Make sure "always on" is enabled.
 
-            ![A screenshot of a computer Description automatically generated](media/9b2b5d4818e1d0fd322967384c14a048.png)
+            ![A screenshot of a computer Description automatically generated](media/manual-setup-configure-app-service-connection-strings-app-settings.png)
 
     2. Configure "environment variables" from "Configuration Inventory" above. 
 
-![A screenshot of a computer Description automatically generated](media/dde6ffdf5721df0eb47e95fd228d28a2.png)
+![A screenshot of a computer Description automatically generated](media/manual-setup-configure-app-service-connection-strings-app-settings-2.png)
 
 Ignore any value not inside the red brackets (‘WEBSITE_NODE_DEFAULT_VERSION’ for example)
 
@@ -317,7 +317,7 @@ To deploy AITracker.js to SharePoint site-collection(s):
 
 >**Note**: you may need to unblock the script for the script to run:
 
-![Unblock in File Explorer](media/c8bc7f6bee20ecb5781a6c188fb7cd6b.png)
+![Unblock in File Explorer](media/manual-setup-unblock-in-file-explorer.png)
 
 Run one of the scripts to deploy, depending on target needs, passing config filename as a parameter:
 
@@ -335,7 +335,7 @@ Run one of the scripts to deploy, depending on target needs, passing config file
 
 2. The first time it runs, it’ll need to save credentials in a secure-string file. A login box will appear; use the same username as configured in **AdminUsername**, set the password and click "OK".
 
-    ![Graphical user interface, text, application Description automatically generated](media/13cc23deb9bac83c7909c6885637c305.png)
+    ![Graphical user interface, text, application Description automatically generated](media/manual-setup-example.png)
 
     The script will test if the user has site-collection admin rights. If it does it’ll save the credentials in a secure string.
 
@@ -387,13 +387,13 @@ In order that modern sites load the AITracker too, we have a SharePoint Framewor
 
 Upload `spoinsights-modern-ui-aitracker.sppkg`, and you’ll be prompted with this dialogue:
 
-![Graphical user interface, text, application, email Description automatically generated](media/31c2847fb2dcee4a9b3a503b7c6eab20.png)
+![Graphical user interface, text, application, email Description automatically generated](media/manual-setup-deploy-modern-ui-extension-to-app-catalog.png)
 
 **Important**: ensure this option is selected. This does not deploy the analytics solution to all sites but makes it available to "staple" (activate) – done by the PowerShell on the sites you select only.
 
 Verify the extension is loaded once you’ve run the PowerShell/installer by checking the JavaScript console on a SharePoint site page:
 
-![](media/0705cb566f590ff423f194feb969d1ce.png)
+![](media/manual-setup-verify-spfx-extension-console.png)
 
 Messages from this solution can be seen in the JavaScript console in sites where the PowerShell has added the tracker, prefixed with "SPOInsights ModernUI".
 
@@ -405,15 +405,15 @@ Part of the solution is an ASP.Net administration website that is protected with
 
 Under the runtime account in Azure AD, in "authentication" settings of the application registration ensure the URL matches exactly the root address of your app-service URL:
 
-![Graphical user interface, text, application, email Description automatically generated](media/322b4a2ac814fa691bfdac4917b76f0b.png)
+![Graphical user interface, text, application, email Description automatically generated](media/manual-setup-configure-reply-urls-for-azure-ad-runtime-application.png)
 
 This value needs to be set to what was picked for your service-app URL:
 
-![Graphical user interface, text, application Description automatically generated](media/8e738781be3390ac18e875072f1b3076.png)
+![Graphical user interface, text, application Description automatically generated](media/manual-setup-configure-reply-urls-for-azure-ad-runtime-application-2.png)
 
 **Important**: enable access tokens & ID tokens on the same page.
 
-![Graphical user interface, text, application, email Description automatically generated](media/395ed7e822661440c7901b70a30a4043.png)
+![Graphical user interface, text, application, email Description automatically generated](media/manual-setup-configure-reply-urls-for-azure-ad-runtime-application-3.png)
 
 See below to check if these settings are correct & valid.
 
@@ -421,7 +421,7 @@ See below to check if these settings are correct & valid.
 
 All SharePoint data for any import is ignored if it’s outside the scope of the `org_urls` table in the SQL database.
 
-![Graphical user interface, text, application Description automatically generated](media/714c2dd9ee009326cd1ccf14d273cf45.png)
+![Graphical user interface, text, application Description automatically generated](media/manual-setup-configure-filtered-urls.png)
 
 In this table the only important fields are `url_base` and `exact_match`.
 

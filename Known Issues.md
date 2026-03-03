@@ -12,23 +12,23 @@ in the portal & agree terms there, then delete it.
 
 Find "language" in the Azure portal:
 
-![Graphical user interface, text, application, chat or text message Description automatically generated](media/50777175522f8471c45cc9b4153d9815.png)
+![Graphical user interface, text, application, chat or text message Description automatically generated](media/known-issues-this-subscription-cannot-create-textanalytics-until-you-agre.png)
 
 Create a new resource:
 
-![Graphical user interface, text, application Description automatically generated](media/dc6a4cc8bdc1c9e55a6a895de9755fa5.png)
+![Graphical user interface, text, application Description automatically generated](media/known-issues-this-subscription-cannot-create-textanalytics-until-you-agre-2.png)
 
 You’ll be shown a screen with the features of the service.
 Click at the bottom of the page:
 
-![Graphical user interface, text Description automatically generated](media/5c4c42d453be6c02d3d19d2ec2307cf6.png)
+![Graphical user interface, text Description automatically generated](media/known-issues-this-subscription-cannot-create-textanalytics-until-you-agre-3.png)
 
 Fill out the form. You can create either the actual service the solution will use, or a
 test one to later delete.
 
 The important part is to agree to responsible AI usage:
 
-![Graphical user interface, text, application, email Description automatically generated](media/f3f96dcce2d8f0b55ad3ba14436a0c49.png)
+![Graphical user interface, text, application, email Description automatically generated](media/known-issues-this-subscription-cannot-create-textanalytics-until-you-agre-4.png)
 
 Once agreed to the terms you won’t need to do so again, and the installer can
 automatically create the resource from an ARM template.
@@ -51,7 +51,7 @@ user account:
 
     This should show you the consent form:
 
-    ![Text Description automatically generated](media/1f5ef5e49c6197201c388606db8fc1fc.png)
+    ![Text Description automatically generated](media/known-issues-aadsts65001-the-user-or-administrator-has-not-consented-to-u.png)
 
     Consent for all the organization too is possible. Ensure you can at least consent
     for yourself.
@@ -61,11 +61,11 @@ test should be done this way.
 * Failing all these, try revoking the Graph permissions of the runtime application and
 consenting again either from Azure AD portal or the URL above.
 
-    ![Graphical user interface, application Description automatically generated](media/3f72d03e97f2367f86fd073cb2e08354.png)
+    ![Graphical user interface, application Description automatically generated](media/known-issues-aadsts65001-the-user-or-administrator-has-not-consented-to-u-2.png)
 
     ...and then:
 
-    ![Table Description automatically generated](media/491a13ea36ca3c072615691f8b89c984.png)
+    ![Table Description automatically generated](media/known-issues-table-description-automatically-generated.png)
 
 Still not working? Check there are no enterprise application policies that block any
 of these permissions/scopes, which are requested by the web-application from Azure AD:
@@ -96,16 +96,16 @@ This should significantly speed up the migration time.
 You can perform the migration in the installer application manually. You need the
 connection-string first – get this from the app service configuration:
 
-![Graphical user interface, application Description automatically generated](media/0d6db61855191f785f08056d73be4279.png)
+![Graphical user interface, application Description automatically generated](media/known-issues-database-schema-migration-errors.png)
 
 Open the control-panel application and select this option:
 
-![Graphical user interface, text, application, chat or text message Description automatically generated](media/a86fa7da02b4ab749425c0fa4507029f.png)
+![Graphical user interface, text, application, chat or text message Description automatically generated](media/known-issues-database-schema-migration-errors-2.png)
 
 From this form you can copy your connection string in, accept the warning, and upgrade
 manually:
 
-![Graphical user interface, text, application, email Description automatically generated](media/6b28cd7bddeaa6a450a357f6868ffc73.png)
+![Graphical user interface, text, application, email Description automatically generated](media/known-issues-database-schema-migration-errors-3.png)
 
 The migration can take several hours if the database is an old schema & very large.
 Unfortunately, due to Entity Framework limitations there’s little reporting possible
@@ -136,7 +136,7 @@ You need your tenant ID to form the cache key used to store the value in this fo
 
 For example, "UserDeltaCode-ffcdb539-892e-4eef-94f6-0d9851c479ba".
 
-![Graphical user interface, application Description automatically generated](media/8e7b630baa9e11beafd64de74cbcce38.png)
+![Graphical user interface, application Description automatically generated](media/known-issues-user-data-wont-refresh-correctly.png)
 
 In Azure portal you can connect to the Redis console (or use your own connection).
 

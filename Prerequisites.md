@@ -12,7 +12,7 @@ See [here](install.md#getting-the-installer) for obtaining the installer applica
 
 This solution uses two service principals: one runtime account to grant access to the required Office 365 APIs and one optional installation account for the installer to create & update the solution in Azure.
 
-![Graphical user interface, application Description automatically generated](media/a3561964d7480bcae1cc7d4755afb65d.png)
+![Graphical user interface, application Description automatically generated](media/prerequisites-solution-service-principals.png)
 
 You will need client IDs & secrets for both.
 
@@ -118,7 +118,7 @@ Azure Monitor rules | Several IP addresses | Application Insights needs to be ac
 
 Get your FTP domain from the app service deployment center (requires the app service to be pre-created):
 
-![Graphical user interface, text, application, email Description automatically generated](media/b7833e88fb9b95cb6eb2271c3ab0ef37.png)
+![Graphical user interface, text, application, email Description automatically generated](media/prerequisites-firewall-rules.png)
 
 This allows you to limit the outbound ports to a specific DNS name.
 

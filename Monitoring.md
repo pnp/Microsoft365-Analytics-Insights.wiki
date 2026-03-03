@@ -2,13 +2,13 @@ By default, the resources are created with minimal level performance tiers to av
 
 Example of an under-scaled database:
 
-![A screenshot of a computer Description automatically generated](media/508ef7a4644fe5cbae38f6e67b1a6080.png)
+![A screenshot of a computer Description automatically generated](media/monitoring-.png)
 
 In this case we would recommend upscaling the database to the next performance tier.
 
 Another KPI to monitor: the app service plan CPU & memory percentage.
 
-![A screenshot of a computer Description automatically generated](media/84895f4935691b5b8aa1ff1ddaf0a175.png)
+![A screenshot of a computer Description automatically generated](media/monitoring--2.png)
 
 If you see CPU at 90-100% constantly, you may need to upscale the app-service.
 
@@ -16,7 +16,7 @@ If you see CPU at 90-100% constantly, you may need to upscale the app-service.
 
 All system logging is also registered in the Application Insights instance created for web-tracking.
 
-![A screenshot of a computer Description automatically generated](media/1907aec15b88044fca753d7b8a78fcc2.png)
+![A screenshot of a computer Description automatically generated](media/monitoring-monitor-system-messages-in-application-insights.png)
 
 ### Example Log Analytics Queries
 
@@ -69,7 +69,7 @@ traces
 
 If you want to see where an error may be logged but are unsure where, you can query for all exceptions being logged to get a start:
 
-![Graphical user interface, text, application, email Description automatically generated](media/61c91192fd9007b29c7d80d8848fa403.png)
+![Graphical user interface, text, application, email Description automatically generated](media/monitoring-general-exception-searching.png)
 
 This gives you a good idea of what may be causing problems, although be careful; some exceptions are normal to see, depending on the circumstances.
 
@@ -79,13 +79,13 @@ For example, if audit data is loaded for external users then those users won’t
 
 If Application Insights does not show data for some reason, web-jobs also log files to the standard web-job logs on the app-service:
 
-![A screenshot of a computer Description automatically generated](media/36e05056efe5b20cdf75d644c4d2c2aa.png)
+![A screenshot of a computer Description automatically generated](media/monitoring-web-job-log-files.png)
 
 In Kudu, the app-service logs are available, including any output from either web-job.
 
 Navigate to `D:\home\data\jobs\continuous` + name of web-job, to see the file-system log.
 
-![A screenshot of a computer Description automatically generated](media/88463d7dbec51021b7480b9ba091fd14.png)
+![A screenshot of a computer Description automatically generated](media/monitoring-web-job-log-files-2.png)
 
 You can edit the file directly to see the contents or download to your local computer.
 
@@ -93,7 +93,7 @@ You can edit the file directly to see the contents or download to your local com
 
 Once everything is running, we highly recommend creating alerts for the system to monitor health & be able to respond to problems, should they happen.
 
-![Graphical user interface, text, application, email Description automatically generated](media/7a8a9fd2590b64b04b5bba4ef1ab4843.png)
+![Graphical user interface, text, application, email Description automatically generated](media/monitoring-recommended-setup-health-alerts.png)
 
 If something like this happens, you need alerts to warn you before the imports stop working.
 
@@ -119,7 +119,7 @@ We’re going to monitor the following metrics & problems:
 
 This we can do with Application Insights alerts.
 
-![Graphical user interface, text, application, email Description automatically generated](media/be6e23485e64855669288451111b64dd.png)
+![Graphical user interface, text, application, email Description automatically generated](media/monitoring-permissions.png)
 
 Rules allow us to be notified when specific events occur.
 
@@ -129,7 +129,7 @@ Why might this happen? A bad deploy of a new tracker version for example. It pro
 
 Create a new rule & add a condition:
 
-![Graphical user interface, text, application, email Description automatically generated](media/fb5af3d7916720cf102a3f9bc2a7c104.png)
+![Graphical user interface, text, application, email Description automatically generated](media/monitoring-permissions-2.png)
 
 The signal for the condition will be "custom log search" meaning, from the results of an Application Insights query.
 
@@ -139,7 +139,7 @@ For the alert logic, in this case, we want to know when no hits are arriving "fo
 
 If there’s been no hits at all in 48 hours on any sites, then the chances are there’s something wrong – you may have your own ideas what X may need to be, but in this example, our alert will look like this:
 
-![Graphical user interface, application Description automatically generated](media/0f41222da0438d155ea8cf195b70421a.png)
+![Graphical user interface, application Description automatically generated](media/monitoring-permissions-3.png)
 
 Here we can see that when page-views are equal to 0 over the last 48 hours (2880 minutes), the rule will trigger. In this case we’ve had 6 hits over the last 48 hours, which has been the case each 6 times it’s been checked over the last 3 hours (the number of evaluations is shown to give you an idea of the evolution of the data over time, but in our case it’s a demo environment hence the low traffic).
 
@@ -147,15 +147,15 @@ Save the trigger.
 
 Next up: define an action when the trigger is hit, which we do with "action groups", which is basically a way configuring a collection of things to happen when a trigger is hit. You pre-save an action group & associate it to an alert.
 
-![Graphical user interface, application Description automatically generated](media/85c5588cdba0e01e29900ff626adc979.png)
+![Graphical user interface, application Description automatically generated](media/monitoring-permissions-4.png)
 
 From an alert, this is now selectable.
 
-![Graphical user interface, text, application, email Description automatically generated](media/e933c64ea4f98449cefa488fd83c38aa.png)
+![Graphical user interface, text, application, email Description automatically generated](media/monitoring-permissions-5.png)
 
 Now add the alert details...
 
-![Graphical user interface, application Description automatically generated](media/21df4363295577aa9979bf7d034e21be.png)
+![Graphical user interface, application Description automatically generated](media/monitoring-permissions-6.png)
 
 ...and create. It will now be active.
 
@@ -188,7 +188,7 @@ This will give alerts for persistent SQL errors, and much sooner, any problems w
 
 For this, you need to add an alert to the "app service plan" of the "app service".
 
-![Graphical user interface, text, application Description automatically generated](media/1471873e8a7ab98ccc673d776f707968.png)
+![Graphical user interface, text, application Description automatically generated](media/monitoring-infrastructure-load.png)
 
 It’s normal to have high CPU, so set this trigger value high for a fairly long period.
 
@@ -196,7 +196,7 @@ It’s normal to have high CPU, so set this trigger value high for a fairly long
 
 Create the alert on the database & select "DTU percentage" for the signal (not DTUs used). DTUs are a simplified measure of CPU, memory, disk R/W all together. If the database is consistently at 100% then you need to scale up the number of DTUs available.
 
-![Graphical user interface Description automatically generated with low confidence](media/3f66442f2fb4ce6a0c2c53de6fa71463.png)
+![Graphical user interface Description automatically generated with low confidence](media/monitoring-infrastructure-load-2.png)
 
 DTUs explained - [Service tiers - DTU-based purchase model - Azure SQL Database \| Microsoft Docs](https://docs.microsoft.com/en-us/azure/azure-sql/database/service-tiers-dtu)
 

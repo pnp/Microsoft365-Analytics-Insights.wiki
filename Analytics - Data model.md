@@ -133,7 +133,7 @@ Windows | Mac | Mobile | Web
 * Used Android
 * Used WinPhone
 
-#### Yammer Devices by Platoform/OS
+#### Yammer Devices by Platform/OS
 
 * Used Web
 * Used Mobile
@@ -179,6 +179,6 @@ The raw data for the report can be found in the following tables of the database
 ### Audit events
 
 * dbo.audit_events
-* dbo.event_copilot_chats
-* dbo.event_copilot_files
-* dbo.event_copilot_meetings
+* dbo.copilot_chats
+* dbo.copilot_event_files
+* dbo.copilot_event_meetings

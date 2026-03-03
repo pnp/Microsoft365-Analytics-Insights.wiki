@@ -8,13 +8,13 @@ Go-to the root address of your app service (as seen from the portal):
 
 If the runtime authentication settings are correct, you’ll be able to login to your app-service & see the status website:
 
-![Graphical user interface, text, application, email Description automatically generated](media/9cdeb1b52c22b81c606a2037ea89ff43.png)
+![Graphical user interface, text, application, email Description automatically generated](media/verify-verify-limit-access-to-solution-website.png)
 
 Next up: **limiting access to this website**.
 
 Depending on your company directory policies, this website may be accessible to anyone with a valid login on the same directory. We recommend you limit access to this site to just specific users that administer the analytics solution.
 
-![Graphical user interface, application Description automatically generated](media/3bf8f72b1632d315af715456887bdd7a.png)
+![Graphical user interface, application Description automatically generated](media/verify-verify-limit-access-to-solution-website-2.png)
 
 Here you can set whether only specifically assigned users should have access to the web application or anyone in the organization. We recommend limiting the access to specific administrators:
 
@@ -25,18 +25,18 @@ We need to verify that data is being imported successfully into the SQL database
 1. In the Azure Portal, under the App Service -> "web-jobs" blade you should see two web-jobs "AppInsightsImporter" and "Office365ActivityImport".
     1. They should both say "running".
 
-        ![A screenshot of a computer Description automatically generated](media/2230ae4a14e079564ae2e1bf9c07f37f.png)
+        ![A screenshot of a computer Description automatically generated](media/verify-verify-import-jobs-are-running.png)
 
     2. You can click "logs" to open a new tab/window & see the web-job logs to determine any errors.
     3. Both web-jobs print their configured values at start-up, so verify these settings if there are any errors.
 
 The AppInsightsImporter should look something like this on a good start-up:
 
-![A screenshot of a computer Description automatically generated](media/f6e1ff049ff3aa6d0d6ad56cd83da18f.png)
+![A screenshot of a computer Description automatically generated](media/verify-verify-import-jobs-are-running-2.png)
 
 The Office365ActivityImporter job should report something like this if it is working fine:
 
-![A screenshot of a computer Description automatically generated](media/f43265d2ec0f50254647bc2560edee4b.png)
+![A screenshot of a computer Description automatically generated](media/verify-verify-import-jobs-are-running-3.png)
 
 These logs are also available at `C:\home\data\jobs\continuous` on the app service if you want to look at the full log.
 

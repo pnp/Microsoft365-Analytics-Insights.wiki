@@ -51,7 +51,10 @@ These tables are specific for web-browsing activity only.
 | hits          | Every hit tracked, linked to a parent session. It has various lookup foreign keys.                           |
 | page_titles   | Page-title lookups.                                                                                          |
 | provinces     | Provinces lookup. Names only.                                                                                |
+| operating_systems | Operating system name lookup. Names only.                                                                 |
 | sessions      | A single session that will have 1+ hit. Contains a session ID                                                |
+| searches      | A search done by a user. Linked to a search-term and session.                                                |
+| search_terms  | Search term lookup table.                                                                                    |
 | page_likes    | Which users have liked which pages                                                                           |
 | page_comments | Comments left on pages by whom. Comments have an optional parent ID if they are replies to another comment.  |
 
@@ -116,6 +119,12 @@ All the workload specific tables join back to the common table for common event-
 | ignored_audit_events       | Events that’ve been ignored (weren’t relevant to import)                                                                 |
 | audit_event_azure_ad_props | Extra properties sent from Activity API for Azure AD events.                                                             |
 | audit_event_exchange_props | Extra properties sent from Activity API for Exchange events.                                                             |
+| audit_event_prop_names     | Property name lookup table for extended audit event properties.                                                          |
+| audit_event_prop_vals      | Property value lookup table for extended audit event properties.                                                         |
+| event_file_ext             | File extension lookup table for audit events.                                                                            |
+| event_file_names           | File name lookup table for audit events.                                                                                 |
+| event_operations           | Operation name lookup table – FilePreviewed, FileCheckedOut, New-Mailbox, etc.                                           |
+| event_types                | SharePoint event item-type lookup table (file, page, web, folder, etc).                                                  |
 
 **Note**: the workloads that are imported are defined in "ContentTypesListAsString" configuration key of the activity importer.
 
@@ -138,6 +147,10 @@ These tables are specific for Teams activity only.
 | teams_user_device_usage_log      | Aggregate stats for Teams user device usage per day – whether users used Teams on: web, Windows Phone, Android, iOS, Mac, and Windows. |
 | team_membership_log              | Daily log of membership to a team – user & team for a given date.                                                                      |
 | team_owners                      | Current owners of each Team – user, and Team lookups.                                                                                  |
+| teams_channel_user_log           | Per-user activity for a team channel on a given date – posts, replies, mentions made and received.                                     |
+| teams_channel_tabs_log           | Daily log of which tabs are on which channels.                                                                                         |
+| teams_user_channel_reactions     | User reactions in team channels – reaction type, user, channel, and date.                                                              |
+| teams_reaction_types             | Reaction type lookup table (like, heart, etc).                                                                                         |
 
 ## Calls
 
@@ -172,6 +185,27 @@ These tables are specific for Yammer activity only.
 | yammer_device_activity_log | With what devices are users accessing Yammer                                                            |
 | yammer_group_activity_log  | Activity per group: messages posted, read, liked, number of members                                     |
 
+## Copilot
+
+These tables are specific for Microsoft 365 Copilot activity tracking.
+
+| Table Name                                | Comments                                                                                                          |
+| -| -|
+| copilot_chats                             | Copilot interaction events – app host, agent reference, and credit estimates. Links back to a common audit event. |
+| copilot_event_files                       | Copilot events related to files – file extension, file name, URL, and site lookups.                               |
+| copilot_event_meetings                    | Copilot events related to online meetings – links to online_meetings table.                                       |
+| copilot_agents                            | Copilot agent definitions – name, agent ID, and whether it is a custom agent.                                     |
+| copilot_event_accessed_resources          | Junction table linking copilot events to accessed resources with type, name, URL, and sensitivity label.          |
+| copilot_event_accessed_resource_ids       | Lookup table for accessed resource IDs.                                                                           |
+| copilot_event_accessed_resource_names     | Lookup table for accessed resource names.                                                                         |
+| copilot_event_accessed_resource_site_urls | Lookup table for accessed resource site URLs.                                                                     |
+| copilot_event_accessed_resource_types     | Lookup table for accessed resource types.                                                                         |
+| sensitivity_labels                        | Sensitivity label IDs lookup table. Shared across event types.                                                    |
+| copilot_event_messages                    | Copilot response messages – message ID linked to a copilot chat event.                                            |
+| copilot_ai_models                         | AI model names lookup table (e.g. deep reasoning models).                                                         |
+| copilot_event_ai_models                   | Junction table linking copilot events to AI models used in generating responses.                                  |
+| online_meetings                           | Online meeting definitions – name, meeting ID, and creation date.                                                 |
+
 ## Miscellaneous Tables
 
 These tables are for any other use.
@@ -181,4 +215,8 @@ These tables are for any other use.
 | o365_client_applications | List of Office 365 client applications – name and Microsoft IDs for each one. |
 | sys_telemetry_reports    | Telemetry report contents sent to Microsoft (disabled by default).            |
 | sys_configs              | Configurations applied to system from control-panel.                          |
+| orgs                   | Organisation definitions. Used with org_urls to determine import scope.        |
+| org_urls               | URLs used for importing activity from Office 365. URL base and exact match.    |
+| import_log             | Debugging import log entries – message, machine name, timestamp.               |
+| group_crawl_config     | Groups/Teams crawl configuration – Graph ID and include/exclude flag.          |
 | __MigrationHistory      | Entity Framework 6 migration log. Do not edit!                                |

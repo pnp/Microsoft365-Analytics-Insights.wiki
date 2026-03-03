@@ -31,7 +31,7 @@ There are several import flows in the system involved in any given import cycle:
 
 Each channel will report when it is successfully finished importing with a "FinishedSectionImport" custom event name in Application Insights, along with how long it took. When the importer has finished a whole cycle is a "FinishedImportCycle" event is logged; also with the total time taken.
 
-![Graphical user interface, text, application Description automatically generated](media/e9a33ab21deda3d41daaf38e75484552.png)
+![Graphical user interface, text, application Description automatically generated](media/troubleshooting-general-troubleshooting.png)
 
 Here we can see import cycles per process, and in each cycle the sections being confirmed as completed.
 
@@ -99,7 +99,7 @@ If call records aren’t being imported into SQL, you need to:
   * Go-to the app-service webpage.
   * Click the "test webhook with validation POST" link to simulate a web-hook call.
 
-![A screenshot of a computer Description automatically generated](media/000d9e5555cb8e7df0302e49af02b235.png)
+![A screenshot of a computer Description automatically generated](media/troubleshooting-no-calls-data-in-database.png)
 
 * Verify the subscription for Graph calls is created.
   * In Application Insights, log analytics: run this query:
@@ -143,7 +143,7 @@ Check webjobs are running and any exceptions in Application Insights.
 Also seen in logs: "FATAL ERROR: No org URLs found in database!".
 Make sure there is at least one record in the "orgs_urls" table
 
-![A computer screen shot of a computer screen Description automatically generated](media/489b68d58583c02828a8452bec7f118a.png)
+![A computer screen shot of a computer screen Description automatically generated](media/troubleshooting-office365activityimporter-web-job-restarts.png)
 
 Without anything here, all activity would be imported, so if the table is empty then the web-job aborts execution & hence this error.
 
@@ -151,11 +151,11 @@ Without anything here, all activity would be imported, so if the table is empty 
 
 If you see no data in Application Insights for any of the importer web-jobs like this:
 
-![A screenshot of a computer Description automatically generated](media/8f2d549e1057f511a921548d93a8bb95.png)
+![A screenshot of a computer Description automatically generated](media/troubleshooting-no-logging-in-application-insights.png)
 
 You need to check the app-service logs to figure out why.
 
-![A screenshot of a computer Description automatically generated](media/e40b0633eca6612242651d7196532a35.png)
+![A screenshot of a computer Description automatically generated](media/troubleshooting-no-logging-in-application-insights-2.png)
 
 In this case, we’ve updated the system without migrating the database correctly to the new schema, so the data-layer (entity framework) can’t initialise the database correctly & crashes.
 
@@ -171,7 +171,7 @@ This is due to a mismatch between the solution binaries & the database; usually 
 
 The installer application can update the schema if needed & should be done when applying updates, with this option:
 
-![A screenshot of a computer Description automatically generated](media/ae95f41e7dde7d06e09b014717d43201.png)
+![A screenshot of a computer Description automatically generated](media/troubleshooting-database-schemacontext-model-error.png)
 
 This option will use the installer in the software sources (not the installer running the install) to initialise & upgrade the database schema. The installer calls a copy of itself.
 
@@ -181,11 +181,11 @@ The reason we use the "downloaded" installer is so we can be reasonably sure the
 
 If you want to forcibly update a database to the same data-model as the installer itself, you can do so via this menu option:
 
-![A screenshot of a computer Description automatically generated](media/107ecb1678dc59fff05f8f7dd9024ebf.png)
+![A screenshot of a computer Description automatically generated](media/troubleshooting-forcing-schema-updates.png)
 
 This window will perform the same operation as the proxy install, but in this installer instance.
 
-![A screenshot of a computer Description automatically generated](media/0f80060d976e38571a5816fdf7120e3a.png)
+![A screenshot of a computer Description automatically generated](media/troubleshooting-forcing-schema-updates-2.png)
 
 >**Important**: only do this if you are absolutely certain the installer you are running is the right build.
 
@@ -199,11 +199,11 @@ Setting any category as "false" will mean that part is skipped.
 
 These options are also set on the installer:
 
-![Graphical user interface, text, application, email Description automatically generated](media/a23aa0f65047ec40d91a5b8e92507e20.png)
+![Graphical user interface, text, application, email Description automatically generated](media/troubleshooting-forcing-schema-updates-3.png)
 
 If you want to change them later, you can change them in the app service configuration:
 
-![Graphical user interface, text, application, email Description automatically generated](media/e5c08fed1fd9d6d4a5e6995090e8034f.png)
+![Graphical user interface, text, application, email Description automatically generated](media/troubleshooting-forcing-schema-updates-4.png)
 
 Save configuration, and the next import cycle will skip whatever’s not enabled.
 
@@ -213,17 +213,17 @@ Some customers may have firewall restrictions that limit outbound traffic. For t
 
 We have built a test functionality to help clarify if the right ports are open:
 
-![Graphical user interface, text, application, email Description automatically generated](media/10c4f7f4ee26fd9fd2e6ee8c74712c43.png)
+![Graphical user interface, text, application, email Description automatically generated](media/troubleshooting-network-restrictions-for-ftps-sql-outbound-ports.png)
 
 You can test FTPS and SQL outbound in the installer using either an example FTPS & SQL endpoint we’ve provisioned for these tests, or after creating your own App Service & SQL server, use those endpoints for the "test configuration".
 
 This is useful if your security teams require the outbound rule to be for a specific endpoint and you want to verify with the test configuration button.
 
-![Graphical user interface, text, application, email Description automatically generated](media/ab9bb0fa005f204f0a43e0382fdea4ec.png)
+![Graphical user interface, text, application, email Description automatically generated](media/troubleshooting-network-restrictions-for-ftps-sql-outbound-ports-2.png)
 
 Here we’re automatically detecting the FTP host used in our app-service that’s been created and configured in the installer (either created already by the installer, or manually). These endpoints can then be used for the tests.
 
-![Graphical user interface, text, application Description automatically generated](media/66817280af974d1f3273238b4bf5cbe2.png)
+![Graphical user interface, text, application Description automatically generated](media/troubleshooting-network-restrictions-for-ftps-sql-outbound-ports-3.png)
 
 If your networking team require outbound ports open to a specific endpoint and you wish to use the test functionality, this is how you can change the test configuration.
 

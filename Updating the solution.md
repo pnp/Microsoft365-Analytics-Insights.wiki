@@ -6,11 +6,11 @@ The new version can either be a stable build or a testing build if you need a fi
 
 For stable builds, just follow the installation instructions again making sure that the "latest stable" release option is selected in the sources tab:
 
-![Graphical user interface, text, application Description automatically generated](media/f7fee2a85fc7340e7f977b4e7c82cb21.png)
+![Graphical user interface, text, application Description automatically generated](media/updating-the-solution-installer-upgrade-method.png)
 
 For testing/dev builds you need to download each component manually from the releases website, and then in the installer specify each file location:
 
-![Graphical user interface, text, application Description automatically generated](media/7f8a11899b0c806f07999f09806a4bd0.png)
+![Graphical user interface, text, application Description automatically generated](media/updating-the-solution-installer-upgrade-method-2.png)
 
 Make sure you don’t mismatch each file.
 
@@ -25,6 +25,6 @@ Start the installation as before from the same configuration file + the above se
 
 The output should look something like this:
 
-![Text Description automatically generated](media/bf97ae99a474dd839c890328315084a3.png)
+![Text Description automatically generated](media/updating-the-solution-installer-upgrade-method-3.png)
 
 **Important**: once done, verify the web-jobs are running as per section 4.4.2. If a database schema change has been applied or is required, then you should double-check the new binaries are running correctly.

@@ -50,7 +50,7 @@ Shared Access Signature URLs are generated from uploaded PS files to give read-o
 
 You can control retention with the `WeeksToKeep` variable:
 
-![WeeksToKeep variable](media/e51528c250ee44076846270e97293fc3.png)
+![WeeksToKeep variable](media/analytics-weekstokeep-variable.png)
 
 This variable is read by the maintenance script.
 
@@ -101,21 +101,21 @@ If you see data in the dbo.* tables, you can move forward.
 
 Schedules are pre-created in the automation account; they just need linking to the right runbooks. Link the schedules by going to the Automation account in Azure portal.
 
-![Runbook list](media/ebc34465ff6c74abb58f6836304e0479.png)
+![Runbook list](media/analytics-runbook-list.png)
 
 #### Create Schedules for Database Maintenance
 
 Find the runbooks and click on `Database_Maintenance`.
 
-![Link to schedule location](media/62a1fad26c4ecc80f0bd72c43a1073be.png)
+![Link to schedule location](media/analytics-link-to-schedule-location.png)
 
 Link the runbook to a schedule – we’ll add this runbook to two schedules, one by one. First one is `activitylog` maintenance, every `Sunday at 1pm`:
 
-![Schedule choosen](media/6d16af070d721bf7b1a688df4148b68c.png)
+![Schedule choosen](media/analytics-schedule-choosen.png)
 
 Now set the parameter to start. Click "configure parameters and run settings" and enter `activitylog` in the MAINTENANCETYPE parameter box:
 
-![MAINTENANCETYPE parameter](media/9721800dae1f41515e90d9cf1c74a1b3.png)
+![MAINTENANCETYPE parameter](media/analytics-maintenancetype-parameter.png)
 
 Click OK to confirm parameters. Click OK to confirm this schedule.
 
@@ -126,13 +126,13 @@ Now link another schedule for this runbook to create one for weekly DB maintenan
 
   * MAINTENANCETYPE = `weekly`
 
-![Schedule configured](media/80ce070624fd7ca7fcea1854f1870724.png)
+![Schedule configured](media/analytics-schedule-configured.png)
 
 Click OK to save.
 
 Confirm you see both schedules for the maintenance runbook:
 
-![Maintenance runbook with double schedule](media/6000ef545dd258d09a699608e99a6620.png)
+![Maintenance runbook with double schedule](media/analytics-maintenance-runbook-with-double-schedule.png)
 
 #### Create Schedule for Weekly Update
 
@@ -141,7 +141,7 @@ Link a new schedule for the runbook `Weekly_Update`:
 * Schedule: `Weekly Sunday 6pm`
 * No parameters
 
-![Runbook scheduled](media/612fa10fdd64f90a89fffc4c181ab329.png)
+![Runbook scheduled](media/analytics-runbook-scheduled.png)
 
 Both these jobs should run without errors but should only be run out of peak hours.
 
