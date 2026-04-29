@@ -1,5 +1,6 @@
 * [Prerequisites](Prerequisites)
 * [Installation](Deployment%20Guidance)
+* [Private Endpoints](Private%20Endpoints)
 * [Release notes](Release%20Notes)
 * [Analytics reports](Analytics)
 * [Copilot analytics](Copilot)
