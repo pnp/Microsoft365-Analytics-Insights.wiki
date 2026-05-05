@@ -65,11 +65,11 @@ API | Permission | Reason
 -|-|-
 Graph | AppCatalog.Read.All | Reading apps in the Teams app catalog.
 Graph | CallRecords.Read.All | Reading call-record data after calls are made.
-Graph | Files.Read.All | Reading Copilot event contexts.
 Graph | Group.Read.All | Enumerating Teams data.
-Graph | OnlineMeetings.Read.All | Reading Copilot event contexts.
+Graph | OnlineMeetings.Read.All | Reading Copilot event meeting context.
 Graph | Organization.Read.All | Reading SKUs for users at an org level.
 Graph | Reports.Read.All | Reading user and device usage reports.
+Graph | Sites.Read.All | Reading SharePoint file metadata for Copilot file events (via `/sites/{id}/lists/{listId}/items`).
 Graph | TeamsAppInstallation.ReadForUser.All | (Optional) Reading Teams apps users have installed for themselves
 Graph | User.Read.All | Resolving user IDs to email addresses. Required for various processes.
 Office 365 Management | ActivityFeed.Read | Reading audit data for SharePoint Online events.

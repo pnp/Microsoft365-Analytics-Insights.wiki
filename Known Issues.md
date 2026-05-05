@@ -39,7 +39,7 @@ If you see this message on logging into the app-service website, you may need to
 consent to the Graph permissions still or if the delegated permission are incorrect.
 
 * First, check all the permissions are present – both application & delegated (see
-"prerequisite permissions" above).
+[Prerequisites > Permissions](Prerequisites#permissions)).
   * **Note**: "Team.ReadBasic.All" is both an application permission and a delegated
   one. We need specifically the "user delegated" permission. If this distinction is
   incorrect, you will see the above error message.

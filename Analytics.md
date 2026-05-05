@@ -24,7 +24,7 @@ The resources that automate the weekly aggregation of the data used by the Power
 
     Name | Description | Schedule
     -|-|-
-    Weekly|Aggregates data for the report|Sunday 6pm
+    Weekly_Update|Aggregates data for the report|Sunday 6pm
     Database_Maintenance|Keeps SQL indexes and statistics updated|Sunday 1pm and Sunday 11pm
     Aggregation_Status|Outputs table sizes and row counts.|On-demand (manual)
 
@@ -147,7 +147,7 @@ Both these jobs should run without errors but should only be run out of peak hou
 
 ### 3. Wait for runbooks to run
 
-The aggregation runbook `Weekly` will run on the next Sunday. You can start it manually and wait for it to finish.
+The aggregation runbook `Weekly_Update` will run on the next Sunday. You can start it manually and wait for it to finish.
 
 >Note: Sometimes the data to aggregate can be large and the runbook may timeout. Runbooks have a 3 hour maximum execution time. You can start the runbook and the work will continue where it stopped the last time.
 
