@@ -206,6 +206,16 @@ These tables are specific for Microsoft 365 Copilot activity tracking.
 | copilot_event_ai_models                   | Junction table linking copilot events to AI models used in generating responses.                                  |
 | online_meetings                           | Online meeting definitions – name, meeting ID, and creation date.                                                 |
 
+## Email
+
+These tables are populated by the optional Sent Email Import feature, which reads each user's `sentitems` folder via Microsoft Graph. Requires the `Mail.Read` Graph application permission.
+
+| Table Name             | Comments                                                                                                                                                                                                                                                                                                                                |
+| -| -|
+| sent_emails            | One row **per sent message**. Columns: `subject`, `sent_date`, `graph_message_id` (the Graph message ID, unique), `cognitive_score` (optional positive-sentiment score from Azure AI Language), `from_address_id`, and `user_id` (the sender). Recipients live in `sent_email_recipients` so message-level fields are not duplicated. |
+| sent_email_recipients  | Intermediary table linking `sent_emails` to recipient `email_addresses`. Columns: `sent_email_id`, `recipient_address_id`. Unique index on `(sent_email_id, recipient_address_id)`. Cascades on `sent_emails` delete.                                                                                                                  |
+| email_addresses        | Lookup table for sender and recipient email addresses referenced by `sent_emails.from_address_id` and `sent_email_recipients.recipient_address_id`.                                                                                                                                                                                    |
+
 ## Miscellaneous Tables
 
 These tables are for any other use.

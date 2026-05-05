@@ -96,6 +96,7 @@ High-level Outlook usage statistics.
 | Element | Description |
 |-|-|
 | User activity. More information on fields in activity reports: [https://docs.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports?view=o365-worldwide\#which-activity-reports-are-available-in-the-admin-center](https://docs.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports?view=o365-worldwide#which-activity-reports-are-available-in-the-admin-center) | By user: Email send count. Email receive count. Email read count. Meeting created count. Meeting interacted count. |
+| Sent emails (optional). Read directly from each user's `sentitems` folder via the Graph delta query. Requires the `Mail.Read` Graph application permission. | Per recipient of each sent message: subject, sent date/time, sender address, recipient address, and (optional) Azure AI Language positive-sentiment score for the message body. |
 
 ### OneDrive Usage
 

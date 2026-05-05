@@ -70,6 +70,7 @@ Graph | OnlineMeetings.Read.All | Reading Copilot event meeting context.
 Graph | Organization.Read.All | Reading SKUs for users at an org level.
 Graph | Reports.Read.All | Reading user and device usage reports.
 Graph | Sites.Read.All | Reading SharePoint file metadata for Copilot file events (via `/sites/{id}/lists/{listId}/items`).
+Graph | Mail.Read | (Optional) Reading mailbox sent items for the Sent Email Import feature. Required only when `SentEmails` is enabled in `ImportJobSettings`. See [Sent Email Import](https://github.com/pnp/Microsoft365-Analytics-Insights/tree/main/src/AnalyticsEngine/WebJob.Office365ActivityImporter.Engine/Graph/Email).
 Graph | TeamsAppInstallation.ReadForUser.All | (Optional) Reading Teams apps users have installed for themselves
 Graph | User.Read.All | Resolving user IDs to email addresses. Required for various processes.
 Office 365 Management | ActivityFeed.Read | Reading audit data for SharePoint Online events.
