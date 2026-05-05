@@ -130,6 +130,28 @@ Next, we need to integrate the app service into our VNet so the web-jobs can acc
 
 > **Important**: This outbound VNet integration step is required even when using the installer. The installer creates the private endpoint (inbound) and sets the `WEBSITE_VNET_ROUTE_ALL` and `WEBSITE_DNS_SERVER` app settings, but does not yet configure the outbound VNet integration.
 
+#### VNet Integration Subnet Requirement
+
+App Service VNet integration requires a **dedicated subnet** delegated to `Microsoft.Web/serverFarms`. You cannot use the same subnet that contains your private endpoints or VMs. If your VNet only has a single `default` subnet, you must create an additional subnet for integration:
+
+```bash
+az network vnet subnet create \
+  --resource-group <your-rg> \
+  --vnet-name <your-vnet> \
+  --name app-integration \
+  --address-prefixes 10.0.1.0/24 \
+  --delegations Microsoft.Web/serverFarms
+```
+
+A `/28` is the minimum size, but `/24` is recommended. Once created, select this subnet when configuring VNet integration on the App Service.
+
+> **Troubleshooting**: If you disable public access on Service Bus (or other resources) and the App Service returns `401 - IP has been prevented to connect to the endpoint`, this means the App Service is still routing traffic via its public IP. Verify:
+> 1. VNet integration is configured with the dedicated subnet above
+> 2. **Route All** is enabled (`WEBSITE_VNET_ROUTE_ALL` = `1`)
+> 3. The `privatelink.servicebus.windows.net` (or relevant) private DNS zone is **linked to the VNet** used by the App Service integration
+>
+> You can confirm DNS resolution from the App Service using Kudu console: `nameresolvercli <namespace>.servicebus.windows.net` — it should return the private IP (e.g. `10.0.0.x`), not a public IP.
+
 Now, any HTTP calls from outside the private network will not arrive at the app service.
 
 ### SQL Server
