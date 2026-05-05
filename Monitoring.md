@@ -83,7 +83,7 @@ If Application Insights does not show data for some reason, web-jobs also log fi
 
 In Kudu, the app-service logs are available, including any output from either web-job.
 
-Navigate to `D:\home\data\jobs\continuous` + name of web-job, to see the file-system log.
+Navigate to `C:\home\data\jobs\continuous` + name of web-job, to see the file-system log.
 
 ![A screenshot of a computer Description automatically generated](media/monitoring-web-job-log-files-2.png)
 
@@ -208,7 +208,7 @@ Redis is unlikely to need scaling as it’s usage is fairly limited, but just in
 
 Service bus can need scaling if the number of calls to be tracked is very high. Check the "Throttled Requests" signal and make sure it stays at 0 always, as with "server errors".
 
-Other
+#### Other
 
 * AAD App secret expiration
 

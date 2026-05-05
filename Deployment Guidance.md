@@ -4,7 +4,7 @@ The following sections document the steps required to deploy the Office 365 Adva
 
 The deployment can be done automatically or manually - but installation is highly recommended to be done with the installer/control-panel application if possible.
 
-First, go ahead and read the [prerequisites page](prerequisites.md). Then come back here once you have understood them.
+First, go ahead and read the [prerequisites page](Prerequisites). Then come back here once you have understood them.
 
 ## Getting the installer
 
@@ -153,7 +153,7 @@ The application should be now created. You need the client ID, secret value, and
 
 The runtime service principal must have permissions granted to the activity and Graph API. This is not something granted by default, so needs to be added after registration.
 
-The list of permissions can be found in the [prerequisites docs](prerequisites.md#permissions).
+The list of permissions can be found in the [prerequisites docs](Prerequisites#permissions).
 
 In the runtime app registration, add the permissions in the following screenshot. Click "API permissions" and then "Add a permission".
 
@@ -290,7 +290,7 @@ Test the configuration by accessing the root URL of the web-app.
 
 ## Solution installation – Automatic Setup
 
->**Note**: Follow these steps using the installer application. For manual installation and creation of the required Azure resources, visit this page: [Install manually](install_manually.md)
+>**Note**: Follow these steps using the installer application. For manual installation and creation of the required Azure resources, visit this page: [Install manually](Installation-–-Manual-Setup)
 
 The first step is to set up the data collection.
 
@@ -419,7 +419,7 @@ Once you are ready to go, click "install/upgrade" to apply your chosen configura
 
 You'll see the installer will create any resources that do not exist yet and will also run any actions specified above. If you're upgrading an existing solution, it's highly recommended you allow schema upgrades.
 
-Any errors found will be logged & the installation can be run several times without any risk. If you do have any errors please verify the solution prerequisites are ready (see [prerequisites](prerequisites.md)).
+Any errors found will be logged & the installation can be run several times without any risk. If you do have any errors please verify the solution prerequisites are ready (see [prerequisites](Prerequisites)).
 
 ## Additional solutions
 
@@ -469,11 +469,11 @@ Enabling this extension will provision additional tables in the SQL database. Th
 
 ![Activity Analytics report screenshot](media/activity-analytics-report.png)
 
-Review the instructions here to setup the analytics extensions: [Set up analytics](analytics/README.md)
+Review the instructions here to setup the analytics extensions: [Set up analytics](Analytics)
 
 ## Further reading
 
-- [Verify the deployment](verify.md)
-- [Troubleshooting](troubleshooting.md)
-- [Known issues](knownissues.md)
-- [Database Schema](dbschema.md)
+- [Verify the deployment](Verify)
+- [Troubleshooting](Troubleshooting)
+- [Known issues](Known%20Issues)
+- [Database Schema](Database%20Schema)

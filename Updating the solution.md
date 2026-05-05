@@ -27,4 +27,4 @@ The output should look something like this:
 
 ![Text Description automatically generated](media/updating-the-solution-installer-upgrade-method-3.png)
 
-**Important**: once done, verify the web-jobs are running as per section 4.4.2. If a database schema change has been applied or is required, then you should double-check the new binaries are running correctly.
+**Important**: once done, verify the web-jobs are running as per the [Verify](Verify#verify-import-jobs-are-running) page. If a database schema change has been applied or is required, then you should double-check the new binaries are running correctly.

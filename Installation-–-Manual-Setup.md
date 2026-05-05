@@ -185,7 +185,7 @@ The solution depends on a Redis instance for various caching layers, so we need 
 
 ![A screenshot of a computer Description automatically generated](media/manual-setup-create-azure-cache-for-redis-2.png)
 
-Create Service Bus Namespace + Queue
+### Create Service Bus Namespace + Queue
 
 The solution uses service-bus to queue asynchronous events for background processing, for example incoming call notifications.
 
@@ -277,7 +277,7 @@ Copy the contents of the zip into the `wwwroot` folder of the app-service.
 
 ![A screenshot of a computer Description automatically generated](media/manual-setup-publish-app-service-website-2.png)
 
-Verify the website worked by visiting the app-service URL, after configuring the app service below. See section 2.4.1 for how to verify the app-service.
+Verify the website worked by visiting the app-service URL, after configuring the app service below. See [Verify](Verify) for how to verify the app-service.
 
 ## Configure App Service Connection Strings & App Settings
 
@@ -296,6 +296,8 @@ Finally, with everything prepared, we need to configure the app service with the
 Ignore any value not inside the red brackets (‘WEBSITE_NODE_DEFAULT_VERSION’ for example)
 
 The app-service configuration is common for both web-jobs.
+
+>**Note**: if you are using the installer with VNet integration enabled, the installer also adds the `WEBSITE_VNET_ROUTE_ALL=1` and `WEBSITE_DNS_SERVER=168.63.129.16` app settings. If you are configuring the app service manually behind a VNet with private endpoints, set these values yourself so the app service routes outbound traffic through the integration subnet and resolves the private DNS zones correctly.
 
 ## Deploy AITracker via PowerShell
 

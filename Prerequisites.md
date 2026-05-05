@@ -6,7 +6,7 @@ Some prerequisites can be pre-verified with the installer application:
 
 ![Test configuration in the installer](media/installer-test-configuration.png)
 
-See [here](install.md#getting-the-installer) for obtaining the installer application.
+See [here](Deployment%20Guidance#getting-the-installer) for obtaining the installer application.
 
 ## Solution Service Principals
 
@@ -25,7 +25,7 @@ The installer account just needs adding to Azure role-based access control (Azur
 
 The runtime account must have the permissions specified below in [Prerequisite Permissions](#permissions) assigned and consented by an administrator.
 
-See [here](install.md#create-runtime-application) for more details on how to create these accounts.
+See [here](Deployment%20Guidance#create-runtime-application) for more details on how to create these accounts.
 
 ## Preparation Checklist
 
@@ -81,7 +81,7 @@ Application Insights API | Data.Read | Reading Application Insights data. Only n
 
 API | Permission | Reason
 -|-|-
-Graph | ChannelMessage.Read.All | For deep analytics in selected Teams where enabled (see section 2.4.1).
+Graph | ChannelMessage.Read.All | For deep analytics in selected Teams where enabled (see [Enable Deep Analytics for Teams](Deployment%20Guidance#enable-deep-analytics-for-teams)).
 Graph | Team.ReadBasic.All | Read basic Teams information.
 
 ### Credentials

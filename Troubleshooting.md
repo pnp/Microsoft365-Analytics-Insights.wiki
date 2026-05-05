@@ -5,7 +5,7 @@ Contents:
 * [General Troubleshooting](#general-troubleshooting)
 * [Getting Problem Logs](#getting-problem-logs)
 * [Teams, Calls, Events Data Issues](#teams-calls-events-data-issues)
-* [Network Restrictions for FTPS & SQL Outbound Ports](#network-restrictions-for-ftps -sql-outbound-ports)
+* [Network Restrictions for FTPS & SQL Outbound Ports](#network-restrictions-for-ftps--sql-outbound-ports)
 * [Power BI Refresh Troubleshooting](#power-bi-refresh-troubleshooting)
 * [Unexpected SharePoint Page Properties](#unexpected-sharepoint-page-properties)
 
@@ -159,7 +159,7 @@ You need to check the app-service logs to figure out why.
 
 In this case, we’ve updated the system without migrating the database correctly to the new schema, so the data-layer (entity framework) can’t initialise the database correctly & crashes.
 
-Misc Errors
+## Misc Errors
 
 ### Database Schema/Context Model Error
 
@@ -189,7 +189,7 @@ This window will perform the same operation as the proxy install, but in this in
 
 >**Important**: only do this if you are absolutely certain the installer you are running is the right build.
 
-Enabling/Disabling Imports
+## Enabling/Disabling Imports
 
 The system can be set to only import certain data with a "ImportJobSettings" app-service configuration setting:
 
@@ -251,7 +251,7 @@ Once there, find any table that’s showing a yellow exclamation point. Click "e
 
 Select the view that’s got the same name and click "OK". You’ll have to close & apply the changes but hopefully the data refresh will now work.
 
-Multifactor Authentication (MFA) Causing SharePoint Install Errors
+## Multifactor Authentication (MFA) Causing SharePoint Install Errors
 
 Error text: "*'IdcrlException': The sign-in name or password does not match one in the Microsoft account system"*
 
@@ -267,10 +267,10 @@ Workarounds:
 
 ## Unexpected SharePoint Page Properties
 
-If you're not seeing the properties you're expecting for pages in SP and you've verified the page has been refreshed with the [notes](productnotes.md#page-metadata-updates), the next step is to check the API call the tracking JS makes to read page properties.
+If you're not seeing the properties you're expecting for pages in SP and you've verified the page has been refreshed with the [notes](Product%20Notes#page-metadata-updates), the next step is to check the API call the tracking JS makes to read page properties.
 
 ![Page Properties API Call](media/page_props_apicall.jpg)
 
 These are the fields that'll be sent to update for the page in question. Verify the field you're expecting is in this list.
 
-If you can't see this request when you visit the page, you're expecting to see the field on, you should clear the "AITrackerPagesMetadataUploaded" cookie (see [product notes](productnotes.md#page-metadata-updates)).
+If you can't see this request when you visit the page, you're expecting to see the field on, you should clear the "AITrackerPagesMetadataUploaded" cookie (see [product notes](Product%20Notes#page-metadata-updates)).
