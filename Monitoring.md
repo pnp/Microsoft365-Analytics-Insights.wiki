@@ -27,11 +27,11 @@ traces
 | where operation_Name == "Office365ActivityImporter"
 ```
 
-See when "Office 365 importer" has finished an import cycle:
+See when "Office 365 importer" has finished an import cycle (the wait message is logged between import loops):
 
 ```kql
 traces
-| where operation_Name == "Office365ActivityImporter" and message == "Waiting 2 mins..."
+| where operation_Name == "Office365ActivityImporter" and message == "Waiting 10 mins..."
 ```
 
 For call-logging specifically:
@@ -42,7 +42,7 @@ traces
 or operation_Name == "CallRecordWebhookController"
 ```
 
->**Important**: this cycle/message should be no longer than once every 24 hours. Any longer & the backlog will be growing quicker than the importer is importing. If this happens, you need to upscale the database & app-service-plan (see 2.4.4).
+>**Important**: a full import cycle should complete at least once every 24 hours. Any longer & the backlog will be growing quicker than the importer is importing. If this happens, you need to upscale the database & app-service-plan. To monitor this automatically, set up the alert described in [Health Alerts](Health%20Alerts).
 
 "Application Insights importer" web-job messages:
 
@@ -93,134 +93,4 @@ You can edit the file directly to see the contents or download to your local com
 
 Once everything is running, we highly recommend creating alerts for the system to monitor health & be able to respond to problems, should they happen.
 
-![Graphical user interface, text, application, email Description automatically generated](media/monitoring-recommended-setup-health-alerts.png)
-
-If something like this happens, you need alerts to warn you before the imports stop working.
-
-We’re going to monitor the following metrics & problems:
-
-### Data flow health status
-
-* No recent data from App Insights
-* No recent data from Activity API
-* Issue writing data in SQL
-
-### Infrastructure KPIs for capacity monitoring
-
-* App service plan
-* SQL Database
-* Redis
-
-### Permissions
-
-* Access denied errors:
-  * AAD App secret expiration
-  * Yammer access issue (given it’s tied to a service account)
-
-This we can do with Application Insights alerts.
-
-![Graphical user interface, text, application, email Description automatically generated](media/monitoring-permissions.png)
-
-Rules allow us to be notified when specific events occur.
-
-Example: create a rule to check if there’s no recent data into App Insights.
-
-Why might this happen? A bad deploy of a new tracker version for example. It probably won’t happen, but it could for many reasons potentially; but we need to know if this happens ASAP so we can fix it.
-
-Create a new rule & add a condition:
-
-![Graphical user interface, text, application, email Description automatically generated](media/monitoring-permissions-2.png)
-
-The signal for the condition will be "custom log search" meaning, from the results of an Application Insights query.
-
-For the query we just want `pageViews`, nothing else.
-
-For the alert logic, in this case, we want to know when no hits are arriving "for X time". That is obviously going to be enough time that it’s clear there’s a problem instead of just inactivity, so lets say "48 hours".
-
-If there’s been no hits at all in 48 hours on any sites, then the chances are there’s something wrong – you may have your own ideas what X may need to be, but in this example, our alert will look like this:
-
-![Graphical user interface, application Description automatically generated](media/monitoring-permissions-3.png)
-
-Here we can see that when page-views are equal to 0 over the last 48 hours (2880 minutes), the rule will trigger. In this case we’ve had 6 hits over the last 48 hours, which has been the case each 6 times it’s been checked over the last 3 hours (the number of evaluations is shown to give you an idea of the evolution of the data over time, but in our case it’s a demo environment hence the low traffic).
-
-Save the trigger.
-
-Next up: define an action when the trigger is hit, which we do with "action groups", which is basically a way configuring a collection of things to happen when a trigger is hit. You pre-save an action group & associate it to an alert.
-
-![Graphical user interface, application Description automatically generated](media/monitoring-permissions-4.png)
-
-From an alert, this is now selectable.
-
-![Graphical user interface, text, application, email Description automatically generated](media/monitoring-permissions-5.png)
-
-Now add the alert details...
-
-![Graphical user interface, application Description automatically generated](media/monitoring-permissions-6.png)
-
-...and create. It will now be active.
-
-### Alert Rules
-
-To create alerts for the other rules, here are the triggers you need to create. All are based on the "custom log search" signal.
-
-All assume that when the count of the results are 0, then something bad has happened and should fire the trigger.
-
-* No recent data from Activity API
-
-App Insights Query | Time Period | Trigger count
--|-|-
-traces \| where message contains "Finished activity import" | 24 hours (1440 minutes) | 0
-
-This is the message logged at the end of an activity import cycle, assuming no error. We should see at least one a day.
-
-* Issue writing data in SQL
-
-App Insights Query | Time Period | Trigger count
--|-|-
-exceptions \| where outerMessage contains "because the database is read-only" | 10 minutes | > 2
-exceptions \| where outerType == "System.Data.SqlClient.SqlException" | 1 hour | > 10
-
-This will give alerts for persistent SQL errors, and much sooner, any problems with database sizing.
-
-#### Infrastructure Load
-
-* App service plan
-
-For this, you need to add an alert to the "app service plan" of the "app service".
-
-![Graphical user interface, text, application Description automatically generated](media/monitoring-infrastructure-load.png)
-
-It’s normal to have high CPU, so set this trigger value high for a fairly long period.
-
-* SQL Database
-
-Create the alert on the database & select "DTU percentage" for the signal (not DTUs used). DTUs are a simplified measure of CPU, memory, disk R/W all together. If the database is consistently at 100% then you need to scale up the number of DTUs available.
-
-![Graphical user interface Description automatically generated with low confidence](media/monitoring-infrastructure-load-2.png)
-
-DTUs explained - [Service tiers - DTU-based purchase model - Azure SQL Database \| Microsoft Docs](https://docs.microsoft.com/en-us/azure/azure-sql/database/service-tiers-dtu)
-
-* Azure Cache for Redis
-
-Redis is unlikely to need scaling as it’s usage is fairly limited, but just in case, measure "Server Load (Instance Based)" and keep below 80%.
-
-* Service Bus
-
-Service bus can need scaling if the number of calls to be tracked is very high. Check the "Throttled Requests" signal and make sure it stays at 0 always, as with "server errors".
-
-#### Other
-
-* AAD App secret expiration
-
-App Insights Query | Time Period | Trigger count
--|-|-
-exceptions \| where innermostMessage contains "Invalid client secret is provided" | 10 minutes | > 2
-
-* Yammer access issue (given it’s tied to a service account)
-
-App Insights Query | Time Period | Trigger count
--|-|-
-traces \| where message contains "No auth code found for Yammer" | 10 minutes  | > 2
-traces \| where message contains "Error requesting Yammer export" | 10          | > 2
-
-The 1st error occurs when there’s no code in Redis for Yammer, and the 2nd one when the code is invalid. Both should have alerts created for them.
+See [Health Alerts](Health%20Alerts) for the recommended set of Application Insights and Azure Monitor alert rules covering data-flow, infrastructure load and app-secret expiration.
