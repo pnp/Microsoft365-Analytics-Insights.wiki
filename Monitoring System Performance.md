@@ -86,74 +86,57 @@ If `Page-views SQL save` or `Hits batch imported and merged` is the stage that i
 
 ## 3. Compare to previous metrics
 
-### 3.1 `sys_telemetry_reports` table
+### 3.1 Measure table size and row counts
 
-Every 24 hours the `UsageStatsManager` snapshots the size of every table in the database and writes the JSON report to `sys_telemetry_reports` (the same payload that is optionally uploaded to Microsoft if telemetry is enabled, but it is always saved locally too).
-
-The JSON includes a `TableStats` array - one row per user table - with `TableName`, `Rows` and `TotalSpaceMB`. This is the historical record you compare against.
-
-Latest report:
+Run this query against the analytics database to get a per-table breakdown of row count and disk space. The output is sorted largest-first so the tables eating the most space - and most likely to be slowing imports down - are at the top:
 
 ```sql
-SELECT TOP 1 submitted, report
-FROM sys_telemetry_reports
-ORDER BY submitted DESC;
-```
-
-Diff the two most recent reports (row counts per table):
-
-```sql
-;WITH latest AS (
-    SELECT TOP 2 submitted, report
-    FROM sys_telemetry_reports
-    ORDER BY submitted DESC
-),
-parsed AS (
-    SELECT
-        submitted,
-        ROW_NUMBER() OVER (ORDER BY submitted DESC) AS rn,
-        j.TableName,
-        j.[Rows],
-        j.TotalSpaceMB
-    FROM latest
-    CROSS APPLY OPENJSON(report, '$.TableStats')
-        WITH (
-            TableName     nvarchar(200) '$.TableName',
-            [Rows]        bigint        '$.Rows',
-            TotalSpaceMB  decimal(18,2) '$.TotalSpaceMB'
-        ) j
-)
 SELECT
-    n.TableName,
-    o.[Rows]          AS PreviousRows,
-    n.[Rows]          AS CurrentRows,
-    n.[Rows] - o.[Rows]                 AS RowDelta,
-    o.TotalSpaceMB    AS PreviousMB,
-    n.TotalSpaceMB    AS CurrentMB,
-    n.TotalSpaceMB - o.TotalSpaceMB     AS MBDelta
-FROM parsed n
-LEFT JOIN parsed o ON o.TableName = n.TableName AND o.rn = 2
-WHERE n.rn = 1
-ORDER BY MBDelta DESC;
+    t.NAME as TableName,
+    p.rows as [Rows],
+    CAST(ROUND(((SUM(a.total_pages) * 8) / 1024.00), 2) AS NUMERIC(36, 2)) AS TotalSpaceMB
+FROM
+    sys.tables t
+INNER JOIN
+    sys.indexes i ON t.OBJECT_ID = i.object_id
+INNER JOIN
+    sys.partitions p ON i.object_id = p.OBJECT_ID AND i.index_id = p.index_id
+INNER JOIN
+    sys.allocation_units a ON p.partition_id = a.container_id
+LEFT OUTER JOIN
+    sys.schemas s ON t.schema_id = s.schema_id
+WHERE
+    t.is_ms_shipped = 0
+GROUP BY
+    t.Name, s.Name, p.Rows
+ORDER BY
+    TotalSpaceMB DESC, t.Name
 ```
 
-Tables to watch closely - these are normally the largest and the first to cause slowness:
+Use this to answer two different questions:
 
-* `hits`, `searches`, `sessions` - web-traffic
-* `audit_events`, `event_meta_sharepoint`, `event_meta_azure_ad`, `event_meta_exchange`, `event_meta_general`
-* `audit_event_azure_ad_props`, `audit_event_exchange_props`
-* `teams_channel_stats_log`, `teams_channel_stats_log_keywords`, `teams_channel_stats_log_langs`, `teams_channel_tabs_log`, `team_membership_log`, `teams_addons_log`
-* `onedrive_usage_activity_log`, `onedrive_user_activity_log`, `outlook_user_activity_log`, `sharepoint_user_activity_log`, `teams_user_activity_log`
-* `yammer_user_activity_log`, `yammer_group_activity_log`, `yammer_device_activity_log`
+* **"What needs attention right now?"** - The top of the list tells you exactly which table the [`Clean Old Data Data.sql`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/Clean%20Old%20Data%20Data.sql) script (section 4) will benefit most.
+* **"Am I importing data I don't actually care about?"** - If, for example, `audit_event_exchange_props` or one of the `yammer_*_activity_log` tables is huge but nobody in the organisation uses those reports, you can turn that import area off in the control panel and free up substantial space and import time. The largest tables map directly to import areas:
 
-### 3.2 Pair the size diff with the duration trend
+| If this table is huge ... | ... and you don't need that data, turn off |
+|-|-|
+| `hits`, `searches`, `sessions` | SharePoint web tracking (AITracker) |
+| `audit_events`, `event_meta_sharepoint` | SharePoint audit |
+| `event_meta_azure_ad`, `audit_event_azure_ad_props` | Azure AD audit import |
+| `event_meta_exchange`, `audit_event_exchange_props` | Exchange audit import |
+| `event_meta_general` | General audit import |
+| `teams_channel_stats_log*`, `teams_channel_tabs_log`, `team_membership_log`, `teams_addons_log` | Teams Graph import |
+| `onedrive_*_activity_log` | OneDrive usage |
+| `outlook_user_activity_log` | Outlook usage |
+| `sharepoint_user_activity_log` | SharePoint usage reports |
+| `teams_user_activity_log` | Teams usage reports |
+| `yammer_*_activity_log` | Yammer usage reports |
 
-The two queries above are complementary:
+### 3.2 Track the trend over time
 
-* **`sys_telemetry_reports` diff** answers *"is the database getting bigger?"*
-* **App Insights `Finished activity import` chart** answers *"is the importer getting slower?"*
+Snapshot the result of the query above periodically (e.g. weekly into a CSV, a separate `perf_table_sizes_history` table, or a Log Analytics custom table) and diff successive runs. Tables with the largest `MB / week` growth, combined with the App Insights duration trend from section 2.1, tell you whether to **clean up** (section 4), **disable an unused import area**, or **scale up SQL** (see [Monitoring](Monitoring) section 2.4.4).
 
-When both lines are climbing together, you are at the point where the cleanup script in section 4 should be run (or your SQL tier increased - see [Monitoring](Monitoring) section 2.4.4).
+When the database is clearly growing *and* the `Finished activity import` chart is trending upwards, you are at the point where the cleanup script in section 4 should be run (or your SQL tier increased - see [Monitoring](Monitoring) section 2.4.4).
 
 ## 4. Clean-up script for growing data
 
@@ -244,7 +227,7 @@ For the rarer one-off cases, the repo also ships:
 
 | Symptom | First check | Action |
 |-|-|-|
-| Import cycle taking longer over time | KQL `Finished activity import` trend (2.1) | Compare `sys_telemetry_reports` (3.1); run [Clean Old Data Data.sql](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/Clean%20Old%20Data%20Data.sql) (4) |
+| Import cycle taking longer over time | KQL `Finished activity import` trend (2.1) | Run table-size query (3.1); run [Clean Old Data Data.sql](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/Clean%20Old%20Data%20Data.sql) (4) |
 | `Page-views SQL save` / `Hits batch ... merged` slow | Per-stage timings (2.3) | DB-bound - cleanup + index rebuild (4.3) |
 | `API fetch` slow | Per-stage timings (2.3) | Not a DB issue - check M365 / App Insights API throttling |
 | DTU% pinned at 100% | Azure Portal SQL metrics | Upscale DB tier (see [Monitoring](Monitoring) 2.4.4) |
