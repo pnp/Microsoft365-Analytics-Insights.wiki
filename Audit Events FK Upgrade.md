@@ -212,7 +212,7 @@ Use the estimates in §3 and §4 and **multiply by 2** when picking the maintena
 ## 6. During the upgrade
 
 - Watch the SQL session running the migration. The scripts use `RAISERROR ... WITH NOWAIT` to surface live progress — you'll see messages like `batch cleared 10000 (total 290000)` for the orphan cleanup, and a `validating FK (WITH CHECK CHECK CONSTRAINT)` line right before the slow step.
-- It is **safe to leave it running**. The migration runs *outside* the EF migration transaction (`suppressTransaction: true`), so each step commits as it completes. If the connection drops mid-way through the FK validation, you can simply re-run the upgrade — the early steps are idempotent (they check whether they've already been done).
+- It is **safe to leave it running, however long it takes.** The installer's EF migration runner sets `CommandTimeout = 0` (infinite), so the upgrade will not give up part-way through the FK validation scan even if it runs for many hours. The migration also runs *outside* the EF migration transaction (`suppressTransaction: true`), so each step commits as it completes. If the connection drops mid-way through the FK validation, you can simply re-run the upgrade — the early steps are idempotent (they check whether they've already been done) and the orphan-cleanup batches that already committed are preserved.
 
 ---
 
@@ -256,7 +256,7 @@ Once that's confirmed:
   - **Azure SQL DB customers:** temporarily scale to **S7 or Premium (P2 / P4 / P6)** for the upgrade — the runtime drops several-fold.
   - **VM-hosted SQL customers:** if your data disk is Standard HDD or Standard SSD and you have 50M+ rows, **switch the data disk to Premium SSD** before the upgrade.
 - **Before:** stop web jobs, disable Power BI refresh, scale up, confirm backup.
-- **During:** watch the SQL session messages; safe to leave running.
+- **During:** watch the SQL session messages; safe to leave running for as long as it takes — the installer's EF migration command timeout is infinite, so it won't abort mid-validation.
 - **After:** verify FK is trusted and index present, then scale back and re-enable jobs.
 
 ---
