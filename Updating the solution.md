@@ -28,3 +28,17 @@ The output should look something like this:
 ![Text Description automatically generated](media/updating-the-solution-installer-upgrade-method-3.png)
 
 **Important**: once done, verify the web-jobs are running as per the [Verify](Verify#verify-import-jobs-are-running) page. If a database schema change has been applied or is required, then you should double-check the new binaries are running correctly.
+
+## Schema-change considerations
+
+Most upgrades do not change the database schema. When they do, the installer will run any pending Entity Framework migrations during step 3 above. Some migrations can take significant time on large tenants — read the release notes for the version you are upgrading to before starting the maintenance window.
+
+### Audit Events FK upgrade (when upgrading past the release that introduced it)
+
+The release that adds `AddAuditEventsOperationIndex` and `AddAuditEventsOperationFK` repairs a long-missing foreign key on `audit_events.operation_id`. On databases with more than ~50M audit events the FK validation step can take from minutes to hours depending on storage and SQL tier. **Before applying this upgrade on a large database**:
+
+1. Stop the analytics web jobs.
+2. Pause / unschedule Power BI dataset refreshes.
+3. Consider scaling Azure SQL DB up temporarily for the duration of the upgrade.
+
+See [Audit Events FK Upgrade](Audit%20Events%20FK%20Upgrade) for full timing estimates, the orphan-cleanup behaviour, and pre/post sanity-check scripts.

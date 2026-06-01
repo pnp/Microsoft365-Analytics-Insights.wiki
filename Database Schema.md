@@ -110,7 +110,7 @@ All the workload specific tables join back to the common table for common event-
 
 | Table Name                 | Comments                                                                                                                 |
 | -| -|
-| audit_events               | Common events table to all workloads. Contains user, date-time, etc.                                                     |
+| audit_events               | Common events table to all workloads. Contains user, date-time, etc. `operation_id` is a nullable FK to `event_operations.id`; the supporting index `IX_operation_id` and FK `FK_audit_events_event_operations` are restored by the **Audit Events FK Upgrade** for any database that was upgraded through the legacy `Audit Log Migration.sql` path — see [Audit Events FK Upgrade](Audit%20Events%20FK%20Upgrade) before applying this release on a large database. |
 | event_meta_sharepoint      | SharePoint specific event data. Foreign-keys to file-extensions, file-names, related SharePoint Web, item-type, and URL. |
 | event_meta_exchange        | Exchange specific event data. Only extra data is "object ID".                                                            |
 | event_meta_general         | General auditing data. Only extra data is "workload".                                                                    |
@@ -127,6 +127,46 @@ All the workload specific tables join back to the common table for common event-
 | event_types                | SharePoint event item-type lookup table (file, page, web, folder, etc).                                                  |
 
 **Note**: the workloads that are imported are defined in "ContentTypesListAsString" configuration key of the activity importer.
+
+## Power Platform
+
+These tables hold adoption-signal data for Power Apps, Power Automate, Power BI, and Copilot Studio audit events. They are populated from two audit log sources:
+
+* The legacy `Workload="PowerApps"` / `Workload="MicrosoftFlow"` events (top-level fields).
+* The newer unified Power Platform admin activity feed (`Workload="PowerPlatform"`, `RecordType=256`), which carries data inside a property collection of OpenTelemetry-style name/value pairs.
+
+The importer maps both shapes into the same set of tables, so reports do not need to know which feed an event came from. No additional Graph or Office 365 permissions are required beyond the existing `ActivityFeed.Read` used for all other audit imports.
+
+All event-meta tables join back to `audit_events` via `event_id` (1:1, primary-key) for common event fields (`user_id`, `time_stamp`, `operation_id`, etc.).
+
+### Lookup / master tables
+
+| Table Name                  | Comments                                                                                                                                |
+| -| -|
+| power_app_environments      | Distinct Power Platform environments seen across all events. Columns: `environment_id` (the Power Platform GUID), `name`.                |
+| power_platform_client_types | Client type lookup for Power Apps launches (Web, Mobile, Teams, etc.).                                                                  |
+| power_platform_connectors   | Distinct connectors referenced by apps and flows. Columns: `name`, `publisher`, `is_premium`.                                            |
+| power_apps                  | Power App definitions seen in audit events. Columns: `app_id`, `name`, `environment_id`, `first_seen_at`.                                |
+| power_automate_flows        | Power Automate flow definitions seen in audit events. Columns: `flow_id`, `name`, `environment_id`, `first_seen_at`.                     |
+| power_bi_workspaces         | Power BI workspaces seen in audit events. Columns: `workspace_id`, `name`.                                                               |
+| power_bi_reports            | Power BI reports seen in audit events. Columns: `report_id`, `name`, `report_type`, `workspace_id`, `first_seen_at`.                     |
+| power_bi_dashboards         | Power BI dashboards seen in audit events. Columns: `dashboard_id`, `name`, `workspace_id`, `first_seen_at`.                              |
+| copilot_studio_bots         | Copilot Studio bots seen in audit events. Columns: `bot_id`, `name`, `environment_id`, `first_seen_at`.                                  |
+| power_app_connectors        | Junction table: which connectors a Power App uses. Columns: `power_app_id`, `connector_id` (unique together).                            |
+| power_automate_flow_connectors | Junction table: which connectors a flow uses. Columns: `flow_id`, `connector_id` (unique together).                                  |
+
+### Event-meta tables
+
+These all have an `event_id` FK to `audit_events.id` (PK is 1:1 with the audit event, except the share tables which use a synthetic `id` because there can be multiple share targets per event).
+
+| Table Name                            | Comments                                                                                                                                                                  |
+| -| -|
+| event_meta_power_app                  | Power Apps launch/use events. Columns: `power_app_id`, `app_session_id`, `client_type_id`.                                                                                |
+| event_meta_power_app_share            | Power Apps share events. Columns: `power_app_id`, `shared_with_user_id`, `role_name`. Unique on `(event_id, shared_with_user_id)`.                                        |
+| event_meta_power_automate_flow        | Power Automate flow events (run started, edited, etc.). Columns: `flow_id`, `run_id`.                                                                                     |
+| event_meta_power_automate_flow_share  | Power Automate flow share events. Columns: `flow_id`, `shared_with_user_id`, `role_name`. Unique on `(event_id, shared_with_user_id)`.                                    |
+| event_meta_power_bi                   | Power BI events. Columns: `workspace_id`, `report_id`, `dashboard_id`. Populated only for adoption-relevant Power BI events (e.g. `ViewReport`).                          |
+| event_meta_copilot_studio             | Copilot Studio bot events. Columns: `bot_id`.                                                                                                                             |
 
 ## Teams
 

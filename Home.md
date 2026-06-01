@@ -162,6 +162,30 @@ The SQL database table schema is explained below.
 | AI models used | Model name (e.g. deep reasoning models). |
 | Response messages | Message ID per copilot interaction. |
 
+### Power Platform Adoption Events
+
+Adoption-signal events for the Power Platform stack, read from both the legacy `PowerApps`/`MicrosoftFlow` audit workloads and the unified `PowerPlatform` admin activity feed (`RecordType=256`). No additional permissions are required beyond `ActivityFeed.Read`.
+
+| Element | Description |
+|-|-|
+| Power Apps launches | App ID, app name, environment, session ID, client type (Web/Mobile/Teams/etc.). |
+| Power Apps shares | App, recipient user, role granted. |
+| Power Automate flow runs | Flow ID, flow name, environment, run ID. |
+| Power Automate flow shares | Flow, recipient user, role granted. |
+| Power BI activity | Workspace, report (with report type), and dashboard for adoption-relevant events such as `ViewReport`. |
+| Copilot Studio bot events | Bot ID, name, environment. |
+| Connectors used by apps/flows | Connector name, publisher, premium flag, with junction tables linking apps and flows to the connectors they use. |
+
+### Sent Email (optional)
+
+A new opt-in importer reads each user's `sentitems` folder via Microsoft Graph. **Disabled by default**; enable by adding `SentEmails=True` to the `ImportJobSettings` app setting and granting the `Mail.Read` Graph application permission.
+
+| Element | Description |
+|-|-|
+| Sent emails | Sender, subject, sent timestamp, Graph message ID. |
+| Recipients | One row per (message, recipient address) in `sent_email_recipients`. |
+| Sentiment score | Optional positive-sentiment score from Azure AI Language when Cognitive Services is enabled. |
+
 ## Azure Runtime Costs & Architecture
 
 The solution uses various components in Azure to operate. Here’s what we use & expected performance tiers.

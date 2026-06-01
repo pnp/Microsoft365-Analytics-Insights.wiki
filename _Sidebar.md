@@ -9,6 +9,7 @@
 * [Health alerts](Health%20Alerts)
 * [Monitoring system performance](Monitoring%20System%20Performance)
 * [Updating the solution](Updating%20the%20solution)
+* [Audit Events FK upgrade](Audit%20Events%20FK%20Upgrade)
 * [Uninstall](Uninstall)
 * [Release notes](Release%20Notes)
 * [Analytics reports](Analytics)
