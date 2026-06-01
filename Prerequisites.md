@@ -73,10 +73,29 @@ Graph | Sites.Read.All | Reading SharePoint file metadata for Copilot file event
 Graph | Mail.Read | (Optional) Reading mailbox sent items for the Sent Email Import feature. Required only when `SentEmails` is enabled in `ImportJobSettings`. See [Sent Email Import](https://github.com/pnp/Microsoft365-Analytics-Insights/tree/main/src/AnalyticsEngine/WebJob.Office365ActivityImporter.Engine/Graph/Email).
 Graph | TeamsAppInstallation.ReadForUser.All | (Optional) Reading Teams apps users have installed for themselves
 Graph | User.Read.All | Resolving user IDs to email addresses. Required for various processes.
-Office 365 Management | ActivityFeed.Read | Reading audit data for SharePoint Online events, **and for Power Platform adoption events** (Power Apps, Power Automate, Power BI, Copilot Studio — read from both the legacy `PowerApps`/`MicrosoftFlow` workloads and the unified `PowerPlatform` admin activity feed).
+Office 365 Management | ActivityFeed.Read | Reading audit data for SharePoint Online events, **and for Power Platform adoption events** (Power Apps, Power Automate, Power BI, Copilot Studio — read from both the legacy `PowerApps`/`MicrosoftFlow` workloads and the unified `PowerPlatform` admin activity feed). See [Power Platform auditing prerequisites](#power-platform-auditing-must-be-turned-on) below — the events will not flow unless Power Platform auditing is enabled per environment.
 Application Insights API | Data.Read | Reading Application Insights data. Only needed for web-traffic imports. 
 
 (Optional) If you need to access Yammer data, the setup needed is explained in [/export · Yammer Developer Site](https://developer.yammer.com/docs/data-export-api).
+
+#### Power Platform auditing must be turned on
+
+The `ActivityFeed.Read` permission lets the importer **read** Power Platform audit events from the Office 365 Management Activity API, but those events only exist if Power Platform auditing is enabled in the tenant. **No Power Platform adoption data will appear in reports until a Power Platform / global admin completes the steps below.**
+
+1. **Confirm Microsoft Purview Audit is enabled at the tenant level.** Usually on by default, but a tenant admin can verify (and turn it on if necessary) from the Microsoft Purview portal. See [Microsoft Purview auditing solutions overview](https://learn.microsoft.com/en-us/purview/audit-solutions-overview). This single setting is enough for Power BI / Fabric activity events to flow — there is no separate Power BI tenant toggle to enable.
+2. **Configure and turn on auditing for each Power Platform production environment** you want to monitor (applies to Power Apps, Power Automate, Copilot Studio and Dataverse). This is the step that's most often missed — adoption events for those workloads only flow for environments where auditing has been explicitly turned on. See [Overview of Power Platform activity logging and auditing in Microsoft Purview → Configure and turn on auditing for each Power Platform environment](https://learn.microsoft.com/en-us/power-platform/admin/activity-logging-auditing/activity-logs-overview).
+
+Per-workload Microsoft Learn references the importer is built against:
+
+| Workload | Microsoft Learn |
+|---|---|
+| Power Apps | [View Power Apps activity logs in Microsoft Purview](https://learn.microsoft.com/en-us/power-platform/admin/activity-logging-auditing/activity-logs-power-apps) |
+| Power Automate | [View Power Automate activity logs in Microsoft Purview](https://learn.microsoft.com/en-us/power-platform/admin/activity-logging-auditing/activity-logs-power-automate) |
+| Power BI | [Track user activities in Power BI](https://learn.microsoft.com/en-us/power-bi/enterprise/service-admin-auditing) (no separate tenant toggle — uses the Purview audit log) |
+| Copilot Studio | [Audit Copilot Studio activities in Microsoft Purview](https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-logging-copilot-studio) |
+| Power Platform admin (unified) | [Power Platform Administrator Activity (RecordType 256)](https://learn.microsoft.com/en-us/office/office-365-management-api/office-365-management-activity-api-schema#auditlogrecordtype) |
+
+If reports show empty Power Platform tables after deploy, the most likely cause is that auditing is on for the tenant but not for the target Power Apps / Automate / Copilot Studio environment(s). Validate by searching the [Microsoft Purview portal](https://purview.microsoft.com/) audit log for the corresponding activity (e.g. `LaunchPowerApp`, `FlowRunStarted`, `ViewReport`) before suspecting the importer.
 
 #### Delegated permissions
 

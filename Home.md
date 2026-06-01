@@ -166,6 +166,8 @@ The SQL database table schema is explained below.
 
 Adoption-signal events for the Power Platform stack, read from both the legacy `PowerApps`/`MicrosoftFlow` audit workloads and the unified `PowerPlatform` admin activity feed (`RecordType=256`). No additional permissions are required beyond `ActivityFeed.Read`.
 
+> **Prerequisite — Power Platform auditing must be turned on.** No Power Platform adoption data will reach the database until a Power Platform / global admin enables auditing per production environment in Microsoft Purview. See the [Prerequisites → Power Platform auditing must be turned on](Prerequisites#power-platform-auditing-must-be-turned-on) section for the full checklist (Purview tenant audit, per-environment audit, and the separate Power BI tenant audit toggle), plus the per-workload Microsoft Learn links.
+
 | Element | Description |
 |-|-|
 | Power Apps launches | App ID, app name, environment, session ID, client type (Web/Mobile/Teams/etc.). |
