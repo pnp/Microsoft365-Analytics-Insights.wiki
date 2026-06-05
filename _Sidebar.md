@@ -15,6 +15,7 @@
 * [Release notes](Release%20Notes)
 * [Analytics reports](Analytics)
 * [Copilot analytics](Copilot)
+* [Telemetry service](Telemetry%20Service)
 * [Database schema](Database%20Schema)
 * [Product notes](Product%20Notes)
 * [Troubleshooting](Troubleshooting)

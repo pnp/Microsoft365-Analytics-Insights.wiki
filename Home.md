@@ -28,6 +28,10 @@ There are several solutions built with the analytics engine:
 
 Some of these solutions require additional configuration after the analytics engine has been installed. Please review the [post-install docs](Deployment%20Guidance#additional-solutions).
 
+### Related projects in this repository
+
+* [Telemetry Service](Telemetry%20Service) — a private, MSAL-protected dashboard (with public source code under `src/TelemetryService/`) that receives anonymous, opt-in usage telemetry from deployed analytics engines so the project team can see which versions, solutions and workloads are in active use. No tenant data is ever sent. Work in progress.
+
 ### Installation Procedures
 
 * [Installation (with installer)](Deployment%20Guidance)
