@@ -6,6 +6,8 @@ This release converts `dbo.urls.full_url` to **`nvarchar(850)`** and adds a non-
 
 The same information is intended for operators / admins with some technical background but who aren't SQL specialists.
 
+> **Want the plain-English version of what happens to long URLs when data is imported** (which links get shortened, and how)? See **[How URLs are shortened](How%20URLs%20Are%20Shortened)**.
+
 ---
 
 ## 1. What the upgrade actually does

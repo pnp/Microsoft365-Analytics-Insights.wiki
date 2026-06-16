@@ -11,6 +11,7 @@
 * [Updating the solution](Updating%20the%20solution)
 * [Audit Events FK upgrade](Audit%20Events%20FK%20Upgrade)
 * [URLs Full URL shrink upgrade](URLs%20Full%20URL%20Shrink%20Upgrade)
+* [How URLs are shortened](How%20URLs%20Are%20Shortened)
 * [Uninstall](Uninstall)
 * [Release notes](Release%20Notes)
 * [Analytics reports](Analytics)
