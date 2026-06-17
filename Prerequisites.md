@@ -1,65 +1,55 @@
 # Prerequisites
 
-This solution has various prerequisites that should be confirmed as ready before installation if possible. Please verify which areas of the data-collection will be required before checking if a prerequisite is needed or not.
+This solution has various prerequisites that should be confirmed as ready before installation. Review the sections below to understand what's needed, and verify which areas of data collection you require before deciding whether a given prerequisite applies.
 
-Some prerequisites can be pre-verified with the installer application:
+The main requirements are around the **two Azure AD application registrations** the solution uses (an *installer* app and a *runtime* app), the **permissions** granted to them, and some **Azure / Office 365 configuration** on the target tenant and subscription.
 
-![Test configuration in the installer](media/installer-test-configuration.png)
+> **Tip:** many of these can be pre-verified with the installer's **Test configuration** button — run it before (and during) installation to confirm requirements are met.
+>
+> ![Test configuration in the installer](media/installer-test-configuration.png)
+>
+> See [here](Deployment%20Guidance#getting-the-installer) for obtaining the installer application.
 
-See [here](Deployment%20Guidance#getting-the-installer) for obtaining the installer application.
+---
 
-## Solution Service Principals
+## Solution service principals
 
-This solution uses two service principals: one runtime account to grant access to the required Office 365 APIs and one optional installation account for the installer to create & update the solution in Azure.
+This solution uses two service principals:
+
+- a **runtime account** that reads the required Office 365 APIs and accesses the solution's Azure resources at run time, and
+- an **installation account** the installer uses to create & update the solution's Azure resources.
 
 ![Graphical user interface, application Description automatically generated](media/prerequisites-solution-service-principals.png)
 
-You will need client IDs & secrets for both.
+You will need **client IDs & secrets for both**. See [Create Runtime Application](Deployment%20Guidance#create-runtime-application) and [Create Installation application](Deployment%20Guidance#create-installation-application) for how to create them, then grant the permissions described under [Permissions](#permissions) below.
 
-### SP Permissions
-
-The installer account just needs adding to Azure role-based access control (Azure RBAC).
-
-* Owner of a resource group.
-* Reader for the subscription.
-
-The runtime account must have the permissions specified below in [Prerequisite Permissions](#permissions) assigned and consented by an administrator.
-
-See [here](Deployment%20Guidance#create-runtime-application) for more details on how to create these accounts.
-
-## Preparation Checklist
-
-Review the sections below to understand the prerequisite information necessary before attempting installation.
-
-The main requirements are around the two Azure AD application registrations used in the solution: an installer app registration to create resources in Azure, and a runtime app registration.
-
-Before attempting to install, verify all the tests pass from the installer.
+---
 
 ## Permissions
 
 The system requires various permission prerequisites to work. Please verify these are in place before installation.
 
->**Important:** as permissions are a customer-specific dependency which can take some time to organize & agree, we recommend organizing these permissions first.
+> **Important:** permissions are a customer-specific dependency that can take time to organize & agree — we recommend organizing them **first**.
 
-### Installer application/service principal
+### Installer service principal
 
-The control-panel application creates Azure resources in a single resource-group. The installation service account requires owner permissions of this group (see below).
+The installer (control-panel) application creates the solution's Azure resources in a single resource group. Its service principal needs Azure RBAC:
 
-* **Owner** of solution Azure resource group
-* **Read** access to subscription.
+- **Owner** of the solution Azure resource group.
+- **Reader** on the subscription.
 
-### Office 365 Runtime application/service principal
+### Office 365 runtime service principal
 
-Application permission to read Office 365 data is required & consented from an Azure AD administrator.
+The runtime account needs **two kinds** of access, both described below:
 
-* **Read access** to Office 365 Activity API.
-* **Read access** to Graph API.
+1. **Microsoft Graph & Office 365 API permissions** — to read Office 365 data (consented by an Azure AD administrator).
+2. **Azure RBAC roles** — data-plane access to the Azure resources the solution deploys (assigned automatically by the installer).
 
->**Note**: it is possible to run the solution without some of these permissions if an incomplete dataset is acceptable. Where access isn’t granted, the solution will log an error and continue working.
+> **Note:** the solution can run without some of the API permissions if an incomplete dataset is acceptable. Where access isn't granted, it logs an error and continues working.
 
-#### Application permissions
+#### Microsoft Graph & Office 365 API permissions (application)
 
->**Important**: without an Azure AD administrator’s consent, these permissions will not be active.
+> **Important:** without an Azure AD administrator's consent, these permissions will not be active.
 
 API | Permission | Reason
 -|-|-
@@ -78,7 +68,7 @@ Application Insights API | Data.Read | Reading Application Insights data. Only n
 
 (Optional) If you need to access Yammer data, the setup needed is explained in [/export · Yammer Developer Site](https://developer.yammer.com/docs/data-export-api).
 
-#### Power Platform auditing must be turned on
+##### Power Platform auditing must be turned on
 
 The `ActivityFeed.Read` permission lets the importer **read** Power Platform audit events from the Office 365 Management Activity API, but those events only exist if Power Platform auditing is enabled in the tenant. **No Power Platform adoption data will appear in reports until a Power Platform / global admin completes the steps below.**
 
@@ -104,18 +94,44 @@ API | Permission | Reason
 Graph | ChannelMessage.Read.All | For deep analytics in selected Teams where enabled (see [Enable Deep Analytics for Teams](Deployment%20Guidance#enable-deep-analytics-for-teams)).
 Graph | Team.ReadBasic.All | Read basic Teams information.
 
-### Credentials
+#### Azure RBAC roles (data-plane)
+
+Beyond the API permissions above, the runtime service principal needs **data-plane access to the Azure resources** the solution deploys (so it can read/write storage, use the cache, call Azure AI Language, and send/receive Teams-call messages). The installer **assigns these Azure RBAC roles automatically** — on the solution **resource group** — when you install or re-run it. They are listed here so you can pre-grant, audit, or assign them manually (for example for a binaries-only redeploy, or where policy restricts who may create role assignments).
+
+| Azure RBAC role | Scope | Why | When |
+|---|---|---|---|
+| **Reader** | Resource group | Read resource metadata, including Application Insights. | Always |
+| **Storage Blob Data Contributor** | Resource group | Create containers and read/write blobs. | Always |
+| **Redis Cache Contributor** | Resource group | Manage the cache (control-plane). Data-plane access is granted separately — see the note below. | Always |
+| **Cognitive Services User** | Resource group | Data-plane calls to Azure AI Language (sentiment / key-phrase) when key auth is disabled. | If Cognitive Services is enabled |
+| **Azure Service Bus Data Owner** | Resource group | Send (calls webhook) and receive (importer) on the Teams-calls queue via Entra ID RBAC instead of a SAS key. | If Service Bus (Teams calls) is enabled |
+
+> **Service Bus:** if your namespace has **local (SAS) authentication disabled**, the importer authenticates with Entra ID RBAC and **requires** the *Azure Service Bus Data Owner* role above. Re-running the installer assigns it; for a binaries-only redeploy, assign it once manually or the calls processor will return `401 Unauthorized`.
+
+> **Redis data-plane:** the *Redis Cache Contributor* role is **control-plane only** and does **not** grant data access. For Entra ID (RBAC) cache access the installer also creates a **Redis access-policy assignment** (`Data Owner`) for the runtime service principal on the cache. Both are required when the cache has access keys disabled.
+
+> **Key Vault:** the runtime service principal is granted **secret Get/List** via a Key Vault **access policy** (not an Azure RBAC role) so it can read the runtime secret. The installer adds this automatically.
+
+---
+
+## Deployment credentials
+
+In addition to the two service principals, the following **user credentials** are needed during deployment.
 
 User credentials | Description | When
 -|-|-
 SharePoint tenant administrator credentials | Used to install a SharePoint extension add-in into the app-catalog | Only if deploying SPO web components
 SharePoint site collection administrator credentials | Usually same user as above. Site collection administrator rights required for target site collections | Only if deploying SPO web components
 Azure subscription owner credentials. | Needed to grant **owner** rights to the installer service account on the Azure resource-group and **read** rights to the subscription.  Once granted, these user credentials should not be needed again. | Initial deployment
-Windows 10/11 machine with local administrator rights for installer machine. | Needed to run installation PowerShell scripts that rely on the SharePoint Online Management shell (another pre-requisite – see below). | Initial deployment and updates
+Windows 10/11 machine with local administrator rights for installer machine. | Needed to run installation PowerShell scripts that rely on the SharePoint Online Management shell (another pre-requisite – see [Installer machine](#installer-machine)). | Initial deployment and updates
 
-## Deployment Information
+---
 
-These configuration details should be clarified before deployment.
+## Azure & Office 365 configuration
+
+These details and settings should be clarified / configured before deployment.
+
+### Deployment details
 
 Element | Description
 -|-
@@ -125,9 +141,24 @@ Office 365 Tenant | Name of the Office 365 Tenant being deployed to.
 **Optional**: Office 365 Tenant Global SharePoint Administrator credentials | A SharePoint Global Administrator with site collection permissions to sites being deployed to.
 `onmicrosoft.com` domain for Office 365 | Tenant name used for Office 365 resources.
 
-## Firewall Rules
+### Tenant & subscription configuration
 
-These configuration details should be clarified before deployment.
+Element | Description
+-|-
+App registration for **installation account** in target Azure AD where PaaS resources will be created| Client ID + secret for app registration.
+App registration for **Office 365** **runtime account** in target Azure AD used by Office 365 | Client ID + secret for app registration. App registration must have permissions to Office 365 APIs (see [Permissions](#permissions)).
+De-identified information on Office 365: **disabled**. | If "de-identified reports" setting is enabled, the import cannot match Teams or Activity usage reports.  <https://docs.microsoft.com/en-us/office365/troubleshoot/miscellaneous/reports-show-anonymous-user-name>  This setting isn’t critical but without de-identified reports disabled, activity across all workloads won’t be matched to the same user. For example: SharePoint will show user activity for the right user record, but Teams device activity will only show data for anonymized usernames. The result is this solution will look like x2 users, one anonymized and one real for the same user activity.
+**Optional:** SharePoint Online Application Catalog | For the tenant being deployed to, the Application catalog needs to be available & configured to upload of the SharePoint Framework Extension.
+**Optional**: custom scripts on sites/tenant | Custom scripts need to be enabled on any target SharePoint site collection for classic page tracking: <https://support.office.com/en-us/article/allow-or-prevent-custom-script-1f2c515f-5d7e-448a-9fd7-835da935584f?ui=en-US&=amp&rs=en-US&ad=US&fromAR=1>  Modern pages do not require this.
+Resource providers enabled on Azure subscription being used by the solution – see <https://docs.microsoft.com/en-us/azure/azure-resource-manager/management/resource-providers-and-types> | These resource-providers need to be enabled on the subscription used to create the PaaS resources:<br/>Microsoft.Automation<br/>Microsoft.Cache<br/>Microsoft.Insights<br/>Microsoft.KeyVault<br/>Microsoft.OperationalInsights<br/>Microsoft.ServiceBus (optional; only required when Teams **Calls** import is enabled — Service Bus can be disabled in the installer otherwise)<br/>Microsoft.Sql<br/>Microsoft.Storage<br/>Microsoft.Web<br/>Microsoft.CognitiveServices (optional; used if sentiment analysis is wanted)<br/>Microsoft.Logic (for Adoptify only)
+Azure policies to allow public IP/endpoint addresses. | SQL Server PaaS uses public endpoints for databases (with own firewall). Policies that restrict public IP addresses can prevent this required resource from being created, so exceptions must be used if these policies are in place.
+Storage firewall configuration to allow storage access. | Allow trusted Microsoft services to access the storage account.<br/>Allow access to storage account from installer machine via client IP address/CIDR.
+
+---
+
+## Network & firewall rules
+
+These outbound network rules are needed from the installer machine / app service.
 
 Service | Rule | Description
 -|-|-
@@ -142,22 +173,9 @@ Get your FTP domain from the app service deployment center (requires the app ser
 
 This allows you to limit the outbound ports to a specific DNS name.
 
-## Azure & Office 365 Configuration
+---
 
-These configuration details should be verified/configured before deployment.
-
-Element | Description
--|-
-App registration for **installation account** in target Azure AD where PaaS resources will be created| Client ID + secret for app registration.
-App registration for **Office 365** **runtime account** in target Azure AD used by Office 365 | Client ID + secret for app registration. App registration must have permissions to Office 365 APIs (see below)
-De-identified information on Office 365: **disabled**. | If "de-identified reports" setting is enabled, the import cannot match Teams or Activity usage reports.  <https://docs.microsoft.com/en-us/office365/troubleshoot/miscellaneous/reports-show-anonymous-user-name>  This setting isn’t critical but without de-identified reports disabled, activity across all workloads won’t be matched to the same user. For example: SharePoint will show user activity for the right user record, but Teams device activity will only show data for anonymized usernames. The result is this solution will look like x2 users, one anonymized and one real for the same user activity.
-**Optional:** SharePoint Online Application Catalog | For the tenant being deployed to, the Application catalog needs to be available & configured to upload of the SharePoint Framework Extension.
-**Optional**: custom scripts on sites/tenant | Custom scripts need to be enabled on any target SharePoint site collection for classic page tracking: <https://support.office.com/en-us/article/allow-or-prevent-custom-script-1f2c515f-5d7e-448a-9fd7-835da935584f?ui=en-US&=amp&rs=en-US&ad=US&fromAR=1>  Modern pages do not require this.
-Resource providers enabled on Azure subscription being used by the solution – see <https://docs.microsoft.com/en-us/azure/azure-resource-manager/management/resource-providers-and-types> | These resource-providers need to be enabled on the subscription used to create the PaaS resources:<br/>Microsoft.Automation<br/>Microsoft.Cache<br/>Microsoft.Insights<br/>Microsoft.KeyVault<br/>Microsoft.OperationalInsights<br/>Microsoft.ServiceBus (optional; only required when Teams **Calls** import is enabled — Service Bus can be disabled in the installer otherwise)<br/>Microsoft.Sql<br/>Microsoft.Storage<br/>Microsoft.Web<br/>Microsoft.CognitiveServices (optional; used if sentiment analysis is wanted)<br/>Microsoft.Logic (for Adoptify only)
-Azure policies to allow public IP/endpoint addresses. | SQL Server PaaS uses public endpoints for databases (with own firewall). Policies that restrict public IP addresses can prevent this required resource from being created, so exceptions must be used if these policies are in place.
-Storage firewall configuration to allow storage access. | Allow trusted Microsoft services to access the storage account.<br/>Allow access to storage account from installer machine via client IP address/CIDR.
-
-## Prerequisites for Installer Machine
+## Installer machine
 
 We need at least one Windows 10/11 PC (virtual is fine) with the following configuration to run the installation from.
 
