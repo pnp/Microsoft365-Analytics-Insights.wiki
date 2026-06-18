@@ -227,10 +227,6 @@ Here weâ€™re automatically detecting the FTP host used in our app-service thatâ€
 
 If your networking team require outbound ports open to a specific endpoint and you wish to use the test functionality, this is how you can change the test configuration.
 
-## Unexpected/Missing SharePoint Page Properties
-
-[TBD]
-
 ## Power BI Refresh Troubleshooting
 
 If you have an issue with some of the reports refreshing against your own database, like so:

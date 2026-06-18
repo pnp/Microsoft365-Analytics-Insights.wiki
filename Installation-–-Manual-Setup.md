@@ -1,3 +1,7 @@
+> Installing the solution **by hand** — the fallback for when the installer application can't be used. This page is long and detailed; prefer the [installer-driven install](Deployment%20Guidance) where possible.
+>
+> **Before you start:** complete the [Prerequisites](Prerequisites) and create the two [app registrations](App%20Registrations%20Setup). This page assumes those are done. See the [Configuration reference](Configuration%20Reference) for what every app setting and connection string means.
+
 These are the steps to install the Office 365 Advanced Analytics Engine solution, from start to finish, done without the installer application if for some reason it’s not available to use.
 
 Key configuration data to collect & store during this setup process:
