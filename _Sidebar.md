@@ -1,23 +1,42 @@
+### Overview
 * [Home](Home)
+* [What data is collected](Data%20Collection)
+* [Architecture & costs](Architecture%20and%20Costs)
+
+### Getting started
 * [Prerequisites](Prerequisites)
-* [Installation](Deployment%20Guidance)
-* [Manual setup](Installation-%E2%80%93-Manual-Setup)
-* [Private endpoints](Private%20Endpoints)
-* [Certificate authentication](Certificate%20Authentication)
-* [Verify](Verify)
+
+### Installation
+* [Install with the installer](Deployment%20Guidance)
+* [Manual installation](Installation-%E2%80%93-Manual-Setup)
+* [Private endpoints (optional)](Private%20Endpoints)
+* [Certificate authentication (optional)](Certificate%20Authentication)
+* [Enable CSP for AITracker](For-Web-Tracking-Only-Enable-AITracker-in-CSP)
+* [Verify the deployment](Verify)
+
+### Operations
+* [Updating the solution](Updating%20the%20solution)
 * [Monitoring](Monitoring)
 * [Health alerts](Health%20Alerts)
 * [Monitoring system performance](Monitoring%20System%20Performance)
-* [Updating the solution](Updating%20the%20solution)
-* [Audit Events FK upgrade](Audit%20Events%20FK%20Upgrade)
-* [URLs Full URL shrink upgrade](URLs%20Full%20URL%20Shrink%20Upgrade)
-* [How URLs are shortened](How%20URLs%20Are%20Shortened)
-* [Uninstall](Uninstall)
-* [Release notes](Release%20Notes)
-* [Analytics reports](Analytics)
-* [Copilot analytics](Copilot)
-* [Telemetry service](Telemetry%20Service)
-* [Database schema](Database%20Schema)
-* [Product notes](Product%20Notes)
 * [Troubleshooting](Troubleshooting)
 * [Known issues](Known%20Issues)
+* [Uninstall](Uninstall)
+
+### Upgrade notes
+* [URLs full URL shrink upgrade](URLs%20Full%20URL%20Shrink%20Upgrade)
+* [How URLs are shortened](How%20URLs%20Are%20Shortened)
+* [Audit Events FK upgrade](Audit%20Events%20FK%20Upgrade)
+
+### Solutions
+* [Activity & Usage Analytics](Analytics)
+* [Analytics data model](Analytics%20-%20Data%20model)
+* [Copilot analytics](Copilot)
+
+### Reference
+* [Database schema](Database%20Schema)
+* [Product notes](Product%20Notes)
+
+### Project
+* [Telemetry service](Telemetry%20Service)
+* [Release notes](Release%20Notes)

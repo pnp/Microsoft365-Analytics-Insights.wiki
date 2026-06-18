@@ -29,7 +29,7 @@ Finally, regardless on the updates sent to App Insights, on the server-side, pag
 
 This is all designed so the system can scale with lots of users/pages, without causing performance problems or too much cost for Application Insights.
 
-All the above does mean however, that if you’re testing with just a couple of users to browse a site.
+All the above does mean however, that if you’re testing with just a couple of users browsing a site, page metadata can take a while to appear in the database (up to the configured refresh cadence) — that's expected behaviour from the throttling, not a fault.
 
 ## Configuring Update Cadence
 

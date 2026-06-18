@@ -2,221 +2,40 @@
 
 Welcome to the **Office 365 Advanced Analytics** project home.
 
-This is an analytics engine that extracts much more analytics from M365 than is available out of the box. The core part of this solution is an ingestion engine that collects enhanced M365 usage data and stores it into a single SQL Server database. Other solutions then use this dataset to offer enhanced functionality or reporting.
+This is an analytics engine that extracts much more analytics from M365 than is available out of the box. At its core is an ingestion engine that collects enhanced M365 usage data and stores it in a single SQL Server database. Other solutions then use that dataset to offer enhanced functionality or reporting.
 
-A complete list of data this engine can collect is below.
+> **Tip:** the engine covers many workloads, and **you may not need them all**. Decide which areas of data collection you need first — that keeps the required permissions and prerequisites to a minimum. The full list is in [What data is collected](Data%20Collection).
 
-**Important**: this guide explains the full setup for all areas of the analytics engine. You may not need all parts/data the solution provides, so please be clear which areas of data-collection are needed first, so the right permissions & prerequisites are clear too.
+## Start here
 
-Troubleshooting guides for common errors and problems can also be found in the wiki.
+1. **[Prerequisites](Prerequisites)** — the service principals, permissions (Graph/Office 365 API + Azure RBAC), and tenant/subscription configuration you need.
+2. **[Install with the installer](Deployment%20Guidance)** — the standard, installer-driven deployment. (Prefer to do it by hand? See [Manual installation](Installation-%E2%80%93-Manual-Setup).)
+3. **[Verify the deployment](Verify)** — confirm the import jobs are running.
 
->_Note_: please note that all the documentation has been converted from DOCX format, so it may have some formatting issues.
+Optional during install: [private endpoints](Private%20Endpoints) and [certificate authentication](Certificate%20Authentication).
 
-## Documentation
+## Understand the solution
 
-These docs aim to give detailed information of the requirements, installation process and set up of the solution so that you can install it in a Microsoft 365 tenant.
+* **[What data is collected](Data%20Collection)** — the full data-collection map across SharePoint, Teams, Outlook, OneDrive, Yammer, Copilot, Power Platform and more.
+* **[Architecture & costs](Architecture%20and%20Costs)** — the Azure components used, performance tiers, and indicative running costs.
+* **[Database schema](Database%20Schema)** — the SQL tables the data lands in.
 
-1. First, head over to the [prerequisites](Prerequisites) to learn what's needed.
-2. Then, read the [installation docs](Deployment%20Guidance) to learn about the installation process.
+## Solutions built on the engine
 
-There are several solutions built with the analytics engine:
+Some of these require additional configuration after the engine is installed (see [Additional solutions](Deployment%20Guidance#additional-solutions)).
 
-* [Activity and Usage Analytics](Analytics)
-* [Copilot Analytics](Copilot)
-* Adoptify
-* SharePoint Insights
+* **[Activity & Usage Analytics](Analytics)** — Power BI reporting over the collected dataset (see also the [data model](Analytics%20-%20Data%20model)).
+* **[Copilot Analytics](Copilot)** — Copilot usage and adoption reporting.
+* **Adoptify** and **SharePoint Insights** — additional solutions built on the engine (see the repository).
 
-Some of these solutions require additional configuration after the analytics engine has been installed. Please review the [post-install docs](Deployment%20Guidance#additional-solutions).
+## Operate & maintain
 
-### Related projects in this repository
+* [Updating the solution](Updating%20the%20solution)
+* [Monitoring](Monitoring), [health alerts](Health%20Alerts) and [system performance](Monitoring%20System%20Performance)
+* [Troubleshooting](Troubleshooting) and [known issues](Known%20Issues)
 
-* [Telemetry Service](Telemetry%20Service) — a private, MSAL-protected dashboard (with public source code under `src/TelemetryService/`) that receives anonymous, opt-in usage telemetry from deployed analytics engines so the project team can see which versions, solutions and workloads are in active use. No tenant data is ever sent. Work in progress.
+## Related projects in this repository
 
-### Installation Procedures
+* [Telemetry Service](Telemetry%20Service) — a private, MSAL-protected dashboard (source under `src/TelemetryService/`) that receives anonymous, opt-in usage telemetry from deployed analytics engines so the project team can see which versions, solutions and workloads are in active use. No tenant data is ever sent. Work in progress.
 
-* [Installation (with installer)](Deployment%20Guidance)
-* [Manual installation](Installation-%E2%80%93-Manual-Setup)
-* [Updating solution with new versions](Updating%20the%20solution)
-* [Optional: enable private endpoints](Private%20Endpoints)
-* [Optional: use certificates for application authentication](Certificate%20Authentication)
-
-### Post Install Tasks
-
-* [Verify deployment](Verify)
-* [Monitoring system](Monitoring)
-* [Troubleshooting](Troubleshooting)
-
-### Miscellaneous
-
-* [Product notes](Product%20Notes)
-* [Known issues](Known%20Issues)
-* [Uninstallation](Uninstall)
-
-## Data Collection Map
-
-This solution can store analytics data for the following metrics for Office 365, if fully enabled.
-
->**Note**: depending on your requirements, not all areas of the solution need to be fully enabled.
-
-For all the data to be recorded for each area various permissions are needed, but if only a specific subset of statistics is required, the solution can work on a subset of permissions where appropriate.
-
-### SharePoint Online (Web and Audit Log)
-
-Usage focused on web-traffic & file usage activity.
-
-| Element | Description |
-|-|-|
-| Web-browsing: page hits, clicks & user sessions | Browser sessions (start & end browsing).<br/>Hits in each session with time on page.<br/>Performance data – server-side & client-side rendering times.<br/>User location information: country, province, city.<br/>Browser & device used.<br/>Hit associated site-collection & web.<br/>Links clicked on in each page of a session. Link text, CSS class names, and URL. |
-| File activity | File events: view, edit, delete etc, for any files in the configured sites. |
-| Searches | Searches made from the SharePoint Online website.|
-| Pages metadata | All page properties & metadata associated with visited pages; list properties & taxonomies. |
-| Page comments and likes | For SharePoint pages with comments and likes (for the page), they are read by the JavaScript tracker and stored in the SQL database. Comments are stored too with a sentiment score & detected language if a text analytics service is configured. |
-
-> Link clicks tracked where possible. Some links suppress click events so cannot be seen by our tracking code.
-
-### SharePoint Usage
-
-| Element | Description |
-|-|-|
-| SharePoint user activity, daily. More information on fields in activity reports: [https://docs.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports?view=o365-worldwide\#which-activity-reports-are-available-in-the-admin-center](https://docs.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports?view=o365-worldwide#which-activity-reports-are-available-in-the-admin-center) | By user: Files viewed or edited. Files synced. Files shared internally. Files shared externally. |
-| SharePoint site activity, weekly | By site per week: External Sharing count File Count Active File Count Page View Count Visited Page Count Anonymous Link Count Company Link Count Secure Link for Guest Count Secure Link for Member Count Storage Used (Byte) Storage Allocated (Byte) |
-
-### Teams & Calls
-
-Statistics focused on adoption. All information is historical, and a snapshot kept each day the solution is running.
-
-| Element | Description |
-|-|-|
-| Teams | Owners & membership. Channels (see below). Add-ins & tabs deployed. |
-| Channels in Teams | Tabs deployed. Chat count. Sentiment score of chats. Chat keywords. Chat languages. |
-| Teams user activity. More information on fields: <https://docs.microsoft.com/en-us/microsoft-365/admin/activity-reports/microsoft-teams-user-activity-preview?view=o365-worldwide> | By user: Private chat count. Team chat count. Calls count. Meetings count. Ad-hoc meetings attended count. Ad-hoc meetings organized count. Meetings attended count. Meetings organized count. Scheduled one-time meetings attended count. Scheduled one-time meetings organized count. Scheduled recurring meetings attended count. Scheduled recurring meetings organized count. Audio duration seconds. Video duration seconds. Screenshare duration seconds. |
-| Teams’ user device activity | If each user has used: Web interface. iOS. Android. Windows Phone. Mac. Windows. |
-| Calls & meetings | Call start & end. Type (group/peer2peer). Call organizer. "Sessions" (each connected person is a separate session) Start & end. Attendee. Modalities (audio/video/screenshare). Quality feedback given (if any): Star-rating. Comments. Failures detected (if any): Reason. Stage. |
-
-### Outlook Usage
-
-High-level Outlook usage statistics.
-
-| Element | Description |
-|-|-|
-| User activity. More information on fields in activity reports: [https://docs.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports?view=o365-worldwide\#which-activity-reports-are-available-in-the-admin-center](https://docs.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports?view=o365-worldwide#which-activity-reports-are-available-in-the-admin-center) | By user: Email send count. Email receive count. Email read count. Meeting created count. Meeting interacted count. |
-| Sent emails (optional). Read directly from each user's `sentitems` folder via the Graph delta query. Requires the `Mail.Read` Graph application permission. | Per recipient of each sent message: subject, sent date/time, sender address, recipient address, and (optional) Azure AI Language positive-sentiment score for the message body. |
-
-### OneDrive Usage
-
-Statistics focused on adoption. All information is historical, and a snapshot kept each day the solution is running.
-
-| Element | Description |
-|-|-|
-| User activity. More information on fields in activity reports: [https://docs.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports?view=o365-worldwide\#which-activity-reports-are-available-in-the-admin-center](https://docs.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports?view=o365-worldwide#which-activity-reports-are-available-in-the-admin-center) | By user: Files viewed or edited. Files synced. Files shared internally. Files shared externally. Storage used in bytes. Active file count. Total file count. |
-
-### Yammer Messages & Usage
-
-Statistics focused on groups & user activity. All information is historical, and a snapshot kept each day the solution is running.
-
-| Element | Description |
-|-|-|
-| Yammer activity. More information on fields in activity reports: [https://docs.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports?view=o365-worldwide\#which-activity-reports-are-available-in-the-admin-center](https://docs.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports?view=o365-worldwide#which-activity-reports-are-available-in-the-admin-center) | By user: Posted count. Read count. Liked count. By group: Posted count. Read count. Liked count. Member count By all messages (global - in preview): Total count. Likes count. Replies count. Followers count. |
-
-### User Apps and Platforms Usage
-
-Statistics that provides the details about which apps and platforms users have used, each day the solution is running.
-
-| Element | Description |
-|-|-|
-| M365 apps usage <https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/microsoft365-apps-usage-ww?view=o365-worldwide> | By user: Apps (Outlook, Word, Excel, PowerPoint, OneNote, and Teams) Platforms (Windows, Mac, Web, and Mobile) |
-
-### Stream Activity
-
-Statistics focused on stream activity. All information is historical, and a snapshot kept each day the solution is running.
-
-| Element | Description |
-|-|-|
-| Stream activity. More information on Stream events - <https://techcommunity.microsoft.com/t5/microsoft-stream-archive/microsoft-stream-audit-events-now-in-office-365-security-amp/ba-p/285203> | By user: Videos watched & edited, with which client application. Streams-to-Yammer post relation for embedded streams. |
-
-### Misc Audit Data
-
-Given we already scan the audit logs for SharePoint, other workloads can be imported too, although by default this is disabled.
-
-| Element | Description |
-|-|-|
-| Exchange audit events | Operation (i.e., "New-Mailbox") User Timestamp |
-| General audit events | Operation (i.e., "ViewReport"). User. Timestamp. |
-| Azure AD events | Operation (i.e., "UserLoggedIn"). User. Timestamp. |
-
-### User Information & Attributes
-
-For all users seen by the system & active in Azure AD, this information is read and stored:
-
-| Element | Description |
-|-|-|
-| Users | Email. UPN. Office location. Usage location. Company name. Department. Job title. Manager. Azure AD identifier. |
-| User SKUs | Assigned SKU for each user. |
-
-The SQL database table schema is explained below.
-
-### Copilot Events
-
-| Element | Description |
-|-|-|
-| Interactions with copilot (new chat thread) | Date. User. App host. Copilot agent (including custom agents). Estimated credit consumption. See <https://learn.microsoft.com/en-us/office/office-365-management-api/copilot-schema> |
-| Files involved with copilot | File name, extension, URL, and site. |
-| Meetings involved with copilot | Meeting name and ID. |
-| Accessed resources | Resource ID, name, site URL, type, and sensitivity label. |
-| AI models used | Model name (e.g. deep reasoning models). |
-| Response messages | Message ID per copilot interaction. |
-
-### Power Platform Adoption Events
-
-Adoption-signal events for the Power Platform stack, read from both the legacy `PowerApps`/`MicrosoftFlow` audit workloads and the unified `PowerPlatform` admin activity feed (`RecordType=256`). No additional permissions are required beyond `ActivityFeed.Read`.
-
-> **Prerequisite — Power Platform auditing must be turned on.** No Power Platform adoption data will reach the database until a Power Platform / global admin enables auditing per production environment in Microsoft Purview. See the [Prerequisites → Power Platform auditing must be turned on](Prerequisites#power-platform-auditing-must-be-turned-on) section for the full checklist (Purview tenant audit, per-environment audit, and the separate Power BI tenant audit toggle), plus the per-workload Microsoft Learn links.
-
-| Element | Description |
-|-|-|
-| Power Apps launches | App ID, app name, environment, session ID, client type (Web/Mobile/Teams/etc.). |
-| Power Apps shares | App, recipient user, role granted. |
-| Power Automate flow runs | Flow ID, flow name, environment, run ID. |
-| Power Automate flow shares | Flow, recipient user, role granted. |
-| Power BI activity | Workspace, report (with report type), and dashboard for adoption-relevant events such as `ViewReport`. |
-| Copilot Studio bot events | Bot ID, name, environment. |
-| Connectors used by apps/flows | Connector name, publisher, premium flag, with junction tables linking apps and flows to the connectors they use. |
-
-### Sent Email (optional)
-
-A new opt-in importer reads each user's `sentitems` folder via Microsoft Graph. **Disabled by default**; enable by adding `SentEmails=True` to the `ImportJobSettings` app setting and granting the `Mail.Read` Graph application permission.
-
-| Element | Description |
-|-|-|
-| Sent emails | Sender, subject, sent timestamp, Graph message ID. |
-| Recipients | One row per (message, recipient address) in `sent_email_recipients`. |
-| Sentiment score | Optional positive-sentiment score from Azure AI Language when Cognitive Services is enabled. |
-
-## Azure Runtime Costs & Architecture
-
-The solution uses various components in Azure to operate. Here’s what we use & expected performance tiers.
-
-| Element | Description | Expected Performance Tiers |
-|-|-|-|
-| Azure App Service (Windows) + service plan – **recommended**. | Used to host the importing web-jobs and the ASP.Net site for calls notifications (and administration site). | B1-S2. Production environments need at least 3.5GB RAM (B2 tiers) Pricing: <https://azure.microsoft.com/en-us/pricing/details/app-service/windows/> |
-| Azure SQL Server – **recommended** | Endpoint for SQL database. | n/a – costs are done by database. |
-| Azure SQL Database – **recommended** | Single source of reporting data. Usually this is the component that needs to be scaled when dataset requirements grow. | 10-50 DTUs without enhanced usage profiling enabled. 50-100 DTUs if enhanced usage profiling is optionally enabled (see below). Pricing: <https://azure.microsoft.com/en-us/pricing/details/azure-sql-database/single/> |
-| Azure Cache for Redis – **required**. | App caching for tokens and cognitive services lookups. | C0 Basic Pricing: <https://azure.microsoft.com/en-us/pricing/details/cache/> |
-| Language Cognitive Service – **optional** | Used for language, keyword, and sentiment detection. | Standard Pricing: [https://azure.microsoft.com/en-us/pricing/details/cognitive-services/language-service/\#pricing](https://azure.microsoft.com/en-us/pricing/details/cognitive-services/language-service/#pricing) |
-| Service Bus – **required** for Teams call-logging. | Used to queue call notifications asynchronously. | Basic Pricing: [https://azure.microsoft.com/en-us/pricing/details/service-bus/\#pricing](https://azure.microsoft.com/en-us/pricing/details/service-bus/#pricing) |
-| Key vault – **required** for Adoptify only. | Used to store Graph app secrets for Adoptify. Read by logic apps. | Free - <https://azure.microsoft.com/en-us/products/key-vault> |
-| Storage | Used for log & table storage if needed, and for storing any PowerShell SQL extensions needed in blob storage. | Pay-as-you-go. Normally zero costs unless detailed logging is turned on. <https://azure.microsoft.com/en-gb/pricing/details/storage/blobs/> |
-| Automation Account | Used to run enhanced usage profiling if wanted/enabled separately. | Likely free – the first 500 minutes per month are free. Unless datasets are very large, it’s common to not need any more. <https://azure.microsoft.com/en-us/pricing/details/automation/> |
-
-Total estimated costs expected for a medium sized environment (20,000 users), for 1 year of data collection: **€170/month** approximately.
-
-Expected data-range for a medium-sized environment:
-
-* 10,000 hits & audit events daily.
-* Up to 1000 teams.
-* Up to 20,000 users.
-* Up to 1 year of data-collection. Longer retention rates will require higher SQL performance tiers.
-
-Some components can be moved out of Azure; the app-service and the SQL database if needed, but we recommend keeping it in Azure so the automatic installer update process will work with the architecture.
-
-![Architecture diagram](media/architecture.jpg)
+> Use the **sidebar** for the full list of pages, grouped by topic.
