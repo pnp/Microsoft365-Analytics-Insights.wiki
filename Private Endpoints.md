@@ -10,6 +10,8 @@ The resources in Azure should be accessible only via private IP addresses, acces
 
 The installer now supports private VNet configuration out of the box. When the **Networking** option is enabled in the installer UI, the following is set up automatically:
 
+![Networking tab in the installer](media/screenshots/installer-tab-networking.png)
+
 ### What the Installer Creates
 
 1. **Virtual Network (VNet)** with two subnets:

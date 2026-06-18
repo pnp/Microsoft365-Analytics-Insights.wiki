@@ -21,7 +21,7 @@ The primary package you will need is the installer/control-panel application whi
 
 Copy the Office 365 Advanced Analytics Engine solution component build assets provided to a machine that complies with the installer machines prerequisites.
 
-![Sources tab in the installer](media/installer-tab-sources.png)
+![Sources tab in the installer](media/screenshots/installer-tab-sources.png)
 
 To deploy via the installer, you need only download that which will then download the other assets automatically. The installer is in `ControlPanelApp`; download, extract and run `AnalyticsInstaller.exe` (note: it's called "Control Panel" as it was originally intended to do more than just install the solution).
 
@@ -332,7 +332,7 @@ See the Adoptify deployment guide for more information about setting up this sol
 
 For Advanced Analytics & Insights, you can customise what data-sources you wish to import:
 
-![Targets tab - Advanced Analytics](media/installer-targets-analytics.png)
+![Targets tab - Advanced Analytics](media/screenshots/installer-tab-targets.png)
 
 Later, you can also reconfigure which sources to include or ignore.
 
@@ -340,13 +340,13 @@ Later, you can also reconfigure which sources to include or ignore.
 
 At this point you should have both service accounts filled out in the installer from the above configuration.
 
-![Credentials tab](media/installer-credentials.png)
+![Credentials tab](media/screenshots/installer-tab-credentials.png)
 
 #### Azure Configuration
 
 The resource group needs to be the same name as the group we created previously (or not if we wish the installer to try and create the group).
 
-![Azure Config tab](media/installer-azure-config.png)
+![Azure Config tab](media/screenshots/installer-tab-azure-config.png)
 
 Make sure a subscription is selected. The refresh button will use the supplied installer account details to try and refresh this. If it fails, you can enter the details manually.
 
@@ -367,13 +367,21 @@ The following resources need unique names in Azure as they will by default have 
 
 Change these to something that's unlikely to exist already.
 
-![Azure PaaS tab](media/installer-azure-paas.png)
+![Azure PaaS tab](media/screenshots/installer-tab-azure-paas.png)
 
 #### Azure Storage
 
 On this page, Azure PaaS storage related resources related can be configured. Again, names must be unique. You can use the default SQL server username if you'd like.
 
-![Azure Storage tab](media/installer-azure-storage.png)
+![Azure Storage tab](media/screenshots/installer-tab-azure-storage.png)
+
+#### Networking (optional)
+
+If you want the solution's PaaS resources locked to a virtual network with private endpoints (no public access), configure the VNet, subnets and options on the **Networking** tab. Leave it disabled for a standard public deployment.
+
+![Networking tab](media/screenshots/installer-tab-networking.png)
+
+See [Private endpoints](Private%20Endpoints) for the full private-networking guide and what still needs doing manually afterwards.
 
 #### SharePoint (Advanced Analytics & Insights Only)
 
@@ -385,15 +393,25 @@ Also, in this page is the list of site collections where AITracker is to be inst
 
 >How to create an app-catalogue: <https://docs.microsoft.com/en-us/sharepoint/use-app-catalog>
 
-![SharePoint tab](media/installer-spo-sites.png)
+![SharePoint tab](media/screenshots/installer-tab-sharepoint.png)
 
 The "domain" field is taken from the Entra ID domain backing SharePoint & Office 365.
+
+#### Test the configuration
+
+Before installing, click **Test configuration** to validate the settings and connectivity — it makes no changes, and auto-detects existing SQL / FTP details where it can. Resolve anything that fails before you install.
+
+![Test configuration results](media/screenshots/installer-test-configuration.png)
+
+It can also auto-detect existing SQL and FTP details where they already exist:
+
+![Auto-detected SQL / FTP settings](media/screenshots/installer-solution-test-settings-autodetect.png)
 
 #### Install
 
 When everything's filled out, you should be ready to install. You can specify what tasks are to be done by the installer, from complete install & validation to just updating the solution components if needed.
 
-![Install tab](media/installer-install-tab.png)
+![Install tab](media/screenshots/installer-tab-install.png)
 
 Click "Install/Upgrade" button once ready.
 
@@ -417,7 +435,7 @@ In order so you don't have to fill out everything again, you can save the config
 
 Once you are ready to go, click "install/upgrade" to apply your chosen configuration.
 
-![Installation running](media/installer-installing.png)
+![Installation running](media/screenshots/installer-deploy-in-progress.png)
 
 You'll see the installer will create any resources that do not exist yet and will also run any actions specified above. If you're upgrading an existing solution, it's highly recommended you allow schema upgrades.
 
