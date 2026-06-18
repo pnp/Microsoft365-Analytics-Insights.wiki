@@ -21,7 +21,7 @@ This solution uses two service principals:
 
 ![Graphical user interface, application Description automatically generated](media/prerequisites-solution-service-principals.png)
 
-You will need **client IDs & secrets for both**. See [Create Runtime Application](Deployment%20Guidance#create-runtime-application) and [Create Installation application](Deployment%20Guidance#create-installation-application) for how to create them, then grant the permissions described under [Permissions](#permissions) below.
+You will need **client IDs & secrets for both**. See [Create Runtime Application](App%20Registrations%20Setup#create-runtime-application) and [Create Installation application](App%20Registrations%20Setup#create-installation-application) for how to create them, then grant the permissions described under [Permissions](#permissions) below.
 
 ---
 

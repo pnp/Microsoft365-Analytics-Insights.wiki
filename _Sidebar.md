@@ -8,6 +8,7 @@
 * [Security & permissions model](Security%20Model)
 
 ### Installation
+* [App registrations setup](App%20Registrations%20Setup)
 * [Install with the installer](Deployment%20Guidance)
 * [Manual installation](Installation-%E2%80%93-Manual-Setup)
 * [Private endpoints (optional)](Private%20Endpoints)
