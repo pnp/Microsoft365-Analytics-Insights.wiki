@@ -44,7 +44,7 @@ See [Prerequisites → Permissions](Prerequisites#permissions) for the full perm
 
 | Setting | Purpose |
 |---|---|
-| `ClientID`, `ClientSecret`, `TenantGUID` | The **runtime** service principal used to call Microsoft Graph / Office 365 and to authenticate to Azure resources via RBAC. |
+| `ClientID`, `ClientSecret`, `TenantGUID` | The **runtime** service principal used to call Microsoft Graph / Microsoft 365 and to authenticate to Azure resources via RBAC. |
 | `TenantDomain` | The tenant's `onmicrosoft.com` domain. |
 | `AADInstance` | Azure AD authority. Default `https://login.microsoftonline.com/`. |
 | `KeyVaultUrl` | Key Vault that holds the runtime secret / certificate. |

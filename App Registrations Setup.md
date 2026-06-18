@@ -1,6 +1,6 @@
 # App registrations setup
 
-The solution uses two Entra ID app registrations: an **installer** account to create the Azure resources, and a **runtime** account to read Office 365 data. Create and configure both before running the installer ([Deployment Guidance](Deployment%20Guidance)) or a [manual install](Installation-%E2%80%93-Manual-Setup). For the permissions these need, see [Prerequisites -> Permissions](Prerequisites#permissions).
+The solution uses two Entra ID app registrations: an **installer** account to create the Azure resources, and a **runtime** account to read Microsoft 365 data. Create and configure both before running the installer ([Deployment Guidance](Deployment%20Guidance)) or a [manual install](Installation-%E2%80%93-Manual-Setup). For the permissions these need, see [Prerequisites -> Permissions](Prerequisites#permissions).
 
 For both accounts follow this process:
 

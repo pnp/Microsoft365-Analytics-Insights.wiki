@@ -159,4 +159,4 @@ App Insights Query | Time Period | Trigger count
 
 This catches the standard AAD/MSAL error (AADSTS7000215) raised when the configured app secret has expired or been rotated. Rotate the secret in Entra ID and update the configuration in Key Vault / App Service settings to clear it.
 
-> The original guidance also listed alerts for the standalone Yammer importer. Yammer is now imported through the standard Microsoft 365 admin-report APIs by the Office 365 Activity Importer, so the dedicated Yammer alerts are no longer applicable. Yammer auth issues will surface in the generic `SqlException` / activity-import alerts above.
+> The original guidance also listed alerts for the standalone Yammer importer. Yammer is now imported through the standard Microsoft 365 admin-report APIs by the Microsoft 365 Activity Importer, so the dedicated Yammer alerts are no longer applicable. Yammer auth issues will surface in the generic `SqlException` / activity-import alerts above.

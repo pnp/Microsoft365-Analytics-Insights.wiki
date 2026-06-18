@@ -31,7 +31,7 @@ Package | Description
 -|-
 AITrackerInstaller.zip|JavaScript + PowerShell to insert into SPO sites to track web-usage.
 AppInsightsImporter.zip|This is the web-job binaries to import data from Application Insights
-Office365ActivityImporter.zip|This is the web-job binaries to import activity from Office 365.
+Office365ActivityImporter.zip|This is the web-job binaries to import activity from Microsoft 365.
 Website.zip|The app service website contents including the Graph webhook endpoint for call tracking.
 
 The installer can install a specific build if needed:
@@ -47,7 +47,7 @@ Before being able to run the installation process either manually or automatical
 Entra ID | Description
 -|-
 Installation service principal credentials | The service principal used by the installer/control-panel to create Azure resources.
-Run-time service principal credentials | The service principal used by the runtime web-job to import Office 365 activity & Graph data.
+Run-time service principal credentials | The service principal used by the runtime web-job to import Microsoft 365 activity & Graph data.
 
 Azure | Description
 -|-
@@ -80,7 +80,7 @@ There are two methods to deploy the solution: automatic via the control-panel ap
 If you just want a quick overview of the installation process:
 
 1.  Register an application in Entra ID to install solution with.
-2.  Register an application in Entra ID to read Office 365 activity data.
+2.  Register an application in Entra ID to read Microsoft 365 activity data.
 3.  Setup solution dependencies:
     1.  **Via the installer** – recommended as it automates many parts of the solution setup.
     2.  **Manually** – fallback for if the installer route isn't an option.
@@ -95,9 +95,9 @@ If you just want a quick overview of the installation process:
 Before installing, please check the following is verified:
 
 1.  Runtime service account is created with permissions added and approved (see "**Prerequisite Permissions**").
-2.  Azure service providers enabled (see "**Prerequisite Azure & Office 365 Configuration**").
+2.  Azure service providers enabled (see "**Prerequisite Azure & Microsoft 365 Configuration**").
 3.  Ports open from installer machine for FTPS & SQL (see "**Prerequisite Firewall Rules**").
-4.  Office 365 reports anonymisation is **disabled** - <https://learn.microsoft.com/en-us/microsoft-365/troubleshoot/miscellaneous/reports-show-anonymous-user-name>
+4.  Microsoft 365 reports anonymisation is **disabled** - <https://learn.microsoft.com/en-us/microsoft-365/troubleshoot/miscellaneous/reports-show-anonymous-user-name>
 5.  **Recommended**: run a "test configuration" from installer before attempting any installation:
 
 ![Test Configuration button highlighted](media/screenshots/installer-test-configuration.png)
@@ -116,7 +116,7 @@ The first step is to set up the data collection.
 
 There is an installer application to help setup everything, but it needs permissions in Entra ID to do so. If it doesn't work because of permissions or any other reason, the manual installation is the fallback method & explained too.
 
->**Important**: The installer account needs to be in the same tenant as Office 365.
+>**Important**: The installer account needs to be in the same tenant as Microsoft 365.
 
 ### Run the installer
 
@@ -213,7 +213,7 @@ Also, in this page is the list of site collections where AITracker is to be inst
 
 ![SharePoint tab](media/screenshots/installer-tab-sharepoint.png)
 
-The "domain" field is taken from the Entra ID domain backing SharePoint & Office 365.
+The "domain" field is taken from the Entra ID domain backing SharePoint & Microsoft 365.
 
 #### Test the configuration
 
@@ -301,7 +301,7 @@ The Yammer export uses the [export](https://developer.yammer.com/docs/data-expor
 
 There is an extension where you can enable enhanced user activity analytics capabilities to the solution, so you can report on aggregate usage stats per demographic like "job title", "department" etc.
 
-This gives the ability to split the data by demographic and see which workloads and Office 365 capabilities aren't being harnessed at a much more granular level than standard reports.
+This gives the ability to split the data by demographic and see which workloads and Microsoft 365 capabilities aren't being harnessed at a much more granular level than standard reports.
 
 Enabling this extension will provision additional tables in the SQL database. There are two Power BI reports that use these extra tables to give you these statistics.
 

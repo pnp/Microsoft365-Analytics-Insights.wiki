@@ -15,7 +15,7 @@ If a single import cycle starts taking longer than 24 hours, the backlog from Mi
 
 ### 2.1 The "Finished activity import" log line
 
-At the end of every Office 365 activity import cycle, `ProgramTasks.DownloadActivityData` writes a single Application Insights trace that includes the wall-clock duration:
+At the end of every Microsoft 365 activity import cycle, `ProgramTasks.DownloadActivityData` writes a single Application Insights trace that includes the wall-clock duration:
 
 ```text
 Finished activity import. Time taken in = 12.43 minutes. Stats: ...

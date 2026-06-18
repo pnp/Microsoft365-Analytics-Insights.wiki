@@ -22,11 +22,11 @@ Key configuration data to collect & store during this setup process:
   * Redis connection string.
   * Service-bus connection string.
 
-* **Office 365/Azure AD runtime app registration** – used to grant access to activity data:
+* **Microsoft 365/Azure AD runtime app registration** – used to grant access to activity data:
 
   * Client ID – ID of app registration.
   * Client secret – secret generated for app registration.
-  * Tenant GUID – Azure AD GUID of Office 365 tenant.
+  * Tenant GUID – Azure AD GUID of Microsoft 365 tenant.
 
 Here are all the configuration settings used which need to be configured in the app-service once created.
 

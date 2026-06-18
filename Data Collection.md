@@ -1,6 +1,6 @@
 # What data is collected
 
-This solution can store analytics data for the following metrics for Office 365, if fully enabled. For the data-collection architecture and Azure costs, see [Architecture & costs](Architecture%20and%20Costs).
+This solution can store analytics data for the following metrics for Microsoft 365, if fully enabled. For the data-collection architecture and Azure costs, see [Architecture & costs](Architecture%20and%20Costs).
 
 > **Note**: depending on your requirements, not all areas of the solution need to be fully enabled. For all the data to be recorded for each area various permissions are needed, but if only a specific subset of statistics is required, the solution can work on a subset of permissions where appropriate. See [Prerequisites → Permissions](Prerequisites#permissions).
 

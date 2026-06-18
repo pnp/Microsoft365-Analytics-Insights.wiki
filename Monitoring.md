@@ -22,14 +22,14 @@ All system logging is also registered in the Application Insights instance creat
 
 ### Example Log Analytics Queries
 
-"Office 365 importer" web-job messages (queries are multi-line):
+"Microsoft 365 importer" web-job messages (queries are multi-line):
 
 ```kql
 traces
 | where operation_Name == "Office365ActivityImporter"
 ```
 
-See when "Office 365 importer" has finished an import cycle (the wait message is logged between import loops):
+See when "Microsoft 365 importer" has finished an import cycle (the wait message is logged between import loops):
 
 ```kql
 traces

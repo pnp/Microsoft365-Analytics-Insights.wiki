@@ -7,7 +7,7 @@ A consolidated view of how the solution authenticates, what it can access, and h
 The solution uses **two Entra ID app registrations** (service principals):
 
 - **Installer** — used only during install/upgrade to create & configure the Azure resources. Needs **Owner** of the resource group + **Reader** on the subscription.
-- **Runtime** — used by the running importers to read Office 365 data and access the Azure resources.
+- **Runtime** — used by the running importers to read Microsoft 365 data and access the Azure resources.
 
 See [Prerequisites → Solution service principals](Prerequisites#solution-service-principals).
 
@@ -15,10 +15,10 @@ See [Prerequisites → Solution service principals](Prerequisites#solution-servi
 
 Two distinct kinds of access, both held by the runtime service principal:
 
-1. **Microsoft Graph & Office 365 API permissions** (application permissions, admin-consented) — read-only access to the workloads you enable. Full list and per-permission reasons: [Prerequisites → Permissions](Prerequisites#permissions).
+1. **Microsoft Graph & Microsoft 365 API permissions** (application permissions, admin-consented) — read-only access to the workloads you enable. Full list and per-permission reasons: [Prerequisites → Permissions](Prerequisites#permissions).
 2. **Azure RBAC roles** — data-plane access to the solution's own Azure resources (Storage, Redis, Service Bus, Cognitive). Assigned automatically by the installer on the resource group. Full list: [Prerequisites → Azure RBAC roles](Prerequisites#azure-rbac-roles-data-plane).
 
-All Office 365 access is **read-only** — the solution never writes back to your tenant's workloads.
+All Microsoft 365 access is **read-only** — the solution never writes back to your tenant's workloads.
 
 ## Secrets & Key Vault
 

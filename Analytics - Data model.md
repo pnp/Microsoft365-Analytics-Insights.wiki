@@ -113,7 +113,7 @@ The following metrics' values are true/false. These are available in the `UsageW
 
 Totals per OS | Totals per App
 -|-
-<ul><li>Windows</li><li>Mac</li><li>Mobile</li><li>Web</li></ul>|<ul><li>Outlook</li><li>Word</li><li>Excel</li><li>Powerpoint</li><li>Onenote</li><li>Teams</li></ul> | <ul><li>Outlook Windows</li><li>Word Windows</li><li>Excel Windows</li><li>Powerpoint Windows</li><li>Onenote Windows</li><li>Teams Windows</li></ul> | <ul><li>Outlook Mac</li><li>Word Mac</li><li>Excel Mac</li><li>Powerpoint Mac</li><li>Onenote Mac</li><li>Teams Mac</li></ul>
+<ul><li>Windows</li><li>Mac</li><li>Mobile</li><li>Web</li></ul>|<ul><li>Outlook</li><li>Word</li><li>Excel</li><li>Powerpoint</li><li>Onenote</li><li>Teams</li></ul>
 
 App per platform
 

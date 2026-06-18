@@ -2,7 +2,7 @@
 
 This solution has various prerequisites that should be confirmed as ready before installation. Review the sections below to understand what's needed, and verify which areas of data collection you require before deciding whether a given prerequisite applies.
 
-The main requirements are around the **two Azure AD application registrations** the solution uses (an *installer* app and a *runtime* app), the **permissions** granted to them, and some **Azure / Office 365 configuration** on the target tenant and subscription.
+The main requirements are around the **two Azure AD application registrations** the solution uses (an *installer* app and a *runtime* app), the **permissions** granted to them, and some **Azure / Microsoft 365 configuration** on the target tenant and subscription.
 
 > **Tip:** many of these can be pre-verified with the installer's **Test configuration** button — run it before (and during) installation to confirm requirements are met.
 >
@@ -16,7 +16,7 @@ The main requirements are around the **two Azure AD application registrations** 
 
 This solution uses two service principals:
 
-- a **runtime account** that reads the required Office 365 APIs and accesses the solution's Azure resources at run time, and
+- a **runtime account** that reads the required Microsoft 365 APIs and accesses the solution's Azure resources at run time, and
 - an **installation account** the installer uses to create & update the solution's Azure resources.
 
 ![Graphical user interface, application Description automatically generated](media/prerequisites-solution-service-principals.png)
@@ -38,16 +38,16 @@ The installer (control-panel) application creates the solution's Azure resources
 - **Owner** of the solution Azure resource group.
 - **Reader** on the subscription.
 
-### Office 365 runtime service principal
+### Microsoft 365 runtime service principal
 
 The runtime account needs **two kinds** of access, both described below:
 
-1. **Microsoft Graph & Office 365 API permissions** — to read Office 365 data (consented by an Azure AD administrator).
+1. **Microsoft Graph & Microsoft 365 API permissions** — to read Microsoft 365 data (consented by an Azure AD administrator).
 2. **Azure RBAC roles** — data-plane access to the Azure resources the solution deploys (assigned automatically by the installer).
 
 > **Note:** the solution can run without some of the API permissions if an incomplete dataset is acceptable. Where access isn't granted, it logs an error and continues working.
 
-#### Microsoft Graph & Office 365 API permissions (application)
+#### Microsoft Graph & Microsoft 365 API permissions (application)
 
 > **Important:** without an Azure AD administrator's consent, these permissions will not be active.
 
@@ -127,7 +127,7 @@ Windows 10/11 machine with local administrator rights for installer machine. | N
 
 ---
 
-## Azure & Office 365 configuration
+## Azure & Microsoft 365 configuration
 
 These details and settings should be clarified / configured before deployment.
 
@@ -137,17 +137,17 @@ Element | Description
 -|-
 Azure Subscription Name | Name of the subscription to deploy solution to.
 Azure Subscription Id | ID of Azure subscription.
-Office 365 Tenant | Name of the Office 365 Tenant being deployed to.
-**Optional**: Office 365 Tenant Global SharePoint Administrator credentials | A SharePoint Global Administrator with site collection permissions to sites being deployed to.
-`onmicrosoft.com` domain for Office 365 | Tenant name used for Office 365 resources.
+Microsoft 365 Tenant | Name of the Microsoft 365 Tenant being deployed to.
+**Optional**: Microsoft 365 Tenant Global SharePoint Administrator credentials | A SharePoint Global Administrator with site collection permissions to sites being deployed to.
+`onmicrosoft.com` domain for Microsoft 365 | Tenant name used for Microsoft 365 resources.
 
 ### Tenant & subscription configuration
 
 Element | Description
 -|-
 App registration for **installation account** in target Azure AD where PaaS resources will be created| Client ID + secret for app registration.
-App registration for **Office 365** **runtime account** in target Azure AD used by Office 365 | Client ID + secret for app registration. App registration must have permissions to Office 365 APIs (see [Permissions](#permissions)).
-De-identified information on Office 365: **disabled**. | If "de-identified reports" setting is enabled, the import cannot match Teams or Activity usage reports.  <https://learn.microsoft.com/en-us/office365/troubleshoot/miscellaneous/reports-show-anonymous-user-name>  This setting isn’t critical but without de-identified reports disabled, activity across all workloads won’t be matched to the same user. For example: SharePoint will show user activity for the right user record, but Teams device activity will only show data for anonymized usernames. The result is this solution will look like x2 users, one anonymized and one real for the same user activity.
+App registration for **Microsoft 365** **runtime account** in target Azure AD used by Microsoft 365 | Client ID + secret for app registration. App registration must have permissions to Microsoft 365 APIs (see [Permissions](#permissions)).
+De-identified information on Microsoft 365: **disabled**. | If "de-identified reports" setting is enabled, the import cannot match Teams or Activity usage reports.  <https://learn.microsoft.com/en-us/office365/troubleshoot/miscellaneous/reports-show-anonymous-user-name>  This setting isn’t critical but without de-identified reports disabled, activity across all workloads won’t be matched to the same user. For example: SharePoint will show user activity for the right user record, but Teams device activity will only show data for anonymized usernames. The result is this solution will look like x2 users, one anonymized and one real for the same user activity.
 **Optional:** SharePoint Online Application Catalog | For the tenant being deployed to, the Application catalog needs to be available & configured to upload of the SharePoint Framework Extension.
 **Optional**: custom scripts on sites/tenant | Custom scripts need to be enabled on any target SharePoint site collection for classic page tracking: <https://support.office.com/en-us/article/allow-or-prevent-custom-script-1f2c515f-5d7e-448a-9fd7-835da935584f?ui=en-US&=amp&rs=en-US&ad=US&fromAR=1>  Modern pages do not require this.
 Resource providers enabled on Azure subscription being used by the solution – see <https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/resource-providers-and-types> | These resource-providers need to be enabled on the subscription used to create the PaaS resources:<br/>Microsoft.Automation<br/>Microsoft.Cache<br/>Microsoft.Insights<br/>Microsoft.KeyVault<br/>Microsoft.OperationalInsights<br/>Microsoft.ServiceBus (optional; only required when Teams **Calls** import is enabled — Service Bus can be disabled in the installer otherwise)<br/>Microsoft.Sql<br/>Microsoft.Storage<br/>Microsoft.Web<br/>Microsoft.CognitiveServices (optional; used if sentiment analysis is wanted)<br/>Microsoft.Logic (for Adoptify only)

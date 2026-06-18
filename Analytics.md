@@ -20,13 +20,13 @@ Since the data available in the database/report shows aggregated usage and activ
 The resources that automate the weekly aggregation of the data used by the Power BI report are:
 
 * Automation Account: used to run scheduled PowerShell runbooks.
-* Runbooks: several runbooks will be created for different tasks.
+* Runbooks: several runbooks will be created for different tasks:
 
-    Name | Description | Schedule
-    -|-|-
-    Weekly_Update|Aggregates data for the report|Sunday 6pm
-    Database_Maintenance|Keeps SQL indexes and statistics updated|Sunday 1pm and Sunday 11pm
-    Aggregation_Status|Outputs table sizes and row counts.|On-demand (manual)
+| Name | Description | Schedule |
+| - | - | - |
+| Weekly_Update | Aggregates data for the report | Sunday 6pm |
+| Database_Maintenance | Keeps SQL indexes and statistics updated | Sunday 1pm and Sunday 11pm |
+| Aggregation_Status | Outputs table sizes and row counts. | On-demand (manual) |
 
     These runbooks are PowerShell scripts that execute SQL stored procedures, so all the work is done at the SQL level. Runbooks are only used to schedule their run.
 

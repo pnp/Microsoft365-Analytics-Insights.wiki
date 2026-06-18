@@ -49,7 +49,7 @@ Create Application Insights app to receive telemetry data from SharePoint. Use t
 
 ### Create & Configure App Service Deployment Credentials
 
-An Azure App Service is needed to host the web-jobs that perform the data processing in Microsoft 365 Advanced Analytics Engine: both to import the data from Application Insights, and to import activity data from Office 365.
+An Azure App Service is needed to host the web-jobs that perform the data processing in Microsoft 365 Advanced Analytics Engine: both to import the data from Application Insights, and to import activity data from Microsoft 365.
 
 No website content is needed; it’s purely for the continuously running web-job functionality we need an App Service.
 

@@ -8,7 +8,7 @@ This is an analytics engine that extracts much more analytics from Microsoft 365
 
 ## Start here
 
-1. **[Prerequisites](Prerequisites)** — the service principals, permissions (Graph/Office 365 API + Azure RBAC), and tenant/subscription configuration you need.
+1. **[Prerequisites](Prerequisites)** — the service principals, permissions (Graph/Microsoft 365 API + Azure RBAC), and tenant/subscription configuration you need.
 2. **[Install with the installer](Deployment%20Guidance)** — the standard, installer-driven deployment. (Prefer to do it by hand? See [Manual installation](Installation-%E2%80%93-Manual-Setup).)
 3. **[Verify the deployment](Verify)** — confirm the import jobs are running.
 

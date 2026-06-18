@@ -1,4 +1,4 @@
-The result of the analytics imports is a single SQL Server database, which forms the basis for all the insights that can be extracted from the customers’ Office 365 usage.
+The result of the analytics imports is a single SQL Server database, which forms the basis for all the insights that can be extracted from the customers’ Microsoft 365 usage.
 
 The tables are created by Entity Framework when either web-job encounters a blank database.
 
@@ -72,7 +72,7 @@ These tables are specific for web-browsing activity only.
 
 As noted above, only links that don’t suppress the click event are tracked.
 
-## Office 365 Activity Tables
+## Microsoft 365 Activity Tables
 
 There are two types of imports: daily and weekly aggregate.
 
@@ -135,7 +135,7 @@ These tables hold adoption-signal data for Power Apps, Power Automate, Power BI,
 * The legacy `Workload="PowerApps"` / `Workload="MicrosoftFlow"` events (top-level fields).
 * The newer unified Power Platform admin activity feed (`Workload="PowerPlatform"`, `RecordType=256`), which carries data inside a property collection of OpenTelemetry-style name/value pairs.
 
-The importer maps both shapes into the same set of tables, so reports do not need to know which feed an event came from. No additional Graph or Office 365 permissions are required beyond the existing `ActivityFeed.Read` used for all other audit imports.
+The importer maps both shapes into the same set of tables, so reports do not need to know which feed an event came from. No additional Graph or Microsoft 365 permissions are required beyond the existing `ActivityFeed.Read` used for all other audit imports.
 
 All event-meta tables join back to `audit_events` via `event_id` (1:1, primary-key) for common event fields (`user_id`, `time_stamp`, `operation_id`, etc.).
 
@@ -262,11 +262,11 @@ These tables are for any other use.
 
 | Table Name               | Comments                                                                      |
 | -| -|
-| o365_client_applications | List of Office 365 client applications – name and Microsoft IDs for each one. |
+| o365_client_applications | List of Microsoft 365 client applications – name and Microsoft IDs for each one. |
 | sys_telemetry_reports    | Telemetry report contents sent to Microsoft (disabled by default).            |
 | sys_configs              | Configurations applied to system from control-panel.                          |
 | orgs                   | Organisation definitions. Used with org_urls to determine import scope.        |
-| org_urls               | URLs used for importing activity from Office 365. URL base and exact match.    |
+| org_urls               | URLs used for importing activity from Microsoft 365. URL base and exact match.    |
 | import_log             | Debugging import log entries – message, machine name, timestamp.               |
 | group_crawl_config     | Groups/Teams crawl configuration – Graph ID and include/exclude flag.          |
 | __MigrationHistory      | Entity Framework 6 migration log. Do not edit!                                |
