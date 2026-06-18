@@ -4,12 +4,12 @@ If you are looking for general health alerting (DTU%, CPU, "no recent data" rule
 
 ## 1. Why monitor performance?
 
-Each web-job runs on a continuous loop and re-imports data from the M365 audit/usage APIs into SQL. Two things tend to slow this loop down over time:
+Each web-job runs on a continuous loop and re-imports data from the Microsoft 365 audit/usage APIs into SQL. Two things tend to slow this loop down over time:
 
 * **Volume of incoming data** - more users, more sites, more audit events per cycle.
 * **Size of the SQL database** - merges, lookups and de-duplication queries get slower as tables grow.
 
-If a single import cycle starts taking longer than 24 hours, the backlog from M365 will grow faster than the importer can drain it and data will start being missed. The goal of this page is to catch that trend early.
+If a single import cycle starts taking longer than 24 hours, the backlog from Microsoft 365 will grow faster than the importer can drain it and data will start being missed. The goal of this page is to catch that trend early.
 
 ## 2. Monitor how quickly imports are completing
 
@@ -82,7 +82,7 @@ traces
 | render timechart
 ```
 
-If `Page-views SQL save` or `Hits batch imported and merged` is the stage that is growing, the database is the bottleneck. If `API fetch` is the slow stage, the M365 / App Insights API is the bottleneck and the SQL cleanup below will not help.
+If `Page-views SQL save` or `Hits batch imported and merged` is the stage that is growing, the database is the bottleneck. If `API fetch` is the slow stage, the Microsoft 365 / App Insights API is the bottleneck and the SQL cleanup below will not help.
 
 ## 3. Compare to previous metrics
 
@@ -229,6 +229,6 @@ For the rarer one-off cases, the repo also ships:
 |-|-|-|
 | Import cycle taking longer over time | KQL `Finished activity import` trend (2.1) | Run table-size query (3.1); run [Clean Old Data Data.sql](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/Clean%20Old%20Data%20Data.sql) (4) |
 | `Page-views SQL save` / `Hits batch ... merged` slow | Per-stage timings (2.3) | DB-bound - cleanup + index rebuild (4.3) |
-| `API fetch` slow | Per-stage timings (2.3) | Not a DB issue - check M365 / App Insights API throttling |
+| `API fetch` slow | Per-stage timings (2.3) | Not a DB issue - check Microsoft 365 / App Insights API throttling |
 | DTU% pinned at 100% | Azure Portal SQL metrics | Upscale DB tier (see [Monitoring](Monitoring) 2.4.4) |
 | Cycle interval > 24h | KQL gap query (2.2) | Cleanup + upscale - data loss risk |

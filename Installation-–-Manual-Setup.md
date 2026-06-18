@@ -2,11 +2,11 @@
 >
 > **Before you start:** complete the [Prerequisites](Prerequisites) and create the two [app registrations](App%20Registrations%20Setup). This page assumes those are done. See the [Configuration reference](Configuration%20Reference) for what every app setting and connection string means.
 
-These are the steps to install the Office 365 Advanced Analytics Engine solution, from start to finish, done without the installer application if for some reason it’s not available to use.
+These are the steps to install the Microsoft 365 Advanced Analytics Engine solution, from start to finish, done without the installer application if for some reason it’s not available to use.
 
 Key configuration data to collect & store during this setup process:
 
-* **Application Insights Instrumentation Key** – from the Application Insights instance used.
+* **Application Insights connection string** (`AppInsightsConnectionString`) – the importer's main Application Insights setting. The instance's **instrumentation key** is also needed, for the AITracker client script (`AITracker.js`) and the legacy web-job logging settings.
 * **Connection strings** – for configuring the "connection strings" part of the app service:
 
   * Azure storage account connection-string: used for storing web-job runtime data in App Services (names: "AzureWebJobsDashboard" and "AzureWebJobsStorage").
@@ -55,7 +55,7 @@ All the connection strings are required.
 
 ## Create Azure PaaS Resources
 
-A key pillar of Office 365 Advanced Analytics Engine is Azure Application Insights and the data raised by that platform. In addition to storing the data in Application Insights, we need to export it outside of Application Insights before the 3-month retention limit, so more services in Azure are required.
+A key pillar of Microsoft 365 Advanced Analytics Engine is Azure Application Insights and the data raised by that platform. In addition to storing the data in Application Insights, we need to export it outside of Application Insights before the 3-month retention limit, so more services in Azure are required.
 
 ### Create Storage Account
 
@@ -73,7 +73,7 @@ Copy the connection string for this storage account; they will be needed to conf
 
 ### Create & Configure Application Insights
 
-Application Insights is what Office 365 Advanced Analytics Engine uses to build user session data.
+Application Insights is what Microsoft 365 Advanced Analytics Engine uses to build user session data.
 
 Create Application Insights app to receive telemetry data from SharePoint. Use the same region as your storage account to avoid unnecessary data transfer fees.
 
@@ -85,7 +85,7 @@ Create Application Insights app to receive telemetry data from SharePoint. Use t
 
     ![A screenshot of a computer Description automatically generated](media/manual-setup-create-configure-application-insights-2.png)
 
-    You also will need this instrumentation key later to configure the client-side code (AITracker.js) for Office 365 Advanced Analytics Engine.
+    You also will need this instrumentation key later to configure the client-side code (AITracker.js) for Microsoft 365 Advanced Analytics Engine.
 
     The instrumentation key is also the "**AppInsightsInstrumentationKey**" value used for web-job trace logging, and optionally "**APPINSIGHTS_INSTRUMENTATIONKEY**" configuration value used for Azure app-service general runtime logging.
 
@@ -102,7 +102,7 @@ Create Application Insights app to receive telemetry data from SharePoint. Use t
 
 ### Create & Configure App Service Deployment Credentials
 
-An Azure App Service is needed to host the web-jobs that perform the data processing in Office 365 Advanced Analytics Engine: both to import the data from Application Insights, and to import activity data from Office 365.
+An Azure App Service is needed to host the web-jobs that perform the data processing in Microsoft 365 Advanced Analytics Engine: both to import the data from Application Insights, and to import activity data from Office 365.
 
 No website content is needed; it’s purely for the continuously running web-job functionality we need an App Service.
 
@@ -140,11 +140,11 @@ Later, we will copy the web-jobs into this FTP location – see "Publish Web-Job
 
 >**Note**: if you do not get access to the FTP root or encounter some error, you may have firewall restrictions or be hitting a limitation of Windows Explorer FTP functionality. We recommend troubleshooting with [FileZilla client](https://filezilla-project.org/download.php?type=client) if you encounter issues, or any other reputable FTP client software.
 
-More information on FTP access with App Services: <https://docs.microsoft.com/en-us/azure/app-service/deploy-ftp>
+More information on FTP access with App Services: <https://learn.microsoft.com/en-us/azure/app-service/deploy-ftp>
 
-### Create SQL Database for Office 365 Advanced Analytics Engine
+### Create SQL Database for Microsoft 365 Advanced Analytics Engine
 
-Office 365 Advanced Analytics Engine data is held within a SQL Server database, either on-premises or preferably in Azure SQL Database. We recommend creating a database in Azure DB:
+Microsoft 365 Advanced Analytics Engine data is held within a SQL Server database, either on-premises or preferably in Azure SQL Database. We recommend creating a database in Azure DB:
 
 1. Create new SQL Database Server..
     1. Search at the top of Azure portal "SQL" and select "SQL servers".
@@ -223,7 +223,7 @@ Basic tier is enough for our needs for this solution, for now.
 
 ### Optional: Cognitive Services
 
-The solution can use cognitive services to extract sentiment analysis from Teams channel chat and other areas of M365, if enabled. If this is wanted, we need to create a service for it.
+The solution can use cognitive services to extract sentiment analysis from Teams channel chat and other areas of Microsoft 365, if enabled. If this is wanted, we need to create a service for it.
 
 Search for "cognitive services" in the marketplace.
 
@@ -305,7 +305,7 @@ The app-service configuration is common for both web-jobs.
 
 ## Deploy AITracker via PowerShell
 
-Once Application Insights is setup & we have the AITrackerInstaller source, we need to deploy the Office 365 Advanced Analytics Engine `AITracker.js` file to the SharePoint Online sites we want to track users on.
+Once Application Insights is setup & we have the AITrackerInstaller source, we need to deploy the Microsoft 365 Advanced Analytics Engine `AITracker.js` file to the SharePoint Online sites we want to track users on.
 
 Download `AITrackerInstaller.zip` from the builds website, and extract to your PC if you don’t have it already.
 
@@ -313,7 +313,7 @@ Download `AITrackerInstaller.zip` from the builds website, and extract to your P
 
 To deploy AITracker.js to SharePoint site-collection(s):
 
-1. Open the Office 365 Advanced Analytics Engine build folder, then "Scripts.AITrackerInstaller".
+1. Open the Microsoft 365 Advanced Analytics Engine build folder, then "Scripts.AITrackerInstaller".
 2. Create/edit install json config file used by the PowerShell install script in the configuration file (DevConfig.json for example – edit or create your own).
 3. Change mandatory values in your new configuration file:
     1. **TargetSites** – a JSon array of the root sites (all sub-sites will be included automatically) to deploy to. **Important** – URL is the root-site URL only, with no trailing backslashes or pages/lists. See example config files shipped with the script.
@@ -380,7 +380,7 @@ Checking SPWeb.UserCustomActions...
 
 Inserted custom-action into web: '<https://m365x246423.sharepoint.com/sites/spoinsights>'...
 
-Checking sub-webs for site 'Office 365 Advanced Analytics Engine Classic'...
+Checking sub-webs for site 'Microsoft 365 Advanced Analytics Engine Classic'...
 
 18:39:04 - AITracker.js uploaded to site-collection root & referencing custom-actions inserted in all sub-sites!
 ```

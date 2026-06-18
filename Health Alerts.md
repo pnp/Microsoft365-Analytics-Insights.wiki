@@ -2,6 +2,8 @@
 
 Once everything is running, we highly recommend creating alerts for the system to monitor health & be able to respond to problems, should they happen.
 
+> Health alerts are part of the broader [Monitoring](Monitoring) guidance. For diagnosing *slow* imports and database growth, see [Monitoring system performance](Monitoring%20System%20Performance).
+
 ![Graphical user interface, text, application, email Description automatically generated](media/monitoring-recommended-setup-health-alerts.png)
 
 If something like this happens, you need alerts to warn you before the imports stop working.

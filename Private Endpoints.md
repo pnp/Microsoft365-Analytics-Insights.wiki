@@ -262,7 +262,7 @@ The installer creates a private endpoint for Key Vault automatically. To disable
 
 ### Optional: Language Service
 
-Language service is optionally used for Teams channel sentiment analysis and other areas of M365. If your configuration doesn't include this, you don't need to follow this step.
+Language service is optionally used for Teams channel sentiment analysis and other areas of Microsoft 365. If your configuration doesn't include this, you don't need to follow this step.
 
 ![A screenshot of a computer Description automatically generated](media/private-endpoints-optional-language-service.png)
 

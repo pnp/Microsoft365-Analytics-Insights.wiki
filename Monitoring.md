@@ -1,5 +1,7 @@
 By default, the resources are created with minimal level performance tiers to avoid unexpected Azure consumption. It is necessary to monitor KPIs to ensure the PaaS components are sufficiently scaled.
 
+> Related: set up automated [health alerts](Health%20Alerts) so you're warned about stalls, and see [Monitoring system performance](Monitoring%20System%20Performance) for diagnosing slow imports and database growth.
+
 Example of an under-scaled database:
 
 ![A screenshot of a computer Description automatically generated](media/monitoring-.png)

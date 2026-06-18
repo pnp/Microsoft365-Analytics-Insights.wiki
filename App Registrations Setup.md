@@ -14,7 +14,7 @@ Add new app registration through portal.azure.com – the Entra ID blade.
 
 ![New app registration](media/deployment-guidance-new-app-registration.png)
 
-New registration name: `O365 Advanced Analytics - Runtime` or `O365 Advanced Analytics - Installer` (you need to repeat this process for each registration).
+New registration name: `Microsoft 365 Advanced Analytics - Runtime` or `Microsoft 365 Advanced Analytics - Installer` (you need to repeat this process for each registration).
 
 ![Create app registration. 1st step](media/deployment-guidance-create-app-registration-1st-step.png)
 

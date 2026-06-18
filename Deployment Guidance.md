@@ -1,6 +1,6 @@
 # Deployment Guidance
 
-The following sections document the steps required to deploy the Office 365 Advanced Analytics Engine solution components.
+The following sections document the steps required to deploy the Microsoft 365 Advanced Analytics Engine solution components.
 
 The deployment can be done automatically or manually - but installation is highly recommended to be done with the installer/control-panel application if possible.
 
@@ -19,7 +19,7 @@ This site contains the latest stable & testing builds from the DevOps repository
 
 The primary package you will need is the installer/control-panel application which is what installs the solution. The installer will install or update an install but can also test the readiness of the configuration loaded without making any changes.
 
-Copy the Office 365 Advanced Analytics Engine solution component build assets provided to a machine that complies with the installer machines prerequisites.
+Copy the Microsoft 365 Advanced Analytics Engine solution component build assets provided to a machine that complies with the installer machines prerequisites.
 
 ![Sources tab in the installer](media/screenshots/installer-tab-sources.png)
 
@@ -209,7 +209,7 @@ This page needs the credentials for the SharePoint sites where the tracking code
 
 Also, in this page is the list of site collections where AITracker is to be installed, and the app-catalogue URL to install the SharePoint Framework Extension package to.
 
->How to create an app-catalogue: <https://docs.microsoft.com/en-us/sharepoint/use-app-catalog>
+>How to create an app-catalogue: <https://learn.microsoft.com/en-us/sharepoint/use-app-catalog>
 
 ![SharePoint tab](media/screenshots/installer-tab-sharepoint.png)
 

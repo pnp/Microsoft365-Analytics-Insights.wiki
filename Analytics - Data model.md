@@ -109,7 +109,7 @@ Hosts where Copilot has been used:
 
 The following metrics' values are true/false. These are available in the `UsageWeekly` table.
 
-#### M365 Apps (Office apps)
+#### Microsoft 365 Apps (Office apps)
 
 Totals per OS | Totals per App
 -|-

@@ -1,4 +1,4 @@
-# Activity Analytics
+# Activity & Usage Analytics
 
 In this section:
 
@@ -9,9 +9,9 @@ In this section:
 
 ## Description
 
-Using the M365 Advanced Analytics database, this feature aims to allow an administrator to create profiles for different types users depending on their usage of the different M365 services used.
+Using the Microsoft 365 Advanced Analytics database, this feature aims to allow an administrator to create profiles for different types users depending on their usage of the different Microsoft 365 services used.
 
-A new set of tables is created in the database that aggregate the data from the activity tables of the M365 Advanced Analytics engine. These tables are then used in a Power BI report that allows to analyze the users' activity.
+A new set of tables is created in the database that aggregate the data from the activity tables of the Microsoft 365 Advanced Analytics engine. These tables are then used in a Power BI report that allows to analyze the users' activity.
 
 Since the data available in the database/report shows aggregated usage and activity per user per week, it allows anyone, not only tenant admins to analyze this data and make decisions about adoption plans, license usage, etc.
 

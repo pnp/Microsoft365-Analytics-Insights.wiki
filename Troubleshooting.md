@@ -1,4 +1,4 @@
-Here are some common issues & resolutions for getting Office 365 Advanced Analytics Engine setup.
+Here are some common issues & resolutions for getting Microsoft 365 Advanced Analytics Engine setup.
 
 Contents:
 
@@ -71,7 +71,7 @@ If you suspect a problem with a particular flow the method to troubleshoot is th
 4. Repeat the process with other import flows – verify each one can finish without fatal exceptions.
 5. Check on the app-service-plan free memory especially. If there is a lot of data the import processes can crash from running out of memory. It can also be worth increasing the scale of the app-service-plan to a much higher SKU temporarily to verify the problem isn’t around performance.
 
-If you find a fatal exception that isn’t obvious what the cause is, please email with the details. We may need your configuration to be able to test and reproduce the error with a debugger.
+If you find a fatal exception and it isn’t obvious what the cause is, please [open a GitHub issue](https://github.com/pnp/Microsoft365-Analytics-Insights/issues) with the details. We may need your configuration to reproduce the error with a debugger — **redact any secrets and real user data before sharing logs or configuration**.
 
 ## Teams, Calls, Events Data Issues
 

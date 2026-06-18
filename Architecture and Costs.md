@@ -20,6 +20,8 @@ The solution uses various components in Azure to operate. Here's what's used, th
 
 Total estimated costs expected for a medium sized environment (20,000 users), for 1 year of data collection: **€170/month** approximately *(indicative only — verify current pricing for your region and scale)*.
 
+This assumes the **minimum recommended tiers** in the table above (roughly a B-series App Service, a ~50-DTU SQL database and a C0 Basic Redis) and **excludes** the optional components (Cognitive Services, Automation). The App Service plan and SQL database dominate the cost, and the **SQL tier is the main thing you scale up** as the dataset grows.
+
 Expected data-range for a medium-sized environment:
 
 * 10,000 hits & audit events daily.

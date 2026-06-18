@@ -1,8 +1,8 @@
 ![Design Header](media/design.jpg)
 
-Welcome to the **Office 365 Advanced Analytics** project home.
+Welcome to the **Microsoft 365 Advanced Analytics** project home.
 
-This is an analytics engine that extracts much more analytics from M365 than is available out of the box. At its core is an ingestion engine that collects enhanced M365 usage data and stores it in a single SQL Server database. Other solutions then use that dataset to offer enhanced functionality or reporting.
+This is an analytics engine that extracts much more analytics from Microsoft 365 than is available out of the box. At its core is an ingestion engine that collects enhanced Microsoft 365 usage data and stores it in a single SQL Server database. Other solutions then use that dataset to offer enhanced functionality or reporting.
 
 > **Tip:** the engine covers many workloads, and **you may not need them all**. Decide which areas of data collection you need first — that keeps the required permissions and prerequisites to a minimum. The full list is in [What data is collected](Data%20Collection).
 
