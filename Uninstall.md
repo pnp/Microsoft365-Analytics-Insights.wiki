@@ -18,7 +18,7 @@ Only needed if you deployed the SharePoint web-tracking / SPFx components.
   .\InstallSPOInsightsTracker.PnP.ps1 -ConfigFileName "MyConfig.json" -UninstallOnly
   ```
 
-  The configuration file is the same one created to deploy to the sites — see [Deploy AITracker via PowerShell](Installation-%E2%80%93-Manual-Setup#deploy-aitracker-via-powershell).
+  The configuration file is the same one created to deploy to the sites — see [Deploy AITracker via PowerShell](Manual%20Install%20Web%20Tracking%20and%20Config#deploy-aitracker-via-powershell).
 
 * Uninstall the SPFx solution from the tenant App Catalog:
 

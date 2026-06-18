@@ -1,4 +1,4 @@
-Misc notes of how the system is expected to work is detailed here.
+Behavioural notes on how parts of the system are expected to work — referenced from the [Troubleshooting](Troubleshooting) and [Configuration reference](Configuration%20Reference) pages. This currently covers how SharePoint **page metadata** is collected client-side and refreshed server-side. For the data itself, see [What data is collected](Data%20Collection).
 
 ## Page Metadata Updates
 

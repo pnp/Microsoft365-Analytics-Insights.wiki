@@ -1,4 +1,18 @@
-## Optional: Configure Runtime Account for Certificate Authentication
+Certificate authentication lets the **runtime** service principal authenticate to Microsoft Graph and the Office 365 Management APIs with an X.509 certificate held in Key Vault, instead of a client secret. It is the **recommended** option for the runtime account — there is no secret to leak or to rotate in app settings, and the private key never leaves Key Vault. See the [Security & permissions model](Security%20Model) for how the runtime account authenticates overall.
+
+## How it works
+
+- The certificate lives in **Key Vault**. Its private key is exposed to the App Service as a managed secret, so the runtime identity needs **Get** on both **certificates** and **secrets**.
+- The certificate **subject and name must be `O365AdvancedAnalytics`** (`CN=O365AdvancedAnalytics`) — this is what the solution looks for and is not currently configurable.
+- You switch it on with the **`UseClientCertificate=true`** app setting (see the [Configuration reference](Configuration%20Reference)); the `ClientSecret` value is then ignored.
+
+## Prerequisites
+
+- A deployed solution with a Key Vault (the installer creates one).
+- Permission to manage certificates in that Key Vault (granted in the steps below).
+- Access to the **runtime** app registration in Entra ID, to upload the certificate's public key.
+
+## Configure runtime account Key Vault access
 
 You can run the system with certificates instead of client secrets. Here’s how to set that up.
 
@@ -74,7 +88,7 @@ By default the system will use client-secret authentication. To force certificat
 
 Another mandatory setting to have is "WEBSITE_LOAD_USER_PROFILE" with value "1" so the app service can parse X509 certificates. [More information online](https://learn.microsoft.com/en-us/azure/app-service/reference-app-settings?tabs=kudu%2Cdotnet#build-automation).
 
-Recommended: Verify Web-Job Logs
+## Verify the certificate is being used
 
 Make sure the certificate is read successfully by checking the logs of the "Office365ActivityImport" job:
 
