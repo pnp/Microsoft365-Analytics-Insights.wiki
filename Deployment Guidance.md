@@ -6,6 +6,8 @@ The deployment can be done automatically or manually - but installation is highl
 
 First, go ahead and read the [prerequisites page](Prerequisites). Then come back here once you have understood them.
 
+> **Useful references while you configure:** the [Configuration reference](Configuration%20Reference) (every app setting and connection string) and the [Security & permissions model](Security%20Model) (how the runtime account authenticates and what it can access).
+
 ## Getting the installer
 
 Solution assets are available via:

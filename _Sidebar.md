@@ -5,6 +5,7 @@
 
 ### Getting started
 * [Prerequisites](Prerequisites)
+* [Security & permissions model](Security%20Model)
 
 ### Installation
 * [Install with the installer](Deployment%20Guidance)
@@ -34,6 +35,7 @@
 * [Copilot analytics](Copilot)
 
 ### Reference
+* [Configuration reference](Configuration%20Reference)
 * [Database schema](Database%20Schema)
 * [Product notes](Product%20Notes)
 
