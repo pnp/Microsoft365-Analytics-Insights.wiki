@@ -60,6 +60,70 @@ traces
 | where operation_Name == "CallRecordWebhookController"
 ```
 
+**Trace every call, failures and successes.** A call's lifecycle spans two web-jobs: the **webhook** (`CallRecordWebhookController`) records each Graph notification and queues it, then the **calls importer** (`Office365CallsImporter`) reads it back off Service Bus and writes it to SQL. This returns every trace from both, newest first, with `severityLevel` so failures stand out (1 = Information, 2 = Warning, 3 = Error, 4 = Critical) and the Graph call ID pulled out wherever the message contains one:
+
+```kql
+traces
+| where operation_Name in ("CallRecordWebhookController", "Office365CallsImporter")
+| extend CallId = extract(@"ID '([^']+)'", 1, message)
+| project timestamp, operation_Name, severityLevel, CallId, message
+| order by timestamp desc
+```
+
+To see just the webhook side - **every** message it logs (test pings, valid/invalid change counts, each queued call and any errors), not only the successful ones - filter to the one operation:
+
+```kql
+traces
+| where operation_Name == "CallRecordWebhookController"
+| extend CallId = extract(@"ID '([^']+)'", 1, message)
+| project timestamp, severityLevel, CallId, message
+| order by timestamp desc
+```
+
+**Just the failures** across the whole calls pipeline (Error + Critical only):
+
+```kql
+traces
+| where operation_Name in ("CallRecordWebhookController", "Office365CallsImporter")
+| where severityLevel >= 3
+| project timestamp, operation_Name, severityLevel, message
+| order by timestamp desc
+```
+
+**End-to-end: from webhook receipt to saved in the database.** The webhook logs `New call POSTed from Graph with ID '<id>'` and the importer logs `Added call ID '<id>' to database from ServiceBus` for the same Graph call ID. Joining them shows which received calls actually made it into the database - a blank `SavedAt` means the call was received but never persisted (failed, abandoned or skipped):
+
+```kql
+let received =
+    traces
+    | where operation_Name == "CallRecordWebhookController"
+    | where message startswith "New call POSTed from Graph with ID"
+    | extend CallId = extract(@"ID '([^']+)'", 1, message)
+    | project ReceivedAt = timestamp, CallId;
+let saved =
+    traces
+    | where operation_Name == "Office365CallsImporter"
+    | where message startswith "Added call ID"
+    | extend CallId = extract(@"ID '([^']+)'", 1, message)
+    | project SavedAt = timestamp, CallId;
+received
+| join kind=leftouter saved on CallId
+| extend SecondsToProcess = datetime_diff('second', SavedAt, ReceivedAt)
+| project ReceivedAt, CallId, SavedAt, SecondsToProcess
+| order by ReceivedAt desc
+```
+
+**Volume of calls recorded by the webhook over time:**
+
+```kql
+traces
+| where operation_Name == "CallRecordWebhookController"
+| where message startswith "New call POSTed from Graph"
+| summarize CallsRecorded = count() by bin(timestamp, 1h)
+| render timechart
+```
+
+> These queries use the classic Application Insights table names (`traces`, `operation_Name`, `message`, `severityLevel`). If you query a workspace-based resource from the Log Analytics workspace directly, use `AppTraces`, `OperationName`, `Message` and `SeverityLevel` instead.
+
 Call records read from Service Bus
 
 ```kql
