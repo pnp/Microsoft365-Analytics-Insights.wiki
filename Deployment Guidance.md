@@ -142,13 +142,7 @@ Next, we need to fill out the remaining configuration. Trying to save the config
 
 #### Targets
 
-Pick the data you want to import and/or the solution you wish to install. For Adoptify, the list of imports is preselected:
-
-![Targets tab - Adoptify](media/installer-targets-adoptify.png)
-
-See the Adoptify deployment guide for more information about setting up this solution specifically.
-
-For Advanced Analytics & Insights, you can customise what data-sources you wish to import:
+Pick the data-sources you wish to import:
 
 ![Targets tab - Advanced Analytics](media/screenshots/installer-tab-targets.png)
 

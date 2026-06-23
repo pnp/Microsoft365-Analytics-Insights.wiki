@@ -2,7 +2,7 @@
 
 Welcome to the **Microsoft 365 Advanced Analytics** project home.
 
-This is an analytics engine that extracts much more analytics from Microsoft 365 than is available out of the box. At its core is an ingestion engine that collects enhanced Microsoft 365 usage data and stores it in a single SQL Server database. Other solutions then use that dataset to offer enhanced functionality or reporting.
+This is an analytics engine that extracts much more analytics from Microsoft 365 than is available out of the box. At its core is an ingestion engine that collects enhanced Microsoft 365 usage data and stores it in a single SQL Server database. Reporting and dashboards then build on that dataset to offer enhanced functionality and insights.
 
 > **Tip:** the engine covers many workloads, and **you may not need them all**. Decide which areas of data collection you need first — that keeps the required permissions and prerequisites to a minimum. The full list is in [What data is collected](Data%20Collection).
 
@@ -26,7 +26,7 @@ Some of these require additional configuration after the engine is installed (se
 
 * **[Activity & Usage Analytics](Analytics)** — Power BI reporting over the collected dataset (see also the [data model](Analytics%20-%20Data%20model)).
 * **[Copilot Analytics](Copilot)** — Copilot usage and adoption reporting.
-* **Adoptify** and **SharePoint Insights** — additional solutions built on the engine (see the repository).
+* **SharePoint Insights** — an additional solution built on the engine (see the repository).
 
 ## Operate & maintain
 

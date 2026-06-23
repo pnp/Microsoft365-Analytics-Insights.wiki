@@ -24,7 +24,7 @@ Each deployed analytics engine can optionally post an [`AnonUsageStatsModel`](ht
 |-|-|
 | `AnonClientId` | Random GUID generated once per install. Not linked to any tenant, user, domain or subscription. |
 | `BuildVersionLabel` | Build version of the engine sending the report (e.g. release tag). |
-| `ConfiguredSolutionsEnabledDescription` | Which solutions (Analytics, Adoptify, SharePoint Insights, Copilot, …) are switched on. |
+| `ConfiguredSolutionsEnabledDescription` | Which solutions (Analytics, SharePoint Insights, Copilot, …) are switched on. |
 | `ConfiguredImportsEnabledDescription` | Which importers are switched on (SharePoint, Teams, Outlook, Sent Email, Power Platform, …). |
 | `TableStats[]` | Per-SQL-table row count and size in MB. No row content, only table-level totals. |
 | `DataPointsFromAITotal` | Total records enriched by Azure AI Language calls (sentiment / language / keyphrase). |
