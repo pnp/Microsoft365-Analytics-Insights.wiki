@@ -95,13 +95,15 @@ All of these are **optional** — they are *not* written by the installer. To ch
 
 ### `ImportAggressiveness` — one-setting preset
 
-| Value | Audit-load threads | Cycle pause | Effect |
-|---|---|---|---|
-| `High` | 20 | 10 min | Fastest, highest peak CPU (the behaviour before this feature). |
-| `Balanced` **(default)** | 8 | 10 min | Modestly eased: lower audit burst + non-fresh Graph imports daily-gated. |
-| `Gentle` | 3 | 20 min | Lowest CPU; imports take longer but stay well below 100%. |
+| Value | Audit-load threads | Cycle pause | Non-fresh Graph imports* | Effect |
+|---|---|---|---|---|
+| `High` | 20 | 10 min | every cycle | Fastest, highest peak CPU — full pre-feature behaviour. |
+| `Balanced` **(default)** | 8 | 10 min | daily (24h) | Modestly eased; the recommended default. |
+| `Gentle` | 3 | 20 min | daily (24h) | Lowest CPU; imports take longer but stay well below 100%. |
 
-> **Upgrade note:** the default is **`Balanced`**, so existing installs ease up automatically after upgrading. To keep the previous behaviour set `ImportAggressiveness=High`; for the quietest footprint set `Gentle`.
+*\*Non-fresh Graph imports = user metadata, user Teams apps, and the Teams crawl. Audit events and web-traffic hits keep their normal cycle cadence at every level.*
+
+> **Upgrade note:** the default is **`Balanced`**, so existing installs ease up automatically after upgrading. Setting `ImportAggressiveness=High` fully restores the previous behaviour (including running the non-fresh Graph imports every cycle); `Gentle` gives the quietest footprint.
 
 ### Individual overrides
 
@@ -111,8 +113,27 @@ Any of these override the value the preset would otherwise supply:
 |---|---|---|
 | `MaxAuditReportLoadConcurrency` | preset (High 20 / Balanced 8 / Gentle 3) | Max parallel threads used to full-load audit reports from the Activity API. The main per-cycle CPU lever. |
 | `ImportCyclePauseMinutes` | preset (High/Balanced 10 / Gentle 20) | Minutes a WebJob waits between import cycles. |
-| `GraphMetadataImportIntervalHours` | 24 | Minimum hours between the "non-fresh" Graph imports (user metadata, user Teams apps, Teams crawl). `0` = run every cycle (legacy). Requires Redis to persist the gate across cycles. |
+| `GraphMetadataImportIntervalHours` | preset (High 0 / Balanced 24 / Gentle 24) | Minimum hours between the **static** non-fresh imports (user metadata, user Teams apps). `0` = run every cycle. |
+| `GraphTeamsImportIntervalHours` | preset (High 0 / Balanced 24 / Gentle 24) | Minimum hours between **Teams** crawls. Separate from the above because Teams analytics (channel messages/reactions) is fresher — lower it to keep Teams current without un-gating the static imports. `0` = run every cycle. |
+| `ForceGraphMetadataImport` | off | One-off: bypass the gate for **all** of the non-fresh Graph imports on the next cycle(s). See [Forcing a re-import](#forcing-a-re-import-clearing-the-last-run-flags). |
 | `ImportStartStaggerMinutes` | half the cycle pause | One-off delay before the hits WebJob's first cycle, so the two WebJobs don't peak on the shared plan at the same time. `0` disables. |
+
+> The gate's "last run" timestamps are stored in **Redis** when it's configured (so the gate survives WebJob restarts), otherwise in an **in-memory fallback** (the gate still works but resets whenever the WebJob restarts). Redis read/write failures are **fail-open** — a cache blip never skips an import.
+
+### Forcing a re-import (clearing the last-run flags)
+
+The non-fresh Graph imports run only once per their interval. To force them to run again **now**:
+
+1. **Config flag (recommended).** Set `ForceGraphMetadataImport=true` on **App Service → Configuration**, let one import cycle run, then set it back to `false` (or remove it). While `true` it bypasses the gate every cycle.
+2. **Restart the WebJob** — only when Redis is **not** configured (the in-memory gate is cleared on restart).
+3. **Clear the Redis flags** — when Redis **is** configured. The keys are stored unprefixed in Redis **database 0**; delete the ones you want to re-run:
+   ```
+   DEL GraphUsersMetadataLastImported
+   DEL GraphUserAppsLastImported
+   DEL GraphTeamsLastImported
+   DEL UserActivityLastImported     # daily usage reports (use ForceUsageReportsImport instead if you prefer)
+   ```
+   Use `redis-cli`, the Azure Portal cache **Console** blade, or any Redis client. The next cycle re-runs the cleared sections.
 
 If CPU is still a concern at `Gentle`, the other lever is to **scale the App Service plan up** (e.g. B2/B3 or a Standard tier with more vCPUs) — see [Architecture and costs](Architecture%20and%20Costs).
 
