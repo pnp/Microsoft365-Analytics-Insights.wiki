@@ -84,3 +84,35 @@ These are rarely changed. Most are set by the installer or left at their default
 | `WebAppURL` | (set by installer) | Public URL of the admin/website app service. |
 | `AppInsightsConnectionString` | (set by installer) | Application Insights connection string used for the solution's own logging/telemetry. |
 | `AppInsightsContainerName` | (set by installer) | The Application Insights resource the AITracker web-traffic data is read from. |
+
+## Reducing importer CPU usage (aggressiveness)
+
+The two importer WebJobs (`Office365ActivityImporter` and `AppInsightsImporter`) run **continuously** on the **same App Service plan** as the website (Basic **B1** = 1 vCPU by default, **B2** in production). Each WebJob wakes on a fixed cycle and, by default, fans work out across many threads — so on a small plan you can see short bursts of **100% CPU**, which may trip tenant CPU alerts.
+
+These settings let you trade a little import speed for **lower, steadier CPU** without losing freshness on the data that needs it. **Audit events and web-traffic hits keep their normal cycle cadence at every level** — only the burst concurrency (and, at `Gentle`, the cycle pause) change. The other Graph imports (user metadata, user Teams apps, Teams crawl) change very little intraday, so by default they now run **once a day** instead of every cycle.
+
+All of these are **optional** — they are *not* written by the installer. To change them, add the key on **App Service → Configuration → Application settings** and restart the WebJobs.
+
+### `ImportAggressiveness` — one-setting preset
+
+| Value | Audit-load threads | Cycle pause | Effect |
+|---|---|---|---|
+| `High` | 20 | 10 min | Fastest, highest peak CPU (the behaviour before this feature). |
+| `Balanced` **(default)** | 8 | 10 min | Modestly eased: lower audit burst + non-fresh Graph imports daily-gated. |
+| `Gentle` | 3 | 20 min | Lowest CPU; imports take longer but stay well below 100%. |
+
+> **Upgrade note:** the default is **`Balanced`**, so existing installs ease up automatically after upgrading. To keep the previous behaviour set `ImportAggressiveness=High`; for the quietest footprint set `Gentle`.
+
+### Individual overrides
+
+Any of these override the value the preset would otherwise supply:
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `MaxAuditReportLoadConcurrency` | preset (High 20 / Balanced 8 / Gentle 3) | Max parallel threads used to full-load audit reports from the Activity API. The main per-cycle CPU lever. |
+| `ImportCyclePauseMinutes` | preset (High/Balanced 10 / Gentle 20) | Minutes a WebJob waits between import cycles. |
+| `GraphMetadataImportIntervalHours` | 24 | Minimum hours between the "non-fresh" Graph imports (user metadata, user Teams apps, Teams crawl). `0` = run every cycle (legacy). Requires Redis to persist the gate across cycles. |
+| `ImportStartStaggerMinutes` | half the cycle pause | One-off delay before the hits WebJob's first cycle, so the two WebJobs don't peak on the shared plan at the same time. `0` disables. |
+
+If CPU is still a concern at `Gentle`, the other lever is to **scale the App Service plan up** (e.g. B2/B3 or a Standard tier with more vCPUs) — see [Architecture and costs](Architecture%20and%20Costs).
+

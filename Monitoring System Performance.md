@@ -230,5 +230,6 @@ For the rarer one-off cases, the repo also ships:
 | Import cycle taking longer over time | KQL `Finished activity import` trend (2.1) | Run table-size query (3.1); run [Clean Old Data Data.sql](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/Clean%20Old%20Data%20Data.sql) (4) |
 | `Page-views SQL save` / `Hits batch ... merged` slow | Per-stage timings (2.3) | DB-bound - cleanup + index rebuild (4.3) |
 | `API fetch` slow | Per-stage timings (2.3) | Not a DB issue - check Microsoft 365 / App Insights API throttling |
+| App Service CPU spiking to 100% during imports | Azure Portal App Service metrics | Ease up the importers via [`ImportAggressiveness`](Configuration%20Reference#reducing-importer-cpu-usage-aggressiveness) (set `Gentle`) and/or scale the plan up |
 | DTU% pinned at 100% | Azure Portal SQL metrics | Upscale DB tier (see [Monitoring](Monitoring) 2.4.4) |
 | Cycle interval > 24h | KQL gap query (2.2) | Cleanup + upscale - data loss risk |
