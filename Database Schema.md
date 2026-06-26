@@ -6,6 +6,15 @@ These are what each table is used for & the data each one contains. No other sto
 
 >**Important**: please only use the direct tables in the database schema, and not any of the views as some of the reports do.
 
+## Time zones
+
+All event and activity timestamps written by the importers are stored in **UTC** (Coordinated Universal Time). No per-tenant time-zone offset is applied during import, so reports should treat every stored time as UTC and convert to a local time zone for display if required. This holds regardless of the source:
+
+- **SharePoint web tracking** – `hits.hit_timestamp`, link clicks and browser sessions are recorded in UTC. The client-side tracker stamps each event with an ISO‑8601 UTC time, and Application Insights also timestamps server-side in UTC; the App Insights importer scans and buckets these by UTC day.
+- **Audit-log events** – `audit_events.time_stamp` and all `event_meta_*` tables use the event time reported by the Microsoft 365 Management Activity API, which is UTC. The importer also requests audit content windows in UTC.
+- **Usage & activity reports** – the daily `*_activity_log` and weekly usage tables come from the Microsoft Graph reporting APIs, which operate in UTC; each report row is bucketed by UTC calendar day.
+- **Teams, calls, sent emails and Copilot events** – Microsoft Graph returns these times in UTC.
+
 ## Common/Lookup Tables
 
 These are tables that are shared across both imports/types of data.
