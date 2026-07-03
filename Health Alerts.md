@@ -4,6 +4,8 @@ Once everything is running, we highly recommend creating alerts for the system t
 
 > Health alerts are part of the broader [Monitoring](Monitoring) guidance. For diagnosing *slow* imports and database growth, see [Monitoring system performance](Monitoring%20System%20Performance).
 
+> Prefer a single at-a-glance view first? The web app's **Health** tab (Home → Health) answers "is it working?" without opening Azure — it shows import liveness, an exceptions overview, per-component health and data freshness, reading the same App Insights signals these alerts use. Alerts are how you get *told* when something breaks; the Health tab is the pull/at-a-glance board.
+
 ![Graphical user interface, text, application, email Description automatically generated](media/monitoring-recommended-setup-health-alerts.png)
 
 If something like this happens, you need alerts to warn you before the imports stop working.
@@ -70,6 +72,28 @@ Now add the alert details...
 ![Graphical user interface, application Description automatically generated](media/monitoring-permissions-6.png)
 
 ...and create. It will now be active.
+
+## Add another alert (repeatable procedure)
+
+The walk-through above is one example; every alert in this guide is created the same way. Two shapes cover everything.
+
+**One-time — create a default action group.** An *action group* is the "who to tell" (email, SMS, Teams/webhook, Logic App). Create one under **Monitor → Alerts → Action groups** (for example `M365-Analytics-alerts`) with an email receiver, then reuse it for every rule so recipients are configured in one place.
+
+**Add a log-search (KQL) alert** — for the custom-event / exception rules (most of this page):
+
+1. Open the **Application Insights** resource → **Logs**, paste the query and confirm it returns rows.
+2. Click **New alert rule** at the top of the Logs blade — the query carries over as the condition.
+3. **Measurement**: aggregate *Table rows* / *Count*; set the threshold and the **Aggregation granularity** + **Frequency of evaluation** to match the window (e.g. 30 min for liveness, 24 h for a stalled cycle).
+4. For "alert when there are **no** rows" rules (a stalled import, no heartbeat), use *Number of results* **= 0** with the window as the evaluation period.
+5. **Actions** → select the default action group. **Details** → name + severity → **Create**.
+
+**Add a metric alert** — for capacity rules (SQL DTU, App Service CPU, Service Bus dead-letter):
+
+1. Open the resource (SQL DB / App Service Plan / Service Bus) → **Alerts → New alert rule**.
+2. **Condition** → pick the platform metric (e.g. *DTU percentage*, *CPU Percentage*, *Dead-lettered messages*), set operator / threshold / window.
+3. **Actions** → default action group. Name + severity → **Create**.
+
+> Write the threshold you chose next to each rule (or in the rule description) so whoever inherits the system can tune it.
 
 ## Alert Rules
 
@@ -158,5 +182,41 @@ App Insights Query | Time Period | Trigger count
 `exceptions \| where innermostMessage contains "Invalid client secret is provided"` | 10 minutes | > 2
 
 This catches the standard AAD/MSAL error (AADSTS7000215) raised when the configured app secret has expired or been rotated. Rotate the secret in Entra ID and update the configuration in Key Vault / App Service settings to clear it.
+
+### Health-telemetry alerts (component health, heartbeat, credential expiry, exception spike)
+
+These rules build on the uniform health telemetry and the cycle/section custom events (see the [Monitoring](Monitoring#confirm-import-cycles--sections-are-finishing-custom-events) page); they are also what the in-app **Health** tab surfaces. The `HealthCheck` and `ImporterHeartbeat` events are emitted by a later runtime phase — you can create these rules now, they simply won't fire until that telemetry starts flowing. Until then, the **Activity import cycle has stalled** data-flow rule above is the interim liveness signal.
+
+* **Any component reported unhealthy**
+
+App Insights Query | Time Period | Trigger count
+-|-|-
+`customEvents \| where name == "HealthCheck" and tostring(customDimensions.Status) == "Unhealthy"` | 15 minutes | > 0
+
+One generic rule covers SQL, Activity API, Graph, Key Vault, Redis, Service Bus, the runtime credential and DNS — the `Component` dimension tells you which one failed. Append `and tostring(customDimensions.Component) == "Sql"` to alert on a single component only.
+
+* **Web-jobs not heartbeating** (alert when the result is 0)
+
+App Insights Query | Time Period | Trigger count
+-|-|-
+`customEvents \| where name in ("ImporterHeartbeat", "FinishedImportCycle") \| summarize beats = count()` | 30 minutes | 0
+
+Fires when neither importer has produced a heartbeat *or* completed a cycle in the window — i.e. the web-jobs are dead or crash-looping. `ImporterHeartbeat` is the target signal (it survives a job stuck mid-cycle, which `FinishedImportCycle` cannot); `FinishedImportCycle` is included so the rule already works today, before the heartbeat host ships.
+
+* **Runtime credential expiring soon**
+
+App Insights Query | Time Period | Trigger count
+-|-|-
+`customEvents \| where name == "HealthCheck" and tostring(customDimensions.Component) == "Credential" \| extend days = toint(customDimensions.DaysToExpiry) \| where days < 14` | 1 hour | > 0
+
+Proactively warns *before* the app secret / certificate expires and imports start failing with auth errors (which the permissions alert above only catches *after* the fact). Add a second, higher-severity rule at `days < 3` for a "critical" warning.
+
+* **Exception spike (general health probe)**
+
+App Insights Query | Time Period | Trigger count
+-|-|-
+`exceptions \| summarize errors = count()` | 1 hour | > *your baseline*
+
+A cheap catch-all: a rising total exception count flags failures that no specific rule anticipates (a brand-new error, an uncovered dependency, a code regression). Pick a threshold a little above your normal hourly volume — the Health tab's **Exceptions overview** card shows what that baseline looks like.
 
 > The original guidance also listed alerts for the standalone Yammer importer. Yammer is now imported through the standard Microsoft 365 admin-report APIs by the Microsoft 365 Activity Importer, so the dedicated Yammer alerts are no longer applicable. Yammer auth issues will surface in the generic `SqlException` / activity-import alerts above.
