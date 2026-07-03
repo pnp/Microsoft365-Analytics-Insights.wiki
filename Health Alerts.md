@@ -4,7 +4,7 @@ Once everything is running, we highly recommend creating alerts for the system t
 
 > Health alerts are part of the broader [Monitoring](Monitoring) guidance. For diagnosing *slow* imports and database growth, see [Monitoring system performance](Monitoring%20System%20Performance).
 
-> Prefer a single at-a-glance view first? The web app's **Health** tab (Home → Health) answers "is it working?" without opening Azure — it shows import liveness, an exceptions overview, per-component health and data freshness, reading the same App Insights signals these alerts use. Alerts are how you get *told* when something breaks; the Health tab is the pull/at-a-glance board.
+> Prefer a single at-a-glance view first? The admin app has a **Health** tab that answers "is it working?" without opening Azure — it shows import liveness, an exceptions overview, per-component health and data freshness, reading (via `api/Health`) the same App Insights signals these alerts use. Alerts are how you get *told* when something breaks; the Health tab is the pull/at-a-glance board.
 
 ![Graphical user interface, text, application, email Description automatically generated](media/monitoring-recommended-setup-health-alerts.png)
 
