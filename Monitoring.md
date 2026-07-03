@@ -14,6 +14,73 @@ Another KPI to monitor: the app service plan CPU & memory percentage.
 
 If you see CPU at 90-100% constantly, you may need to upscale the app-service.
 
+## Confirm Import Cycles & Sections Are Finishing (custom events)
+
+As well as free-text log messages (`traces`), the importer web-jobs emit **custom telemetry events** to Application Insights (the same instance created for web-tracking that holds the system logs below) whenever they finish a unit of work. These are the clearest signal that the pipeline is actually *completing* its work — far more reliable than pattern-matching log text:
+
+| Event `name` | Raised when | Raised by (`operation_Name`) |
+| --- | --- | --- |
+| `FinishedImportCycle` | A full import loop has finished — one lap of the web-job before it waits ~10 mins and goes around again | `Office365ActivityImporter`, `AppInsightsImporter` |
+| `FinishedSectionImport` | An individual section *within* a cycle has finished (e.g. audit events, Teams, usage reports, sent emails, user metadata, App Insights hits) | `Office365ActivityImporter`, `AppInsightsImporter` |
+
+Each event carries a `context` custom dimension with the operation/section name **and how long it took**, for example `Teams import: 0 hours, 3 mins, and 20 seconds.`
+
+These land in the **`customEvents`** table (classic Application Insights). If you query a workspace-based resource from the Log Analytics workspace directly, use **`AppEvents`** with `Name`, `OperationName` and `Properties` instead of `customEvents`, `name`, `operation_Name` and `customDimensions`.
+
+**Every completed import cycle, newest first** — proof the importers are actually looping and finishing:
+
+```kql
+customEvents
+| where name == "FinishedImportCycle"
+| extend Duration = tostring(customDimensions.context)
+| project timestamp, operation_Name, Duration
+| order by timestamp desc
+```
+
+**Is the Microsoft 365 importer keeping up?** A full cycle should complete at least once every 24 hours (see the note further down). This shows the gap between consecutive cycles, so a growing backlog is obvious at a glance:
+
+```kql
+customEvents
+| where name == "FinishedImportCycle" and operation_Name == "Office365ActivityImporter"
+| order by timestamp asc
+| extend HoursSincePreviousCycle = datetime_diff('hour', timestamp, prev(timestamp))
+| project timestamp, HoursSincePreviousCycle, Duration = tostring(customDimensions.context)
+| order by timestamp desc
+```
+
+**Which sections finished, and how long each took** — spot a slow or stalled section (audit events, Teams, usage reports, sent emails, user metadata, hits, …):
+
+```kql
+customEvents
+| where name == "FinishedSectionImport"
+| extend Section = tostring(customDimensions.context)
+| project timestamp, operation_Name, Section
+| order by timestamp desc
+```
+
+**Cycle completions over time** (both importers) — a healthy system produces a steady drumbeat; gaps mean a cycle stalled:
+
+```kql
+customEvents
+| where name == "FinishedImportCycle"
+| summarize Cycles = count() by bin(timestamp, 1h), operation_Name
+| render timechart
+```
+
+> **Tip:** the `context` string embeds the duration as `H hours, M mins, and S seconds`. To chart section durations numerically (e.g. to catch a section trending slower over time), parse it out:
+>
+> ```kql
+> customEvents
+> | where name == "FinishedSectionImport"
+> | extend ctx = tostring(customDimensions.context)
+> | extend Section = tostring(split(ctx, ":")[0])
+> | extend DurationSec = toint(extract(@"(\d+) hours", 1, ctx)) * 3600
+>                      + toint(extract(@"(\d+) mins", 1, ctx)) * 60
+>                      + toint(extract(@"(\d+) seconds", 1, ctx))
+> | project timestamp, Section, DurationSec
+> | order by timestamp desc
+> ```
+
 ## Monitor System Messages in Application Insights
 
 All system logging is also registered in the Application Insights instance created for web-tracking.
@@ -35,6 +102,8 @@ See when "Microsoft 365 importer" has finished an import cycle (the wait message
 traces
 | where operation_Name == "Office365ActivityImporter" and message == "Waiting 10 mins..."
 ```
+
+> For a cleaner signal, prefer the `FinishedImportCycle` custom event described in [Confirm Import Cycles & Sections Are Finishing](#confirm-import-cycles--sections-are-finishing-custom-events) — it fires exactly once per completed cycle and includes the cycle duration, so you don't have to rely on matching the wait-message text.
 
 For call-logging specifically:
 
