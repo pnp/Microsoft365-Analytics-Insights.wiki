@@ -106,6 +106,8 @@ On a site not targeted by the PowerShell/installer stage, you will see no messag
 
 Part of the solution is an ASP.Net administration website that is protected with Azure AD. So that access to the administration website login works, the reply URLs need to be set in your runtime account in Azure AD.
 
+> For the full walkthrough — exact URL format, token settings, multiple environments and troubleshooting — see **[Runtime app reply URLs](Runtime%20App%20Reply%20URLs)**.
+
 Under the runtime account in Azure AD, in "authentication" settings of the application registration ensure the URL matches exactly the root address of your app-service URL:
 
 ![Graphical user interface, text, application, email Description automatically generated](media/manual-setup-configure-reply-urls-for-azure-ad-runtime-application.png)

@@ -83,26 +83,13 @@ When testing configuration, no changes are made in any way to anything. The inst
 
 #### Add Platform configurations to Runtime application
 
-For the web application to correctly authenticate users, its URL must be set up in the runtime application.
+For the web application to correctly authenticate users, its URL must be registered as a **reply URL (redirect URI)** on the runtime app registration, and **ID tokens** must be enabled.
 
->**Note**: this authentication configuration step requires you know the URL of the Azure App Service you have or will-have created. You may need to come back to this step once the app service is created. Please don't forget though, as this is required for the website to work.
+This is documented on its own page — including the exact URL format (the HTTPS root with a trailing slash), the token settings to enable, handling multiple environments, and how to troubleshoot the common `AADSTS50011` redirect-URI-mismatch error:
 
-1.  In the app registration, add a new platform configuration by clicking in Authentication and then "Add a platform".
-2.  Choose "Web application" and add the URL of the app service as redirect URL.
+> 📄 **[Runtime app reply URLs](Runtime%20App%20Reply%20URLs)**
 
-    ![Configure platforms](media/deployment-guidance-configure-platforms.png)
-
-    Add your web application URL as seen in the configuration wizard:
-
-    ![App Service URL in the installer](media/installer-app-service-url.png)
-
-    Once the web-app is created (so you know the name is valid), copy the root URL into the application registration configuration.
-
-    ![Configure Web platform in app registration panel](media/deployment-guidance-configure-web-platform-in-app-registration-panel.png)
-
-    This redirect URL needs to be the root of your app service, HTTPS.
-
-3.  Click on "Configure" to add the configuration.
+>**Note**: this step requires the URL of the Azure App Service you have (or will have) created. You may need to come back to it once the app service exists — but don't skip it, as it's required for the website to work.
 
 #### Create Installation application
 
@@ -162,25 +149,5 @@ This time add `reader` role:
 
 Great! The installer should now be able to create all the resources needed.
 
-#### Enable Implicit Grant Flow for Runtime application
-
-Implicit grant flow must be enabled so that users can login to the web application that's created for the solution.
-
->**Note**: we recommend doing this after the app service has been created as you'll need the app service URL.
-
-First, we need to add "web" as a platform on the runtime app registration:
-
-![Add a Redirect URI](media/deployment-guidance-add-a-redirect-uri.png)
-
-From the "authentication" blade, add "web":
-
-![Add the Web platform](media/deployment-guidance-add-the-web-platform.png)
-
-Enter the base URL of your app service:
-
-![Adding the app service as redirect URI](media/deployment-guidance-adding-the-app-service-as-redirect-uri.png)
-
-Make sure that both `Access tokens` and `ID tokens` checkboxes are ticked.
-
-Test the configuration by accessing the root URL of the web-app.
+Finally, register the web app's URL as a reply URL on the runtime app registration so users can sign in to the website — see **[Runtime app reply URLs](Runtime%20App%20Reply%20URLs)** (we recommend doing this once the app service exists, as you'll need its URL).
 
