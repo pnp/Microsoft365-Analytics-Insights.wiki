@@ -36,6 +36,7 @@
 
 ### Solutions
 * [Activity & Usage Analytics](Analytics)
+  * [Runbook schedules](Runbook%20Schedules)
 * [Analytics data model](Analytics%20-%20Data%20model)
 * [Copilot analytics](Copilot)
 
