@@ -1,6 +1,7 @@
 ### Overview
 * [Home](Home)
 * [What data is collected](Data%20Collection)
+* [Copilot data & stats](Copilot)
 * [Architecture & costs](Architecture%20and%20Costs)
 
 ### Getting started

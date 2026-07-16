@@ -40,6 +40,7 @@ Optional during install: [private endpoints](Private%20Endpoints) and [certifica
 ## Understand the solution
 
 * **[What data is collected](Data%20Collection)** — the full data-collection map across SharePoint, Teams, Outlook, OneDrive, Viva Engage, Copilot, Power Platform and more.
+* **[Copilot analytics](Copilot)** — the Copilot-specific stats and data recorded: app hosts, agents (including custom agents), accessed resources, AI models, response messages and estimated Copilot Credits, plus the tables they land in.
 * **[Architecture & costs](Architecture%20and%20Costs)** — the Azure components used, performance tiers, and indicative running costs.
 * **[Database schema](Database%20Schema)** — the SQL tables the data lands in.
 
