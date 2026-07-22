@@ -21,10 +21,10 @@ When running locally they come from the project's `App.config` / `Web.config`. S
 
 ## What to import — `ImportJobSettings`
 
-The single `ImportJobSettings` app setting is a `;`-separated list of flags controlling **which importers run**. Every flag defaults to `False` (opt-in). Example:
+The single `ImportJobSettings` app setting is a `;`-separated list of flags controlling **which importers run**. Every flag defaults to `False` (opt-in), so you only list the ones you want `True` and order doesn't matter. A complete value with **every** flag:
 
 ```
-GraphUsageReports=True;GraphTeams=True;ActivityLog=True;WebTraffic=True
+ActivityLog=True;Copilot=True;ImportPowerPlatform=True;WebTraffic=True;GraphUsageReports=True;GraphTeams=True;GraphUsersMetadata=True;GraphUserApps=True;Calls=True;SentEmails=True
 ```
 
 | Flag | Enables | Needs |
