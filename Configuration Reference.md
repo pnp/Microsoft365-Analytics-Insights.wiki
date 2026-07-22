@@ -30,13 +30,14 @@ GraphUsageReports=True;GraphTeams=True;ActivityLog=True;WebTraffic=True
 | Flag | Enables | Needs |
 |---|---|---|
 | `WebTraffic` | SharePoint web tracking (page hits, clicks, sessions, page metadata) via the AITracker JavaScript. | Application Insights + AITracker deployed to sites. |
-| `ActivityLog` | Audit-log import from the Office 365 Management Activity API (SharePoint, Exchange, Azure AD, Power Platform, Copilot, etc.). | `ActivityFeed.Read`. |
+| `ActivityLog` | Audit-log import from the Office 365 Management Activity API (SharePoint, Exchange, Azure AD, Copilot, etc.). Power Platform is gated **separately** by `ImportPowerPlatform` below. | `ActivityFeed.Read`. |
 | `GraphUsageReports` | Daily/weekly usage reports (SharePoint, Teams, Outlook, OneDrive, Yammer, Microsoft 365 apps). | `Reports.Read.All`. |
 | `GraphTeams` | Teams metadata (teams, channels, tabs) and optional deep chat analytics. | `Group.Read.All` (+ delegated perms for deep analytics). |
 | `GraphUsersMetadata` | User attributes & SKUs for all seen users. | `User.Read.All`, `Organization.Read.All`. |
 | `GraphUserApps` | Teams apps installed per user. | `TeamsAppInstallation.ReadForUser.All`. |
 | `Calls` | Teams call records (via the webhook + Service Bus queue). | `CallRecords.Read.All` + Service Bus. |
 | `SentEmails` | Sent-email import from each user's `sentitems` folder. | `Mail.Read`. |
+| `ImportPowerPlatform` | **Power Platform** workload — PowerApps, Power Automate, Power BI and Copilot Studio (all delivered via the `Audit.General` feed). **Opt-in / default off** (newer workload); when off these events are dropped at ingest and their staging merges don't run. Enabling it also subscribes the importer to `Audit.General`. | `ActivityFeed.Read`. |
 
 See [Prerequisites → Permissions](Prerequisites#permissions) for the full permission detail and [What data is collected](Data%20Collection) for the resulting data.
 
@@ -80,6 +81,8 @@ These are rarely changed. Most are set by the installer or left at their default
 | `MaxSummaryFetchConcurrency` | (importer default) | Parallelism when fetching usage-report summaries. |
 | `ForceUsageReportsImport` | off | Forces a usage-reports import even if one ran recently (diagnostics). |
 | `ContentTypesListAsString` | `Audit.SharePoint` | Which Office 365 Management Activity API content types to subscribe to. |
+| `ResolveCopilotResourceMetadata` | `True` | Resolve Copilot **file/meeting** metadata (file name/site, meeting name/date) from the Graph. Set `False` to keep only Copilot **agent** metadata (agent id/name/type, cost, messages, accessed resources) and skip the per-event Graph resolution — this removes serial, network-bound calls from the save path when only Copilot **agent-level** reporting is needed. Optional; not written by the installer. |
+| `AUDIT_PERBATCH_DEDUP_CACHE` | off | **Safety valve.** The audit importer builds its "already-processed" dedup cache **once per cycle** by default. Set `true` to revert to the older **per-batch** rebuild (much slower and higher memory on large tenants). Optional; not written by the installer. |
 | `UserGroupsFilter` | (unset) | Restrict imports to members of specific Entra ID groups. |
 | `WebAppURL` | (set by installer) | Public URL of the admin/website app service. |
 | `AppInsightsConnectionString` | (set by installer) | Application Insights connection string used for the solution's own logging/telemetry. |
