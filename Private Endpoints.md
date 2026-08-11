@@ -210,6 +210,29 @@ Private endpoints and network isolation require a **Premium** tier service-bus.
 
 > **Note**: The installer creates new Service Bus namespaces at Premium tier when VNet is enabled. However, existing non-Premium namespaces **cannot be upgraded in-place** - Azure does not support this. The installer will log an error with a link to the [migration documentation](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-migrate-standard-premium). You will need to create a new Premium namespace and migrate manually.
 
+#### Teams calls import needs Service Bus on Premium in a private deployment
+
+Service Bus is used by **one** thing: the **Teams calls import**. It's the queue (`graphcalls`) that call-record notifications land in.
+
+Because a private endpoint requires Premium, a private deployment has only three valid combinations. If a **Standard** namespace has public network access disabled, it can be reached *neither* publicly *nor* privately, and the calls import fails at runtime with a message that looks like an authentication problem but isn't:
+
+```
+Put token failed. status-code: 401, status-description: Ip has been prevented to connect to the endpoint.
+   ... Virtual Network service endpoints / IP Filters ...
+```
+
+That's a **network-layer rejection** — the connection is blocked before the token is even checked — so no amount of RBAC/permission fixing will help.
+
+| Option | What to do | Result |
+|-|-|-|
+| **(a) Premium + private endpoint** (recommended) | [Migrate the namespace to Premium](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-migrate-standard-premium) and re-run the installer | Fully private, Teams calls import works |
+| **(b) Keep Service Bus public** | Leave public network access enabled on the namespace only | Teams calls import works; the namespace is the one resource still reachable publicly |
+| **(c) Turn the feature off** | Untick Service Bus in the installer (`ServiceBusEnabled`) and disable the Teams calls import | No Service Bus at all, no calls data |
+
+**What the installer does about it:** if you choose a private deployment while the Teams calls import is on, the installer shows a **warning dialog before the install starts**. If it then finds the existing namespace is not Premium, it **deliberately leaves public network access enabled** on that namespace (option b) rather than disabling it and leaving the queue unreachable, logs a prominent warning, and repeats it in the install summary with a suggested next step. It also **skips** creating the Service Bus private endpoint and its `privatelink.servicebus.windows.net` DNS zone, since a VNet-linked zone with no endpoint behind it would break resolution of the public endpoint too.
+
+The web app's **Health** page also flags this: if the Teams calls queue can't be read and the error looks like an IP/VNet block, the Service Bus component shows a warning that names the Premium requirement.
+
 ![A screenshot of a computer Description automatically generated](media/private-endpoints-service-bus.png)
 
 The service bus created by default (without VNet) is a basic tier one, so we need to migrate through the standard tier too:

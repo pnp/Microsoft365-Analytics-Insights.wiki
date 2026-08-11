@@ -56,7 +56,7 @@ API | Permission | Reason
 Graph | AppCatalog.Read.All | Reading apps in the Teams app catalog.
 Graph | CallRecords.Read.All | Reading call-record data after calls are made.
 Graph | Group.Read.All | Enumerating Teams data.
-Graph | OnlineMeetings.Read.All | Reading Copilot event meeting context.
+Graph | OnlineMeetings.Read.All | Reading Copilot event meeting context. **Also needs a Teams application access policy** — see [Copilot → Meeting enrichment also needs a Teams application access policy](https://github.com/pnp/Microsoft365-Analytics-Insights/wiki/Copilot#meeting-enrichment-also-needs-a-teams-application-access-policy).
 Graph | Organization.Read.All | Reading SKUs for users at an org level.
 Graph | Reports.Read.All | Reading user and device usage reports.
 Graph | Sites.Read.All | Reading SharePoint file metadata for Copilot file events (via `/sites/{id}/lists/{listId}/items`).

@@ -125,3 +125,32 @@ Copilot audit events are delivered through the Office 365 Management Activity AP
 
 - **Office 365 Management APIs** – `ActivityFeed.Read` (application permission).
 - **Microsoft Graph** – `OnlineMeetings.Read.All` and `Sites.Read.All` (application permissions) for resolving meeting and file metadata.
+
+### Meeting enrichment also needs a Teams application access policy
+
+`OnlineMeetings.Read.All` on its own is **not enough** to read meeting details. Microsoft Graph additionally requires the tenant to grant the runtime application an **application access policy** for the users whose meetings should be readable. Without it, every meeting lookup is refused with:
+
+```
+403 Forbidden - No application access policy found for this app <app-id> on the user
+```
+
+This is a **tenant configuration step**, not a product fault. When it's missing, Copilot events still import normally — only the meeting name / meeting created date are blank, and the importer logs a single warning per import run explaining the fix.
+
+To grant it, a Teams administrator runs (in the [Microsoft Teams PowerShell module](https://learn.microsoft.com/microsoftteams/teams-powershell-install)):
+
+```powershell
+Connect-MicrosoftTeams
+
+# Create a policy that allows the runtime app to read online meetings
+New-CsApplicationAccessPolicy -Identity M365AnalyticsMeetingRead `
+    -AppIds "<runtime-app-client-id>" `
+    -Description "Microsoft 365 Analytics Insights - Copilot meeting enrichment"
+
+# Grant it tenant-wide...
+Grant-CsApplicationAccessPolicy -PolicyName M365AnalyticsMeetingRead -Global
+
+# ...or to specific users only
+Grant-CsApplicationAccessPolicy -PolicyName M365AnalyticsMeetingRead -Identity user@contoso.com
+```
+
+Policy changes can take a few hours to take effect. See [Configure application access policy](https://learn.microsoft.com/graph/cloud-communication-online-meeting-application-access-policy) for the full reference.
