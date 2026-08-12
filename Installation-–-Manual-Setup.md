@@ -7,7 +7,7 @@ These are the steps to install the Microsoft 365 Advanced Analytics Engine solut
 This manual guide is organised into three stages - follow them in order:
 
 1. **[Azure resources](Manual%20Install%20Azure%20Resources)** - create the Storage, Application Insights, App Service, SQL, Redis, Service Bus and (optional) Cognitive Services resources.
-2. **[Deploy the binaries](Manual%20Install%20Deploy%20Binaries)** - publish the web-jobs and website over FTP and set the app-service connection strings and app settings.
+2. **[Deploy the binaries](Manual%20Install%20Deploy%20Binaries)** - publish the web-jobs and website through Kudu ZIP deployment over HTTPS, then set the App Service connection strings and app settings.
 3. **[Web tracking & final config](Manual%20Install%20Web%20Tracking%20and%20Config)** - deploy the AITracker script and SPFx extension to SharePoint, set the runtime app reply URLs, and configure filtered URLs.
 
 When all three stages are done, [verify the deployment](Verify).

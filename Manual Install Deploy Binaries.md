@@ -1,44 +1,69 @@
 > **Manual installation - stage 2 of 3.** Prev: [1. Azure resources](Manual%20Install%20Azure%20Resources) | [Overview](Installation-%E2%80%93-Manual-Setup) | Next: [3. Web tracking & config](Manual%20Install%20Web%20Tracking%20and%20Config)
 
-## Publish Web-Jobs into App Service via FTP
+## Publish the Website and WebJobs through Kudu
 
-Having prepared the web-jobs & the app-service, we need to upload them to the App Service we created via FTP in the steps above.
+App Service accepts a single ZIP deployment through its SCM/Kudu endpoint over HTTPS. Build one package containing the website at the root and both continuous WebJobs under `app_data/jobs/continuous`.
 
-You’ll need to extract "Website.zip", "AppInsightsImporter.zip" and "Office365ActivityImporter.zip" as below:
+Sign in to Azure CLI, select the target subscription, and run the following PowerShell from the directory containing `Website.zip`, `AppInsightsImporter.zip`, and `Office365ActivityImporter.zip`:
 
-![A screenshot of a computer Description automatically generated](media/manual-setup-publish-web-jobs-into-app-service-via-ftp.png)
+```powershell
+$staging = Join-Path $PWD "AppServiceDeployment"
+$webJobs = Join-Path $staging "app_data\jobs\continuous"
+$extractRoot = Join-Path $PWD "AppServiceDeploymentSource"
 
-Make sure there’s only one subdirectory per folder
+Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item $extractRoot -Recurse -Force -ErrorAction SilentlyContinue
+New-Item $webJobs -ItemType Directory -Force | Out-Null
+New-Item $extractRoot -ItemType Directory -Force | Out-Null
 
-![A screenshot of a computer Description automatically generated](media/manual-setup-publish-web-jobs-into-app-service-via-ftp-2.png)
+function Get-ComponentRoot([string]$zipPath, [string]$name) {
+    $destination = Join-Path $extractRoot $name
+    Expand-Archive $zipPath -DestinationPath $destination -Force
+    $root = Get-Item $destination
+    while ($root.GetFiles().Count -eq 0 -and $root.GetDirectories().Count -eq 1) {
+        $root = $root.GetDirectories()[0]
+    }
+    return $root
+}
 
-Now we can upload the web-jobs & website to the app-service.
+$websiteRoot = Get-ComponentRoot .\Website.zip "Website"
+Copy-Item "$($websiteRoot.FullName)\*" $staging -Recurse -Force
 
-You’ll need the FTP details configured earlier otherwise most FTP details are on the "overview" screen for the app-service.
+foreach ($webJobName in @("Office365ActivityImporter", "AppInsightsImporter")) {
+    $webJobRoot = Get-ComponentRoot ".\$webJobName.zip" $webJobName
+    $destination = Join-Path $webJobs $webJobName
+    New-Item $destination -ItemType Directory -Force | Out-Null
+    Copy-Item "$($webJobRoot.FullName)\*" $destination -Recurse -Force
+}
 
-1. Open FTP site in an FTP upload tool (Windows Explorer normally works well enough).
-    >**Note**: Username for FTP is the "sitename\\username" not just "username".
-2. For web-jobs, in the directory `/site/wwwroot`, ensure the following exact directory structure exists:
-    1. `/site/wwwroot/app_data/jobs/continuous/`.
-        
-        **Note**: by default, only `/site/wwwroot` exists in new app services, so you need to create `app_data/jobs/continuous` manually.
-    2. In this folder, copy the web-job parent directories (make sure the web-job contents are directly in each web-job folder, and not in a sub-folder).
+$deploymentZip = Join-Path $PWD "AppServiceDeployment.zip"
+Remove-Item $deploymentZip -Force -ErrorAction SilentlyContinue
+Compress-Archive -Path "$staging\*" -DestinationPath $deploymentZip
 
-![A screenshot of a computer Description automatically generated](media/manual-setup-publish-web-jobs-into-app-service-via-ftp-3.png)
+az webapp deploy `
+  --resource-group "<resource-group>" `
+  --name "<app-name>" `
+  --src-path $deploymentZip `
+  --type zip
+```
 
-The web-jobs should be started automatically but verify this is the case from the app-service "web jobs" page in the Azure portal.
+Before deployment, inspect the staging directory. Its important paths must be:
 
-## Publish App Service Website
+```text
+AppServiceDeployment\
+  <website files>
+  app_data\
+    jobs\
+      continuous\
+        Office365ActivityImporter\
+          <web-job files>
+        AppInsightsImporter\
+          <web-job files>
+```
 
-As above, we need to also upload the contents of the app-service website via FTP.
+Some release ZIP tools add an extra parent directory. If that happens, move the contents up so the structure matches the example before creating `AppServiceDeployment.zip`.
 
-![A screenshot of a computer Description automatically generated](media/manual-setup-publish-app-service-website.png)
-
-Extract the website zip (website.zip doesn’t have a nested folder at the time of writing).
-
-Copy the contents of the zip into the `wwwroot` folder of the app-service.
-
-![A screenshot of a computer Description automatically generated](media/manual-setup-publish-app-service-website-2.png)
+The deployment uses HTTPS/443 and does not require FTP credentials or passive FTP ports. Verify both continuous WebJobs appear in the App Service **WebJobs** blade.
 
 Verify the website worked by visiting the app-service URL, after configuring the app service below. See [Verify](Verify) for how to verify the app-service.
 

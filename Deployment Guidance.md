@@ -93,7 +93,7 @@ Before installing, please check the following is verified:
 
 1.  Runtime service account is created with permissions added and approved (see "**Prerequisite Permissions**").
 2.  Azure service providers enabled (see "**Prerequisite Azure & Microsoft 365 Configuration**").
-3.  Ports open from installer machine for FTPS & SQL (see "**Prerequisite Firewall Rules**").
+3.  HTTPS access to the App Service SCM endpoint and SQL port 1433 are open from the installer machine (see "**Prerequisite Firewall Rules**").
 4.  Microsoft 365 reports anonymisation is **disabled** - <https://learn.microsoft.com/en-us/microsoft-365/troubleshoot/miscellaneous/reports-show-anonymous-user-name>
 5.  **Recommended**: run a "test configuration" from installer before attempting any installation:
 
@@ -208,13 +208,9 @@ The "domain" field is taken from the Entra ID domain backing SharePoint & Micros
 
 #### Test the configuration
 
-Before installing, click **Test configuration** to validate the settings and connectivity — it makes no changes, and auto-detects existing SQL / FTP details where it can. Resolve anything that fails before you install.
+Before installing, click **Test configuration** to validate the settings and connectivity. It makes no changes and can auto-detect an existing SQL target. Resolve anything that fails before you install.
 
-![Test configuration results](media/screenshots/installer-test-configuration.png)
-
-It can also auto-detect existing SQL and FTP details where they already exist:
-
-![Auto-detected SQL / FTP settings](media/screenshots/installer-solution-test-settings-autodetect.png)
+App Service content deployment uses Kudu over HTTPS/443. There is no separate FTP connectivity test or passive-port requirement.
 
 #### Install
 

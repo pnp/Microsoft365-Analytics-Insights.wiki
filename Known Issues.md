@@ -146,10 +146,9 @@ Verify this worked by executing `keys *`.
 
 ## Unexpected Error Installing App Service Contents
 
-If you get any errors during this stage, and assuming the FTP tests work during "test
-configuration" stage, just delete the app service and have the installer reinstall it
-on the next run. The app service is just a compute container and hold no special data
-that needs to be kept.
+App Service content is deployed through the SCM/Kudu endpoint over HTTPS. If this stage fails, check outbound HTTPS/proxy access to `https://<app-name>.scm.azurewebsites.net` and any App Service SCM access restrictions.
+
+If the App Service was only partially configured, you can delete it and let the installer recreate it on the next run. The App Service is a compute container and holds no irreplaceable analytics data.
 
 ## Products/Licenses show internal names instead of friendly names
 

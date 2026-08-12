@@ -163,15 +163,11 @@ These outbound network rules are needed from the installer machine / app service
 Service | Rule | Description
 -|-|-
 SQL Server | TCP outbound 1433 to your destination SQL server DNS. | Used by installer to create/update database.
-FTPS outbound to the app service to be created | FTPS control connection port: 990<br/>FTPS data connection port: 989, 10001-10300 | Used to publish app-service binaries (web-jobs & website).<br/>More info: [https://learn.microsoft.com/en-us/azure/app-service/deploy-ftp?tabs=portal\#troubleshoot-ftp-deployment](https://learn.microsoft.com/en-us/azure/app-service/deploy-ftp?tabs=portal#troubleshoot-ftp-deployment)  Ports can be opened only to the FTP domain of the created app service (see below).
+App Service SCM endpoint | TCP outbound 443 to `https://<app-name>.scm.azurewebsites.net` | Used to publish the website and continuous WebJobs through Kudu ZIP deployment. No FTP passive-port range is required.
 IP Checker | **Recommended** – HTTP port 80 to website <http://icanhazip.com> with no proxy blocking | Used to detect public IP address, to configure a firewall exception in SQL Server created by setup wizard. If not possible to have setup call the website due to proxy restrictions, add a firewall rule to SQL Server with name "O365 Adv Analytics Setup Rule" so setup will not detect public IP address & create the rule.
 Azure Monitor rules | Several IP addresses | Application Insights needs to be accessible from all client machines that are to be tracked - <https://learn.microsoft.com/en-us/azure/azure-monitor/app/ip-addresses>
 
-Get your FTP domain from the app service deployment center (requires the app service to be pre-created):
-
-![Graphical user interface, text, application, email Description automatically generated](media/prerequisites-firewall-rules.png)
-
-This allows you to limit the outbound ports to a specific DNS name.
+The SCM hostname is the App Service name with `.scm.azurewebsites.net` appended. In restricted environments, allow HTTPS to that hostname before running installation or upgrade.
 
 ---
 
@@ -188,6 +184,6 @@ Windows version | Windows 10/11 or Windows Server 2016/2019
 **Recommended**: SQL Server Management Studio, to interact with database from. | <https://learn.microsoft.com/en-us/sql/ssms/download-sql-server-management-studio-ssms?view=sql-server-ver15>
 Windows Defender SmartScreen | Set SmartScreen to "`warn only`" (installer is currently unsigned)
 
-The firewall requirements mean it may make sense to create a VM inside Azure to act as a "jump box" to be able to FTP upload the solution binaries to the App Service created.
+For private-only deployments, run the installer from a VM connected to the configured VNet so it can reach private SQL, Key Vault, and App Service SCM endpoints.
 
 Please use the "test configuration" functionality in the installer app to verify requirements are met.

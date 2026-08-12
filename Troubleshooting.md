@@ -5,7 +5,7 @@ Contents:
 * [General Troubleshooting](#general-troubleshooting)
 * [Getting Problem Logs](#getting-problem-logs)
 * [Teams, Calls, Events Data Issues](#teams-calls-events-data-issues)
-* [Network Restrictions for FTPS & SQL Outbound Ports](#network-restrictions-for-ftps--sql-outbound-ports)
+* [Network Restrictions for App Service HTTPS Deployment and SQL](#network-restrictions-for-app-service-https-deployment-and-sql)
 * [Power BI Refresh Troubleshooting](#power-bi-refresh-troubleshooting)
 * [Unexpected SharePoint Page Properties](#unexpected-sharepoint-page-properties)
 
@@ -207,25 +207,18 @@ If you want to change them later, you can change them in the app service configu
 
 Save configuration, and the next import cycle will skip whatever’s not enabled.
 
-## Network Restrictions for FTPS & SQL Outbound Ports
+## Network Restrictions for App Service HTTPS Deployment and SQL
 
-Some customers may have firewall restrictions that limit outbound traffic. For the installer, we need specific ports to be able to install or update the contents of the database & app-service.
+Some customers have firewall restrictions that limit outbound traffic. The installer needs:
 
-We have built a test functionality to help clarify if the right ports are open:
+- TCP 1433 to the configured SQL Server.
+- HTTPS/443 to the App Service SCM endpoint: `https://<app-name>.scm.azurewebsites.net`.
 
-![Graphical user interface, text, application, email Description automatically generated](media/troubleshooting-network-restrictions-for-ftps-sql-outbound-ports.png)
+The **Test configuration** function validates SQL connectivity and can auto-detect an existing SQL target. App Service content is deployed through Kudu ZIP deployment over HTTPS, so FTP control/data ports and passive-mode firewall rules are not required.
 
-You can test FTPS and SQL outbound in the installer using either an example FTPS & SQL endpoint we’ve provisioned for these tests, or after creating your own App Service & SQL server, use those endpoints for the "test configuration".
+If deployment cannot reach the SCM endpoint, the install log reports an App Service HTTPS deployment error. Check DNS resolution, outbound HTTPS policy, proxy configuration, App Service public/private access, and SCM access restrictions.
 
-This is useful if your security teams require the outbound rule to be for a specific endpoint and you want to verify with the test configuration button.
-
-![Graphical user interface, text, application, email Description automatically generated](media/troubleshooting-network-restrictions-for-ftps-sql-outbound-ports-2.png)
-
-Here we’re automatically detecting the FTP host used in our app-service that’s been created and configured in the installer (either created already by the installer, or manually). These endpoints can then be used for the tests.
-
-![Graphical user interface, text, application Description automatically generated](media/troubleshooting-network-restrictions-for-ftps-sql-outbound-ports-3.png)
-
-If your networking team require outbound ports open to a specific endpoint and you wish to use the test functionality, this is how you can change the test configuration.
+For private-only deployments, run the installer from a machine connected to the configured VNet and able to resolve the private SCM endpoint.
 
 ## Power BI Refresh Troubleshooting
 

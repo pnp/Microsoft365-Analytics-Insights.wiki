@@ -68,26 +68,14 @@ No website content is needed; it’s purely for the continuously running web-job
 
 ![A screenshot of a computer Description automatically generated](media/manual-setup-create-configure-app-service-deployment-credentials.png)
 
-1. We’re now going to note the FTP credentials to use later.
-    1. Go to the app-service "deployment center" and select "FTPS credentials", then "dashboard":
+1. Confirm the App Service SCM endpoint is reachable over HTTPS:
+    1. The endpoint is `https://<app-name>.scm.azurewebsites.net`.
+    2. If outbound traffic is restricted, allow TCP 443 to this hostname.
+    3. If the App Service is private-only, run the deployment from a machine connected to the configured VNet with working private DNS.
 
-        ![A screenshot of a computer Description automatically generated](media/manual-setup-create-configure-app-service-deployment-credentials-2.png)
+Later, the website and WebJobs will be sent to this endpoint as one ZIP package – see [Deploy the binaries](Manual%20Install%20Deploy%20Binaries).
 
-    2. **Copy the app-service FTP URL, username & password and save for later**.
-1. Let’s just test the credentials & firewall exceptions work..
-    1. Open FTP URL copied above into Windows Explorer or other FTP tool, to make sure credentials work.
-
-        ![A screenshot of a computer Description automatically generated](media/manual-setup-create-configure-app-service-deployment-credentials-3.png)
-
-If successful, you should see the contents of the app-service. If the app-service is new, it won’t contain much:
-
-![A screenshot of a computer Description automatically generated](media/manual-setup-create-configure-app-service-deployment-credentials-4.png)
-
-Later, we will copy the web-jobs into this FTP location – see [Deploy the binaries](Manual%20Install%20Deploy%20Binaries).
-
->**Note**: if you do not get access to the FTP root or encounter some error, you may have firewall restrictions or be hitting a limitation of Windows Explorer FTP functionality. We recommend troubleshooting with [FileZilla client](https://filezilla-project.org/download.php?type=client) if you encounter issues, or any other reputable FTP client software.
-
-More information on FTP access with App Services: <https://learn.microsoft.com/en-us/azure/app-service/deploy-ftp>
+More information: <https://learn.microsoft.com/en-us/azure/app-service/deploy-zip>
 
 ### Create SQL Database for Microsoft 365 Advanced Analytics Engine
 
