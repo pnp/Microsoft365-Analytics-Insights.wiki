@@ -41,6 +41,7 @@
 * [Analytics data model](Analytics%20-%20Data%20model)
 * [Copilot analytics](Copilot)
 * [Copilot Adoption tool](Copilot%20Adoption%20Tool)
+  * [User guide](Copilot%20Adoption%20User%20Guide)
 
 ### Reference
 * [Configuration reference](Configuration%20Reference)

@@ -2,6 +2,8 @@
 
 This page is the **specification** for the Copilot Adoption area of the admin site (`/copilot-adoption`). It is not a how-to — it describes what the tool is *for*, what every figure on it means, and the rules any new feature has to satisfy.
 
+> **Looking for how to use it?** See the [Copilot Adoption User Guide](Copilot-Adoption-User-Guide) — walkthroughs, worked scenarios, a glossary, and what each warning means.
+
 > **Use this page whenever the tool is changed.** Every pull request that adds or alters a figure, chart, list or export in this area should be reviewed against the [feature review checklist](#feature-review-checklist) at the bottom, and this page should be updated in the same change. If a proposed feature does not fit the purpose below, that is a finding worth raising rather than a reason to quietly widen the scope.
 
 ---
