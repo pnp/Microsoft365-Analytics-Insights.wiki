@@ -371,15 +371,44 @@ Run through this for **every** change to the Copilot Adoption area.
 
 ## 7. Known gaps and possible next steps
 
-Recorded so they are not rediscovered as new ideas each time:
+Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot dashboard, the Copilot Control System measurement pillar, Viva Insights' Business Impact Report, and Microsoft's free [Analytics Hub](https://microsoft.github.io/Analytics-Hub/) template library) and the commercial tools in this space.
 
-- **Copilot Credits per seat.** `copilot_chats.copilot_credit_estimate_total` is already imported and unused here. Credits are becoming the billing unit for agents and Cowork, so cost-per-active-user and the top decile at risk of exhausting a capacity pack are renewal-conversation numbers. Highest-value remaining gap.
-- **Grounding rate.** What share of a user's interactions touched tenant content (`copilot_event_files`, `copilot_event_accessed_resources`) rather than generic chat. It unlocks a recommendation the tool cannot currently make: a user doing only ungrounded chat needs a *downgrade*, not a reclaim — free Copilot Chat gives them the same thing.
-- **Unassigned purchased seats.** The tool counts licence *assignments*. Seats bought and never assigned are invisible and are 100% waste. `license_types` has no prepaid/consumed columns; Graph `subscribedSkus` would supply them.
-- **Agent habit formation.** Agent users are counted but not bucketed into their own habit strip.
-- **Licence cost modelling.** The tool counts reclaimable seats but never states a currency figure, because seat pricing is contract-specific. An optional per-seat cost input would turn the reclaim count into a number a CFO can act on directly.
-- **Scheduled adoption e-mail.** The analysis lives in `Common.Entities` rather than in the controller specifically so a web-job can drive it later, but no scheduled report exists yet.
-- **Time-to-habit / onboarding cohorts.** Days from first interaction to Established, by joining cohort — the only clean measure of whether onboarding changes are working.
+**The strategic shift to be aware of:** "who is using Copilot" is now largely a solved, free, native capability. The frontier has moved to three things — **credit/consumption cost management, defensible business value, and readiness grounded in real data exposure**. Microsoft ships free Power BI templates for all three (ValueLens, Consumption Central, Cowork Credit Chargeback), and competitors compete on idle-seat reclamation *in currency*, oversharing readiness, and cross-vendor "shadow AI" spend.
+
+**The good news:** most of the raw signal is already imported and simply not surfaced.
+
+### Tier 1 — high value, data already captured
+
+| # | Feature | Why it matters | Data |
+|---|---|---|---|
+| 1 | **Copilot Credits cost analytics and chargeback** | Cowork and agents put Copilot on a metered bill. "What are we spending, on whom" is the budget owner's first question. Roll up to seat/department/manager, add a showback view and a forecast against a prepaid pack | `copilot_chats.copilot_credit_estimate_total` **and** the `_json` breakdown are already stored per interaction |
+| 2 | **Cost per *active* user** | Seat price plus credits divided by active or habitual users — what each productive user actually costs once idle seats are amortised | Above + a per-seat cost input |
+| 3 | **Reclaimable spend in currency** | Turns the reclaim count into the number a CFO acts on. Four buckets: purchased-but-unassigned, assigned-never-used, dormant, active | Needs Graph `subscribedSkus` for purchased-vs-assigned |
+| 4 | **Model mix / deep-reasoning share** | Premium models carry far more credit weight. Flags expensive usage patterns | `copilot_ai_models` already detects deep-reasoning models |
+| 5 | **Grounding rate** | Share of interactions grounded in tenant content vs generic chat. Low grounding means a seat is buying what free Copilot Chat already gives — a *downgrade* recommendation the tool cannot currently make | `copilot_event_files`, `copilot_event_accessed_resources` |
+| 9 | **Data-exposure signal** | Which interactions actually touched unlabelled or highly-sensitive content. Defensible precisely because it is what Copilot *did* touch, not a hypothetical scan | `CopilotEventAccessedResource.SensitivityLabelId` is already stored |
+
+### Tier 2 — valuable, heavier or needs a new import
+
+- **Actual credit consumption** imported to reconcile against our estimate.
+- **Deterministic "hours saved"** — an admin-configurable, action-weighted model (meeting summary = meeting length, drafting = *n* minutes) where every number traces to a count times a shown rate. Deliberately formula-based, which is a selling point against black-box narrative tooling.
+- **Before/after adopters vs matched non-adopters** — a difference-in-differences view of workload behaviour, like Viva's Business Impact Report but from data we already hold. Needs licence-assignment dates.
+- **Time-to-first-value and time-to-habit by onboarding cohort.**
+- **Agent depth** — per-agent credit consumption and adoption curve on top of the existing Keep/Review/Retire inventory.
+- **Shadow / third-party AI usage** — the "paying twice for AI" signal. Our importer currently handles `CopilotInteraction` only; `ConnectedAIAppInteraction` / `AIAppInteraction` are separate ingestible operations.
+- **Structured survey / NPS ingestion** for sentiment — structured input only, never generative text (see below).
+
+### Deliberately rejected
+
+- **AI-generated narrative summaries.** Microsoft is adding a natural-language analyst agent. This breaches design principle 2.1 outright: prose that reads authoritatively and cannot be verified. Our template-based per-user justifications are deterministic and traceable, which is the *better* answer, not a lesser one.
+- **A named-user fluency leaderboard.** Microsoft's Readiness Report ranks individuals to find "natural champions". Ranking named individuals against each other is a stated non-goal (§1). A department- or cohort-level wave-planning version is fine; a per-person ranking is not.
+- **Generic usage reporting.** Prompts, trends and per-app breakdowns for their own sake belong in Reports → Copilot. Anything here must be framed around licence spend, cost drivers or value.
+
+### Still open from earlier reviews
+
+- **Pre-aggregated rollups.** The analysis derives everything from repeated joins over the raw Copilot facts. A performance audit at 200k-user scale estimated roughly 0.9 billion chat-row visits for one cold analysis at the default window. Daily/weekly per-user, per-agent and per-resource-type rollups maintained at import time would remove almost all of it, and are the prerequisite for the credit analytics above being affordable. This is the single largest piece of engineering on this list, and it needs migrations plus the before/after benchmarks the schema-change policy requires.
+- **Streaming the workbook** rather than buffering it, and a per-worker concurrency limit on export.
+- **Caching only compact summary data** and paging detail from a persisted analysis, rather than holding the whole scored object graph per window.
 
 ---
 
