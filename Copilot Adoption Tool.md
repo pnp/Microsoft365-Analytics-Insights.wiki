@@ -88,11 +88,29 @@ Each chart backed by a query exposes its SQL through the `</> SQL` popover. Thes
 
 Filtering, sorting and paging happen server-side against a single cached analysis, and the CSV export takes the identical parameters. A CSV that quietly disagrees with the chart above it is worse than no CSV.
 
+"Exactly what is on screen" means **data fidelity, not layout isomorphism**. The Excel workbook is not a screenshot of the page: it re-lays the same numbers into sheets suited to a spreadsheet, and adds native Excel charts so the recipient can pivot and re-chart them. What it must never do is contain a number the page would not produce for the same filters and period — which is why, for example, the workbook's band percentages divide by the same analysed denominator the on-screen donut uses.
+
 ### 2.7 Thresholds are judgement, and must be visible and tunable
 
 Every weight and threshold lives in `CopilotAdoptionOptions`, is unit-testable, and is **returned to the client with the results** so a figure can always be traced back to the rule that produced it. The UI must quote the options it was given, never hard-code a duplicate of them.
 
 > A regression to watch for: because the options object is serialised, every property on it needs its `[JsonProperty]` camelCase name. Without it the whole methodology tab renders `NaN%` and blanks — which is exactly what happened before this was fixed.
+
+### 2.8 Never encode meaning in colour alone
+
+This page's whole audience is people in meetings: it gets projected, printed, and pasted into decks in greyscale. Around one man in twelve cannot reliably separate the red/green ends of the band palette. So every chart that uses colour to carry meaning must carry it a second way as well — a letter, a number, a label, or a separating hairline.
+
+Applied: the intensity bubble chart draws the band initial (C/E/D/T) inside each bubble and repeats the pairing in a legend; the concentration bar numbers its cohorts and separates adjacent slices with a hairline; the band donut and every table label their slices in text.
+
+### 2.9 A named number must be reachable
+
+Any aggregate that names a population ("76 people need a first habit") must be clickable through to that exact population, with the same members. A number the reader has to reconstruct by hand from filters on another tab is an invitation to reconstruct it *wrongly* — and then to quote the wrong one.
+
+The drill-through must filter on the same key the aggregate was grouped by. The enablement plan groups by **action code**, so its drill-through filters by action code; filtering by band instead would look right and land on a different set of people.
+
+### 2.10 Design the empty state
+
+Zero data is a normal state on a freshly installed tenant, not an error. A page that answers it with a grid of "no data" cards reads as broken software, tells the reader nothing about which of several quite different causes applies, and gives them nothing to do next. Every screen that can legitimately have nothing to show needs a written answer to "why is this empty, and what do I do about it?"
 
 ---
 
@@ -136,9 +154,11 @@ Design decisions worth preserving:
 
 Users with no activity in the period are **never scored**, because a zero score would put two completely different problems in the same bucket. Dormant + Never used = **reclaimable seats**.
 
-### 3.3 Habit buckets
+### 3.3 How often people open Copilot (unweighted frequency)
 
 The unweighted counterpart to the bands, and the number a sceptical reader trusts first: **how many days a month does this person actually open Copilot?**
+
+Deliberately *not* labelled "habit" on screen. "Habitual users" in the headline is the **weighted engagement score** — frequency plus depth plus breadth — whereas this card is frequency and nothing else. Using one word for both would put two different methodologies behind the same label, which is exactly the ambiguity the tool exists to remove. The two are meant to be read against each other: a large "Daily" tile with a low habit rate means people open Copilot constantly and do very little with it.
 
 | Bucket | Default range |
 |---|---|
@@ -161,15 +181,19 @@ Habit percentages are a share of **active** users, not of all seats: someone who
 
 Every licensed user gets **exactly one** action, so the counts sum to the whole licensed population.
 
+Each label names **the step to take**, not the state the user is in. Earlier drafts used "Coach" and "Grow", which read as synonyms unless the reader had memorised the band thresholds — two rows needing genuinely different interventions looked like the same instruction. `CopilotAdoptionTests.EveryActionLabel_IsDistinctAndNamesTheStepToTake` pins this: labels must be unique, multi-word, and never a substring of one another.
+
 | Action | Applies to | Meaning |
 |---|---|---|
 | Reclaim or onboard | Never used | Seat has produced nothing; confirm it is needed before renewal |
-| Re-engage | Dormant | Ask what stopped; refresh or reassign |
-| Coach | Trialling | One repeatable habit in the app they already live in |
-| Broaden | Developing/Established with low breadth | Habit confined to one surface — cheapest remaining gain |
-| Grow | Developing with adequate breadth | Scenario-based session aimed at their actual job |
-| Sustain | Established | Paying for itself; no action |
+| Win back | Dormant | Ask what stopped; refresh or reassign |
+| Build a first habit | Trialling | One repeatable habit in the app they already live in |
+| Add a second app | Developing/Established with low breadth | Habit confined to one surface — cheapest remaining gain |
+| Deepen to daily use | Developing with adequate breadth | Scenario-based session aimed at their actual job |
+| No action needed | Established | Paying for itself |
 | Recruit as advocate | Champion | Run a peer session for their department |
+
+**Every row of the enablement plan is a drill-through.** Clicking one opens the *Licensed users* tab pre-filtered to exactly the people that number counted, and its CSV export contains exactly that list. The filter is on the **action code**, not on the band, because an action such as "Add a second app" spans two bands — filtering by band would land the reader on a *different* set of people from the number they just clicked, which is worse than having no link at all.
 
 ### 3.5 Licence opportunity ("business case") score
 
@@ -208,26 +232,51 @@ Licence classification is **listed in full on the page**, including the SKUs tha
 
 ### Overview
 
+The Overview is ordered by **the questions a budget owner asks, in the order they ask them**, and split into four numbered sections so a long page still reads as an argument rather than a wall of cards. An earlier draft ran seventeen cards in the order they happened to be built, which buried "adoption by department" — the *who do I talk to* card — near the bottom.
+
+**1. Where you stand** — the headline position.
+
 | Element | Answers |
 |---|---|
 | Headline figures | Seats, adoption rate, habitual users, reclaimable seats, average/median engagement, unlicensed use, recommended candidates |
+| Gauges | Adoption rate and habit rate against the judgement scale, side by side — the *gap between them* is the finding |
 | **Adoption funnel** | Where in *licensed → ever used → active → habitual → champion* the biggest drop is |
-| **Habit formation** strip | Of the people using it, how many have a real habit — unweighted |
+
+**2. What to do next** — the work this creates.
+
+| Element | Answers |
+|---|---|
+| **Enablement plan** | How many people need each action — the size of each job. Every row drills through to the people in it |
+| Adoption by department | The running order for an enablement plan |
+| Where the unmet demand is | Departments that could be rebalanced rather than bought for |
+
+**3. How Copilot is being used** — the evidence behind those recommendations.
+
+| Element | Answers |
+|---|---|
+| **How often people open Copilot** | Unweighted frequency: days a month, no scoring |
 | **Engagement mix** donut | The whole licensed population in six mutually exclusive bands |
 | **Where Copilot is used** treemap | Which surfaces carry the traffic, and which are unused |
-| **Enablement plan** | How many people need each action — the size of each job |
+| **The shape of adoption** | Where the typical user differs from the best ones, on frequency/depth/breadth |
+| **Usage frequency and intensity** bubble chart | Which departments are frequent-but-shallow vs deep-but-occasional |
+| **Usage concentration** | Whether adoption is broad or carried by a top decile |
+| Who is doing the Copilot work | Licensed against unlicensed share of total volume |
+| **What Copilot is working on** | Which kinds of tenant content Copilot grounded its answers in |
+
+**4. Trend and wider reach** — direction of travel.
+
+| Element | Answers |
+|---|---|
 | **Weekly active users** trend | Whether an enablement programme is working, across all three populations |
 | **Weekly Copilot volume** trend | Interaction volume, licensed against unlicensed — headcount can flatten while volume climbs |
-| **Usage concentration** | Whether adoption is broad or carried by a top decile |
 | **Licensed and unlicensed side by side** | Departments with idle seats *and* heavy unlicensed use — a reallocation, not a purchase |
-| **What Copilot is working on** | Which kinds of tenant content Copilot grounded its answers in |
-| **Usage frequency and intensity** bubble chart | Which departments are frequent-but-shallow vs deep-but-occasional |
-| Adoption by department / country | The running order for an enablement plan |
-| Where the unmet demand is | Departments that could be rebalanced rather than bought for |
+| Adoption by country | The same measures for organisations that run enablement regionally |
+
+**First-run state.** When the analysis completes and finds zero Copilot seats, the Overview is replaced by a designed empty state rather than seventeen cards each saying "no data" — which reads as a broken page rather than an unfinished import. It names the three usual causes in the order they are worth checking (licence import not run yet; a Copilot SKU this build does not recognise; the tenant genuinely holds no seats) and, when unlicensed Copilot activity *was* found, says so, because that combination almost always means the licence import is incomplete.
 
 ### Licensed users
 
-Per-user list with server-side search, band/department filters, "Cowork users only", "Disabled accounts only", sorting and CSV export. Carries a short action tag per row with the meanings stated once above the table.
+Per-user list with server-side search, band / **recommended-action** / department filters, "Cowork users only", "Disabled accounts only", sorting and CSV export. Carries a short action tag per row with the meanings stated once above the table. The action filter is what the enablement-plan drill-through sets, and it is a normal, visible, reversible filter — arriving here from a click never leaves the reader on a filtered list with no way to see how they got there.
 
 ### Unlicensed usage
 
@@ -353,7 +402,15 @@ Run through this for **every** change to the Copilot Adoption area.
 - [ ] Is there axis headroom so the largest marker and its label are not clipped by the SVG viewBox?
 - [ ] Does a treemap lay its rows along the **shorter** side of the remaining space? Using the longer side still fills the area exactly but produces unreadable slivers.
 - [ ] Is the chart type chosen for the question, not for novelty? Doughnuts and stacked areas are for composition; bars and lines are for comparison; a radar is for *shape*. A radar with many axes, or with axes on different units, looks impressive and says nothing.
+- [ ] Does the chart survive greyscale and colour-blindness — is every meaning carried by something other than hue as well? (Principle 2.8.)
 - [ ] If a visual is added to the page, is it also added to the Excel export — and vice versa? The two are meant to carry the same report.
+
+**Navigation and empty states**
+- [ ] Does every aggregate that names a population drill through to exactly that population, filtered on the **same key it was grouped by**? (Principle 2.9.)
+- [ ] Is the resulting filter visible and reversible, rather than a hidden state the reader cannot see or clear?
+- [ ] Does this screen have a designed empty state that says *why* it is empty and what to do next? (Principle 2.10.)
+- [ ] Are two different measures ever given the same name? "Habit rate" (weighted score) and "how often people open Copilot" (raw days) were one word apart from being indistinguishable.
+- [ ] Does each action/label name the **step to take** rather than the state the reader is in, and is it distinct from every other label? Pinned by `EveryActionLabel_IsDistinctAndNamesTheStepToTake`.
 
 **Excel export**
 - [ ] Does any new figure appear on the correct sheet, with its explanation?

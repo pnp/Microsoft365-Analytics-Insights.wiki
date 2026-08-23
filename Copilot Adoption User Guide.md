@@ -73,26 +73,40 @@ Anywhere a number surprises you, click the small **ⓘ** next to it. It tells yo
 
 ### Overview
 
-The executive view. In reading order:
+The executive view, in four numbered sections. They follow the order the questions get asked in.
 
+**1. Where you stand**
 - **Headline cards** — seats, adoption, habit, reclaimable seats, engagement, unlicensed use, recommended candidates.
-- **Where you stand** — the adoption and habit rates as gauges against a judgement scale.
+- **Where you stand** — the adoption and habit rates as gauges against a judgement scale. The *gap between them* is the finding: adoption near 100% with a habit rate near zero means everyone opened it once.
 - **Adoption funnel** — licensed → ever used → active → habitual → champion. The narrowing is the point.
-- **Habit formation** — of the people who use it, how many have a real habit.
+
+**2. What to do next**
+- **Enablement plan** — how many people need each action. **Click any row** to jump to the list of exactly those people, ready to filter further or export.
+- **Adoption by department** — worst first. This is your running order.
+- **Where the unmet demand is** — departments you could rebalance seats into rather than buy for.
+
+**3. How Copilot is being used**
+- **How often people open Copilot** — raw active days a month, no scoring or weighting. Read it against the habit rate above: lots of "Daily" with a low habit rate means people open Copilot constantly and do very little with it.
 - **Engagement mix** and **Where Copilot is used** — the population split, and which surfaces carry the traffic.
-- **Enablement plan** — how many people need each action.
 - **The shape of adoption** — your typical user against your own champions.
-- **Weekly trends** — active users, and interaction volume including unlicensed.
+- **Frequency vs intensity** — which departments are frequent-but-shallow and which are deep-but-occasional. The letter inside each bubble is its engagement band, so the chart still reads when printed in black and white.
 - **Usage concentration** — whether adoption is broad or carried by a handful of people.
+- **Who is doing the Copilot work** and **What Copilot is working on**.
+
+**4. Trend and wider reach**
+- **Weekly trends** — active users, and interaction volume including unlicensed.
 - **Licensed and unlicensed side by side** — the reallocation view.
-- **What Copilot is working on** — whether it is grounding in your content or just chatting.
-- **Frequency vs intensity**, **adoption by department/country**, **where the unmet demand is**.
+- **Adoption by country** — for organisations that run enablement regionally.
+
+> **Nothing on the Overview?** If the page says "No Copilot seats found", the analysis ran fine and simply found no one holding a Copilot licence. The page lists the three usual causes in the order worth checking — most often the licence import has not completed yet on a new installation.
 
 ### Licensed users
 
 Everyone holding a Copilot seat, with their engagement score, band, and a recommended action tag.
 
-Filter by band, department, Cowork use, or **Disabled accounts only** — a disabled account still holding a Copilot seat is the easiest reclaim there is. Sorting and filtering happen server-side, and **the CSV export is exactly what is on screen**.
+Filter by band, **recommended action**, department, Cowork use, or **Disabled accounts only** — a disabled account still holding a Copilot seat is the easiest reclaim there is. Sorting and filtering happen server-side, and **the CSV export is exactly what is on screen**.
+
+Arriving here by clicking a row of the enablement plan pre-sets the action filter. It is a normal filter in the toolbar, so you can widen it, narrow it further, or clear it.
 
 ### Unlicensed usage
 
@@ -185,13 +199,13 @@ The **Excel report** button exports the whole thing: twelve sheets with **live, 
 | **Licensed users** | People holding at least one licence classified as a Microsoft 365 Copilot seat. The true seat count |
 | **Analysed / scored users** | The licensed users this run actually scored. The same as above unless a very large tenant hit the analysis row cap — every rate is of *this* number, and the page says so when they differ |
 | **Active** | At least one Copilot interaction in the period. A deliberately low bar |
-| **Habitual** | Engagement of 50+ — Copilot is part of the working week. **This is the figure that tracks value** |
+| **Habitual** | Engagement of 50+ — Copilot is part of the working week. **This is the figure that tracks value.** Note it is the *weighted* score, not simply "opens it often" |
 | **Dormant** | Used Copilot before this period, but not once inside it. Needs a conversation |
 | **Never used** | No Copilot activity at all in the history window. Needs onboarding, or the seat back |
 | **Reclaimable seats** | Dormant + never used |
 | **Engagement score** | 0–100 from frequency (50%), depth (30%) and breadth (20%), each capped |
 | **Bands** | Champion 75+, Established 50+, Developing 25+, Trialling below that |
-| **Habit buckets** | Infrequent 1–5, Moderate 6–10, Frequent 11–19, Daily 20+ **active days a month** |
+| **How often people open Copilot** | Infrequent 1–5, Moderate 6–10, Frequent 11–19, Daily 20+ **active days a month**. Unweighted — deliberately a different measure from "habitual", so the two can be compared |
 | **Breadth** | How many different Copilot surfaces (Teams, Word, Outlook, Chat…) someone uses |
 | **Business case score** | 0–100 for an unlicensed user. Already using Copilot Chat is worth the most, because it is evidence rather than inference |
 | **Cowork** | Microsoft 365 Copilot Cowork. Only shown if actually detected |
