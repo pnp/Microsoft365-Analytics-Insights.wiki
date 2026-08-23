@@ -330,7 +330,9 @@ Because the writer is hand-rolled, `CopilotAdoptionWorkbookTests` generates a re
 
 ## 5a. Capability coverage vs the AI-in-One Dashboard
 
-[microsoft/AI-in-One-Dashboard](https://github.com/microsoft/AI-in-One-Dashboard) is a Power BI template over Purview audit + Entra exports (produced by [PAX](https://github.com/microsoft/PAX)). It is the closest comparable tool, and several ideas here came from it. This table records what we cover, so a future change cannot silently regress a capability.
+[microsoft/AI-in-One-Dashboard](https://github.com/microsoft/AI-in-One-Dashboard) is a Power BI template (`.pbit`) over pre-processed rollup files produced from Purview audit + Entra/MAC exports by [PAX](https://github.com/microsoft/PAX) (Portable Audit eXporter). It is the closest comparable tool, and several ideas here came from it. This table records what we cover, so a future change cannot silently regress a capability.
+
+> Worth knowing when comparing: Microsoft label it an **experimental template** and state that Purview audit logs are "not intended to serve as the sole source of truth for licensing or full-fidelity reporting". Our licensed population comes from the imported licence assignments rather than inferred from audit activity, and the SKU classification is listed on the page.
 
 | AI-in-One page / capability | Here |
 |---|---|
