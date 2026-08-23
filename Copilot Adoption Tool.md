@@ -245,6 +245,38 @@ The full methodology: engagement score with a worked example, bands and habit bu
 
 ---
 
+## 5b. Excel export — the point-in-time snapshot
+
+A **Excel report** button in the page header exports the whole report as a single `.xlsx`: twelve sheets covering every figure, table and chart on the page, with **native, live Excel charts** bound to the cells rather than pasted-in pictures.
+
+This is not "download the data" — the CSV exports already do that per list. It exists for a specific job: **comparing before and after an enablement programme.** A screenshot of a dashboard cannot be compared with another screenshot six months later — the numbers cannot be subtracted, and nobody can tell what period or thresholds either was run with. The workbook records both.
+
+| Sheet | Contents |
+|---|---|
+| **Report** | Run metadata, period covered, which imports supplied data, **every threshold used**, and any warnings |
+| Headline figures | The population figures and rates, with a chart |
+| Adoption funnel | Each stage with its conversion from the stage above |
+| Engagement | Band mix (doughnut), habit buckets (column), score profile, usage concentration (pie) |
+| Weekly trend | Six months of weekly data, with an active-users line chart and a stacked-area volume chart |
+| Departments and apps | Adoption by department and country, frequency/intensity, licensed vs unlicensed, usage by app, resource types |
+| Agents | Estate figures, health doughnut, and the full inventory with verdict and reason |
+| Unlicensed usage | Headline figures, habit buckets, usage by app and department |
+| Enablement plan | Each action with how many people need it |
+| Licensed users | Per-user list, auto-filtered and frozen |
+| Licence opportunities | Ranked candidates with their justifications |
+| How this is calculated | Every formula written out, plus the SKU classification table |
+
+**Design decisions worth preserving:**
+
+- **The Report sheet records the thresholds, not just the numbers.** Two snapshots are only comparable if both were scored by the same rules — the tuning is adjustable, so without this "adoption went up" could turn out to mean "the bar moved". The workbook's methodology sheet says so explicitly.
+- **Charts are native and bound to ranges**, so a reader can re-plot, re-theme, or copy them into a board deck. Pictures would make the file a dead end.
+- **Written with zero new dependencies.** The `.xlsx` is produced by `Common.Entities.Xlsx`, a small hand-rolled OpenXML writer over `System.IO.Compression`. EPPlus 5+ is commercially licensed, and any third-party library would have meant binding-redirect changes across several projects — see the NuGet rules in the engineering notes.
+- **Built from the same cached analysis that renders the page**, so the workbook can never quietly disagree with the screen it was downloaded from.
+
+Because the writer is hand-rolled, `CopilotAdoptionWorkbookTests` generates a real workbook from synthetic data on every build and asserts that it is a valid OPC package, that every part is well-formed XML, that no relationship is broken, that the charts reference cell ranges, that Greek text and ampersands survive, and that numbers are written invariantly even under a `de-DE` culture. A malformed part reaches a customer as "Excel found unreadable content" with no indication of the cause, so this is not optional coverage.
+
+---
+
 ## 5a. Capability coverage vs the AI-in-One Dashboard
 
 [microsoft/AI-in-One-Dashboard](https://github.com/microsoft/AI-in-One-Dashboard) is a Power BI template over Purview audit + Entra exports (produced by [PAX](https://github.com/microsoft/PAX)). It is the closest comparable tool, and several ideas here came from it. This table records what we cover, so a future change cannot silently regress a capability.
@@ -272,6 +304,11 @@ The full methodology: engagement score with a worked example, bands and habit bu
 | Agents — creator, description, Agent 365 metadata | ❌ Not in our Copilot audit import |
 | Agents — AI-generated "use cases" narrative | ❌ Deliberately not copied |
 | Per-user leaderboard naming individual heavy users | ❌ Deliberately not copied |
+| Export to Excel with charts | ✅ **Not in AI-in-One** — it *is* Power BI, so its equivalent is a `.pbix` needing Power BI Desktop and the PAX pipeline |
+
+**Visual vocabulary.** AI-in-One is a Power BI report and gets its chart library free. This tool draws everything as dependency-free SVG, so each visual is a deliberate choice rather than a drag-and-drop. The set is: **arc gauges** (headline rates), a **tapering funnel** (not bars), **doughnuts** (engagement mix, agent health, habit split), a **squarified treemap** (usage by app and by agent), a **radar** (the frequency/depth/breadth profile, tenant vs its own Champions), a **bubble scatter with median quadrant lines** (frequency vs intensity), a **stacked area** (population composition over time), **lines** (weekly trends), **gradient bars** (categorical breakdowns), **conditional-shaded matrices** (leaderboards), and **stacked share bars** (usage concentration).
+
+Two of those have no AI-in-One equivalent at all — the **radar profile** and the **arc gauges** — and the funnel, the concentration bar and the quadrant lines are ours as well.
 
 **What we deliberately do not copy**
 
@@ -313,6 +350,13 @@ Run through this for **every** change to the Copilot Adoption area.
 - [ ] Does a bubble/area encoding scale by **area**, with no constant added to the radius? Adding a fixed minimum radius silently inflates the smallest categories.
 - [ ] Is there axis headroom so the largest marker and its label are not clipped by the SVG viewBox?
 - [ ] Does a treemap lay its rows along the **shorter** side of the remaining space? Using the longer side still fills the area exactly but produces unreadable slivers.
+- [ ] Is the chart type chosen for the question, not for novelty? Doughnuts and stacked areas are for composition; bars and lines are for comparison; a radar is for *shape*. A radar with many axes, or with axes on different units, looks impressive and says nothing.
+- [ ] If a visual is added to the page, is it also added to the Excel export — and vice versa? The two are meant to carry the same report.
+
+**Excel export**
+- [ ] Does any new figure appear on the correct sheet, with its explanation?
+- [ ] Do the workbook tests still pass? They generate a real file and validate the package, and they are the only thing standing between a malformed part and a customer seeing "Excel found unreadable content".
+- [ ] Are new thresholds added to the **Report** sheet? A snapshot that does not record the rules it was scored by cannot honestly be compared with another one.
 
 **Scale** — assume a tenant of ~200,000 users
 - [ ] Any new query batched rather than per-user, and SARGable (no `LOWER()` on an indexed column)?
