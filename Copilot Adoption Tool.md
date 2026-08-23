@@ -214,7 +214,11 @@ Licence classification is **listed in full on the page**, including the SKUs tha
 | **Engagement mix** donut | The whole licensed population in six mutually exclusive bands |
 | **Where Copilot is used** treemap | Which surfaces carry the traffic, and which are unused |
 | **Enablement plan** | How many people need each action — the size of each job |
-| **Weekly active users** trend | Whether an enablement programme is actually working |
+| **Weekly active users** trend | Whether an enablement programme is working, across all three populations |
+| **Weekly Copilot volume** trend | Interaction volume, licensed against unlicensed — headcount can flatten while volume climbs |
+| **Usage concentration** | Whether adoption is broad or carried by a top decile |
+| **Licensed and unlicensed side by side** | Departments with idle seats *and* heavy unlicensed use — a reallocation, not a purchase |
+| **What Copilot is working on** | Which kinds of tenant content Copilot grounded its answers in |
 | **Usage frequency and intensity** bubble chart | Which departments are frequent-but-shallow vs deep-but-occasional |
 | Adoption by department / country | The running order for an enablement plan |
 | Where the unmet demand is | Departments that could be rebalanced rather than bought for |
@@ -223,13 +227,58 @@ Licence classification is **listed in full on the page**, including the SKUs tha
 
 Per-user list with server-side search, band/department filters, "Cowork users only", "Disabled accounts only", sorting and CSV export. Carries a short action tag per row with the meanings stated once above the table.
 
+### Unlicensed usage
+
+Unlicensed Copilot Chat as a population in its own right — headline users/interactions/habitual count, its own habit strip using identical rules to the licensed one, usage by app, and usage by department. This is the one Copilot population Microsoft's own reporting cannot see at all.
+
+### Agents
+
+The Copilot agent estate: active/known/custom counts, most-used and most-versatile agent, an inventory-health donut, a treemap of interactions per agent, agent usage by department, and the full inventory table with a **Keep / Review / Retire / New** verdict and a stated reason for each agent.
+
 ### Licence opportunities
 
 Ranked unlicensed candidates with their four component scores and a per-user justification safe to paste into a licence request. Unlike the licensed list, the justification genuinely **differs per row** — no two candidates reach the same score by the same route — so it stays a per-row column.
 
 ### How this is calculated
 
-The full methodology: engagement score with a worked example, bands and habit buckets, action selection, the opportunity score, data sources with their snapshot dates, and the complete SKU classification table.
+The full methodology: engagement score with a worked example, bands and habit buckets, action selection, the opportunity score, agent verdicts and usage concentration, data sources with their snapshot dates, and the complete SKU classification table.
+
+---
+
+## 5a. Capability coverage vs the AI-in-One Dashboard
+
+[microsoft/AI-in-One-Dashboard](https://github.com/microsoft/AI-in-One-Dashboard) is a Power BI template over Purview audit + Entra exports (produced by [PAX](https://github.com/microsoft/PAX)). It is the closest comparable tool, and several ideas here came from it. This table records what we cover, so a future change cannot silently regress a capability.
+
+| AI-in-One page / capability | Here |
+|---|---|
+| M365 Copilot — usage trends (active users, actions, actions per user) | ✅ Weekly active users + weekly volume trend |
+| M365 Copilot — leaderboard by organisation | ✅ Adoption by department + combined leaderboard |
+| M365 Copilot — habit formation (Infrequent/Moderate/Frequent/Daily + donut) | ✅ Habit strip + engagement-mix donut |
+| Copilot adoption thresholds / usage-rank cohorts | ✅ Usage concentration (percentile cohorts) |
+| Unlicensed Copilot Chat — usage trends | ✅ Unlicensed series on both trend charts |
+| Unlicensed Copilot Chat — leaderboard | ✅ Unlicensed usage by department + combined leaderboard |
+| Unlicensed Copilot Chat — habit formation | ✅ Unlicensed habit strip, identical rules to licensed |
+| Unlicensed Copilot Chat — usage by application | ✅ Unlicensed usage-by-app treemap |
+| Copilot (Unlicensed) — licence prioritisation matrix | ✅ **Exceeded** — a per-user scored candidate list with a written justification, rather than a department quadrant |
+| Copilot overall — combined trends (three populations) | ✅ Licensed / unlicensed / agent-user series on one chart |
+| Copilot overall — combined leaderboard (licensed vs unlicensed, % using agents) | ✅ Licensed-and-unlicensed side-by-side table |
+| Usage frequency and intensity scatter | ✅ Frequency-vs-intensity bubble chart |
+| Top resource types by user activity | ✅ "What Copilot is working on" |
+| Agents — usage trends | ✅ Agent-user trend series + agent usage by department |
+| Agents — leaderboard (users, actions, actions per user, type) | ✅ Agent inventory table |
+| Agents — health check (Keep / Review / Retire / New) | ✅ With a stated reason per agent |
+| Agents — most popular / most versatile | ✅ |
+| Agents — habit formation | 🟡 Partial — agent users are counted, not bucketed separately |
+| Agents — creator, description, Agent 365 metadata | ❌ Not in our Copilot audit import |
+| Agents — AI-generated "use cases" narrative | ❌ Deliberately not copied |
+| Per-user leaderboard naming individual heavy users | ❌ Deliberately not copied |
+
+**What we deliberately do not copy**
+
+- **The AI-generated narrative page.** It needs an LLM call over tenant data and produces prose that reads authoritatively while being unverifiable — the exact opposite of design principle 2.1. Every assertion here has a stated formula behind it.
+- **A per-user "top users" leaderboard.** Ranking named individuals against each other is a non-goal (§1). Every per-user list here exists to decide whether a *seat* is well placed, which is why the default sort is least-engaged-first.
+
+**Where this tool goes further:** the graded engagement score and bands (AI-in-One uses raw active-day buckets only), the adoption funnel, per-user recommended actions and the aggregated enablement plan, per-user licence justifications, the SKU classification table, SQL popovers on every query, the methodology tab, and CSV export of both user lists.
 
 ---
 
@@ -280,11 +329,13 @@ Run through this for **every** change to the Copilot Adoption area.
 
 Recorded so they are not rediscovered as new ideas each time:
 
-- **Agent-level adoption.** Which custom agents are actually used, and which are stale enough to retire. The audit data already carries agent identity; the analysis does not yet break down by it.
+- **Copilot Credits per seat.** `copilot_chats.copilot_credit_estimate_total` is already imported and unused here. Credits are becoming the billing unit for agents and Cowork, so cost-per-active-user and the top decile at risk of exhausting a capacity pack are renewal-conversation numbers. Highest-value remaining gap.
+- **Grounding rate.** What share of a user's interactions touched tenant content (`copilot_event_files`, `copilot_event_accessed_resources`) rather than generic chat. It unlocks a recommendation the tool cannot currently make: a user doing only ungrounded chat needs a *downgrade*, not a reclaim — free Copilot Chat gives them the same thing.
+- **Unassigned purchased seats.** The tool counts licence *assignments*. Seats bought and never assigned are invisible and are 100% waste. `license_types` has no prepaid/consumed columns; Graph `subscribedSkus` would supply them.
+- **Agent habit formation.** Agent users are counted but not bucketed into their own habit strip.
 - **Licence cost modelling.** The tool counts reclaimable seats but never states a currency figure, because seat pricing is contract-specific. An optional per-seat cost input would turn the reclaim count into a number a CFO can act on directly.
 - **Scheduled adoption e-mail.** The analysis lives in `Common.Entities` rather than in the controller specifically so a web-job can drive it later, but no scheduled report exists yet.
-- **Unassigned purchased seats.** The tool counts licence *assignments*. Seats bought but never assigned are invisible, and are pure waste.
-- **Cohort comparison.** Adoption for users onboarded in the last N days versus the rest — the only clean way to tell whether onboarding changes are working.
+- **Time-to-habit / onboarding cohorts.** Days from first interaction to Established, by joining cohort — the only clean measure of whether onboarding changes are working.
 
 ---
 
