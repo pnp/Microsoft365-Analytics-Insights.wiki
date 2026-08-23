@@ -40,6 +40,7 @@
   * [Runbook schedules](Runbook%20Schedules)
 * [Analytics data model](Analytics%20-%20Data%20model)
 * [Copilot analytics](Copilot)
+* [Copilot Adoption tool](Copilot%20Adoption%20Tool)
 
 ### Reference
 * [Configuration reference](Configuration%20Reference)

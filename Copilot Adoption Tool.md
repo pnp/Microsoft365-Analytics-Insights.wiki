@@ -1,0 +1,296 @@
+# Copilot Adoption Tool
+
+This page is the **specification** for the Copilot Adoption area of the admin site (`/copilot-adoption`). It is not a how-to — it describes what the tool is *for*, what every figure on it means, and the rules any new feature has to satisfy.
+
+> **Use this page whenever the tool is changed.** Every pull request that adds or alters a figure, chart, list or export in this area should be reviewed against the [feature review checklist](#feature-review-checklist) at the bottom, and this page should be updated in the same change. If a proposed feature does not fit the purpose below, that is a finding worth raising rather than a reason to quietly widen the scope.
+
+---
+
+## 1. Purpose
+
+The tool answers two spending questions and nothing else:
+
+1. **Who is paying for a Microsoft 365 Copilot licence they are not using?**
+2. **Who would benefit from a licence they do not have?**
+
+Everything on the page exists to support one of those two questions, or to justify the numbers that answer them.
+
+The reason the tool exists at all is that Microsoft's own Copilot usage reporting cannot answer either question well:
+
+| Gap in Microsoft's reporting | What this tool does instead |
+|---|---|
+| "Active user" is a yes/no flag — one interaction in 28 days counts the same as fifty | Grades engagement 0–100 from frequency, depth and breadth, and bands it |
+| Covers **licensed users only** | Also counts **unlicensed** Copilot Chat use, which is the strongest evidence of unmet demand there is |
+| Unusable when the tenant conceals user information | Audit-derived figures are unaffected; the tool says which source each figure came from |
+| No organisational metadata to act on | Joins department, job title, country, manager and account status, and exports the lot to CSV |
+| Cannot tell "never started" from "tried it and stopped" | Splits those into **Never used** and **Dormant**, because they need opposite responses |
+
+### Audience
+
+Two readers, in this order:
+
+- **The person who owns the Copilot budget** — needs the headline figures, the funnel and the department breakdown, and needs to be able to defend every one of them in a renewal conversation.
+- **The person who runs enablement** — needs the per-user lists, the recommended action for each person, and the CSV to hand to a department lead.
+
+### Non-goals
+
+- **Not** a general Copilot usage report. Prompt content, sentiment, key phrases, agents and credit estimates belong in the **Reports → Copilot** area, not here. If a proposed chart does not change a licence decision or an enablement decision, it does not belong on this page.
+- **Not** a per-user surveillance tool. Every figure is there to decide whether a seat is well placed, not to rank individuals against each other. There is deliberately no "top users" leaderboard.
+- **Not** a replacement for Microsoft's compliance/audit reporting.
+
+---
+
+## 2. Design principles
+
+These are the rules that make the tool trustworthy. They are the ones most worth checking a new feature against.
+
+### 2.1 Every assertion must explain itself, on the spot
+
+Any figure that makes a claim carries an **information ("i") button** giving:
+
+- **What** it claims, in one sentence;
+- **How** it is worked out, in words;
+- **The formula**, shown verbatim so it can be checked rather than trusted;
+- **The source** import, and any caveat that comes with it.
+
+This is not decoration. Every number here ends up in a licence negotiation or a conversation with a department lead, and the first two questions asked about all of them are *"what exactly does that mean?"* and *"how do you know?"*. A methodology tab alone is not sufficient — by the time the reader has the question they are looking at the number, not at the tab.
+
+**Exception:** figures that are self-defining need no tip. "Adoption by country" is a count of users by their country attribute; there is no hidden judgement in it. "Habitual users" is the opposite — it is a threshold on a weighted score, and is meaningless without its definition.
+
+Rule of thumb: **if the tool applied a threshold, a weight, a normalisation or a classification, it must explain itself.**
+
+### 2.2 Say a thing once
+
+Where an explanation is the same for a whole group of rows, it is stated **once for the group**, not repeated on every row. A "recommended action" column that prints the identical paragraph for every user in a band is a hundred copies of one sentence dressed up as a hundred findings.
+
+The useful form of that information is **the size of each job** — "coach 76 people" is a plan. The per-user list carries a short tag; the meaning sits above the table and on the *Enablement plan* card.
+
+**The CSV is the exception**: it keeps the full sentence on every row, because a spreadsheet gets sorted, filtered and split up, and cannot rely on a legend being nearby.
+
+### 2.3 Never show a percentage without its counts
+
+0% across six seats and 0% across six hundred are the same percentage and completely different decisions. Segment tables always show seats, active, habitual and never-used alongside the rate.
+
+### 2.4 Never claim a metric the data cannot support
+
+- Cowork adoption is only shown when Cowork activity was actually detected — on a tenant that never enabled it, "0%" reads as a failure rather than "not applicable here".
+- Segments below the minimum seat count are omitted rather than shown as noise.
+- Every missing or degraded import produces an explicit **warning** on the result, not a silently wrong number.
+- The **data sources** section names which import supplied each figure and the snapshot date it came from.
+
+### 2.5 The working is always available
+
+Each chart backed by a query exposes its SQL through the `</> SQL` popover. These numbers get quoted in licence negotiations, so an admin has to be able to verify them independently.
+
+### 2.6 The export must be exactly what is on screen
+
+Filtering, sorting and paging happen server-side against a single cached analysis, and the CSV export takes the identical parameters. A CSV that quietly disagrees with the chart above it is worse than no CSV.
+
+### 2.7 Thresholds are judgement, and must be visible and tunable
+
+Every weight and threshold lives in `CopilotAdoptionOptions`, is unit-testable, and is **returned to the client with the results** so a figure can always be traced back to the rule that produced it. The UI must quote the options it was given, never hard-code a duplicate of them.
+
+> A regression to watch for: because the options object is serialised, every property on it needs its `[JsonProperty]` camelCase name. Without it the whole methodology tab renders `NaN%` and blanks — which is exactly what happened before this was fixed.
+
+---
+
+## 3. What the tool measures
+
+### 3.1 Engagement score (0–100)
+
+Each licensed user gets a graded score, because *"did they use Copilot?"* is almost never a yes/no question — someone who opened it twice and someone who lives in it produce the same "active user" count and need opposite responses.
+
+| Component | Default weight | Measures | Default target |
+|---|---|---|---|
+| **Frequency** | 50% | Distinct days used | 60% of available working days (5-day week) |
+| **Depth** | 30% | Interactions per **active** day | 5 per day |
+| **Breadth** | 20% | Distinct Copilot surfaces used | 3 |
+
+```
+frequency = min(1, activeDays / expectedActiveDays)
+depth     = min(1, (interactions / activeDays) / depthTarget)
+breadth   = min(1, appsUsed / breadthTarget)
+
+score = (frequency x 0.5 + depth x 0.3 + breadth x 0.2) / (0.5 + 0.3 + 0.2) x 100
+```
+
+Design decisions worth preserving:
+
+- **Working days, not calendar days.** Against calendar days, someone using Copilot every single working day caps out at ~71% and looks like a partial adopter.
+- **Depth is per *active* day.** Otherwise an intermittent-but-intensive user is penalised twice for the same low frequency.
+- **Every component is capped at 1 before weighting.** Nothing above target buys extra credit, and no single component can carry a user on its own.
+- **The weighted sum is divided by the total of the weights.** That is what keeps the result on a 0–100 scale whatever the weights are tuned to — and it is why the UI must quote each weight's *share* of the total rather than the raw weight. Quoting the raw weight is only correct while they happen to add up to 1.
+
+### 3.2 Engagement bands
+
+| Band | Rule | Meaning |
+|---|---|---|
+| Champion | score ≥ 75 | Among the deepest users |
+| Established | score ≥ 50 | **Habit formed** — this is the "habitual users" line |
+| Developing | score ≥ 25 | Habit forming |
+| Trialling | score < 25, some activity | Occasional use only |
+| **Dormant** | *no* activity this period, but some in the last 365 days | Tried it and stopped |
+| **Never used** | no activity at all in the history window | Never started |
+
+Users with no activity in the period are **never scored**, because a zero score would put two completely different problems in the same bucket. Dormant + Never used = **reclaimable seats**.
+
+### 3.3 Habit buckets
+
+The unweighted counterpart to the bands, and the number a sceptical reader trusts first: **how many days a month does this person actually open Copilot?**
+
+| Bucket | Default range |
+|---|---|
+| Infrequent | 1–5 active days a month |
+| Moderate | 6–10 |
+| Frequent | 11–19 |
+| Daily | 20+ |
+
+Because the reporting period is adjustable, active days are normalised — and rounded to whole days — before bucketing:
+
+```
+daysPerMonth = round(activeDays x 28 / windowDays)
+```
+
+Without the normalisation, "11+ active days" would mean a near-daily user over a 28-day period and a once-a-fortnight user over a 180-day one — the same tile silently changing meaning when the reader changed the period drop-down. The rounding is what makes the printed captions ("1–5 active days a month") describe the comparison exactly rather than approximately. Any activity at all rounds up to at least one day, so a single interaction in a 180-day window is Infrequent rather than unbucketed.
+
+Habit percentages are a share of **active** users, not of all seats: someone who never opened Copilot is not an "infrequent" user, they are a reclaimable seat, and merging the two hides the more expensive problem.
+
+### 3.4 Recommended actions
+
+Every licensed user gets **exactly one** action, so the counts sum to the whole licensed population.
+
+| Action | Applies to | Meaning |
+|---|---|---|
+| Reclaim or onboard | Never used | Seat has produced nothing; confirm it is needed before renewal |
+| Re-engage | Dormant | Ask what stopped; refresh or reassign |
+| Coach | Trialling | One repeatable habit in the app they already live in |
+| Broaden | Developing/Established with low breadth | Habit confined to one surface — cheapest remaining gain |
+| Grow | Developing with adequate breadth | Scenario-based session aimed at their actual job |
+| Sustain | Established | Paying for itself; no action |
+| Recruit as advocate | Champion | Run a peer session for their department |
+
+### 3.5 Licence opportunity ("business case") score
+
+Unlicensed users are scored 0–100 so that **evidence beats inference**:
+
+| Signal | Default weight | Default target | Why |
+|---|---|---|---|
+| Already using Copilot Chat with no seat | **35** | 20 interactions | The only signal that *proves* demand for Copilot itself |
+| Teams collaboration | 25 | 60 messages + meetings | Heavy collaborator |
+| Email volume | 20 | 80 sent + read | Heavy correspondent |
+| Document work | 20 | 40 files viewed/edited | Heavy document worker |
+
+```
+score = copilot x 35 + collab x 25 + email x 20 + documents x 20   (each component capped at 1)
+recommended when score >= 50
+```
+
+The cap matters: without it a single extremely noisy mailbox would clear the threshold on email alone. Disabled accounts are excluded from candidates — but **kept** in the licensed-user list, because a disabled account still holding a Copilot seat is the clearest reclaim there is.
+
+---
+
+## 4. Data sources and their caveats
+
+| Source | Covers | Caveats the UI must state |
+|---|---|---|
+| **Copilot audit log** (`copilot_chats`, from `Audit.General`) | Every user, licensed or not; per-app; matches the selected period exactly | Needs the Copilot audit import. Activity API events arrive 2–3 days in arrears |
+| **Microsoft Copilot usage report** | Licensed users only | Unusable when the tenant conceals user information. Its window is Microsoft's, not the one selected |
+| **Microsoft 365 usage reports** (Teams / Outlook / SharePoint / OneDrive) | Workload activity, used to find heavy users without a seat | A dated snapshot, not a period total. Published a few days in arrears |
+| **User metadata** (licences, department, manager, account status) | The licensed population and all segmentation | Without it there is no denominator and no segmentation |
+
+Licence classification is **listed in full on the page**, including the SKUs that were *excluded*, because Microsoft ships Copilot-branded SKUs that are not a Microsoft 365 Copilot seat (Copilot Studio, Copilot for Sales) and ships new seat SKUs regularly. The licensed population must be checkable rather than taken on trust.
+
+---
+
+## 5. The screens
+
+### Overview
+
+| Element | Answers |
+|---|---|
+| Headline figures | Seats, adoption rate, habitual users, reclaimable seats, average/median engagement, unlicensed use, recommended candidates |
+| **Adoption funnel** | Where in *licensed → ever used → active → habitual → champion* the biggest drop is |
+| **Habit formation** strip | Of the people using it, how many have a real habit — unweighted |
+| **Engagement mix** donut | The whole licensed population in six mutually exclusive bands |
+| **Where Copilot is used** treemap | Which surfaces carry the traffic, and which are unused |
+| **Enablement plan** | How many people need each action — the size of each job |
+| **Weekly active users** trend | Whether an enablement programme is actually working |
+| **Usage frequency and intensity** bubble chart | Which departments are frequent-but-shallow vs deep-but-occasional |
+| Adoption by department / country | The running order for an enablement plan |
+| Where the unmet demand is | Departments that could be rebalanced rather than bought for |
+
+### Licensed users
+
+Per-user list with server-side search, band/department filters, "Cowork users only", "Disabled accounts only", sorting and CSV export. Carries a short action tag per row with the meanings stated once above the table.
+
+### Licence opportunities
+
+Ranked unlicensed candidates with their four component scores and a per-user justification safe to paste into a licence request. Unlike the licensed list, the justification genuinely **differs per row** — no two candidates reach the same score by the same route — so it stays a per-row column.
+
+### How this is calculated
+
+The full methodology: engagement score with a worked example, bands and habit buckets, action selection, the opportunity score, data sources with their snapshot dates, and the complete SKU classification table.
+
+---
+
+## 6. Feature review checklist
+
+Run through this for **every** change to the Copilot Adoption area.
+
+**Purpose**
+- [ ] Does this change help answer "who is wasting a seat" or "who needs a seat"? If not, does it belong in Reports → Copilot instead?
+- [ ] Does it change a decision, or is it interesting-but-inert?
+
+**Explainability**
+- [ ] Does every new figure carry an "i" tip with *what*, *how*, the *formula*, and the *source*?
+- [ ] Does the tip quote the **actual options returned by the API** rather than hard-coded numbers?
+- [ ] Is any new threshold, weight or normalisation added to `CopilotAdoptionOptions` — with a `[JsonProperty]` camelCase name — and to the methodology tab and this page?
+- [ ] Is any explanation that is identical across rows stated **once** rather than per row?
+
+**Honesty**
+- [ ] Are percentages shown with their absolute counts?
+- [ ] Does the figure degrade to an explicit warning (not a silent zero) when its import is missing?
+- [ ] Is a metric hidden entirely rather than shown as "0%" when the feature is not in use on the tenant?
+- [ ] Does a normalised figure keep the same meaning across all period options (7 / 28 / 90 / 180 days)?
+
+**Consistency**
+- [ ] Is the scoring logic in `CopilotAdoptionScoring` (one implementation, unit-tested), not duplicated in SQL or TypeScript?
+- [ ] Do the CSV export, the on-screen list and the summary all come from the same cached analysis?
+- [ ] Do band and action colours match the shared palettes, so two views never appear to disagree?
+- [ ] Does an aggregate average the **same population** its other dimensions describe? (The frequency/intensity bubble colours by the *active* users' mean, because both its axes are active-only; the department table uses the whole-population mean, because it is reporting on all the seats.)
+- [ ] Does a chart's centre total, or a "these counts sum to…" claim, actually equal the sum of what is drawn? Aggregates built from the scored rows are capped by `MaxLicensedUsersScored` and are not necessarily the licence count.
+
+**Charts**
+- [ ] Does a bubble/area encoding scale by **area**, with no constant added to the radius? Adding a fixed minimum radius silently inflates the smallest categories.
+- [ ] Is there axis headroom so the largest marker and its label are not clipped by the SVG viewBox?
+- [ ] Does a treemap lay its rows along the **shorter** side of the remaining space? Using the longer side still fills the area exactly but produces unreadable slivers.
+
+**Scale** — assume a tenant of ~200,000 users
+- [ ] Any new query batched rather than per-user, and SARGable (no `LOWER()` on an indexed column)?
+- [ ] Any new aggregation done in the existing in-memory pass rather than as another database round trip?
+- [ ] If a new index is proposed, is there a measured before/after benchmark? (See the engineering notes on proving schema changes.)
+
+**Documentation**
+- [ ] Is this page updated in the same pull request?
+- [ ] Do new user-visible behaviours get a plain-English release-note line?
+
+---
+
+## 7. Known gaps and possible next steps
+
+Recorded so they are not rediscovered as new ideas each time:
+
+- **Agent-level adoption.** Which custom agents are actually used, and which are stale enough to retire. The audit data already carries agent identity; the analysis does not yet break down by it.
+- **Licence cost modelling.** The tool counts reclaimable seats but never states a currency figure, because seat pricing is contract-specific. An optional per-seat cost input would turn the reclaim count into a number a CFO can act on directly.
+- **Scheduled adoption e-mail.** The analysis lives in `Common.Entities` rather than in the controller specifically so a web-job can drive it later, but no scheduled report exists yet.
+- **Unassigned purchased seats.** The tool counts licence *assignments*. Seats bought but never assigned are invisible, and are pure waste.
+- **Cohort comparison.** Adoption for users onboarded in the last N days versus the rest — the only clean way to tell whether onboarding changes are working.
+
+---
+
+## Related pages
+
+- [Copilot analytics](Copilot) — what Copilot data is collected and when
+- [Activity & Usage Analytics](Analytics)
+- [Analytics data model](Analytics%20-%20Data%20model)
+- [Configuration reference](Configuration%20Reference)
