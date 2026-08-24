@@ -470,9 +470,30 @@ Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot das
 
 ### Still open from earlier reviews
 
-- **Pre-aggregated rollups.** The analysis derives everything from repeated joins over the raw Copilot facts. A performance audit at 200k-user scale estimated roughly 0.9 billion chat-row visits for one cold analysis at the default window. Daily/weekly per-user, per-agent and per-resource-type rollups maintained at import time would remove almost all of it, and are the prerequisite for the credit analytics above being affordable. This is the single largest piece of engineering on this list, and it needs migrations plus the before/after benchmarks the schema-change policy requires.
+- **Pre-aggregated rollups.** *Re-scoped after measurement — see "Measured at scale" below.* The analysis derives everything from repeated joins over the raw Copilot facts. Rollups maintained at import time remain the answer for the widest windows and are the prerequisite for the credit analytics above being affordable, but they are **no longer the first fix**: the dominant cost turned out to be how the aggregate was written, not how much data it read, and that has been fixed without any schema change. This is still the largest piece of engineering on this list and needs migrations plus the before/after benchmarks the schema-change policy requires.
 - **Streaming the workbook** rather than buffering it, and a per-worker concurrency limit on export.
 - **Caching only compact summary data** and paging detail from a persisted analysis, rather than holding the whole scored object graph per window.
+
+### Measured at scale
+
+Benchmarked on a synthetic **200,000-user tenant** — 60,000 Copilot licences, 34,000 of them with activity, **12,000,000 interactions over 365 days** — against the real `LicensedUsersSql`, with `SET STATISTICS IO/TIME`, medians of three runs discarding the cold run. Never against a customer database.
+
+The finding was not what the earlier audit assumed. The fact scan was cheap; **the cost was asking for three `COUNT(DISTINCT ...)` in one `GROUP BY`**. SQL Server streams a *single* distinct aggregate cheaply, but two or more force it to fan the input out through a spool and process each distinct separately — and that spool was most of the query. It also pushed the query past the 90-second command timeout, so on a large tenant the report **degraded to a warning rather than merely being slow**.
+
+| Window | | Logical reads | of which worktable | Elapsed |
+|---|---|---|---|---|
+| 28 days (default) | before | 114,750,742 | 25,413,875 | 281 s |
+| | **after** | **772,272** | 232 | **73 s** |
+| 365 days (widest) | before | 115,172,403 | 25,835,536 | 303 s |
+| | **after** | **818,851** | 792 | **135 s** |
+
+Both metrics improve at both selectivities and the spool disappears. Isolation runs confirmed the cause precisely: removing *one* of the three distinct counts changed almost nothing (36.6M reads), removing all three collapsed the query to 92k — and narrowing `app_host` from `nvarchar(MAX)`, the intuitive suspect, was worth about 1%.
+
+Correctness was gated before performance: old and new aggregates were run side by side over the same window and compared row for row — **33,999 rows each, zero differing**. That comparison exists because the real risk is NULL handling: `COUNT(DISTINCT CASE WHEN ... END)` ignores NULLs implicitly, whereas the rewrite must exclude them explicitly.
+
+`LicensedUsersQuery_NeverAsksForSeveralDistinctCountsInOneGrouping` pins the shape, because re-introducing it is an innocent-looking edit whose damage only appears on a tenant nobody tests against.
+
+**Still to measure:** `AgentUsageSql`, `UnlicensedUsageRowsSql` and `WeeklyAdoptionTrendSql` use the same multiple-distinct shape. They group far more coarsely — per agent, per week — so the blow-up should be smaller, but they have not been measured and the same technique applies. The 365-day window, while no longer failing, is still slow at this scale and is the case rollups would address.
 
 ---
 
