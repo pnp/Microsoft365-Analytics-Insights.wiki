@@ -140,6 +140,7 @@ Design decisions worth preserving:
 - **Depth is per *active* day.** Otherwise an intermittent-but-intensive user is penalised twice for the same low frequency.
 - **Every component is capped at 1 before weighting.** Nothing above target buys extra credit, and no single component can carry a user on its own.
 - **The weighted sum is divided by the total of the weights.** That is what keeps the result on a 0–100 scale whatever the weights are tuned to — and it is why the UI must quote each weight's *share* of the total rather than the raw weight. Quoting the raw weight is only correct while they happen to add up to 1.
+- **"Last *N* days" means exactly *N* distinct calendar dates**, ending today. The window starts at midnight *N−1* days ago, not *N* — starting *N* days back spans *N+1* dates, so a user active every single day would record 29 active days in a "28-day" window while `expectedActiveDays` is derived from 28. The numerator and the denominator have to measure the same window, or the score is inflated for precisely the most engaged users and the dates shown on screen are a day wider than their own label. One definition, `CopilotAdoptionScoring.WindowStartUtc`, sits beside `TargetActiveDays` so the two cannot drift apart.
 
 ### 3.2 Engagement bands
 
@@ -470,6 +471,31 @@ Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot das
 - **Pre-aggregated rollups.** The analysis derives everything from repeated joins over the raw Copilot facts. A performance audit at 200k-user scale estimated roughly 0.9 billion chat-row visits for one cold analysis at the default window. Daily/weekly per-user, per-agent and per-resource-type rollups maintained at import time would remove almost all of it, and are the prerequisite for the credit analytics above being affordable. This is the single largest piece of engineering on this list, and it needs migrations plus the before/after benchmarks the schema-change policy requires.
 - **Streaming the workbook** rather than buffering it, and a per-worker concurrency limit on export.
 - **Caching only compact summary data** and paging detail from a persisted analysis, rather than holding the whole scored object graph per window.
+
+---
+
+## 8. Demo and test data
+
+The tool can only be demonstrated — or reviewed — on a population that actually varies. Scattering *N* interactions randomly across *N* users, which is what volume/importer testing wants, gives every licensed user near-identical usage: the whole tenant lands in one band, and the funnel, the treemap, the profile radar and every "who should I target" panel correctly show nothing. That looks like a broken tool.
+
+`Tests.FakeDataGen` therefore has an **adoption scenario** mode, offered (default yes) by *Generate combined profiling data (O365 + Copilot)*:
+
+```
+Shape Copilot usage into adoption personas (all funnel stages, contrasting departments)? [Y/n]
+```
+
+It plants:
+
+- **Every funnel stage** — Champion, Established, Developing, Trialling, Dormant and Never used.
+- **Several different *shapes* at similar scores** — "frequent but shallow" (63), "deep but narrow" (58) and "broad but occasional" (49) all sit close together, so the profile radar and the per-component breakdown have something real to distinguish. A tool reporting one number would call these the same user; they need opposite interventions.
+- **Contrasting departments** — each department is assigned a Leading / Progressing / Lagging maturity, so the department charts show variation rather than a flat line.
+- **Reclaimable seats** — including seats still assigned to disabled accounts.
+- **An unlicensed population with real Copilot usage**, which is what the licence-opportunity ranking is built from.
+- **One agent per health verdict** — Keep, Review, Retire and New. These need first/last-use dates up to ~115 days back, so the scenario deliberately reaches past the requested spread; a 90-day run could otherwise never produce a retirement candidate.
+
+Persona targets are expressed only in the three signals the analysis actually measures — distinct active dates, interactions per active date, and distinct `app_host` values — so the bands are produced by the real scoring code rather than asserted by the generator. At startup the generator **re-scores every persona through `CopilotAdoptionScoring` and warns if any no longer lands in the band it claims**, which is what stops a change to a tuning default from silently turning the demo tenant into something that no longer demonstrates what this page describes.
+
+> Volume and performance testing should answer **no** to the persona prompt, or use *Generate fake Copilot activity*, which keeps the original random scatter.
 
 ---
 
