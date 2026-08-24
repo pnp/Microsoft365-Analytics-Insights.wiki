@@ -522,6 +522,76 @@ Persona targets are expressed only in the three signals the analysis actually me
 
 ---
 
+## 9. Monitoring and telemetry
+
+The analysis is the most expensive thing the web application does, and its failure mode is quiet: a query that exceeds the 90-second command timeout **degrades to a warning on the page rather than an error**, so a tenant can sit with a half-populated report for months and never raise a ticket. Telemetry exists to make that visible to an operator instead of only to whoever happens to open the page.
+
+Every completed analysis emits one **`CopilotAdoptionAnalysis`** custom event to Application Insights, with per-step durations as *measurements* (numbers), not dimensions (strings) — so they can be percentiled and charted without casting.
+
+| Where | What |
+|---|---|
+| `customDimensions` | `WindowDays`, `WarningCount`, `Outcome` (`Complete` / `Degraded`), `TimedOut`, `SlowestStep` |
+| `customMeasurements` | `TotalMs`, plus `<Step>Ms` for every step — `LicensedUsersMs`, `WeeklyTrendMs`, `AgentEstateMs`, `LicenceOpportunitiesMs`, `UnlicensedPopulationMs`, `UsageByAppMs`, `ResourceTypesMs`, `ScoringMs` |
+
+**One event per *analysis*, not per request.** The event is emitted inside the cache's `Lazy` factory, so a cache hit — which does no work — does not appear as though it did. Otherwise the p95 would be dominated by cached reads and the slow runs, which are the whole point of measuring, would vanish into the average.
+
+Step names come from `CopilotAdoptionSteps` constants so a saved query or alert keeps working across releases. Nothing in the event is derived from tenant data: every value is a duration, a count or a compile-time constant.
+
+### Queries an operator actually wants
+
+**Is any tenant's report degrading?** This is the important one — it finds reports that look fine but are not.
+
+```kusto
+customEvents
+| where name == "CopilotAdoptionAnalysis"
+| where tostring(customDimensions.Outcome) == "Degraded"
+    or tostring(customDimensions.TimedOut) == "true"
+| project timestamp,
+          window = customDimensions.WindowDays,
+          warnings = customDimensions.WarningCount,
+          slowest = customDimensions.SlowestStep,
+          totalMs = customMeasurements.TotalMs
+| order by timestamp desc
+```
+
+**How slow is the analysis, and which step owns it?**
+
+```kusto
+customEvents
+| where name == "CopilotAdoptionAnalysis"
+| summarize p50 = percentile(todouble(customMeasurements.TotalMs), 50),
+            p95 = percentile(todouble(customMeasurements.TotalMs), 95),
+            runs = count()
+        by window = tostring(customDimensions.WindowDays)
+```
+
+```kusto
+customEvents
+| where name == "CopilotAdoptionAnalysis"
+| summarize runs = count() by slowest = tostring(customDimensions.SlowestStep)
+| order by runs desc
+```
+
+**Approaching the timeout?** Worth alerting on before it starts failing — a step at 70s on a growing tenant will be a warning next quarter.
+
+```kusto
+customEvents
+| where name == "CopilotAdoptionAnalysis"
+| where todouble(customMeasurements.TotalMs) > 60000
+| project timestamp, slowest = customDimensions.SlowestStep,
+          totalMs = customMeasurements.TotalMs
+```
+
+Suggested alert: **any event with `TimedOut == "true"`**, and a warning-level rule on `p95(TotalMs) > 60000`. Both are generic enough to sit alongside the existing `HealthCheck` and `ImporterHeartbeat` rules.
+
+### Exceptions
+
+Workbook generation failures are tracked as App Insights *exceptions* (`TrackException`) plus an error trace, because a failure there is a defect in this application rather than anything the caller did. The endpoint deliberately returns a plain message instead of the exception text — the default Web API behaviour would put the stack trace in a response body reachable by every admin user.
+
+Telemetry never changes request behaviour: every tracking call in this feature is wrapped so that a logging failure cannot turn a working request into a broken one, or replace a useful error with a confusing one.
+
+---
+
 ## Related pages
 
 - [Copilot analytics](Copilot) — what Copilot data is collected and when
