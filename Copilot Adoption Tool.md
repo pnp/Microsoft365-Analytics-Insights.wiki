@@ -243,6 +243,8 @@ The Overview is ordered by **the questions a budget owner asks, in the order the
 | Gauges | Adoption rate and habit rate against the judgement scale, side by side — the *gap between them* is the finding |
 | **Adoption funnel** | Where in *licensed → ever used → active → habitual → champion* the biggest drop is |
 
+> **The last funnel step is not a loss.** Each stage prints the count that did not reach it from the stage immediately above. For the middle steps that is a genuine drop-off and is shown in red. For the **final** step it is not: everyone who reaches *Habitual* has, by this tool's own definition, formed a habit — §3.2 calls that "habit formed" and the action catalogue marks it "no action needed / paying for itself". *Champion* is a top tier, not a target for the whole population, so flagging those users in red as "lost" would contradict the tool's own advice and point enablement budget at the people already succeeding. That step therefore reads "*N* not yet Champions" in neutral grey and should be read as the size of the advocate pool. Every figure on the right of the funnel carries a hover explanation.
+
 **2. What to do next** — the work this creates.
 
 | Element | Answers |
