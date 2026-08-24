@@ -32,7 +32,7 @@ Everything on the page serves one of those, or justifies a number that does.
 
 **It is not** a general Copilot usage report. If you want prompt volumes, key phrases, sentiment or agent chatter for their own sake, that lives in **Reports → Copilot**.
 
-**It does not rank named individuals against each other.** Every per-user list exists to judge whether a *seat* is well placed, which is why the default sort is least-engaged first.
+**It does not rank named individuals against each other.** Every per-user list exists to judge whether a *licence* is well placed, which is why the default sort is least-engaged first.
 
 ---
 
@@ -45,7 +45,7 @@ The tool needs data. Check **Health** if anything looks empty.
 | **User metadata** (licences, department, job title, manager, account status) | Everything. Without licence assignments there is no licensed population and no denominator |
 | **Copilot audit log** (`Audit.General` → Copilot) | Per-user engagement, unlicensed Copilot Chat use, per-app breakdown, agents, and the weekly trends. This is the important one |
 | **Microsoft Copilot usage report** | A fallback for per-user activity if the audit import is unavailable. Covers licensed users only |
-| **Microsoft 365 usage reports** (Teams / Outlook / SharePoint / OneDrive) | The ability to find heavy Microsoft 365 users who have never had a Copilot seat |
+| **Microsoft 365 usage reports** (Teams / Outlook / SharePoint / OneDrive) | The ability to find heavy Microsoft 365 users who have never had a Copilot licence |
 
 If an import is missing the page still works — it tells you what it could not calculate rather than showing a silently wrong number.
 
@@ -58,7 +58,7 @@ If an import is missing the page still works — it tells you what it could not 
 ## Your first fifteen minutes
 
 1. Open **Copilot Adoption**. Leave the period on **Last 28 days** — it matches Microsoft's own reporting month, so your numbers will line up with theirs.
-2. Read the **red and amber headline cards**. *Reclaimable seats* is the money. *Habitual users* is whether the programme is working.
+2. Read the **red and amber headline cards**. *Reclaimable licences* is the money. *Habitual users* is whether the programme is working.
 3. Look at the two **gauges**. If adoption is high but habit is low, everybody opened Copilot once and stopped — a very common and very expensive pattern.
 4. Scroll to the **adoption funnel** and find the biggest single drop. That is where your effort goes.
 5. Open the **Enablement plan** card. It tells you how many people need each kind of intervention.
@@ -76,14 +76,14 @@ Anywhere a number surprises you, click the small **ⓘ** next to it. It tells yo
 The executive view, in four numbered sections. They follow the order the questions get asked in.
 
 **1. Where you stand**
-- **Headline cards** — seats, adoption, habit, reclaimable seats, engagement, unlicensed use, recommended candidates.
+- **Headline cards** — licences, adoption, habit, reclaimable licences, engagement, unlicensed use, recommended candidates.
 - **Where you stand** — the adoption and habit rates as gauges against a judgement scale. The *gap between them* is the finding: adoption near 100% with a habit rate near zero means everyone opened it once.
 - **Adoption funnel** — licensed → ever used → active → habitual → champion. The narrowing is the point.
 
 **2. What to do next**
 - **Enablement plan** — how many people need each action. **Click any row** to jump to the list of exactly those people, ready to filter further or export.
 - **Adoption by department** — worst first. This is your running order.
-- **Where the unmet demand is** — departments you could rebalance seats into rather than buy for.
+- **Where the unmet demand is** — departments you could rebalance licences into rather than buy for.
 
 **3. How Copilot is being used**
 - **How often people open Copilot** — raw active days a month, no scoring or weighting. Read it against the habit rate above: lots of "Daily" with a low habit rate means people open Copilot constantly and do very little with it.
@@ -98,19 +98,19 @@ The executive view, in four numbered sections. They follow the order the questio
 - **Licensed and unlicensed side by side** — the reallocation view.
 - **Adoption by country** — for organisations that run enablement regionally.
 
-> **Nothing on the Overview?** If the page says "No Copilot seats found", the analysis ran fine and simply found no one holding a Copilot licence. The page lists the three usual causes in the order worth checking — most often the licence import has not completed yet on a new installation.
+> **Nothing on the Overview?** If the page says "No Copilot licences found", the analysis ran fine and simply found no one holding a Copilot licence. The page lists the three usual causes in the order worth checking — most often the licence import has not completed yet on a new installation.
 
 ### Licensed users
 
-Everyone holding a Copilot seat, with their engagement score, band, and a recommended action tag.
+Everyone holding a Copilot licence, with their engagement score, band, and a recommended action tag.
 
-Filter by band, **recommended action**, department, Cowork use, or **Disabled accounts only** — a disabled account still holding a Copilot seat is the easiest reclaim there is. Sorting and filtering happen server-side, and **the CSV export is exactly what is on screen**.
+Filter by band, **recommended action**, department, Cowork use, or **Disabled accounts only** — a disabled account still holding a Copilot licence is the easiest reclaim there is. Sorting and filtering happen server-side, and **the CSV export is exactly what is on screen**.
 
 Arriving here by clicking a row of the enablement plan pre-sets the action filter. It is a normal filter in the toolbar, so you can widen it, narrow it further, or clear it.
 
 ### Unlicensed usage
 
-People using Copilot Chat with no seat, treated as a population in their own right. Microsoft's own reporting cannot see these people at all. Anyone in the **Frequent** or **Daily** tile has built a Copilot habit with no seat, no training and no prompting — the strongest licence case you have.
+People using Copilot Chat with no licence, treated as a population in their own right. Microsoft's own reporting cannot see these people at all. Anyone in the **Frequent** or **Daily** tile has built a Copilot habit with no licence, no training and no prompting — the strongest licence case you have.
 
 ### Agents
 
@@ -120,11 +120,11 @@ An agent appears only once it has been *used* — the audit log records agents t
 
 ### Licence opportunities
 
-Unlicensed users ranked by how strong the case for a seat is, each with a written justification you can paste into a request. Unlike the licensed list, the justification genuinely differs per person.
+Unlicensed users ranked by how strong the case for a licence is, each with a written justification you can paste into a request. Unlike the licensed list, the justification genuinely differs per person.
 
 ### How this is calculated
 
-Every formula, with worked examples and the full list of SKUs that were and were not counted as Copilot seats. Send sceptics here.
+Every formula, with worked examples and the full list of SKUs that were and were not counted as Copilot licences. Send sceptics here.
 
 ---
 
@@ -132,12 +132,12 @@ Every formula, with worked examples and the full list of SKUs that were and were
 
 ### 1. A licence reclaim review before renewal
 
-1. Set the period to **Last 90 days** — a longer window is fairer before taking a seat away.
-2. Note **Reclaimable seats** on the Overview.
-3. **Licensed users** → filter band **Never used** → export. These have produced nothing; confirm the seat is needed.
+1. Set the period to **Last 90 days** — a longer window is fairer before taking a licence away.
+2. Note **Reclaimable licences** on the Overview.
+3. **Licensed users** → filter band **Never used** → export. These have produced nothing; confirm the licence is needed.
 4. Filter band **Dormant** → export. These tried Copilot and stopped — worth a conversation before you reclaim.
 5. Tick **Disabled accounts only** → export. Reclaim these immediately.
-6. Cross-check the **Licensed and unlicensed side by side** table. A department with idle seats *and* heavy unlicensed use is a reallocation, not a purchase.
+6. Cross-check the **Licensed and unlicensed side by side** table. A department with idle licences *and* heavy unlicensed use is a reallocation, not a purchase.
 
 ### 2. Planning an enablement programme
 
@@ -165,10 +165,10 @@ Every formula, with worked examples and the full list of SKUs that were and were
 |---|---|---|
 | **Gauges** | The rate against a judgement scale | The bands are deliberately stepped, not a gradient — 41% and 43% are the same verdict |
 | **Funnel** | Each stage is a subset of the one above. The % is conversion from the stage *immediately above*, not from the top | A healthy 90% following a terrible 40% is still a good step |
-| **Habit tiles** | Of the people who use Copilot, how often | Percentages are of **active** users, not of all seats. Never-used seats are in the reclaim figure |
+| **Habit tiles** | Of the people who use Copilot, how often | Percentages are of **active** users, not of all licences. Never-used licences are in the reclaim figure |
 | **Engagement mix** | The whole licensed population in six exclusive bands | — |
 | **Treemap** | Area = share of interactions | Counts interactions, not people. One heavy user can dominate a surface |
-| **Frequency vs intensity** | Position, with your own medians as the dividing lines | The lines are *your* medians, not industry targets. Bubble **area** is seats |
+| **Frequency vs intensity** | Position, with your own medians as the dividing lines | The lines are *your* medians, not industry targets. Bubble **area** is licences |
 | **Radar** | The *shape* of engagement, typical user vs your champions | The gap between the outlines is the finding, not their size |
 | **Concentration** | How much of all activity each cohort accounts for | Only active users are ranked |
 | **Stacked area** | Total volume and its composition | Only the bottom band sits on a flat baseline, so only it reads precisely |
@@ -196,13 +196,13 @@ The **Excel report** button exports the whole thing: twelve sheets with **live, 
 
 | Term | Meaning |
 |---|---|
-| **Licensed users** | People holding at least one licence classified as a Microsoft 365 Copilot seat. The true seat count |
+| **Licensed users** | People holding at least one SKU classified as a Microsoft 365 Copilot licence. The true licence count |
 | **Analysed / scored users** | The licensed users this run actually scored. The same as above unless a very large tenant hit the analysis row cap — every rate is of *this* number, and the page says so when they differ |
 | **Active** | At least one Copilot interaction in the period. A deliberately low bar |
 | **Habitual** | Engagement of 50+ — Copilot is part of the working week. **This is the figure that tracks value.** Note it is the *weighted* score, not simply "opens it often" |
 | **Dormant** | Used Copilot before this period, but not once inside it. Needs a conversation |
-| **Never used** | No Copilot activity at all in the history window. Needs onboarding, or the seat back |
-| **Reclaimable seats** | Dormant + never used |
+| **Never used** | No Copilot activity at all in the history window. Needs onboarding, or the licence back |
+| **Reclaimable licences** | Dormant + never used |
 | **Engagement score** | 0–100 from frequency (50%), depth (30%) and breadth (20%), each capped |
 | **Bands** | Champion 75+, Established 50+, Developing 25+, Trialling below that |
 | **How often people open Copilot** | Infrequent 1–5, Moderate 6–10, Frequent 11–19, Daily 20+ **active days a month**. Unweighted — deliberately a different measure from "habitual", so the two can be compared |
@@ -233,11 +233,11 @@ Everyone opened Copilot at least once and almost nobody kept using it. This is t
 **Why do the numbers differ from the Microsoft 365 admin centre?**
 Different sources and windows. This tool primarily uses the Copilot audit log, matching your chosen period exactly and including unlicensed users; Microsoft's dashboard uses its own aggregation window and licensed users only. The **How this is calculated** tab names the source for every figure.
 
-**Why is a Copilot-branded licence not counted as a seat?**
-Microsoft ships Copilot-branded products that are not a Microsoft 365 Copilot seat — Copilot Studio, Copilot for Sales. Counting them would inflate the licensed population and make adoption look worse than it is. Every SKU found is listed under **How this is calculated**, including the excluded ones.
+**Why is a Copilot-branded SKU not counted as a Copilot licence?**
+Microsoft ships Copilot-branded products that are not a Microsoft 365 Copilot licence — Copilot Studio, Copilot for Sales. Counting them would inflate the licensed population and make adoption look worse than it is. Every SKU found is listed under **How this is calculated**, including the excluded ones.
 
 **Someone is on the "never used" list but says they use Copilot daily.**
-Check the audit import in **Health**, and whether they hold a seat at all — heavy Copilot *Chat* use without a seat appears under **Unlicensed usage**, not in the licensed list.
+Check the audit import in **Health**, and whether they hold a licence at all — heavy Copilot *Chat* use without a licence appears under **Unlicensed usage**, not in the licensed list.
 
 **Can I change the thresholds?**
 They are defined in the analysis options rather than hard-coded, and every screen quotes the values actually used. Changing them is a code change today — but if you do, remember that two Excel snapshots are only comparable when both used the same values, which is why each file records them.

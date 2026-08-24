@@ -37,7 +37,7 @@ Two readers, in this order:
 ### Non-goals
 
 - **Not** a general Copilot usage report. Prompt content, sentiment, key phrases, agents and credit estimates belong in the **Reports → Copilot** area, not here. If a proposed chart does not change a licence decision or an enablement decision, it does not belong on this page.
-- **Not** a per-user surveillance tool. Every figure is there to decide whether a seat is well placed, not to rank individuals against each other. There is deliberately no "top users" leaderboard.
+- **Not** a per-user surveillance tool. Every figure is there to decide whether a licence is well placed, not to rank individuals against each other. There is deliberately no "top users" leaderboard.
 - **Not** a replacement for Microsoft's compliance/audit reporting.
 
 ---
@@ -71,12 +71,12 @@ The useful form of that information is **the size of each job** — "coach 76 pe
 
 ### 2.3 Never show a percentage without its counts
 
-0% across six seats and 0% across six hundred are the same percentage and completely different decisions. Segment tables always show seats, active, habitual and never-used alongside the rate.
+0% across six licences and 0% across six hundred are the same percentage and completely different decisions. Segment tables always show licences, active, habitual and never-used alongside the rate.
 
 ### 2.4 Never claim a metric the data cannot support
 
 - Cowork adoption is only shown when Cowork activity was actually detected — on a tenant that never enabled it, "0%" reads as a failure rather than "not applicable here".
-- Segments below the minimum seat count are omitted rather than shown as noise.
+- Segments below the minimum licence count are omitted rather than shown as noise.
 - Every missing or degraded import produces an explicit **warning** on the result, not a silently wrong number.
 - The **data sources** section names which import supplied each figure and the snapshot date it came from.
 
@@ -153,7 +153,7 @@ Design decisions worth preserving:
 | **Dormant** | *no* activity this period, but some in the last 365 days | Tried it and stopped |
 | **Never used** | no activity at all in the history window | Never started |
 
-Users with no activity in the period are **never scored**, because a zero score would put two completely different problems in the same bucket. Dormant + Never used = **reclaimable seats**.
+Users with no activity in the period are **never scored**, because a zero score would put two completely different problems in the same bucket. Dormant + Never used = **reclaimable licences**.
 
 ### 3.3 How often people open Copilot (unweighted frequency)
 
@@ -176,7 +176,7 @@ daysPerMonth = round(activeDays x 28 / windowDays)
 
 Without the normalisation, "11+ active days" would mean a near-daily user over a 28-day period and a once-a-fortnight user over a 180-day one — the same tile silently changing meaning when the reader changed the period drop-down. The rounding is what makes the printed captions ("1–5 active days a month") describe the comparison exactly rather than approximately. Any activity at all rounds up to at least one day, so a single interaction in a 180-day window is Infrequent rather than unbucketed.
 
-Habit percentages are a share of **active** users, not of all seats: someone who never opened Copilot is not an "infrequent" user, they are a reclaimable seat, and merging the two hides the more expensive problem.
+Habit percentages are a share of **active** users, not of all licences: someone who never opened Copilot is not an "infrequent" user, they are a reclaimable licence, and merging the two hides the more expensive problem.
 
 ### 3.4 Recommended actions
 
@@ -186,7 +186,7 @@ Each label names **the step to take**, not the state the user is in. Earlier dra
 
 | Action | Applies to | Meaning |
 |---|---|---|
-| Reclaim or onboard | Never used | Seat has produced nothing; confirm it is needed before renewal |
+| Reclaim or onboard | Never used | Licence has produced nothing; confirm it is needed before renewal |
 | Win back | Dormant | Ask what stopped; refresh or reassign |
 | Build a first habit | Trialling | One repeatable habit in the app they already live in |
 | Add a second app | Developing/Established with low breadth | Habit confined to one surface — cheapest remaining gain |
@@ -202,7 +202,7 @@ Unlicensed users are scored 0–100 so that **evidence beats inference**:
 
 | Signal | Default weight | Default target | Why |
 |---|---|---|---|
-| Already using Copilot Chat with no seat | **35** | 20 interactions | The only signal that *proves* demand for Copilot itself |
+| Already using Copilot Chat with no licence | **35** | 20 interactions | The only signal that *proves* demand for Copilot itself |
 | Teams collaboration | 25 | 60 messages + meetings | Heavy collaborator |
 | Email volume | 20 | 80 sent + read | Heavy correspondent |
 | Document work | 20 | 40 files viewed/edited | Heavy document worker |
@@ -212,7 +212,7 @@ score = copilot x 35 + collab x 25 + email x 20 + documents x 20   (each compone
 recommended when score >= 50
 ```
 
-The cap matters: without it a single extremely noisy mailbox would clear the threshold on email alone. Disabled accounts are excluded from candidates — but **kept** in the licensed-user list, because a disabled account still holding a Copilot seat is the clearest reclaim there is.
+The cap matters: without it a single extremely noisy mailbox would clear the threshold on email alone. Disabled accounts are excluded from candidates — but **kept** in the licensed-user list, because a disabled account still holding a Copilot licence is the clearest reclaim there is.
 
 ---
 
@@ -222,10 +222,10 @@ The cap matters: without it a single extremely noisy mailbox would clear the thr
 |---|---|---|
 | **Copilot audit log** (`copilot_chats`, from `Audit.General`) | Every user, licensed or not; per-app; matches the selected period exactly | Needs the Copilot audit import. Activity API events arrive 2–3 days in arrears |
 | **Microsoft Copilot usage report** | Licensed users only | Unusable when the tenant conceals user information. Its window is Microsoft's, not the one selected |
-| **Microsoft 365 usage reports** (Teams / Outlook / SharePoint / OneDrive) | Workload activity, used to find heavy users without a seat | A dated snapshot, not a period total. Published a few days in arrears |
+| **Microsoft 365 usage reports** (Teams / Outlook / SharePoint / OneDrive) | Workload activity, used to find heavy users without a licence | A dated snapshot, not a period total. Published a few days in arrears |
 | **User metadata** (licences, department, manager, account status) | The licensed population and all segmentation | Without it there is no denominator and no segmentation |
 
-Licence classification is **listed in full on the page**, including the SKUs that were *excluded*, because Microsoft ships Copilot-branded SKUs that are not a Microsoft 365 Copilot seat (Copilot Studio, Copilot for Sales) and ships new seat SKUs regularly. The licensed population must be checkable rather than taken on trust.
+Licence classification is **listed in full on the page**, including the SKUs that were *excluded*, because Microsoft ships Copilot-branded SKUs that are not a Microsoft 365 Copilot licence (Copilot Studio, Copilot for Sales) and ships new licence SKUs regularly. The licensed population must be checkable rather than taken on trust.
 
 ---
 
@@ -239,7 +239,7 @@ The Overview is ordered by **the questions a budget owner asks, in the order the
 
 | Element | Answers |
 |---|---|
-| Headline figures | Seats, adoption rate, habitual users, reclaimable seats, average/median engagement, unlicensed use, recommended candidates |
+| Headline figures | Licences, adoption rate, habitual users, reclaimable licences, average/median engagement, unlicensed use, recommended candidates |
 | Gauges | Adoption rate and habit rate against the judgement scale, side by side — the *gap between them* is the finding |
 | **Adoption funnel** | Where in *licensed → ever used → active → habitual → champion* the biggest drop is |
 
@@ -272,10 +272,10 @@ The Overview is ordered by **the questions a budget owner asks, in the order the
 |---|---|
 | **Weekly active users** trend | Whether an enablement programme is working, across all three populations |
 | **Weekly Copilot volume** trend | Interaction volume, licensed against unlicensed — headcount can flatten while volume climbs |
-| **Licensed and unlicensed side by side** | Departments with idle seats *and* heavy unlicensed use — a reallocation, not a purchase |
+| **Licensed and unlicensed side by side** | Departments with idle licences *and* heavy unlicensed use — a reallocation, not a purchase |
 | Adoption by country | The same measures for organisations that run enablement regionally |
 
-**First-run state.** When the analysis completes and finds zero Copilot seats, the Overview is replaced by a designed empty state rather than seventeen cards each saying "no data" — which reads as a broken page rather than an unfinished import. It names the three usual causes in the order they are worth checking (licence import not run yet; a Copilot SKU this build does not recognise; the tenant genuinely holds no seats) and, when unlicensed Copilot activity *was* found, says so, because that combination almost always means the licence import is incomplete.
+**First-run state.** When the analysis completes and finds zero Copilot licences, the Overview is replaced by a designed empty state rather than seventeen cards each saying "no data" — which reads as a broken page rather than an unfinished import. It names the three usual causes in the order they are worth checking (licence import not run yet; a Copilot SKU this build does not recognise; the tenant genuinely holds no licences) and, when unlicensed Copilot activity *was* found, says so, because that combination almost always means the licence import is incomplete.
 
 ### Licensed users
 
@@ -369,7 +369,7 @@ Two of those have no AI-in-One equivalent at all — the **radar profile** and t
 **What we deliberately do not copy**
 
 - **The AI-generated narrative page.** It needs an LLM call over tenant data and produces prose that reads authoritatively while being unverifiable — the exact opposite of design principle 2.1. Every assertion here has a stated formula behind it.
-- **A per-user "top users" leaderboard.** Ranking named individuals against each other is a non-goal (§1). Every per-user list here exists to decide whether a *seat* is well placed, which is why the default sort is least-engaged-first.
+- **A per-user "top users" leaderboard.** Ranking named individuals against each other is a non-goal (§1). Every per-user list here exists to decide whether a *licence* is well placed, which is why the default sort is least-engaged-first.
 
 **Where this tool goes further:** the graded engagement score and bands (AI-in-One uses raw active-day buckets only), the adoption funnel, per-user recommended actions and the aggregated enablement plan, per-user licence justifications, the SKU classification table, SQL popovers on every query, the methodology tab, and CSV export of both user lists.
 
@@ -380,7 +380,7 @@ Two of those have no AI-in-One equivalent at all — the **radar profile** and t
 Run through this for **every** change to the Copilot Adoption area.
 
 **Purpose**
-- [ ] Does this change help answer "who is wasting a seat" or "who needs a seat"? If not, does it belong in Reports → Copilot instead?
+- [ ] Does this change help answer "who is wasting a licence" or "who needs a licence"? If not, does it belong in Reports → Copilot instead?
 - [ ] Does it change a decision, or is it interesting-but-inert?
 
 **Explainability**
@@ -399,7 +399,7 @@ Run through this for **every** change to the Copilot Adoption area.
 - [ ] Is the scoring logic in `CopilotAdoptionScoring` (one implementation, unit-tested), not duplicated in SQL or TypeScript?
 - [ ] Do the CSV export, the on-screen list and the summary all come from the same cached analysis?
 - [ ] Do band and action colours match the shared palettes, so two views never appear to disagree?
-- [ ] Does an aggregate average the **same population** its other dimensions describe? (The frequency/intensity bubble colours by the *active* users' mean, because both its axes are active-only; the department table uses the whole-population mean, because it is reporting on all the seats.)
+- [ ] Does an aggregate average the **same population** its other dimensions describe? (The frequency/intensity bubble colours by the *active* users' mean, because both its axes are active-only; the department table uses the whole-population mean, because it is reporting on all the licences.)
 - [ ] Does a chart's centre total, or a "these counts sum to…" claim, actually equal the sum of what is drawn? Aggregates built from the scored rows are capped by `MaxLicensedUsersScored` and are not necessarily the licence count.
 
 **Charts**
@@ -437,7 +437,7 @@ Run through this for **every** change to the Copilot Adoption area.
 
 Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot dashboard, the Copilot Control System measurement pillar, Viva Insights' Business Impact Report, and Microsoft's free [Analytics Hub](https://microsoft.github.io/Analytics-Hub/) template library) and the commercial tools in this space.
 
-**The strategic shift to be aware of:** "who is using Copilot" is now largely a solved, free, native capability. The frontier has moved to three things — **credit/consumption cost management, defensible business value, and readiness grounded in real data exposure**. Microsoft ships free Power BI templates for all three (ValueLens, Consumption Central, Cowork Credit Chargeback), and competitors compete on idle-seat reclamation *in currency*, oversharing readiness, and cross-vendor "shadow AI" spend.
+**The strategic shift to be aware of:** "who is using Copilot" is now largely a solved, free, native capability. The frontier has moved to three things — **credit/consumption cost management, defensible business value, and readiness grounded in real data exposure**. Microsoft ships free Power BI templates for all three (ValueLens, Consumption Central, Cowork Credit Chargeback), and competitors compete on idle-licence reclamation *in currency*, oversharing readiness, and cross-vendor "shadow AI" spend.
 
 **The good news:** most of the raw signal is already imported and simply not surfaced.
 
@@ -445,11 +445,11 @@ Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot das
 
 | # | Feature | Why it matters | Data |
 |---|---|---|---|
-| 1 | **Copilot Credits cost analytics and chargeback** | Cowork and agents put Copilot on a metered bill. "What are we spending, on whom" is the budget owner's first question. Roll up to seat/department/manager, add a showback view and a forecast against a prepaid pack | `copilot_chats.copilot_credit_estimate_total` **and** the `_json` breakdown are already stored per interaction |
-| 2 | **Cost per *active* user** | Seat price plus credits divided by active or habitual users — what each productive user actually costs once idle seats are amortised | Above + a per-seat cost input |
+| 1 | **Copilot Credits cost analytics and chargeback** | Cowork and agents put Copilot on a metered bill. "What are we spending, on whom" is the budget owner's first question. Roll up to licence/department/manager, add a showback view and a forecast against a prepaid pack | `copilot_chats.copilot_credit_estimate_total` **and** the `_json` breakdown are already stored per interaction |
+| 2 | **Cost per *active* user** | Licence price plus credits divided by active or habitual users — what each productive user actually costs once idle licences are amortised | Above + a per-licence cost input |
 | 3 | **Reclaimable spend in currency** | Turns the reclaim count into the number a CFO acts on. Four buckets: purchased-but-unassigned, assigned-never-used, dormant, active | Needs Graph `subscribedSkus` for purchased-vs-assigned |
 | 4 | **Model mix / deep-reasoning share** | Premium models carry far more credit weight. Flags expensive usage patterns | `copilot_ai_models` already detects deep-reasoning models |
-| 5 | **Grounding rate** | Share of interactions grounded in tenant content vs generic chat. Low grounding means a seat is buying what free Copilot Chat already gives — a *downgrade* recommendation the tool cannot currently make | `copilot_event_files`, `copilot_event_accessed_resources` |
+| 5 | **Grounding rate** | Share of interactions grounded in tenant content vs generic chat. Low grounding means a licence is buying what free Copilot Chat already gives — a *downgrade* recommendation the tool cannot currently make | `copilot_event_files`, `copilot_event_accessed_resources` |
 | 9 | **Data-exposure signal** | Which interactions actually touched unlabelled or highly-sensitive content. Defensible precisely because it is what Copilot *did* touch, not a hypothetical scan | `CopilotEventAccessedResource.SensitivityLabelId` is already stored |
 
 ### Tier 2 — valuable, heavier or needs a new import
@@ -491,7 +491,7 @@ It plants:
 - **Every funnel stage** — Champion, Established, Developing, Trialling, Dormant and Never used.
 - **Several different *shapes* at similar scores** — "frequent but shallow" (63), "deep but narrow" (58) and "broad but occasional" (49) all sit close together, so the profile radar and the per-component breakdown have something real to distinguish. A tool reporting one number would call these the same user; they need opposite interventions.
 - **Contrasting departments** — each department is assigned a Leading / Progressing / Lagging maturity, so the department charts show variation rather than a flat line.
-- **Reclaimable seats** — including seats still assigned to disabled accounts.
+- **Reclaimable licences** — including licences still assigned to disabled accounts.
 - **An unlicensed population with real Copilot usage**, which is what the licence-opportunity ranking is built from.
 - **One agent per health verdict** — Keep, Review, Retire and New. These need first/last-use dates up to ~115 days back, so the scenario deliberately reaches past the requested spread; a 90-day run could otherwise never produce a retirement candidate.
 
