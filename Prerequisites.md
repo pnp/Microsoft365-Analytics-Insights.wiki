@@ -55,16 +55,28 @@ API | Permission | Reason
 -|-|-
 Graph | AppCatalog.Read.All | Reading apps in the Teams app catalog.
 Graph | CallRecords.Read.All | Reading call-record data after calls are made.
-Graph | Group.Read.All | Enumerating Teams data.
+Graph | Group.Read.All | Enumerating Teams data, **and** resolving the groups named in `UserGroupsFilter` when scoping the Copilot AI interaction history import to a pilot group.
 Graph | OnlineMeetings.Read.All | Reading Copilot event meeting context. **Also needs a Teams application access policy** — see [Copilot → Meeting enrichment also needs a Teams application access policy](https://github.com/pnp/Microsoft365-Analytics-Insights/wiki/Copilot#meeting-enrichment-also-needs-a-teams-application-access-policy).
 Graph | Organization.Read.All | Reading SKUs for users at an org level.
-Graph | Reports.Read.All | Reading user and device usage reports.
+Graph | Reports.Read.All | Reading user and device usage reports, **and the three Microsoft 365 Copilot usage reports** when `GraphCopilotUsageReports` is enabled. Global cloud only. A missing or unconsented grant now **fails** the report import rather than recording an empty day — see [Copilot → Copilot usage reports](https://github.com/pnp/Microsoft365-Analytics-Insights/wiki/Copilot#copilot-usage-reports).
 Graph | Sites.Read.All | Reading SharePoint file metadata for Copilot file events (via `/sites/{id}/lists/{listId}/items`).
+Graph | AiEnterpriseInteraction.Read.All | **(Optional, and not granted by the installer.)** Reading Microsoft 365 Copilot AI interaction history, i.e. prompt history. Required **only** when `CopilotInteractionHistory` is enabled. This one needs **explicit admin consent** — see [Copilot AI interaction history needs its own consent](#copilot-ai-interaction-history-needs-its-own-consent) below.
 Graph | Mail.Read | (Optional) Reading mailbox sent items for the Sent Email Import feature. Required only when `SentEmails` is enabled in `ImportJobSettings`. See [Sent Email Import](https://github.com/pnp/Microsoft365-Analytics-Insights/tree/main/src/AnalyticsEngine/WebJob.Office365ActivityImporter.Engine/Graph/Email).
-Graph | TeamsAppInstallation.ReadForUser.All | (Optional) Reading Teams apps users have installed for themselves
 Graph | User.Read.All | Resolving user IDs to email addresses. Required for various processes.
 Office 365 Management | ActivityFeed.Read | Reading audit data for SharePoint Online events, **and for Power Platform adoption events** (Power Apps, Power Automate, Power BI, Copilot Studio — read from both the legacy `PowerApps`/`MicrosoftFlow` workloads and the unified `PowerPlatform` admin activity feed). See [Power Platform auditing prerequisites](#power-platform-auditing-must-be-turned-on) below — the events will not flow unless Power Platform auditing is enabled per environment.
 Application Insights API | Data.Read | Reading Application Insights data. Only needed for web-traffic imports. 
+
+> **No longer required:** `TeamsAppInstallation.ReadForUser.All`. It existed for per-user Teams app-install tracking, which was **removed** in Stable build 1791. If it is still granted you can revoke it; nothing reads it any more. See [Data Collection → Per-user Teams apps tracking (removed)](https://github.com/pnp/Microsoft365-Analytics-Insights/wiki/Data-Collection#per-user-teams-apps-tracking-removed).
+
+##### Copilot AI interaction history needs its own consent
+
+The `CopilotInteractionHistory` import is deliberately harder to turn on than the others, and there are **three** separate prerequisites — all of them must be in place or the import does nothing:
+
+1. **`AiEnterpriseInteraction.Read.All`, admin-consented.** The installer does **not** request or grant this permission. An Entra administrator has to add it to the runtime app registration and grant admin consent explicitly. Without it the import fails rather than silently recording an empty run.
+2. **The `M365_COPILOT_BUSINESS_CHAT` service plan on each user.** Users without it return nothing.
+3. **A scope, in practice.** The Graph endpoint (`/copilot/users/{id}/interactionHistory/getAllEnterpriseInteractions`) is **one HTTP call per user**. At the ~200,000-user design target an unscoped run would mean 200,000 Graph calls per import cycle. Point it at a pilot group with `UserGroupsFilter`; the import is also capped per cycle as a backstop.
+
+> **Privacy — read before enabling.** The importer never stores prompt or response text; it stores derived statistics (word counts, attachment counts, response latency and similar). **However**, if Cognitive Services is also configured, prompt text is sent to Azure AI Language so that language, sentiment and keywords can be extracted and stored. Extracted keywords can amount to a whole short prompt. That is a new egress path for prompt content out of your tenant and should be a conscious, documented decision — see [Security Model → Copilot prompt content](https://github.com/pnp/Microsoft365-Analytics-Insights/wiki/Security-Model#copilot-prompt-content).
 
 (Optional) If you need to access Yammer data, the setup needed is explained in [/export · Yammer Developer Site](https://developer.yammer.com/docs/data-export-api).
 

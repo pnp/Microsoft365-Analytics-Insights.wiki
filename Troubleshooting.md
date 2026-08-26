@@ -193,7 +193,7 @@ This window will perform the same operation as the proxy install, but in this in
 
 The system can be set to only import certain data with a "ImportJobSettings" app-service configuration setting:
 
-**Calls**=True;**GraphUsersMetadata**=True;**GraphUserApps**=True;**GraphUsageReports**=True;**GraphTeams**=True;**ActivityLog**=True;**WebTraffic**=True
+**Calls**=True;**GraphUsersMetadata**=True;**GraphUsageReports**=True;**GraphTeams**=True;**ActivityLog**=True;**WebTraffic**=True
 
 Setting any category as "false" will mean that part is skipped.
 

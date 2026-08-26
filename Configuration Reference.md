@@ -24,7 +24,7 @@ When running locally they come from the project's `App.config` / `Web.config`. S
 The single `ImportJobSettings` app setting is a `;`-separated list of flags controlling **which importers run**. Every flag defaults to `False` (opt-in), so you only list the ones you want `True` and order doesn't matter. A complete value with **every** flag:
 
 ```
-ActivityLog=True;Copilot=True;ImportPowerPlatform=True;WebTraffic=True;GraphUsageReports=True;GraphTeams=True;GraphUsersMetadata=True;GraphUserApps=True;Calls=True;SentEmails=True
+ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHistory=True;ImportPowerPlatform=True;WebTraffic=True;GraphUsageReports=True;GraphTeams=True;GraphUsersMetadata=True;Calls=True;SentEmails=True
 ```
 
 | Flag | Enables | Needs |
@@ -34,12 +34,17 @@ ActivityLog=True;Copilot=True;ImportPowerPlatform=True;WebTraffic=True;GraphUsag
 | `GraphUsageReports` | Daily/weekly usage reports (SharePoint, Teams, Outlook, OneDrive, Yammer, Microsoft 365 apps). | `Reports.Read.All`. |
 | `GraphTeams` | Teams metadata (teams, channels, tabs) and optional deep chat analytics. | `Group.Read.All` (+ delegated perms for deep analytics). |
 | `GraphUsersMetadata` | User attributes & SKUs for all seen users. | `User.Read.All`, `Organization.Read.All`. |
-| `GraphUserApps` | Teams apps installed per user. | `TeamsAppInstallation.ReadForUser.All`. |
+| `GraphCopilotUsageReports` | The three **Microsoft 365 Copilot usage reports** from Graph (user-count summary, user-count trend, per-user usage detail). This is Microsoft's own official Copilot reporting — the same figures the Microsoft 365 admin centre shows — and is independent of `Copilot`, which reads interactions from the audit feed. | `Reports.Read.All`. Global cloud only. |
+| `CopilotInteractionHistory` | **Copilot AI interaction history (prompt history).** Stores derived statistics only — never prompt or response text. See the warning below before enabling. | `AiEnterpriseInteraction.Read.All` (**explicit admin consent — not granted by the installer**), the `M365_COPILOT_BUSINESS_CHAT` service plan per user, and in practice `UserGroupsFilter` to scope it. |
 | `Calls` | Teams call records (via the webhook + Service Bus queue). | `CallRecords.Read.All` + Service Bus. |
 | `SentEmails` | Sent-email import from each user's `sentitems` folder. | `Mail.Read`. |
 | `ImportPowerPlatform` | **Power Platform** workload — PowerApps, Power Automate, Power BI and Copilot Studio (all delivered via the `Audit.General` feed). **Opt-in / default off** (newer workload); when off these events are dropped at ingest and their staging merges don't run. Enabling it also subscribes the importer to `Audit.General`. | `ActivityFeed.Read`. |
 
 See [Prerequisites → Permissions](Prerequisites#permissions) for the full permission detail and [What data is collected](Data%20Collection) for the resulting data.
+
+> **Removed in Stable build 1791: `GraphUserApps`.** Per-user Teams app-install tracking is gone — the flag is ignored if present, the import no longer exists, and `TeamsAppInstallation.ReadForUser.All` is no longer needed. Direct callers of `detail?category=app-installs` in User Data Lookup now receive **HTTP 400**. See [Data Collection → Per-user Teams apps tracking (removed)](Data%20Collection#per-user-teams-apps-tracking-removed).
+
+> **Before enabling `CopilotInteractionHistory`:** the importer stores prompt *statistics* only, never prompt or response text. But if [Cognitive Services](#cognitive-services-optional) is also configured, prompt text is sent to Azure AI Language to extract language, sentiment and keywords — and an extracted keyword can amount to a whole short prompt. Treat that as a new egress path for prompt content and scope the import with `UserGroupsFilter`; it is tenant-wide otherwise.
 
 ## Identity & authentication
 
@@ -132,7 +137,6 @@ The non-fresh Graph imports run only once per their interval. To force them to r
 3. **Clear the Redis flags** — when Redis **is** configured. The keys are stored unprefixed in Redis **database 0**; delete the ones you want to re-run:
    ```
    DEL GraphUsersMetadataLastImported
-   DEL GraphUserAppsLastImported
    DEL GraphTeamsLastImported
    DEL UserActivityLastImported     # daily usage reports (use ForceUsageReportsImport instead if you prefer)
    ```

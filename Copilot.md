@@ -104,6 +104,59 @@ Assist365, Bing, BashTool, DevUI, Excel, Loop, M365AdminCenter, M365App, Office,
 
 If the `AgentName` and `AgentId` fields are not set in the audit event but `AppIdentity` contains an organisation ID, the engine extracts the agent name from the `AppIdentity` string (format: `Copilot.Studio.Default-{OrgId}-{AgentName}`). These are flagged as custom agents via the `is_custom_agent` column.
 
+## Copilot usage reports
+
+*Added in Stable build 1791. Config flag: `GraphCopilotUsageReports`. Off by default.*
+
+Separate from everything above. The audit-feed import describes **interactions we observed**; this one pulls **Microsoft's own official Copilot usage reporting** from Graph — the same figures the Microsoft 365 admin centre shows, which is what customers will compare our numbers against.
+
+Three reports are imported into three tables:
+
+| Report | Table |
+|-|-|
+| Copilot user-count summary | `copilot_user_count_log` |
+| Copilot user-count trend | `copilot_user_count_log` |
+| Per-user Copilot usage detail | `copilot_usage_user_activity_log` |
+
+Plus `copilot_usage_report_import_log`, one row per import run, so the Health page can show whether the last run succeeded.
+
+- **Permission:** `Reports.Read.All`, admin-consented.
+- **Global cloud only.** Outside the global cloud these endpoints return 404, which the importer tolerates and records as the reason.
+- **A missing or unconsented grant now fails the import.** Previously a 403 was swallowed and recorded as an empty day, which read as "this tenant has no Copilot licences" and suppressed retry for 24 hours. It now surfaces the HTTP status on the Health page instead. A genuinely empty report is still a clean success.
+- **Retention:** these tables had no age bound before Stable build 1791 and grew forever. `Clean Old Data Data.sql` now purges them in 10,000-row batches. That script is **not** deployed by the installer — see [Updating the solution](Updating%20the%20solution).
+
+## Copilot AI interaction history (prompt history)
+
+*Added in Stable build 1791. Config flag: `CopilotInteractionHistory`. Off by default, and deliberately harder to enable than the others.*
+
+Imports Copilot prompt history from `/copilot/users/{id}/interactionHistory/getAllEnterpriseInteractions`.
+
+### What is stored — and what is not
+
+**Never stored:** prompt text, response text.
+
+**Stored:** derived statistics per interaction — body character and word counts, attachment / link / mention / context counts, response latency, app class, conversation type, locale, device.
+
+**Additionally stored when [Cognitive Services](Configuration%20Reference#cognitive-services-optional) is configured:** a detected language, a positive-sentiment confidence score (0.0–1.0), and extracted keywords.
+
+> **This is a new egress path for prompt content.** Enabling cognitive enrichment sends prompt text to Azure AI Language for analysis. The extracted keywords that come back are stored, and a keyword can amount to a whole short prompt. Decide this deliberately — see [Security Model → Copilot prompt content](Security%20Model#copilot-prompt-content).
+
+### Three prerequisites, all required
+
+1. **`AiEnterpriseInteraction.Read.All`** — application permission, **not requested or granted by the installer**. An Entra administrator must add it to the runtime app registration and grant admin consent explicitly.
+2. **The `M365_COPILOT_BUSINESS_CHAT` service plan** on each user. Users without it return nothing.
+3. **A scope.** The endpoint is **one HTTP call per user**. At the ~200,000-user design target an unscoped run means 200,000 Graph calls per cycle — point it at a pilot group with `UserGroupsFilter`. `UserGroupsFilter` is an optional narrowing rather than a precondition, so leaving it unset runs **tenant-wide**. The import is also capped per cycle as a backstop, and resumes where it left off.
+
+### What it powers
+
+The Copilot tab in Reports gains three visuals when Cognitive Services is configured: a keyword word cloud, weekly prompt sentiment, and a prompt-language breakdown. Without it the three are hidden and the page explains why.
+
+### Tables
+
+`copilot_interactions`, `copilot_interaction_sessions`, `copilot_interaction_keywords`, `copilot_interaction_user_watermarks`, plus lookups (`copilot_interaction_types`, `copilot_interaction_app_classes`, `copilot_interaction_conversation_types`, `copilot_interaction_locales`, `copilot_interaction_devices`) and `copilot_interaction_import_log`.
+
+`copilot_interaction_user_watermarks` records how far the import got per user and is deliberately **not** cleaned by the retention job — deleting it would make the next run re-scan every user's whole backfill window.
+
 ## Database Tables
 
 All Copilot data is stored in the tables documented in the [Database Schema](Database%20Schema#copilot) page. The key tables are:
@@ -125,6 +178,11 @@ Copilot audit events are delivered through the Office 365 Management Activity AP
 
 - **Office 365 Management APIs** – `ActivityFeed.Read` (application permission).
 - **Microsoft Graph** – `OnlineMeetings.Read.All` and `Sites.Read.All` (application permissions) for resolving meeting and file metadata.
+
+The two Graph-based Copilot imports need their own permissions on top:
+
+- **`Reports.Read.All`** — for [Copilot usage reports](#copilot-usage-reports).
+- **`AiEnterpriseInteraction.Read.All`** — for [Copilot AI interaction history](#copilot-ai-interaction-history-prompt-history). **Not granted by the installer**; needs explicit admin consent.
 
 ### Meeting enrichment also needs a Teams application access policy
 

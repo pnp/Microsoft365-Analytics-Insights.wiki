@@ -47,8 +47,32 @@ The solution prefers **Entra ID (RBAC) authentication over keys** wherever the s
 
 ## Data privacy
 
-- **All collected data stays in your own tenant and Azure subscription** — in the analytics SQL database. Nothing about your tenant leaves your environment.
+- **All collected data is stored in your own tenant and Azure subscription** — in the analytics SQL database. The one exception is Azure AI Language (Cognitive Services), which is optional and off unless you configure it: see [Copilot prompt content](#copilot-prompt-content) below and the bullet on content & sentiment.
 - **De-identified (anonymised) usage reports must be turned _off_** in the Microsoft 365 admin center, otherwise activity can't be matched to real users. See [Prerequisites → Tenant & subscription configuration](Prerequisites#tenant--subscription-configuration).
-- **Content & sentiment:** when Azure AI Language (Cognitive Services) is enabled, Teams chat, page comments and (optional) sent-email bodies are scored for sentiment/keywords. This is optional and off unless configured.
+- **Content & sentiment:** when Azure AI Language (Cognitive Services) is enabled, Teams chat, page comments, (optional) sent-email bodies **and (optional) Copilot prompts** are scored for sentiment/keywords. This is optional and off unless configured.
 - **Anonymous usage telemetry is opt-in and contains _no tenant data_** — only build version and which imports are enabled. Source is public and the receiver is documented: [Telemetry Service](Telemetry%20Service).
 - What is (and isn't) collected per workload: [What data is collected](Data%20Collection).
+
+### Copilot prompt content
+
+*Applies to the `CopilotInteractionHistory` import, added in Stable build 1791. Off by default.*
+
+Worth stating plainly, because it is the one place where user-authored content can leave the tenant.
+
+**With `CopilotInteractionHistory` on and Cognitive Services _not_ configured:**
+prompt and response text are **never stored and never sent anywhere**. Only derived statistics are kept — word and character counts, attachment / link / mention counts, response latency, and similar.
+
+**With `CopilotInteractionHistory` on and Cognitive Services _also_ configured:**
+prompt text is **sent to Azure AI Language** so that a language, a sentiment score and keywords can be extracted. The prompt text itself is still not stored — but the **extracted keywords are**, and a keyword can amount to a whole short prompt. So:
+
+- Prompt content leaves the tenant boundary for analysis.
+- A recognisable fragment of it is persisted in `copilot_interaction_keywords` → `keywords`.
+- Anyone with access to the Reports page can see the resulting keyword word cloud.
+
+Three controls are worth knowing about:
+
+| Control | Effect |
+|---|---|
+| Leave Cognitive Services unconfigured | No prompt text leaves the tenant. Statistics still collected. The three prompt-insight charts are hidden and the Reports page says why. |
+| `UserGroupsFilter` | Scopes the import to named groups. **Without it the import is tenant-wide**, so set it if you intend a pilot. |
+| `Clean Data By User StoredProc.sql` | Per-user erasure. It deletes that user's interactions, sessions, watermarks, extracted keywords and usage-report rows. **Re-run the `CREATE OR ALTER` after upgrading** — an older deployed copy predates these tables and will leave the data behind. |

@@ -43,7 +43,7 @@ App settings:
 | ClientSecret | veM..h  | Yes |
 | CognitiveEndpoint | westeurope                                                                                                                     | No        |
 | CognitiveKey | b06f6f....8                                                                                                             | No        |
-| ImportJobSettings             | Calls=True;GraphUsersMetadata=True;GraphUserApps=True;GraphUsageReports=True;GraphTeams=True;ActivityLog=True;WebTraffic=False | Yes       |
+| ImportJobSettings             | Calls=True;GraphUsersMetadata=True;GraphUsageReports=True;GraphTeams=True;ActivityLog=True;WebTraffic=False | Yes       |
 | TenantGUID                    | 4bcb41fb-fd0a-4fb3-0000-578912d2d4ed                                                                                           | Yes       |
 | WebAppURL | <https://contosoofficeanalytics.azurewebsites.net/> | Yes   |
 | KeyVaultURL | https://sfbanalyticsdev.vault.azure.net/ | Yes |

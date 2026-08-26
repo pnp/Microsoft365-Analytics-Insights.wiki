@@ -70,6 +70,18 @@ Statistics that provides the details about which apps and platforms users have u
 |-|-|
 | Microsoft 365 apps usage <https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/microsoft365-apps-usage-ww?view=o365-worldwide> | By user: Apps (Outlook, Word, Excel, PowerPoint, OneNote, and Teams) Platforms (Windows, Mac, Web, and Mobile) |
 
+### Per-user Teams apps tracking (removed)
+
+**Removed in Stable build 1791.** The solution used to record which Teams apps each user had installed, one row per user per app per day, via `TeamsAppInstallation.ReadForUser.All` and the `GraphUserApps` flag.
+
+It was removed because it grew faster than anything else in the schema for a report almost nobody used. What this means in practice:
+
+- **The import is gone.** No new per-user app-install data is collected.
+- **`detail?category=app-installs` in User Data Lookup returns HTTP 400.** Any script or integration calling it directly will start failing.
+- **`GraphUserApps` is no longer a config setting.** Older saved configs still load — the flag is ignored.
+- **`TeamsAppInstallation.ReadForUser.All` is no longer needed** and can be revoked.
+- **Existing history is not deleted.** The three add-on tables are dropped only if all three are empty; if you hold data they are retained read-only, along with their reporting views — but reachable only via SQL and those views, not the API.
+
 ## Stream Activity
 
 Statistics focused on stream activity. All information is historical, and a snapshot kept each day the solution is running.
@@ -109,6 +121,32 @@ The SQL database table schema is explained in [Database schema](Database%20Schem
 | Accessed resources | Resource ID, name, site URL, type, and sensitivity label. |
 | AI models used | Model name (e.g. deep reasoning models). |
 | Response messages | Message ID per copilot interaction. |
+
+Stable build 1791 additionally persists several fields the importer previously parsed and discarded: every interaction context (not just the first file or meeting), AI system plugins, accessed-resource actions, message sizes, thread ID, client region, Copilot log version, and AI model provider/version. **There is no backfill** — Management Activity API content is only retrievable for 7 days, so these are populated for newly imported interactions only and existing rows keep `NULL`.
+
+## Copilot usage reports (optional)
+
+*Config flag: `GraphCopilotUsageReports`. Off by default. Needs `Reports.Read.All`. Global cloud only.*
+
+Microsoft's own official Copilot usage figures — the same ones the Microsoft 365 admin centre shows — pulled from Graph rather than inferred from the audit feed. Three reports: a user-count summary, a user-count trend, and per-user usage detail.
+
+| Element | Description |
+|-|-|
+| Copilot user counts | Enabled and active user counts per app and date. |
+| Per-user Copilot usage detail | Per user and date: last activity date per Copilot app, and prompt counts per app on report version 2. |
+
+## Copilot AI interaction history (optional)
+
+*Config flag: `CopilotInteractionHistory`. Off by default. Needs `AiEnterpriseInteraction.Read.All` — **explicit admin consent, not granted by the installer**.*
+
+Copilot prompt history. **Prompt and response text are never stored.**
+
+| Element | Description |
+|-|-|
+| Interaction statistics | Per interaction: body character and word counts, attachment / link / mention / context counts, response latency, app class, conversation type, locale, device, timestamp. |
+| Language, sentiment, keywords | **Only when Cognitive Services is configured.** A detected language, a positive-sentiment confidence (0.0–1.0), and extracted keywords. |
+
+> **Privacy.** With Cognitive Services configured, prompt text is sent to Azure AI Language for analysis and the extracted keywords are stored — and a keyword can amount to a whole short prompt. This is the one place user-authored content leaves the tenant. See [Security Model → Copilot prompt content](Security%20Model#copilot-prompt-content). Scope the import with `UserGroupsFilter`; it is tenant-wide otherwise.
 
 ## Power Platform Adoption Events
 
