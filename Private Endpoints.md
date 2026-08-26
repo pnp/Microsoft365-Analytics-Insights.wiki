@@ -231,7 +231,7 @@ That's a **network-layer rejection** — the connection is blocked before the to
 
 **What the installer does about it:** if you choose a private deployment while the Teams calls import is on, the installer shows a **warning dialog before the install starts**. If it then finds the existing namespace is not Premium, it **deliberately leaves public network access enabled** on that namespace (option b) rather than disabling it and leaving the queue unreachable, logs a prominent warning, and repeats it in the install summary with a suggested next step. It also **skips** creating the Service Bus private endpoint and its `privatelink.servicebus.windows.net` DNS zone, since a VNet-linked zone with no endpoint behind it would break resolution of the public endpoint too.
 
-The web app's **Health** page also flags this: if the Teams calls queue can't be read and the error looks like an IP/VNet block, the Service Bus component shows a warning that names the Premium requirement.
+The web portal's **Administration → Service health** page also flags this: if the Teams calls queue can't be read and the error looks like an IP/VNet block, the Service Bus component shows a warning that names the Premium requirement.
 
 ![A screenshot of a computer Description automatically generated](media/private-endpoints-service-bus.png)
 

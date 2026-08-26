@@ -4,7 +4,7 @@ Once everything is running, we highly recommend creating alerts for the system t
 
 > Health alerts are part of the broader [Monitoring](Monitoring) guidance. For diagnosing *slow* imports and database growth, see [Monitoring system performance](Monitoring%20System%20Performance).
 
-> Prefer a single at-a-glance view first? The admin app has a **Health** tab that answers "is it working?" without opening Azure — it shows import liveness, an exceptions overview, per-component health and data freshness, reading (via `api/Health`) the same App Insights signals these alerts use. Alerts are how you get *told* when something breaks; the Health tab is the pull/at-a-glance board.
+> Prefer a single at-a-glance view first? The web portal has **Administration → Service health**, which answers "is it working?" without opening Azure — it shows import liveness, an exceptions overview, per-component health and data freshness, reading (via `api/Health`) the same App Insights signals these alerts use. Alerts are how you get *told* when something breaks; Service health is the pull/at-a-glance board. See [The web portal](Web%20Portal) for how the portal is laid out.
 
 ![Graphical user interface, text, application, email Description automatically generated](media/monitoring-recommended-setup-health-alerts.png)
 
@@ -217,6 +217,6 @@ App Insights Query | Time Period | Trigger count
 -|-|-
 `exceptions \| summarize errors = count()` | 1 hour | > *your baseline*
 
-A cheap catch-all: a rising total exception count flags failures that no specific rule anticipates (a brand-new error, an uncovered dependency, a code regression). Pick a threshold a little above your normal hourly volume — the Health tab's **Exceptions overview** card shows what that baseline looks like.
+A cheap catch-all: a rising total exception count flags failures that no specific rule anticipates (a brand-new error, an uncovered dependency, a code regression). Pick a threshold a little above your normal hourly volume — the **Exceptions** sub-section of **Administration → Service health** shows what that baseline looks like.
 
 > The original guidance also listed alerts for the standalone Yammer importer. Yammer is now imported through the standard Microsoft 365 admin-report APIs by the Microsoft 365 Activity Importer, so the dedicated Yammer alerts are no longer applicable. Yammer auth issues will surface in the generic `SqlException` / activity-import alerts above.
