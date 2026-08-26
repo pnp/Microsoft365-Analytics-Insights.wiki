@@ -2,6 +2,8 @@
 
 The solution uses two Entra ID app registrations: an **installer** account to create the Azure resources, and a **runtime** account to read Microsoft 365 data. Create and configure both before running the installer ([Deployment Guidance](Deployment%20Guidance)) or a [manual install](Installation-%E2%80%93-Manual-Setup). For the permissions these need, see [Prerequisites -> Permissions](Prerequisites#permissions).
 
+> **Two registrations is the whole list.** SharePoint web tracking needs an administrator to sign in interactively during install, but it does **not** need a third app registration — the installer uses Microsoft's built-in *SharePoint Online Management Shell* application. Only tenants that block that app need to register their own; see [Optional: use your own Entra ID app registration](Legacy%20SPO%20Web%20Setup#optional-use-your-own-entra-id-app-registration).
+
 For both accounts follow this process:
 
 #### Create Runtime Application

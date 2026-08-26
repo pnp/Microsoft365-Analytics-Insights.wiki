@@ -132,10 +132,13 @@ In addition to the two service principals, the following **user credentials** ar
 
 User credentials | Description | When
 -|-|-
-SharePoint tenant administrator credentials | Used to install a SharePoint extension add-in into the app-catalog | Only if deploying SPO web components
-SharePoint site collection administrator credentials | Usually same user as above. Site collection administrator rights required for target site collections | Only if deploying SPO web components
+An admin who is **SharePoint Administrator** (or Global Administrator) **and** Site Collection Administrator on each target site | Signs in interactively (a browser window opened by the installer) so the installer can deploy the SPFx add-in to the tenant app-catalog and register the tracker on each site collection. **No password is stored** — the token lives in memory for the install only — and **no extra app registration is required.** | **Only if tracking SharePoint web traffic** ("Track web traffic" on the Targets tab)
 Azure subscription owner credentials. | Needed to grant **owner** rights to the installer service account on the Azure resource-group and **read** rights to the subscription.  Once granted, these user credentials should not be needed again. | Initial deployment
-Windows 10/11 machine with local administrator rights for installer machine. | Needed to run installation PowerShell scripts that rely on the SharePoint Online Management shell (another pre-requisite – see [Installer machine](#installer-machine)). | Initial deployment and updates
+Windows 10/11 machine with local administrator rights for installer machine. | Needed to install the solution — see [Installer machine](#installer-machine). | Initial deployment and updates
+
+> **Nothing new to register for SharePoint.** The interactive sign-in uses Microsoft's built-in *SharePoint Online Management Shell* application. Only tenants that block that app need their own Entra ID app registration — see [Optional: use your own Entra ID app registration](Legacy%20SPO%20Web%20Setup#optional-use-your-own-entra-id-app-registration).
+>
+> Older releases used an embedded Internet Explorer pop-up and asked for a SharePoint username and password. That is gone; see [Legacy SPO web setup](Legacy%20SPO%20Web%20Setup) if you are on an older build.
 
 ---
 
@@ -150,7 +153,7 @@ Element | Description
 Azure Subscription Name | Name of the subscription to deploy solution to.
 Azure Subscription Id | ID of Azure subscription.
 Microsoft 365 Tenant | Name of the Microsoft 365 Tenant being deployed to.
-**Optional**: Microsoft 365 Tenant Global SharePoint Administrator credentials | A SharePoint Global Administrator with site collection permissions to sites being deployed to.
+**Optional**: Microsoft 365 Tenant Global SharePoint Administrator | Only if tracking SharePoint web traffic. A SharePoint (or Global) Administrator who is also a site collection administrator on the sites being deployed to. Signs in interactively in a browser during install — no password is entered into the installer.
 `onmicrosoft.com` domain for Microsoft 365 | Tenant name used for Microsoft 365 resources.
 
 ### Tenant & subscription configuration
@@ -160,7 +163,8 @@ Element | Description
 App registration for **installation account** in target Azure AD where PaaS resources will be created| Client ID + secret for app registration.
 App registration for **Microsoft 365** **runtime account** in target Azure AD used by Microsoft 365 | Client ID + secret for app registration. App registration must have permissions to Microsoft 365 APIs (see [Permissions](#permissions)).
 De-identified information on Microsoft 365: **disabled**. | If "de-identified reports" setting is enabled, the import cannot match Teams or Activity usage reports.  <https://learn.microsoft.com/en-us/office365/troubleshoot/miscellaneous/reports-show-anonymous-user-name>  This setting isn’t critical but without de-identified reports disabled, activity across all workloads won’t be matched to the same user. For example: SharePoint will show user activity for the right user record, but Teams device activity will only show data for anonymized usernames. The result is this solution will look like x2 users, one anonymized and one real for the same user activity.
-**Optional:** SharePoint Online Application Catalog | For the tenant being deployed to, the Application catalog needs to be available & configured to upload of the SharePoint Framework Extension.
+**Optional:** SharePoint Online Application Catalog | Only if tracking SharePoint web traffic. For the tenant being deployed to, the Application catalog needs to be available & configured to upload of the SharePoint Framework Extension.
+**Optional:** Entra ID app registration for the SharePoint sign-in | **Not normally needed.** The installer signs in with Microsoft's built-in *SharePoint Online Management Shell* app, so there is nothing to register. Only tenants that disable or block that application need their own public-client app — see [Optional: use your own Entra ID app registration](Legacy%20SPO%20Web%20Setup#optional-use-your-own-entra-id-app-registration).
 **Optional**: custom scripts on sites/tenant | Custom scripts need to be enabled on any target SharePoint site collection for classic page tracking: <https://support.office.com/en-us/article/allow-or-prevent-custom-script-1f2c515f-5d7e-448a-9fd7-835da935584f?ui=en-US&=amp&rs=en-US&ad=US&fromAR=1>  Modern pages do not require this.
 Resource providers enabled on Azure subscription being used by the solution – see <https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/resource-providers-and-types> | These resource-providers need to be enabled on the subscription used to create the PaaS resources:<br/>Microsoft.Automation<br/>Microsoft.Cache<br/>Microsoft.Insights<br/>Microsoft.KeyVault<br/>Microsoft.OperationalInsights<br/>Microsoft.ServiceBus (optional; only required when Teams **Calls** import is enabled — Service Bus can be disabled in the installer otherwise)<br/>Microsoft.Sql<br/>Microsoft.Storage<br/>Microsoft.Web<br/>Microsoft.CognitiveServices (optional; used if sentiment analysis is wanted)
 Azure policies to allow public IP/endpoint addresses. | SQL Server PaaS uses public endpoints for databases (with own firewall). Policies that restrict public IP addresses can prevent this required resource from being created, so exceptions must be used if these policies are in place.
@@ -175,6 +179,7 @@ These outbound network rules are needed from the installer machine / app service
 Service | Rule | Description
 -|-|-
 SQL Server | TCP outbound 1433 to your destination SQL server DNS. | Used by installer to create/update database.
+Entra ID sign-in | HTTPS outbound 443 to `https://login.microsoftonline.com`, plus loopback (`http://localhost`, ephemeral port) allowed on the installer machine | **Only if tracking SharePoint web traffic.** The installer opens the default browser to sign in to SharePoint and receives the reply on a local loopback port. Blocking loopback or the login endpoint makes the sign-in hang or fail.
 App Service SCM endpoint | TCP outbound 443 to `https://<app-name>.scm.azurewebsites.net` | Used to publish the website and continuous WebJobs through Kudu ZIP deployment. No FTP passive-port range is required.
 IP Checker | **Recommended** – HTTP port 80 to website <http://icanhazip.com> with no proxy blocking | Used to detect public IP address, to configure a firewall exception in SQL Server created by setup wizard. If not possible to have setup call the website due to proxy restrictions, add a firewall rule to SQL Server with name "O365 Adv Analytics Setup Rule" so setup will not detect public IP address & create the rule.
 Azure Monitor rules | Several IP addresses | Application Insights needs to be accessible from all client machines that are to be tracked - <https://learn.microsoft.com/en-us/azure/azure-monitor/app/ip-addresses>
@@ -189,7 +194,8 @@ We need at least one Windows 10/11 PC (virtual is fine) with the following confi
 
 Element | Details
 -|-
-**Optional**: SharePoint Online Management Shell | <https://www.microsoft.com/en-us/download/details.aspx?id=35588>
+**Web tracking only**: a modern default web browser (Edge, Chrome, Firefox) | The installer opens it to sign in to SharePoint. Not needed if "Track web traffic" is off.
+**Optional**: SharePoint Online Management Shell | <https://www.microsoft.com/en-us/download/details.aspx?id=35588> — no longer needed by the installer. Only required to run the legacy AITracker PowerShell scripts, or `Set-SPOsite -DenyAddAndCustomizePages 0`. See [Legacy SPO web setup](Legacy%20SPO%20Web%20Setup#legacy-sharepoint-online-management-shell-on-the-installer-machine).
 PowerShell execution policy | Remote signed enabled: `Set-ExecutionPolicy Unrestricted` (Not recommended for normal machines)
 Windows version | Windows 10/11 or Windows Server 2016/2019
 .Net framework 4.8 runtime installed. | <https://dotnet.microsoft.com/download/dotnet-framework/net48>

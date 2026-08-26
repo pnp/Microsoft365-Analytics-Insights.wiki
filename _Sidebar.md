@@ -21,6 +21,7 @@
 * [Certificate authentication (optional)](Certificate%20Authentication)
 * [Enable CSP for AITracker](For-Web-Tracking-Only-Enable-AITracker-in-CSP)
 * [Verify the deployment](Verify)
+* [Legacy SPO web setup](Legacy%20SPO%20Web%20Setup)
 
 ### Operations
 * [Updating the solution](Updating%20the%20solution)

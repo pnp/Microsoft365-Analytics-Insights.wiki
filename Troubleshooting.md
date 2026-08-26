@@ -240,19 +240,52 @@ Once there, find any table that’s showing a yellow exclamation point. Click "e
 
 Select the view that’s got the same name and click "OK". You’ll have to close & apply the changes but hopefully the data refresh will now work.
 
-## Multifactor Authentication (MFA) Causing SharePoint Install Errors
+## SharePoint Install Sign-in Errors
 
-Error text: "*'IdcrlException': The sign-in name or password does not match one in the Microsoft account system"*
+The installer signs you in to SharePoint by opening your **default web browser**. This only happens when "Track web traffic" is enabled on the Targets tab — with web tracking off, the SharePoint site list is used purely as a URL filter for the audit-log import and no sign-in is requested.
 
-If the SharePoint account used to install the tracking JavaScript has MFA enabled, this installer stage will fail. The standalone PowerShell will also likely not work for the same reason.
+### The browser doesn't open, or the install hangs at sign-in
 
-This is due to how both authenticate with that account. Work is being done to utilise the PnP PowerShell cmdlets to overcome this limitation.
+The sign-in reply comes back to a **loopback address** (`http://localhost` on an ephemeral port). If the installer machine blocks loopback traffic, or has no usable default browser, the sign-in never completes.
 
-Workarounds:
+* Confirm a default browser is set and opens normally.
+* Allow outbound HTTPS to `https://login.microsoftonline.com`.
+* Allow loopback connections on the installer machine — see [Prerequisites → Network & firewall rules](Prerequisites#network--firewall-rules).
 
-* Use the SharePoint add-in to deploy to each site-collection.
-* Use a SharePoint account without MFA applied.
-* Deploy to SharePoint with the "PnP" PowerShell script .
+### `AADSTS65001`, `AADSTS7000112`, `AADSTS700016` or `AADSTS50105`
+
+By default the installer signs in using Microsoft's built-in **SharePoint Online Management Shell** application (client ID `9bc3ab49-b65d-410a-85ad-de819febfddc`). These errors mean your tenant hasn't consented to it, has disabled it, or restricts which users may use it.
+
+Fix it either way:
+
+* Grant admin consent to the *SharePoint Online Management Shell* enterprise application in Entra ID, **or**
+* Register your own public-client app and enter its ID in **Sign-in app ID (optional)** on the installer's SharePoint tab — see [Optional: use your own Entra ID app registration](Legacy%20SPO%20Web%20Setup#optional-use-your-own-entra-id-app-registration).
+
+### "Access denied" uploading or deploying the SPFx package
+
+The signed-in account must be a **SharePoint Administrator** (or Global Administrator) to upload and tenant-deploy to the app catalog, and a **Site Collection Administrator** on every target site. Sign in with an account holding both, or perform the app-catalog step manually — see [Deploy Modern UI Extension to App Catalog](Manual%20Install%20Web%20Tracking%20and%20Config#deploy-modern-ui-extension-to-app-catalog).
+
+If you administer the tenant as a **guest (B2B) account**, a 401/403 here usually means you were signed in against your *home* tenant rather than the target one. Set **Sign-in tenant** on the installer's SharePoint tab to the target tenant's directory ID or domain.
+
+### `AADSTS50194` after entering your own sign-in app ID
+
+Your app registration is single-tenant (the default for a new registration), so it can't use the shared multi-tenant sign-in endpoint. Fill in **Sign-in tenant** next to the app ID. The installer now validates this before you install, so you should only see this on an older build or a hand-edited config file.
+
+### The SPFx package uploaded but wasn't deployed
+
+SharePoint processes app-catalog uploads asynchronously, so a package can be accepted but not yet be deployable. The installer waits and retries for up to 50 seconds. If it gives up, the log says the app "was uploaded … but SharePoint hadn't made it available" — the package is in the catalog, so just deploy it by hand from the app catalog (tick "Make this solution available to all sites"), then re-run the installer if the per-site tracker install didn't complete.
+
+### Classic pages aren't tracked, and the log mentions `Set-SPOsite`
+
+The site collection has custom scripts disabled, so the installer can't register the classic-page custom action. Run:
+
+```PowerShell
+Set-SPOsite https://contoso.sharepoint.com/sites/corp -DenyAddAndCustomizePages 0
+```
+
+Modern pages are unaffected — they are tracked by the SPFx extension, which doesn't need custom scripts.
+
+> **Older releases:** MFA used to break this stage entirely (`IdcrlException: The sign-in name or password does not match one in the Microsoft account system`) because the installer used an embedded Internet Explorer cookie login. That is fixed — MFA, Conditional Access, passkeys and FIDO2 all work with the browser sign-in. The old error and its workarounds are kept on [Legacy SPO web setup](Legacy%20SPO%20Web%20Setup#legacy-mfa-causing-sharepoint-install-errors).
 
 ## Unexpected SharePoint Page Properties
 

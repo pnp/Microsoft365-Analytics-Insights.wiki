@@ -1,88 +1,44 @@
 > **Manual installation - stage 3 of 3.** Prev: [2. Deploy the binaries](Manual%20Install%20Deploy%20Binaries) | [Overview](Installation-%E2%80%93-Manual-Setup)
 
-## Deploy AITracker via PowerShell
+## Deploy AITracker
 
 Once Application Insights is setup & we have the AITrackerInstaller source, we need to deploy the Microsoft 365 Advanced Analytics Engine `AITracker.js` file to the SharePoint Online sites we want to track users on.
 
-Download `AITrackerInstaller.zip` from the builds website, and extract to your PC if you don’t have it already.
+There are two ways to do this:
+
+* **Recommended — use the installer.** Even in an otherwise manual deployment, the installer's SharePoint tab does this step for you: it signs you in through your browser, uploads and tenant-deploys the SPFx package to the app catalog, and stapes `AITracker.js` onto each site collection you list. See [Install with the installer → SharePoint](Deployment%20Guidance#sharepoint-advanced-analytics--insights-only).
+* **PowerShell** — for **SharePoint Server on-premises**, or to script deployment to new site collections later.
 
 >**Note**: this method can also be used later to automate the deployment to new SharePoint Online sites.
 
-To deploy AITracker.js to SharePoint site-collection(s):
+### Deploy AITracker via PowerShell
+
+Download `AITrackerInstaller.zip` from the builds website, and extract to your PC if you don’t have it already.
 
 1. Open the Microsoft 365 Advanced Analytics Engine build folder, then "Scripts.AITrackerInstaller".
-2. Create/edit install json config file used by the PowerShell install script in the configuration file (DevConfig.json for example – edit or create your own).
+2. Create/edit the install json config file used by the PowerShell install script (DevConfig.json for example – edit or create your own).
 3. Change mandatory values in your new configuration file:
     1. **TargetSites** – a JSon array of the root sites (all sub-sites will be included automatically) to deploy to. **Important** – URL is the root-site URL only, with no trailing backslashes or pages/lists. See example config files shipped with the script.
-    2. **AdminUsername** – a user ID with site-collection admin rights to the target site-collection (not needed for PnP PowerShell version)
-    3. **ApplicationInsightsKey** – the "instrumentation key" for the Application Insights application created.
-    4. The other keys can be changed if desired but aren’t critical.
+    2. **ApplicationInsightsKey** – the "instrumentation key" for the Application Insights application created.
+    3. The other keys can be changed if desired but aren’t critical.
+4. Run the script for your target, passing the config filename as a parameter:
 
->**Note**: you may need to unblock the script for the script to run:
+    ```PowerShell
+    .\InstallSPOInsightsTracker.PnP.ps1 -ConfigFileName "MyConfig.json"
+    ```
+
+    * `InstallSPOInsightsTracker.PnP.ps1` — **SharePoint Online.** Uses a web login, so no username is read from the configuration file, and it works with MFA.
+    * `InstallSPOInsightsTracker-OnPrem.ps1` — for SharePoint Server on-premises.
+
+>**Note**: you may need to unblock the script for it to run:
 
 ![Unblock in File Explorer](media/manual-setup-unblock-in-file-explorer.png)
 
-Run one of the scripts to deploy, depending on target needs, passing config filename as a parameter:
-
-* `InstallSPOInsightsTracker.ps1` to install AITracker.js to SharePoint Online site-collections(s). Use this one by default if the SharePoint account isn’t strictly limited to multi-factor authentication logins.
-* `InstallSPOInsightsTracker-OnPrem.ps1` for on-premises SharePoint.
-* `InstallSPOInsightsTracker.PnP.ps1` for SharePoint Online with multi-factor authentication (MFA) enabled. This uses a web-login, so no username is read from the configuration file.
-
-### Example
-
-1. Example execution:
-
-    ```PowerShell
-    .\InstallSPOInsightsTracker.ps1 -ConfigFileName "MyConfig.json".
-    ```
-
-2. The first time it runs, it’ll need to save credentials in a secure-string file. A login box will appear; use the same username as configured in **AdminUsername**, set the password and click "OK".
-
-    ![Graphical user interface, text, application Description automatically generated](media/manual-setup-example.png)
-
-    The script will test if the user has site-collection admin rights. If it does it’ll save the credentials in a secure string.
-
-    ```PowerShell
-    ERROR: Problem reading password cipher from SecureString.txt. Please enter the password for <admin@M365x246423.onmicrosoft.com> in a sec...
-
-    Refreshing secure-string file - please enter credentials
-
-    Updated .\\SecureString.txt with refreshed password
-
-    SUCCESS! .\\SecureString.txt updated with new password hash. Please run the script again & hopefully it'll work now!
-
-    Couldn't upload tracker JS - see above!
-    ```
-
-3. Run the PowerShell script again to now successfully install the tracker.
-
 AITracker uploads results to Application Insights to track "page views" and "custom events", containing the time the users spent on the previous page. Accurate time-tracking for users on pages is not standard Application Insights functionality.
 
-```PowerShell
-Read configuration for environment name 'Development M365x246423 - <sambetts@microsoft.com>'...
+When it works, the script reports that `AITracker.js` was uploaded to the site-collection root and that referencing custom-actions were inserted in all sub-sites.
 
-Read encrypted password from .\\SecureString.txt. Installing AITracker.js...
-
-Checking if <https://M365x246423.sharepoint.com/sites/spoinsights/Style%20Library/AITracker.js> exists...
-
-AITracker.js doesn't exist for user <admin@M365x246423.onmicrosoft.com>!
-
-AITracker.js uploaded to <https://M365x246423.sharepoint.com/sites/spoinsights/Style%20Library/AITracker.js>
-
-File is checked-out. Checking in major version of AITracker.js...
-
-Setting custom-action on all subsites to include AITracker.js in the HTML header...
-
-Checking SPWeb.UserCustomActions...
-
-Inserted custom-action into web: '<https://m365x246423.sharepoint.com/sites/spoinsights>'...
-
-Checking sub-webs for site 'Microsoft 365 Advanced Analytics Engine Classic'...
-
-18:39:04 - AITracker.js uploaded to site-collection root & referencing custom-actions inserted in all sub-sites!
-```
-
-This is what you should see if it worked.
+> The older `InstallSPOInsightsTracker.ps1` script (username + password, with a saved `SecureString.txt`) is retained but **will fail against SharePoint Online**, which no longer accepts basic authentication. Its full walkthrough and sample output are preserved on [Legacy SPO web setup](Legacy%20SPO%20Web%20Setup#legacy-deploy-aitracker-via-powershell).
 
 ## Deploy Modern UI Extension to App Catalog
 

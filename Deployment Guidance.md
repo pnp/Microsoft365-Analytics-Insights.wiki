@@ -66,7 +66,8 @@ SharePoint | Description
 -|-
 Site collection URLs | Where to deploy the tracking script & enable activity tracking. One URL per line.
 App catalog URL | Site collection of app catalogue for tenant.
-SharePoint credentials | Credentials of a user with site collection rights on each of the supplied site collections to install solution on.
+SharePoint sign-in | The installer opens your browser once so you can sign in. Use an account that is a SharePoint administrator **and** a site collection administrator on each of the supplied site collections. No password is stored, and no app registration is needed.
+Sign-in app ID | **Optional.** Only for tenants that block the built-in SharePoint Online Management Shell app — see [Legacy SPO web setup](Legacy%20SPO%20Web%20Setup#optional-use-your-own-entra-id-app-registration). If set, **Sign-in tenant** is required too.
 
 ## Configure solution components
 
@@ -194,17 +195,32 @@ See [Private endpoints](Private%20Endpoints) for the full private-networking gui
 
 #### SharePoint (Advanced Analytics & Insights Only)
 
->**Note:** You only need to do this if you are planning on using the SPO Insights part of the solution.
+>**Note:** This tab appears when **Track web traffic** or the **audit log** import is enabled on the Targets tab — the site list scopes both. But the SharePoint *install* (and the sign-in it needs) only happens when **Track web traffic** is on. With web tracking off, the site list is used purely as a URL filter, nothing is deployed to SharePoint, you are never asked to sign in, and none of the SharePoint prerequisites below apply.
 
-This page needs the credentials for the SharePoint sites where the tracking code (AITracker) is going to be injected. This is a highly privileged process, so site collection admin credentials are needed.
-
-Also, in this page is the list of site collections where AITracker is to be installed, and the app-catalogue URL to install the SharePoint Framework Extension package to.
+This page lists the site collections where AITracker is to be installed, and the app-catalogue URL to install the SharePoint Framework Extension package to.
 
 >How to create an app-catalogue: <https://learn.microsoft.com/en-us/sharepoint/use-app-catalog>
 
 ![SharePoint tab](media/screenshots/installer-tab-sharepoint.png)
 
 The "domain" field is taken from the Entra ID domain backing SharePoint & Microsoft 365.
+
+##### Signing in to SharePoint
+
+Installing the tracker is a highly privileged operation, so the installer asks you to sign in interactively. When the install reaches the SharePoint stage it **opens your default web browser once**; the resulting token is reused for the app catalog and for every target site, and is held in memory for the duration of the install only. No SharePoint password is ever stored in the configuration file.
+
+The account you sign in with needs:
+
+* **SharePoint Administrator** (or Global Administrator) — to upload and tenant-deploy the SPFx package to the tenant app catalog.
+* **Site Collection Administrator** on each site collection listed above — to create and secure the `SPOInsights` library and register the tracking custom actions.
+
+Because this is a normal browser sign-in, **MFA, Conditional Access, passkeys and FIDO2 all work**.
+
+**No app registration is required.** Any OAuth sign-in needs an Entra ID app registration behind it; rather than make you create one, the installer reuses an app Microsoft already publishes — the one behind the *SharePoint Online Management Shell* PowerShell module, the same identity `Connect-SPOService` uses. In most tenants it's already present, so there is nothing to create or consent to. It is a *delegated* sign-in, so it grants no standing access: the installer can only do what the signed-in administrator could already do.
+
+**Sign-in app ID** and **Sign-in tenant** are only for tenants that block that app, or organisations that want their own consent record — see [Optional: use your own Entra ID app registration](Legacy%20SPO%20Web%20Setup#optional-use-your-own-entra-id-app-registration). If you do set your own app ID, the tenant is required too.
+
+> Upgrading from an older release? The old embedded Internet Explorer pop-up login has been replaced by this browser sign-in. Nothing about already-tracked sites changes, and there is nothing to re-run. See [Legacy SPO web setup](Legacy%20SPO%20Web%20Setup) for the previous behaviour.
 
 #### Test the configuration
 

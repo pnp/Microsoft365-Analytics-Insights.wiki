@@ -23,6 +23,12 @@ Both audit-event migrations are idempotent — re-running the upgrade is safe an
 
 ### Installer changes
 
+* **SharePoint sign-in moved to your default browser.** The installer used to open an embedded Internet Explorer window and authenticate to SharePoint with cookies (via the legacy `OfficeDevPnP.Core` library). It now opens your **default web browser** and signs in with OAuth, so **MFA, Conditional Access, passkeys and FIDO2 work** — the long-standing `IdcrlException: The sign-in name or password does not match one in the Microsoft account system` failure on MFA-enabled accounts is gone. You also sign in **once per install** instead of once per site collection.
+  * **Nothing new to register.** Sign-in uses Microsoft's built-in *SharePoint Online Management Shell* application, so there is no third Entra ID app registration to create. A new optional **Sign-in app ID** field on the SharePoint tab lets tenants that block that application supply their own public-client app instead — see [Optional: use your own Entra ID app registration](Legacy%20SPO%20Web%20Setup#optional-use-your-own-entra-id-app-registration).
+  * **Only affects SharePoint web tracking.** If "Track web traffic" is off, the SharePoint tab is hidden, no sign-in is requested and none of this applies.
+  * **Admin action:** none for existing deployments. Already-tracked sites keep working and nothing needs re-running. If the installer machine is locked down, allow outbound HTTPS to `login.microsoftonline.com` and loopback (`http://localhost`) connections — see [Prerequisites → Network & firewall rules](Prerequisites#network--firewall-rules).
+  * **Config schema is now `2.2.0`** (additive): `SharePointConfig.AuthClientId` and `SharePointConfig.AuthTenantId`. Existing configuration files load unchanged.
+  * Previous behaviour and the legacy PowerShell tracker scripts are preserved on [Legacy SPO web setup](Legacy%20SPO%20Web%20Setup).
 * **Service Bus is now optional.** A new "Enable" checkbox in the installer lets admins skip provisioning the Service Bus namespace and queue. Service Bus is only needed for the Teams calls import (`CallQueueProcessor` / `CallRecordWebhookController`); the installer blocks enabling `Calls` import when Service Bus is disabled, the runtime logs a critical error and skips the call queue if Service Bus is missing while calls are enabled, and `CallRecordWebhookController` returns HTTP 503 with a clear message. Defaults to enabled for back-compat.
 * **Public-access-aware firewall / VNet handling.** When public network access is disabled on SQL Server or Redis, the installer now skips the firewall-rule tasks instead of failing with `DenyPublicEndpointEnabled`. When VNet is enabled with public access disabled and Graph usage report runbooks are configured, the installer warns that a Hybrid Worker VM is required so runbooks can reach SQL / Storage / Key Vault via private endpoints.
 
@@ -33,6 +39,10 @@ Both audit-event migrations are idempotent — re-running the upgrade is safe an
 * **Power BI workspace dedupe in merge SQL.** `insert_power_bi_events_from_staging_table.sql` now groups by key before merging so two events that reference the same workspace ID with different names no longer cause a unique-key violation.
 * **SharePoint org-URL filter scoping.** The `org_urls` filter is now only applied to SharePoint events, not to all workloads as before. This previously dropped legitimate non-SharePoint events for tenants with restrictive `org_urls` lists.
 * **SentEmail FK cascade fix.** Resolved multiple cascade paths on the `SentEmail` → `EmailAddress` relationship that would otherwise have blocked migration creation.
+
+### Code maintenance
+
+* **Dependency housekeeping.** The SharePoint client library (CSOM) has been replaced with direct SharePoint REST calls, and the deprecated Azure AD Graph, ADAL and legacy Azure REST client packages have been removed — none of them had any code behind them. NuGet packages are updated to their latest versions and all assembly binding redirects regenerated from the built output. **No admin action and no configuration change** — the installer behaves identically, it just ships considerably fewer files (eleven SharePoint assemblies dropped from the installer, nine from the website, which never used them).
 
 ### Behavioural change to review before upgrading
 
