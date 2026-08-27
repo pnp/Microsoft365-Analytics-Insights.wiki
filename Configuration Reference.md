@@ -42,7 +42,7 @@ ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHi
 
 See [Prerequisites → Permissions](Prerequisites#permissions) for the full permission detail and [What data is collected](Data%20Collection) for the resulting data.
 
-> **Removed in Stable build 1791: `GraphUserApps`.** Per-user Teams app-install tracking is gone — the flag is ignored if present, the import no longer exists, and `TeamsAppInstallation.ReadForUser.All` is no longer needed. Direct callers of `detail?category=app-installs` in User Data Lookup now receive **HTTP 400**. See [Data Collection → Per-user Teams apps tracking (removed)](Data%20Collection#per-user-teams-apps-tracking-removed).
+> **Removed in Stable build 1807: `GraphUserApps`.** Per-user Teams app-install tracking is gone — the flag is ignored if present, the import no longer exists, and `TeamsAppInstallation.ReadForUser.All` is no longer needed. Direct callers of `detail?category=app-installs` in User Data Lookup now receive **HTTP 400**. See [Data Collection → Per-user Teams apps tracking (removed)](Data%20Collection#per-user-teams-apps-tracking-removed).
 
 > **Before enabling `CopilotInteractionHistory`:** the importer stores prompt *statistics* only, never prompt or response text. But if [Cognitive Services](#cognitive-services-optional) is also configured, prompt text is sent to Azure AI Language to extract language, sentiment and keywords — and an extracted keyword can amount to a whole short prompt. Treat that as a new egress path for prompt content and scope the import with `UserGroupsFilter`; it is tenant-wide otherwise.
 

@@ -35,8 +35,13 @@ When a user interacts with Copilot without any file or meeting context (e.g. a g
 | App host | Which Copilot surface was used (e.g. Teams, Word, Excel, Outlook, Bing, M365App, etc). |
 | Agent | The Copilot agent involved, if any. Includes whether it is a custom agent (extracted from `AppIdentity`). |
 | Accessed resources | Documents and data sources Copilot referenced to generate the response (see below). |
-| Response messages | Message IDs of Copilot responses (user prompts are not tracked). |
-| AI models used | Names of AI models involved (e.g. `DEEP_LEO` for deep reasoning). |
+| Contexts | Every context attached to the interaction — where the user was when they used Copilot (see [Interaction contexts](#interaction-contexts)). |
+| Messages | Message IDs and reported sizes for **both** the user prompt and the Copilot response. **Neither prompt nor response text is stored** — only the identifier, the size, and a flag recording which of the two it is. |
+| AI models used | Names of AI models involved (e.g. `DEEP_LEO` for deep reasoning), together with the reported model provider and version. |
+| AI system plugins | Which plugins/connectors grounded the answer (e.g. web search). |
+| Thread ID | Identifier of the Copilot conversation thread, so interactions can be grouped into conversations. |
+| Client region | The user's region at the time of the interaction (e.g. `US`). |
+| Copilot log version | Version of the Copilot audit schema the record was emitted with. |
 | Credit estimate | Estimated Copilot Credits consumed, with a breakdown by category. |
 
 ### 2. File Interactions
@@ -78,7 +83,25 @@ For any interaction type, Copilot may reference documents and data sources to ge
 | Resource name | Display name of the resource. |
 | Site URL | SharePoint site URL of the resource (if applicable). |
 | Resource type | Type of resource (e.g. file, email, chat message). |
+| Action | What Copilot did with the resource — e.g. `Read`, `Written`. A single interaction can both read and write the same document, and those are recorded as separate rows. |
+| List item unique ID | The SharePoint list item unique ID backing the resource, where the payload supplies one. |
 | Sensitivity label | Microsoft Purview sensitivity label ID, if one is applied to the resource. |
+
+## Interaction contexts
+
+A Copilot interaction carries a *context* collection describing where the user was — a document, a Teams meeting, a channel, a chat. The engine resolves at most **one** file context and **one** meeting context into `copilot_event_files` / `copilot_event_meetings` for reporting.
+
+Every context is additionally recorded verbatim in `copilot_event_contexts`, so nothing is lost when an interaction has several:
+
+| Field | Description |
+|-|-|
+| Context reference | The context identifier — typically a document URL or a Teams thread ID. |
+| Context type | e.g. `docx`, `TeamsMeeting`, `TeamsChannel`, `TeamsChat`. |
+| Container ID | The container the context belongs to, e.g. a Teams team or a SharePoint container. |
+
+## AI system plugins
+
+Where the audit payload reports them, the plugins and connectors that grounded an answer are recorded (`copilot_ai_system_plugins`, linked per interaction by `copilot_event_ai_system_plugins`). Each plugin is identified by its ID, name and version; a version change is stored as a new row rather than rewriting the existing one, so history stays accurate.
 
 ## Credit Estimation
 
@@ -104,9 +127,31 @@ Assist365, Bing, BashTool, DevUI, Excel, Loop, M365AdminCenter, M365App, Office,
 
 If the `AgentName` and `AgentId` fields are not set in the audit event but `AppIdentity` contains an organisation ID, the engine extracts the agent name from the `AppIdentity` string (format: `Copilot.Studio.Default-{OrgId}-{AgentName}`). These are flagged as custom agents via the `is_custom_agent` column.
 
+## Fuller audit-field capture
+
+*Expanded in Stable build 1807.*
+
+The importer previously downloaded and parsed the full Copilot audit record but stored only part of it. It now keeps the rest as well. **No new API call, permission or import-cycle cost** — this is data that was already being fetched and then discarded:
+
+| Now stored | Previously |
+|-|-|
+| Every interaction context | Only the first file context and the first meeting context |
+| Accessed-resource `Action` and `listItemUniqueId` | Dropped |
+| AI system plugins that grounded the answer | Dropped |
+| Prompt messages, and message sizes | Response message IDs only |
+| AI model provider and version | Model name only |
+| Thread ID, client region, Copilot log version | Dropped |
+
+> **There is no backfill.** Office 365 Management Activity API content is only retrievable for about **7 days**, so these fields are populated for **newly imported interactions only**. Interactions imported before you upgrade keep `NULL` values and no child rows, and there is no way to recover them. The longer you leave the upgrade, the larger the gap in the middle of your history.
+
+Two consequences worth planning for:
+
+- **`copilot_event_messages` roughly doubles in row count**, because prompt rows are now imported alongside response rows (payloads typically carry one of each). Message *text* is still never stored.
+- **`copilot_event_accessed_resources` can gain rows for interactions it already covered**, because a resource that was both read and written in one interaction is now two rows rather than one collapsed row.
+
 ## Copilot usage reports
 
-*Added in Stable build 1791. Config flag: `GraphCopilotUsageReports`. Off by default.*
+*Added in Stable build 1807. Config flag: `GraphCopilotUsageReports`. Off by default.*
 
 Separate from everything above. The audit-feed import describes **interactions we observed**; this one pulls **Microsoft's own official Copilot usage reporting** from Graph — the same figures the Microsoft 365 admin centre shows, which is what customers will compare our numbers against.
 
@@ -123,11 +168,11 @@ Plus `copilot_usage_report_import_log`, one row per import run, so the Health pa
 - **Permission:** `Reports.Read.All`, admin-consented.
 - **Global cloud only.** Outside the global cloud these endpoints return 404, which the importer tolerates and records as the reason.
 - **A missing or unconsented grant now fails the import.** Previously a 403 was swallowed and recorded as an empty day, which read as "this tenant has no Copilot licences" and suppressed retry for 24 hours. It now surfaces the HTTP status on the Health page instead. A genuinely empty report is still a clean success.
-- **Retention:** these tables had no age bound before Stable build 1791 and grew forever. `Clean Old Data Data.sql` now purges them in 10,000-row batches. That script is **not** deployed by the installer — see [Updating the solution](Updating%20the%20solution).
+- **Retention:** these tables had no age bound before Stable build 1807 and grew forever. `Clean Old Data Data.sql` now purges them in 10,000-row batches. That script is **not** deployed by the installer — see [Updating the solution](Updating%20the%20solution).
 
 ## Copilot AI interaction history (prompt history)
 
-*Added in Stable build 1791. Config flag: `CopilotInteractionHistory`. Off by default, and deliberately harder to enable than the others.*
+*Added in Stable build 1807. Config flag: `CopilotInteractionHistory`. Off by default, and deliberately harder to enable than the others.*
 
 Imports Copilot prompt history from `/copilot/users/{id}/interactionHistory/getAllEnterpriseInteractions`.
 
@@ -163,13 +208,17 @@ All Copilot data is stored in the tables documented in the [Database Schema](Dat
 
 | Table | Purpose |
 |-|-|
-| `copilot_chats` | Core interaction record: app host, agent, credit estimate. Links to `audit_events`. |
-| `copilot_event_files` | File context: name, extension, URL, site. |
-| `copilot_event_meetings` | Meeting context: links to `online_meetings`. |
+| `copilot_chats` | Core interaction record: app host, agent, credit estimate, thread ID, client region, log version. Links to `audit_events`. |
+| `copilot_event_files` | File context: name, extension, URL, site. First file context only. |
+| `copilot_event_meetings` | Meeting context: links to `online_meetings`. First meeting context only. |
+| `copilot_event_contexts` | **Every** context on the interaction, unresolved and verbatim. |
+| `copilot_event_context_types` | Lookup for context types (`docx`, `TeamsMeeting`, …). |
 | `copilot_agents` | Agent definitions: name, agent ID, custom flag. |
-| `copilot_event_accessed_resources` | Resources Copilot referenced, with type and sensitivity label. |
-| `copilot_event_messages` | Response message IDs. |
-| `copilot_ai_models` / `copilot_event_ai_models` | AI models used per interaction. |
+| `copilot_event_accessed_resources` | Resources Copilot referenced, with type, action, list item ID and sensitivity label. |
+| `copilot_event_accessed_resource_actions` | Lookup for the action performed against a resource (`Read`, …). |
+| `copilot_event_messages` | Prompt and response messages: ID, size, and which of the two it is. No message text. |
+| `copilot_ai_models` / `copilot_event_ai_models` | AI models used per interaction, with provider and version. |
+| `copilot_ai_system_plugins` / `copilot_event_ai_system_plugins` | Plugins/connectors that grounded each answer. |
 | `sensitivity_labels` | Shared sensitivity label lookup. |
 
 ## Required Permissions

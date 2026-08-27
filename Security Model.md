@@ -55,7 +55,7 @@ The solution prefers **Entra ID (RBAC) authentication over keys** wherever the s
 
 ### Copilot prompt content
 
-*Applies to the `CopilotInteractionHistory` import, added in Stable build 1791. Off by default.*
+*Applies to the `CopilotInteractionHistory` import, added in Stable build 1807. Off by default.*
 
 Worth stating plainly, because it is the one place where user-authored content can leave the tenant.
 

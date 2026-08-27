@@ -72,7 +72,7 @@ Statistics that provides the details about which apps and platforms users have u
 
 ### Per-user Teams apps tracking (removed)
 
-**Removed in Stable build 1791.** The solution used to record which Teams apps each user had installed, one row per user per app per day, via `TeamsAppInstallation.ReadForUser.All` and the `GraphUserApps` flag.
+**Removed in Stable build 1807.** The solution used to record which Teams apps each user had installed, one row per user per app per day, via `TeamsAppInstallation.ReadForUser.All` and the `GraphUserApps` flag.
 
 It was removed because it grew faster than anything else in the schema for a report almost nobody used. What this means in practice:
 
@@ -122,7 +122,7 @@ The SQL database table schema is explained in [Database schema](Database%20Schem
 | AI models used | Model name (e.g. deep reasoning models). |
 | Response messages | Message ID per copilot interaction. |
 
-Stable build 1791 additionally persists several fields the importer previously parsed and discarded: every interaction context (not just the first file or meeting), AI system plugins, accessed-resource actions, message sizes, thread ID, client region, Copilot log version, and AI model provider/version. **There is no backfill** — Management Activity API content is only retrievable for 7 days, so these are populated for newly imported interactions only and existing rows keep `NULL`.
+Stable build 1807 additionally persists several fields the importer previously parsed and discarded: every interaction context (not just the first file or meeting), AI system plugins, accessed-resource actions, prompt messages and message sizes, thread ID, client region, Copilot log version, and AI model provider/version. **There is no backfill** — Management Activity API content is only retrievable for 7 days, so these are populated for newly imported interactions only and existing rows keep `NULL`. See [Copilot → Fuller audit-field capture](Copilot#fuller-audit-field-capture).
 
 ## Copilot usage reports (optional)
 
