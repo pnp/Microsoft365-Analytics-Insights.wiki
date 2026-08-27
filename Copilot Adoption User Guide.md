@@ -4,6 +4,12 @@ How to use the **Copilot Adoption** area of the admin site to decide who should 
 
 > This is the practical guide. If you want to know *why* the tool is designed the way it is, or you are adding a feature to it, read [Copilot Adoption Tool](Copilot-Adoption-Tool) instead — that page is the specification.
 
+> **About the screenshots.** Every screenshot on this page comes from a demo deployment populated with generated data. The user names, agent names and figures are fictional (Contoso, Fabrikam, Tailspin Toys and similar) — they illustrate the layout, not a real tenant.
+
+**Where to find it:** the portal splits into **Insights** and **Administration**. Copilot Adoption is the third item under Insights.
+
+![The portal, with Copilot Adoption in the Insights navigation](media/copilot-adoption-portal-landing.png)
+
 ---
 
 ## Contents
@@ -57,6 +63,10 @@ If an import is missing the page still works — it tells you what it could not 
 
 ## Your first fifteen minutes
 
+The period selector and the **Excel report** button sit top right; the six tabs and the headline cards are directly below them, followed by the first section, *Where you stand*. (The example below is showing a 90-day window.)
+
+![The Copilot Adoption page: period selector, Excel report button, tab strip, headline cards and the Where you stand gauges](media/copilot-adoption-adoption-top.png)
+
 1. Open **Copilot Adoption**. Leave the period on **Last 28 days** — it matches Microsoft's own reporting month, so your numbers will line up with theirs.
 2. Read the **red and amber headline cards**. *Reclaimable licences* is the money. *Habitual users* is whether the programme is working.
 3. Look at the two **gauges**. If adoption is high but habit is low, everybody opened Copilot once and stopped — a very common and very expensive pattern.
@@ -80,10 +90,18 @@ The executive view, in four numbered sections. They follow the order the questio
 - **Where you stand** — the adoption and habit rates as gauges against a judgement scale. The *gap between them* is the finding: adoption near 100% with a habit rate near zero means everyone opened it once.
 - **Adoption funnel** — licensed → ever used → active → habitual → champion. The narrowing is the point.
 
+![The adoption funnel, from licensed through to champion](media/copilot-adoption-overview-02-adoption-funnel.png)
+
 **2. What to do next**
 - **Enablement plan** — how many people need each action. **Click any row** to jump to the list of exactly those people, ready to filter further or export.
 - **Adoption by department** — worst first. This is your running order.
 - **Where the unmet demand is** — departments you could rebalance licences into rather than buy for.
+
+![The enablement plan: how many people need each intervention](media/copilot-adoption-overview-03-enablement-plan.png)
+
+![Adoption by department, worst first](media/copilot-adoption-overview-04-adoption-by-department.png)
+
+![Where the unmet demand is](media/copilot-adoption-overview-05-where-the-unmet-demand-is.png)
 
 **3. How Copilot is being used**
 - **How often people open Copilot** — raw active days a month, no scoring or weighting. Read it against the habit rate above: lots of "Daily" with a low habit rate means people open Copilot constantly and do very little with it.
@@ -93,10 +111,28 @@ The executive view, in four numbered sections. They follow the order the questio
 - **Usage concentration** — whether adoption is broad or carried by a handful of people.
 - **Who is doing the Copilot work** and **What Copilot is working on**.
 
+![How often people open Copilot, as raw active days per month](media/copilot-adoption-overview-06-how-often-people-open-copilot.png)
+
+![The shape of adoption: typical user against your own champions](media/copilot-adoption-overview-07-the-shape-of-adoption.png)
+
+![Frequency versus intensity, by department](media/copilot-adoption-overview-08-usage-frequency-and-intensity.png)
+
+![Usage concentration across cohorts of active users](media/copilot-adoption-overview-09-how-concentrated-usage-is.png)
+
+![Who is doing the Copilot work](media/copilot-adoption-overview-10-who-is-doing-the-copilot-work.png)
+
 **4. Trend and wider reach**
 - **Weekly trends** — active users, and interaction volume including unlicensed.
 - **Licensed and unlicensed side by side** — the reallocation view.
 - **Adoption by country** — for organisations that run enablement regionally.
+
+![Weekly active licensed users](media/copilot-adoption-overview-11-weekly-active-licensed-users.png)
+
+![Weekly Copilot volume, including unlicensed use](media/copilot-adoption-overview-12-weekly-copilot-volume.png)
+
+![Licensed and unlicensed use side by side, per department](media/copilot-adoption-overview-13-licensed-and-unlicensed-side-by-side.png)
+
+![Adoption by country](media/copilot-adoption-overview-14-adoption-by-country.png)
 
 > **Nothing on the Overview?** If the page says "No Copilot licences found", the analysis ran fine and simply found no one holding a Copilot licence. The page lists the three usual causes in the order worth checking — most often the licence import has not completed yet on a new installation.
 
@@ -108,9 +144,19 @@ Filter by band, **recommended action**, department, Cowork use, or **Disabled ac
 
 Arriving here by clicking a row of the enablement plan pre-sets the action filter. It is a normal filter in the toolbar, so you can widen it, narrow it further, or clear it.
 
+![The Licensed users tab: filters, engagement score, band and recommended action per user](media/copilot-adoption-tab-licensed.png)
+
 ### Unlicensed usage
 
 People using Copilot Chat with no licence, treated as a population in their own right. Microsoft's own reporting cannot see these people at all. Anyone in the **Frequent** or **Daily** tile has built a Copilot habit with no licence, no training and no prompting — the strongest licence case you have.
+
+![Habit formation without a licence, using the same buckets as the licensed population](media/copilot-adoption-unlicensed-01-habit-formation-without-a-licence.png)
+
+Two further cards show where that unlicensed demand is coming from — which surfaces it happens on, and which departments it sits in:
+
+![Where unlicensed Copilot is used](media/copilot-adoption-unlicensed-02-where-unlicensed-copilot-is-used.png)
+
+![Unlicensed use by department](media/copilot-adoption-unlicensed-03-unlicensed-use-by-department.png)
 
 ### Agents
 
@@ -118,13 +164,35 @@ Your Copilot agent estate, with a **Keep / Review / Retire / New** verdict and a
 
 An agent appears only once it has been *used* — the audit log records agents that ran, not agents that exist. **New** agents (first seen recently) are exempt from review on purpose: a brand-new agent with two users has not failed, it has not started.
 
+Three cards frame the estate before you get to the list. **Inventory health** is the size of the clean-up at a glance — every known agent gets exactly one verdict. **Where agent effort goes** shows how concentrated agent use is, which is usually a handful of agents carrying almost everything. **Agent usage by department** attributes that work to the people running it:
+
+![Inventory health: every agent gets exactly one verdict](media/copilot-adoption-agents-00-inventory-health.png)
+
+![Where agent effort goes: interactions per agent](media/copilot-adoption-agents-03-where-agent-effort-goes.png)
+
+![Agent usage by department](media/copilot-adoption-agents-01-agent-usage-by-department.png)
+
+The inventory lists every agent seen in the last 120 days, busiest first, and can be filtered by verdict or narrowed to custom agents only:
+
+![The agent inventory, with a Keep / Review / Retire / New verdict per agent](media/copilot-adoption-agents-02-agent-inventory.png)
+
 ### Licence opportunities
 
 Unlicensed users ranked by how strong the case for a licence is, each with a written justification you can paste into a request. Unlike the licensed list, the justification genuinely differs per person.
 
+![The Licence opportunities tab, ranked by business case with the strongest first](media/copilot-adoption-tab-opportunities.png)
+
+> **The Justification column sits off the right-hand edge.** This table is wider than the panel holding it, so at a typical window width the justification is only reachable by scrolling the table sideways — and it is squeezed into a narrow column when you get there, which is what makes the rows so tall. It is written out in full in the **Export CSV** and in the Excel report, so exporting is usually the faster way to read it.
+
+![The Justification column, revealed by scrolling the table to the right](media/copilot-adoption-opportunities-justification.png)
+
 ### How this is calculated
 
 Every formula, with worked examples and the full list of SKUs that were and were not counted as Copilot licences. Send sceptics here.
+
+Each method is its own expandable section. Below, *How the engagement score is calculated* is expanded to show the weightings, the formula and a worked example:
+
+![How this is calculated, with the engagement score section expanded to show its formula and a worked example](media/copilot-adoption-tab-method.png)
 
 ---
 
