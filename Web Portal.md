@@ -25,7 +25,7 @@ An in-app version of the Power BI reports, with a sub-area per workload. Workloa
 
 Each area charts usage over a configurable window (the last 3 months by default).
 
-**Licence activity** is always visible, including when its user-metadata prerequisite is disabled. It provides an executive SKU overview, separate workload activity distributions, department/country breakdowns, and role-protected administrative drill-down with ranking, UPN/email search and bounded paging. Its own date controls support presets and a validated custom UTC range. **Export to Excel** saves the current bounded snapshot with coverage and interpretation notes. See [Licence activity](Licence%20Activity) for access, prerequisites and important data limitations.
+**Licence activity (unreleased, available in `dev` only)** is always visible, including when its user-metadata prerequisite is disabled. It provides an executive SKU overview, separate workload activity distributions, department/country breakdowns, and role-protected administrative drill-down with ranking, UPN/email search and bounded paging. Its own date controls support presets and a validated custom UTC range. **Export to Excel** saves the current bounded snapshot with coverage and interpretation notes. See [Licence activity](Licence%20Activity) for access, prerequisites and important data limitations.
 
 ### Copilot Adoption
 Answers the two questions that decide Copilot spend:

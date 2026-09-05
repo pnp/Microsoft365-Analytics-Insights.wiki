@@ -1,6 +1,6 @@
 # Licence activity
 
-> **Availability:** this guide describes an unreleased feature. It is not in the current stable release; check the feature and release pull requests before planning an upgrade.
+> **Availability:** this feature is in `dev` through [feature PR #456](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/456), but is **not in the current stable release**. [Draft release PR #458](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/458) contains it and remains held for performance work. Do not treat the dev merge as a stable-release or scale-readiness approval.
 
 **Insights > Reports > Licence activity** is a high-level explorer for leaders reviewing Microsoft 365 usage and administrators reviewing licence assignments. It starts with assigned-user counts and separate Teams, Outlook, OneDrive, SharePoint and Copilot activity distributions. It does not analyse content or prompts, buy licences, or remove assignments.
 
@@ -107,6 +107,21 @@ Identical cold requests share work. A browser cancelling an obsolete request can
 
 The page does not use long-running `202` analysis polling. A failed or overloaded query returns a visible retryable error (`503` with `Retry-After`); failure is not presented as an empty successful report. ASP.NET session state remains disabled.
 
-**Known scale limit at the time of writing.** Each SQL command carries a 20-second timeout. On a synthetic 300,000-user, 50-SKU database with 7.8 million rows in each workload activity table, the **180-day** window did not complete inside that timeout, and the 7-day window was close to the intended budget. That measurement was taken on a local SQL instance rather than Azure SQL, so treat it as a relative signal, but plan on **shorter windows for very large tenants** and expect a retryable error rather than a slow page if a window is too wide. This is why the feature is not yet in a stable release; see the feature pull request for the current numbers.
+### Measured scale limitations: Azure SQL 200-400 DTUs
+
+The real Azure review used the same synthetic 300,000-user, 50-SKU database at **S4 / 200 DTUs** and **S6 / 400 DTUs**, with 7.8 million rows in each workload activity table. **Neither tier passed full acceptance.** Each SQL command retained its 20-second timeout, and each shared response retained its 30-second publication deadline.
+
+| Observed result | S4 / 200 DTUs | S6 / 400 DTUs |
+| --- | --- | --- |
+| Instrumented 7-day HTTP overview median | 11.937 seconds | 7.341 seconds |
+| Exact 180-day HTTP overview | 503 / timeout | 503 / timeout |
+| Completed cold/warm user pairs | 750 of 1,500 required | 750 of 1,500 required |
+| Managed/private process growth | 135.4 / 146.6 MiB | 152.4 / 160.5 MiB |
+
+The full narrow-window user matrix, search, paging, demographic views, concurrency and Excel cases completed. The first wide overview stopped the remaining matrix, and memory growth exceeded the predeclared 128-MiB bound. **The first uninstrumented 7-day adapter repeat also timed out at both tiers**, so the instrumented narrow medians are not a guarantee that choosing seven days avoids the problem.
+
+This was the real API/cache/SQL/export logic with an in-process HTTP client and server, including the SQL network path. It was not an IIS/App Service/Entra deployment test; SQL buffer/plan caches were retained and uncontrolled. Actual plans identified aggregation spills and expensive access paths. No permanent index, schema change, narrower date range or larger production timeout was introduced.
+
+Treat a retryable error as a real unavailable result, not evidence of zero activity. Do not repeatedly retry a wide window and assume a larger timeout or SKU will fix it. The current measured limitations and required follow-up are tracked in [draft release PR #458](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/458). The disposable benchmark database and all dedicated Azure resources were deleted and independently verified absent after the review.
 
 Privacy-safe `LicenceActivityLifecycle` events identify a run, stage and duration without logging query text, user payloads, search terms or filter values. Use these alongside SQL execution diagnostics to distinguish query execution, materialisation, projection, publication and web-host shutdown. Do not enable broad SQL/parameter logging against tenant data for this report.
