@@ -20,6 +20,12 @@ Two distinct kinds of access, both held by the runtime service principal:
 
 All Microsoft 365 access is **read-only** — the solution never writes back to your tenant's workloads.
 
+## Licence activity user-detail permission
+
+The [Licence activity report](Licence%20Activity) is aggregate-first. Its individual-user API and Excel exports containing users additionally require the `LicenceActivity.ReadUsers` application role in the portal sign-in token. Grant that role on the runtime application's enterprise application only to authorised administrators; the report's guide describes the setup.
+
+This permission is specific to the new licence-activity endpoints. It does not create an aggregate-only security boundary around the rest of the existing portal, separate Insights from Administration, or grant Microsoft Graph application permissions. Continue restricting access to the portal itself.
+
 ## Secrets & Key Vault
 
 - The runtime account's **client secret** is stored in **Key Vault** and read by the importer at run time; it is also present as the `ClientSecret` app setting created by the installer.

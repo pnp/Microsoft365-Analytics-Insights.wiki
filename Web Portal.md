@@ -9,7 +9,7 @@ The solution ships a web portal — the ASP.NET **Web** app service — that eve
 
 The portal opens on **Insights**. Each area has its own left-hand navigation; switching areas keeps you signed in and does not reload the page.
 
-> Access to the portal is controlled by Entra ID. We recommend restricting it to specific administrators — see [Verify the deployment](Verify). There is **no separate permission for the two areas**: anyone who can sign in can see both.
+> Access to the portal is controlled by Entra ID. We recommend restricting it to specific administrators — see [Verify the deployment](Verify). There is **no separate permission for the two areas**: anyone who can sign in can see both. The new Licence activity report additionally requires an application role for its individual-user drill-down and exports; this does not change other portal permissions.
 
 ---
 
@@ -21,9 +21,11 @@ The landing page. How much of each workload is in the database (audit events, we
 Use it as a quick "is data still arriving?" check. If the counts look wrong or the newest event is old, go to **Administration → Service health** for the reason.
 
 ### Reports
-An in-app version of the Power BI reports, with a sub-area per workload. Only workloads whose import is **enabled** appear here, so a missing section means "not turned on", not "broken" — you can confirm which imports are on under **Administration → Service configuration**.
+An in-app version of the Power BI reports, with a sub-area per workload. Workload charts appear when their import is **enabled** — confirm which imports are on under **Administration → Service configuration**.
 
 Each area charts usage over a configurable window (the last 3 months by default).
+
+**Licence activity** is always visible, including when its user-metadata prerequisite is disabled. It provides an executive SKU overview, separate workload activity distributions, department/country breakdowns, and role-protected administrative drill-down with ranking, UPN/email search and bounded paging. Its own date controls support presets and a validated custom UTC range. **Export to Excel** saves the current bounded snapshot with coverage and interpretation notes. See [Licence activity](Licence%20Activity) for access, prerequisites and important data limitations.
 
 ### Copilot Adoption
 Answers the two questions that decide Copilot spend:

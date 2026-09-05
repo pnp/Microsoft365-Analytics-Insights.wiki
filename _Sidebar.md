@@ -2,6 +2,7 @@
 * [Home](Home)
 * [What data is collected](Data%20Collection)
 * [The web portal](Web%20Portal)
+* [Licence activity](Licence%20Activity)
 * [Copilot data & stats](Copilot)
 * [Architecture & costs](Architecture%20and%20Costs)
 
