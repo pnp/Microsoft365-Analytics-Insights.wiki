@@ -55,6 +55,8 @@ The default is **the last four fully settled weeks**: 28 days ending on the late
 
 The **7-, 28-, 90- and 180-day presets** all end on that same settled Sunday and contain exactly the stated number of inclusive dates. The 90- and 180-day options are not rounded to whole weeks. The settlement delay is a default reporting boundary, not a guarantee that every workload has complete coverage.
 
+If the available Copilot evidence consists only of weekly D7 snapshots, an exact 90- or 180-day range can leave a leading portion uncovered because it begins part-way through a week. Healthy imports can therefore still produce partial or unknown Copilot evidence and no least-active ranking. Read the selected source and effective coverage; the report must not silently replace the requested range with a shorter whole-week period.
+
 Changing a licence, demographic filter, ranking or search preserves the reporting-period selection.
 
 The requested range is not a promise that every source has complete data for it. Read the workload coverage alongside the distributions:
@@ -105,6 +107,8 @@ The explorer aggregates, ranks, searches and pages in SQL. It does not load the 
 
 Identical cold requests share work. A browser cancelling an obsolete request cancels only its own wait, not another caller's shared query. At most four shared report loads are admitted concurrently per web process; a load can issue multiple SQL commands. A 30-second response/publication deadline begins when a shared run is admitted; a late result is rejected and cancellation is requested independently of the loader's cooperation. A timed-out operation keeps its concurrency slot until its SQL resources have finished cancelling or disposing, rather than admitting unlimited replacement queries. Completed JSON responses are capped at 1 MiB.
 
+Four report loads does **not** mean four SQL commands. One overview can hold one eligibility connection plus five workload connections. A process-wide limit allows six concurrent overview worker commands; user-page loads use one connection and command each. With the four-report admission limit, the code-derived mixed-load ceilings are ten open connections and eight active commands. These limits cover licence activity only, not other portal queries or importers.
+
 The page does not use long-running `202` analysis polling. A failed or overloaded query returns a visible retryable error (`503` with `Retry-After`); failure is not presented as an empty successful report. ASP.NET session state remains disabled.
 
 ### Measured scale limitations: Azure SQL 200-400 DTUs
@@ -123,5 +127,9 @@ The full narrow-window user matrix, search, paging, demographic views, concurren
 This was the real API/cache/SQL/export logic with an in-process HTTP client and server, including the SQL network path. It was not an IIS/App Service/Entra deployment test; SQL buffer/plan caches were retained and uncontrolled. Actual plans identified aggregation spills and expensive access paths. No permanent index, schema change, narrower date range or larger production timeout was introduced.
 
 Treat a retryable error as a real unavailable result, not evidence of zero activity. Do not repeatedly retry a wide window and assume a larger timeout or SKU will fix it. The current measured limitations and required follow-up are tracked in [draft release PR #458](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/458). The disposable benchmark database and all dedicated Azure resources were deleted and independently verified absent after the review.
+
+### Unmerged follow-up: not part of the tested dev baseline
+
+[Draft PR #457](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/457) contains additional query improvements and reproduced correctness fixes: consistent Copilot period-counter interpretation across aggregate and individual views, duplicate report-day handling, and preserving a valid browse page when an expired overview is renewed. It also moves to the last valid page if the renewed population has shrunk. These changes are **not yet merged into dev or included in draft release #458**, and were **not tested by the Azure baseline review above**. Passing correctness tests and code reviews do not remove the target-tier performance and memory hold.
 
 Privacy-safe `LicenceActivityLifecycle` events identify a run, stage and duration without logging query text, user payloads, search terms or filter values. Use these alongside SQL execution diagnostics to distinguish query execution, materialisation, projection, publication and web-host shutdown. Do not enable broad SQL/parameter logging against tenant data for this report.
