@@ -22,18 +22,11 @@ The tab stays visible even if imports are disabled. `GraphUsersMetadata` supplie
 
 Microsoft 365 workload measures use the existing `GraphUsageReports` import. Copilot prefers the official per-user `GraphCopilotUsageReports` source where it can answer the selected period, with supported imported evidence used as a fallback. Each workload identifies its source and coverage independently. A missing workload does not hide the feature.
 
-All users already authorised to sign in to the portal can see aggregate licence activity and export its aggregate snapshot. **Individual users and exports containing individual users additionally require the `LicenceActivity.ReadUsers` application role.** The server enforces this; it is not just a hidden button.
+Everyone authorised to sign in to the portal sees the whole report — the licence overview, the per-person list and every export. **There is no second permission level.** The report used to gate its individual-user drill-down behind a `LicenceActivity.ReadUsers` application role; that role was **removed**. If you created it for an earlier build you can delete it and remove its assignments — nothing reads it any more, and its absence does not restrict anything.
 
-To grant that role:
+Continue restricting who may sign in to the portal at all, as described in [Verify](Verify) and [Security model](Security%20Model) — that remains the control that matters.
 
-1. Open the Entra app registration used for the web portal's sign-in (the runtime application, not the installer's separate application).
-2. Under **App roles**, create an enabled role with a descriptive display name, **Users/Groups** as the allowed member type, and the exact value `LicenceActivity.ReadUsers`. Do not replace existing roles or alter the application's other settings.
-3. Open the corresponding **Enterprise application > Users and groups** and assign that role to the administrators who should inspect individual licence activity.
-4. Have those administrators sign out of the portal and sign back in so the new role is present in their sign-in token.
-
-This is an additional permission on the **new licence-activity user endpoints and exports only**. It does not separate the rest of Insights from Administration or change existing portal permissions. Continue restricting portal access as described in [Verify](Verify) and [Security model](Security%20Model).
-
-No database migration or installer saved-config schema change is required. The optional role assignment above is an Entra configuration step, not an installer JSON property.
+No database migration or installer saved-config schema change is required.
 
 ## Explore the population
 

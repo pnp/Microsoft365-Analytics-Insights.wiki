@@ -24,7 +24,7 @@ All Microsoft 365 access is **read-only** — the solution never writes back to 
 
 *Unreleased (`dev` only); see [draft release PR #458](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/458).*
 
-The [Licence activity report](Licence%20Activity) is aggregate-first. Its individual-user API and Excel exports containing users additionally require the `LicenceActivity.ReadUsers` application role in the portal sign-in token. Grant that role on the runtime application's enterprise application only to authorised administrators; the report's guide describes the setup.
+The [Licence activity report](Licence%20Activity) shows the same detail to everyone who can sign in to the portal — there is no second permission level, and the `LicenceActivity.ReadUsers` application role it once required has been removed. Control access by controlling **who may sign in to the portal at all**, as described below.
 
 This permission is specific to the new licence-activity endpoints. It does not create an aggregate-only security boundary around the rest of the existing portal, separate Insights from Administration, or grant Microsoft Graph application permissions. Continue restricting access to the portal itself.
 

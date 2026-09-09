@@ -64,6 +64,7 @@ Graph | AiEnterpriseInteraction.Read.All | **(Optional, and not granted by the i
 Graph | Mail.Read | (Optional) Reading mailbox sent items for the Sent Email Import feature. Required only when `SentEmails` is enabled in `ImportJobSettings`. See [Sent Email Import](https://github.com/pnp/Microsoft365-Analytics-Insights/tree/main/src/AnalyticsEngine/WebJob.Office365ActivityImporter.Engine/Graph/Email).
 Graph | User.Read.All | Resolving user IDs to email addresses. Required for various processes.
 Office 365 Management | ActivityFeed.Read | Reading audit data for SharePoint Online events, **and for Power Platform adoption events** (Power Apps, Power Automate, Power BI, Copilot Studio — read from both the legacy `PowerApps`/`MicrosoftFlow` workloads and the unified `PowerPlatform` admin activity feed). See [Power Platform auditing prerequisites](#power-platform-auditing-must-be-turned-on) below — the events will not flow unless Power Platform auditing is enabled per environment.
+Office 365 Management | ActivityFeed.ReadDlp | **(Optional, and not granted by the installer.)** Reading Data Loss Prevention policy events (the `DLP.All` feed). Required **only** when `ImportDlp` is enabled. This is a **separate grant from `ActivityFeed.Read`** with its own admin consent. **You do not need it for Copilot DLP reporting** — see [Data Loss Prevention import is optional, and is not what powers Copilot DLP reporting](#data-loss-prevention-import-is-optional-and-is-not-what-powers-copilot-dlp-reporting) below.
 Application Insights API | Data.Read | Reading Application Insights data. Only needed for web-traffic imports. 
 
 > **No longer required:** `TeamsAppInstallation.ReadForUser.All`. It existed for per-user Teams app-install tracking, which was **removed** in Stable build 1807. If it is still granted you can revoke it; nothing reads it any more. See [Data Collection → Per-user Teams apps tracking (removed)](https://github.com/pnp/Microsoft365-Analytics-Insights/wiki/Data-Collection#per-user-teams-apps-tracking-removed).
@@ -80,8 +81,28 @@ The `CopilotInteractionHistory` import is deliberately harder to turn on than th
 
 (Optional) If you need to access Yammer data, the setup needed is explained in [/export · Yammer Developer Site](https://developer.yammer.com/docs/data-export-api).
 
-##### Power Platform auditing must be turned on
+##### Data Loss Prevention import is optional, and is not what powers Copilot DLP reporting
 
+The `ImportDlp` toggle and its `ActivityFeed.ReadDlp` permission are **entirely optional**. The solution installs, runs and reports perfectly well without them, and the installer neither requests nor grants the permission.
+
+**The single most important point:** the "DLP impact on Copilot" report — which agents and people are being blocked, and by which policies — **does not need this permission or this toggle**. That data arrives on the Copilot interaction records you are already importing under `Copilot`.
+
+Why: DLP policies scoped to the **"Microsoft 365 Copilot and Copilot Chat"** location do **not** emit records on the `DLP.All` feed at all. Microsoft documents that feed's workloads as Exchange Online, Endpoint and SharePoint/OneDrive only. A Copilot block is instead reported *inside* the `CopilotInteraction` record, on `AccessedResources[].Status` and `AccessedResources[].PolicyDetails`, next to `AgentId` / `AgentName` — which is also the only reason per-agent attribution is possible at all. See [Audit logs for Copilot and AI applications](https://learn.microsoft.com/en-us/purview/audit-copilot).
+
+So the two DLP sources answer different questions:
+
+| | Needs `ActivityFeed.ReadDlp`? | Enabled by | Answers |
+|---|---|---|---|
+| Copilot-embedded DLP | **No** | `Copilot` (already on for Copilot reporting) | Which **agents** and people were blocked, and by which policies |
+| `DLP.All` feed | **Yes** | `ImportDlp` | Tenant-wide policy activity across Exchange, SharePoint/OneDrive and endpoint devices |
+
+Turn `ImportDlp` on only if you want that second, tenant-wide picture. Note it can **never** be attributed to a Copilot agent: DLP records carry the literal `UserKey = "DlpAgent"` and no agent identity, so the report shows them in their own section and deliberately does not join them to Copilot activity.
+
+**If you enable it without the permission, nothing else breaks.** The DLP subscription is treated as optional: the importer logs a warning naming the missing grant, drops that one feed for the cycle, and every other workload imports normally. Once an administrator consents, DLP data starts arriving on the next cycle with no reinstall.
+
+> **Privacy:** the solution deliberately does **not** request the separate *"Read DLP policy events including sensitive details"* permission. It records that a policy fired — the policy, rule, severity and action — and never the content that triggered it.
+
+##### Power Platform auditing must be turned on
 The `ActivityFeed.Read` permission lets the importer **read** Power Platform audit events from the Office 365 Management Activity API, but those events only exist if Power Platform auditing is enabled in the tenant. **No Power Platform adoption data will appear in reports until a Power Platform / global admin completes the steps below.**
 
 1. **Confirm Microsoft Purview Audit is enabled at the tenant level.** Usually on by default, but a tenant admin can verify (and turn it on if necessary) from the Microsoft Purview portal. See [Microsoft Purview auditing solutions overview](https://learn.microsoft.com/en-us/purview/audit-solutions-overview). This single setting is enough for Power BI / Fabric activity events to flow — there is no separate Power BI tenant toggle to enable.

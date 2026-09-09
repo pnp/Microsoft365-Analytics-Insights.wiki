@@ -9,7 +9,7 @@ The solution ships a web portal — the ASP.NET **Web** app service — that eve
 
 The portal opens on **Insights**. Each area has its own left-hand navigation; switching areas keeps you signed in and does not reload the page.
 
-> Access to the portal is controlled by Entra ID. We recommend restricting it to specific administrators — see [Verify the deployment](Verify). There is **no separate permission for the two areas**: anyone who can sign in can see both. The new Licence activity report additionally requires an application role for its individual-user drill-down and exports; this does not change other portal permissions.
+> Access to the portal is controlled by Entra ID. We recommend restricting it to specific administrators — see [Verify the deployment](Verify). There is **no separate permission for the two areas, and none within them**: anyone who can sign in can see everything, including the Licence activity report's per-person detail and the DLP impact report.
 
 ---
 
@@ -36,6 +36,16 @@ Answers the two questions that decide Copilot spend:
 Both lists export to CSV so they can be handed to department leads or attached to a licence request.
 
 For a walkthrough of the page and how to run a licence review with it, see the [Copilot Adoption user guide](Copilot%20Adoption%20User%20Guide).
+
+### DLP impact
+
+Where Microsoft Purview Data Loss Prevention policies stopped Microsoft 365 Copilot using content — which **agents** and which **people** were affected, how often, and which policies were responsible. Agent and person rows expand to show the individual policies behind their numbers.
+
+Blocked and **audited-only** are always separate columns, because a policy still in simulation matches without withholding anything; merging them would report users as blocked when they were not.
+
+**This needs no extra permission** — it reads the Copilot audit records the `Copilot` import already collects, which are the only place a DLP block can be attributed to a specific agent. A second, **optional** section shows tenant-wide DLP activity (Exchange, SharePoint/OneDrive, endpoints) and needs the `ImportDlp` toggle plus `ActivityFeed.ReadDlp` consent; it is kept separate because those records carry no agent identity.
+
+See [Copilot → DLP impact on Copilot](Copilot#dlp-impact-on-copilot).
 
 ---
 

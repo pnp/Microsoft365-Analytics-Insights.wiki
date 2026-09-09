@@ -221,6 +221,41 @@ All Copilot data is stored in the tables documented in the [Database Schema](Dat
 | `copilot_ai_system_plugins` / `copilot_event_ai_system_plugins` | Plugins/connectors that grounded each answer. |
 | `sensitivity_labels` | Shared sensitivity label lookup. |
 
+## DLP impact on Copilot
+
+Microsoft Purview DLP policies can stop Copilot using content. The **DLP impact** report (Insights → DLP impact) shows which **agents** and which **people** were affected, how often, and by which policies — agent and person rows expand to reveal the individual policies behind their numbers.
+
+> **This needs no extra permission and no extra import toggle.** It works with the `Copilot` import you already have on.
+
+That is not an accident of design, it is how Microsoft publishes the data. DLP policies scoped to the **"Microsoft 365 Copilot and Copilot Chat"** location do **not** emit records on the separate `DLP.All` audit feed — Microsoft documents that feed's workloads as Exchange Online, Endpoint and SharePoint/OneDrive only. A Copilot block is reported *inside* the `CopilotInteraction` record instead, on `AccessedResources[].Status` and `AccessedResources[].PolicyDetails`, alongside `AgentId` / `AgentName`. Those records are therefore the **only** source that can attribute a DLP block to a specific agent. See [Audit logs for Copilot and AI applications](https://learn.microsoft.com/en-us/purview/audit-copilot).
+
+### Blocked vs audited-only — read this before acting on the numbers
+
+Every figure is split into two columns, and the difference matters:
+
+| Column | Meaning |
+|-|-|
+| **Blocked** | The user did **not** get the content. |
+| **Audited only** | A policy matched but withheld nothing — typically a rule still in **simulation** (`RuleMode = "Audit only"`), or one whose actions are notify/report only. |
+
+A rule can list `BlockAccess` and still block nothing because it is running in simulation, so the two are never merged. The classification is deliberately conservative in both directions: an access failure carrying **no** policy detail is treated as *not DLP at all* (it is usually a deleted file or a permissions problem), and an action we don't recognise is treated as non-blocking rather than inventing a block.
+
+### The optional tenant-wide half
+
+The page's second section shows tenant-wide DLP activity (Exchange, SharePoint/OneDrive, endpoint devices) from the `DLP.All` feed. That part **is** optional and needs `ImportDlp` plus the separate `ActivityFeed.ReadDlp` consent — see [Prerequisites → Data Loss Prevention import is optional](Prerequisites#data-loss-prevention-import-is-optional-and-is-not-what-powers-copilot-dlp-reporting).
+
+It is shown in its own section, and is deliberately **never** combined with the Copilot figures: those records carry the literal `UserKey = "DlpAgent"` and no agent identity at all, so joining them to Copilot activity would imply an attribution the audit data cannot support.
+
+### Tables
+
+| Table | Purpose |
+|-|-|
+| `copilot_dlp_events` | One row per (blocked or audited resource × policy × rule) on a Copilot interaction. Links to `copilot_chats`, so the agent and user come with it. |
+| `dlp_rule_matches` | Tenant-wide rule matches from the `DLP.All` feed. Links to `audit_events`. No agent identity. |
+| `dlp_policies` / `dlp_rules` / `dlp_actions` | Shared policy, rule (with severity and rule mode) and action lookups, used by both sources. |
+
+> **Privacy:** the solution records that a policy fired — policy, rule, severity, action and the affected resource's name and sensitivity label — and never the content that triggered it. It deliberately does not request the separate *"Read DLP policy events including sensitive details"* permission.
+
 ## Required Permissions
 
 Copilot audit events are delivered through the Office 365 Management Activity API. The runtime application registration requires:
@@ -232,6 +267,8 @@ The two Graph-based Copilot imports need their own permissions on top:
 
 - **`Reports.Read.All`** — for [Copilot usage reports](#copilot-usage-reports).
 - **`AiEnterpriseInteraction.Read.All`** — for [Copilot AI interaction history](#copilot-ai-interaction-history-prompt-history). **Not granted by the installer**; needs explicit admin consent.
+
+Nothing extra is needed for [DLP impact on Copilot](#dlp-impact-on-copilot) — it reads the Copilot audit records above. `ActivityFeed.ReadDlp` is only for the **optional** tenant-wide DLP section.
 
 ### Meeting enrichment also needs a Teams application access policy
 

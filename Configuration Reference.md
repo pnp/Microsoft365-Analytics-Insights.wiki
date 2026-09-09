@@ -24,7 +24,7 @@ When running locally they come from the project's `App.config` / `Web.config`. S
 The single `ImportJobSettings` app setting is a `;`-separated list of flags controlling **which importers run**. Every flag defaults to `False` (opt-in), so you only list the ones you want `True` and order doesn't matter. A complete value with **every** flag:
 
 ```
-ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHistory=True;ImportPowerPlatform=True;WebTraffic=True;GraphUsageReports=True;GraphTeams=True;GraphUsersMetadata=True;Calls=True;SentEmails=True
+ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHistory=True;ImportPowerPlatform=True;ImportDlp=True;WebTraffic=True;GraphUsageReports=True;GraphTeams=True;GraphUsersMetadata=True;Calls=True;SentEmails=True
 ```
 
 | Flag | Enables | Needs |
@@ -39,12 +39,15 @@ ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHi
 | `Calls` | Teams call records (via the webhook + Service Bus queue). | `CallRecords.Read.All` + Service Bus. |
 | `SentEmails` | Sent-email import from each user's `sentitems` folder. | `Mail.Read`. |
 | `ImportPowerPlatform` | **Power Platform** workload — PowerApps, Power Automate, Power BI and Copilot Studio (all delivered via the `Audit.General` feed). **Opt-in / default off** (newer workload); when off these events are dropped at ingest and their staging merges don't run. Enabling it also subscribes the importer to `Audit.General`. | `ActivityFeed.Read`. |
+| `ImportDlp` | **(Optional.)** Tenant-wide **Data Loss Prevention** policy activity from the separate `DLP.All` feed — Exchange Online, SharePoint/OneDrive and endpoint devices. **Not needed for Copilot DLP reporting**, which rides on the Copilot interaction records under `Copilot`. Safe to leave off. | `ActivityFeed.ReadDlp` — a **separate grant** from `ActivityFeed.Read`, with its own admin consent, **not granted by the installer**. |
 
 See [Prerequisites → Permissions](Prerequisites#permissions) for the full permission detail and [What data is collected](Data%20Collection) for the resulting data.
 
 > **Removed in Stable build 1807: `GraphUserApps`.** Per-user Teams app-install tracking is gone — the flag is ignored if present, the import no longer exists, and `TeamsAppInstallation.ReadForUser.All` is no longer needed. Direct callers of `detail?category=app-installs` in User Data Lookup now receive **HTTP 400**. See [Data Collection → Per-user Teams apps tracking (removed)](Data%20Collection#per-user-teams-apps-tracking-removed).
 
 > **Before enabling `CopilotInteractionHistory`:** the importer stores prompt *statistics* only, never prompt or response text. But if [Cognitive Services](#cognitive-services-optional) is also configured, prompt text is sent to Azure AI Language to extract language, sentiment and keywords — and an extracted keyword can amount to a whole short prompt. Treat that as a new egress path for prompt content and scope the import with `UserGroupsFilter`; it is tenant-wide otherwise.
+
+> **`ImportDlp` is optional and safe to leave off.** It is **not** what powers the "DLP impact on Copilot" report — Copilot DLP blocks are carried on the Copilot interaction records themselves, so that report works with only the `Copilot` import and needs no DLP permission. `ImportDlp` adds the tenant-wide picture from the separate `DLP.All` feed, which can never be attributed to a Copilot agent. If you switch it on before an administrator has consented to `ActivityFeed.ReadDlp`, the importer logs a warning, skips that one feed and **every other workload keeps importing normally**. See [Prerequisites → Data Loss Prevention import is optional](Prerequisites#data-loss-prevention-import-is-optional-and-is-not-what-powers-copilot-dlp-reporting).
 
 ## Identity & authentication
 
