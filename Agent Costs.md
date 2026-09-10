@@ -1,0 +1,268 @@
+# Agent costs
+
+Reports what Microsoft charges you for **Copilot Studio agents**, and what agent workloads cost in **Azure**. Both imports are optional and off by default.
+
+Two separate things are imported, from two different Microsoft APIs:
+
+| Import | Source | Answers |
+|---|---|---|
+| **Copilot Studio credits** | Power Platform licensing API | Which agent burned Copilot Credits, on which day, doing what — and, where Microsoft reports it, which person |
+| **Azure costs** | Microsoft Cost Management | Daily Azure spend for the subscriptions and meters you point it at |
+
+Once imported, both appear on the **Agent costs** page in the portal (Insights → Agent costs).
+
+---
+
+## What this can and cannot tell you
+
+Read this before promising anyone a chargeback report.
+
+| Question | Answer |
+|---|---|
+| Which agent cost the most? | **Yes.** Per agent, per environment, per day. |
+| What was it charged *for*? | **Yes.** Billing feature, AI model, tool invoked, knowledge source, channel. |
+| Which *person* spent Copilot Studio credits? | **Yes, where your tenant's API supports it** — Microsoft added per-user reporting to the licensing API in July 2026. These are Microsoft's own figures; nothing is estimated or shared out. People are shown **by name (UPN)** — see the note below. |
+| Which *person* caused an Azure charge? | **No, and this can never be added.** Azure bills by resource. No Azure billing report — including the full cost export — records who caused a charge. |
+| What did Microsoft Cowork cost? | **Probably not here.** See [Microsoft Cowork](#microsoft-cowork) below. |
+
+> **The per-agent and per-person figures come from different Microsoft endpoints.** One is not a breakdown of the other, so their totals will not always match exactly. The portal says so on the page.
+
+> **People are matched to your directory automatically.** Microsoft's per-user report identifies each person by their Entra object ID (a GUID). The importer matches that against the object ID it already stores for every user it has imported, so the report shows the person's user principal name. Anyone it cannot match — most often somebody deleted from the directory, or created since the last user import — is shown as **"Unresolved user"** with the raw GUID, and **their credits are still counted**. Unresolved people are retried automatically on later import cycles, so a new starter normally resolves on the next run without you doing anything. Name resolution uses the **same Graph permission the user import already holds** — it needs no extra grant. To identify a GUID yourself, look it up in **Microsoft Entra ID → Users → search by Object ID**.
+> **The per-agent "people" counts cannot be added up.** Microsoft reports a distinct-user *count* per billed line. The same person appears under every agent they used, so summing those counts would report more users than you employ. The portal only ever shows the maximum, labelled "busiest slice".
+
+---
+
+## Prerequisites
+
+Both imports use the **runtime** app registration you already created ([App registrations setup](App%20Registrations%20Setup)). Neither works with only that registration's existing permissions — each needs one extra grant that the installer deliberately does **not** make for you, because both are tenant-wide privilege grants:
+
+| Import | Extra grant needed | Who can grant it |
+|---|---|---|
+| Copilot Studio credits | A Power Platform role for the runtime service principal | Power Platform Administrator |
+| Azure costs | `Cost Management Reader` on each scope you want to read | Owner / User Access Administrator on that scope (or a billing admin for EA/MCA) |
+
+---
+
+## Configuring Power Platform access
+
+This is the step people get stuck on. A valid token is **not** enough: Entra ID will happily issue your runtime app a token for the Power Platform API, and Power Platform will then refuse every request because the service principal has not been authorised inside Power Platform.
+
+The symptom is unmistakable:
+
+```json
+{"code":"ForbiddenAccess","message":"Caller is not an authorized app. Tenant '<your-tenant-id>'."}
+```
+
+There are two ways to authorise the service principal. Start with **Option A** — it is the modern path and grants far less. Fall back to Option B if the error persists; needing it is not a sign you did Option A wrong.
+
+> **Tested:** assigning `Power Platform reader` succeeds and is accepted at tenant scope. With an administrator token, the **entitlement** and **per-user** routes then return data. The **per-agent `/resources`** route was still refused in that test — including to a Global Administrator — so if your per-agent figures stay empty while per-user figures arrive, that is a known gap rather than a mistake in your setup.
+
+### Option A — assign a Power Platform role (least privilege, try first)
+
+You need the **Enterprise Application Object ID** of the runtime app — *not* its Application (client) ID. These are different GUIDs and using the wrong one is the most common mistake here.
+
+> Find it in **Microsoft Entra ID → Enterprise applications → [your runtime app] → Object ID**.
+> The Object ID under **App registrations** is a *different* value and will not work.
+
+Sign in as a **Power Platform Administrator** (or *Power Platform role-based access control administrator*) and run:
+
+```powershell
+Install-Module -Name Az.Accounts     # if you don't already have it
+
+$TenantId              = "<your tenant id>"
+$EnterpriseAppObjectId = "<runtime app's ENTERPRISE APPLICATION object id>"
+
+Connect-AzAccount -TenantId $TenantId
+$secure = (Get-AzAccessToken -TenantId $TenantId -ResourceUrl "https://api.powerplatform.com/").Token
+$token  = [System.Net.NetworkCredential]::new("", $secure).Password
+
+$headers = @{ Authorization = "Bearer $token"; 'Content-Type' = 'application/json' }
+
+$body = @{
+    roleDefinitionId  = "c886ad2e-27f7-4874-8381-5849b8d8a090"   # Power Platform reader
+    principalObjectId = $EnterpriseAppObjectId
+    principalType     = "ApplicationUser"
+    scope             = "/tenants/$TenantId"
+} | ConvertTo-Json
+
+Invoke-RestMethod -Method Post `
+    -Uri "https://api.powerplatform.com/authorization/roleAssignments?api-version=2024-10-01" `
+    -Headers $headers -Body $body
+```
+
+**Use `Power Platform reader`.** This import only reads. The built-in roles are:
+
+| Role | Role ID | Use for this? |
+|---|---|---|
+| Power Platform reader | `c886ad2e-27f7-4874-8381-5849b8d8a090` | ✅ Yes — least privilege |
+| Power Platform contributor | `ff954d61-a89a-4fbe-ace9-01c367b89f87` | No — grants write |
+| Power Platform owner | `0cb07c69-1631-4725-ab35-e59e001c51ea` | No |
+| Power Platform RBAC administrator | `95e94555-018c-447b-8691-bdac8e12211e` | No |
+
+Verify it took:
+
+```powershell
+(Invoke-RestMethod -Method Get `
+    -Uri "https://api.powerplatform.com/authorization/roleAssignments?api-version=2024-10-01" `
+    -Headers $headers).value |
+  Where-Object { $_.principalObjectId -eq $EnterpriseAppObjectId } |
+  Format-Table roleDefinitionId, scope, principalType
+```
+
+> ⚠️ **Power Platform RBAC role assignment is a preview feature** at the time of writing. If your tenant does not offer it, use Option B.
+
+### Option B — register as an admin application (legacy)
+
+The older mechanism, still supported, and the one the *"Caller is not an authorized app"* message historically refers to:
+
+```powershell
+Install-Module -Name Microsoft.PowerApps.Administration.PowerShell
+
+Add-PowerAppsAccount                                   # sign in as a Power Platform admin
+New-PowerAppManagementApp -ApplicationId "<runtime app's APPLICATION (CLIENT) ID>"
+```
+
+Note this one takes the **Application (client) ID**, not the Enterprise Application Object ID — the opposite of Option A.
+
+This grants the service principal tenant-wide Power Platform administrative access, which is considerably broader than `Power Platform reader` — so use it only if Option A did not clear the error.
+
+Historically, *"Caller is not an authorized app"* is the message this registration mechanism produces when it is missing, which is why it is worth trying even after a role assignment appears to have succeeded.
+
+### Then
+
+Restart the `Office365ActivityImporter` web-job (or wait for the next cycle) and check `dbo.agent_cost_import_log`.
+
+---
+
+## Configuring Azure Cost Management access
+
+1. Decide which **scopes** to read. A scope is a full resource path, most commonly a subscription:
+   `/subscriptions/00000000-0000-0000-0000-000000000000`
+   Billing-account, management-group, department and enrollment-account scopes are also supported.
+
+2. Grant the runtime service principal **`Cost Management Reader`** on each scope. For subscriptions and management groups this is a normal Azure RBAC assignment (Access control (IAM) → Add role assignment). For **EA and MCA billing-account** scopes the equivalent role is granted in the billing portal, *not* through Azure RBAC.
+
+3. For an **EA enrollment**, also make sure the *"AO view charges"* policy is enabled, or the subscription-scoped queries return nothing.
+
+4. Set `AzureCostScopes` (below) and restart the web-job.
+
+If the service principal is not authorised you will see the import log entry name the `Cost Management Reader` role explicitly.
+
+---
+
+## Turning the imports on
+
+Tick these in the installer, on the **Targets** page:
+
+- **Copilot Studio credits (per agent and per person — needs extra role)**
+- **Azure costs (needs AzureCostScopes app setting)**
+
+Both are off by default, and neither does anything until the matching permission above is in place.
+
+## Application settings
+
+Set these on the **App Service** (Configuration → Application settings). None are required except `AzureCostScopes`, which the Azure import will not run without.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `CopilotStudioCreditsIntervalHours` | `24` | Minimum hours between Copilot Studio credit imports. `0` runs every cycle. |
+| `CopilotStudioCreditsTrailingWindowDays` | `7` | How many days back to re-read each run, so restated usage days are corrected. Capped at 180 — the import makes at least one request **per day** in the window. |
+| `AzureCostScopes` | *(none)* | **Required for the Azure import.** Semicolon-separated Cost Management scopes. |
+| `AzureCostMeterFilterValues` | *(none)* | Semicolon-separated values to filter to. **Empty means import every meter at the scope** — see below. |
+| `AzureCostMeterFilterDimension` | `ServiceName` | Which dimension the filter matches. `MeterCategory` and `Meter` are the other sensible choices. |
+| `AzureCostGroupBy` | `ResourceId;Meter` | Which two dimensions to group by. **Cost Management allows a maximum of two** — more are ignored. |
+| `AzureCostTrailingWindowDays` | `5` | Minimum days back to re-read. The import automatically reaches further when an older billing period is still open. |
+| `AzureCostIntervalHours` | `24` | Minimum hours between Azure cost imports. |
+
+### Finding the right meter filter
+
+Leave `AzureCostMeterFilterValues` empty for the first run. The import then brings back **every meter at the scope** — including your ordinary infrastructure spend, which will look odd on a page titled "Agent costs". That is deliberate: it is how you discover what your own agent spend is actually called.
+
+Look at the Azure breakdown on the Agent costs page, identify the service or meter you care about, then set the filter and let the next run replace the data.
+
+> The import **replaces** each scope and window on every run, so narrowing the filter automatically removes the rows that no longer match. You do not need to clear the table by hand.
+
+### About `AzureCostGroupBy`
+
+Cost Management permits only **two** group-by clauses per query. Whichever dimensions you do not group by are simply not returned, and the portal will not offer them as a breakdown option.
+
+The default `ResourceId;Meter` is chosen because a resource ID contains the subscription and resource group, so two groupings still yield four usable dimensions. Choosing `ServiceName;Meter` instead gives you service-level reporting but loses per-resource detail.
+
+---
+
+## Microsoft Cowork
+
+Cowork is **not** billed through an Azure meter. Microsoft's own documentation routes it elsewhere:
+
+> *"Looking for information on Copilot Cowork or Work IQ API billing? These services are managed through the Microsoft admin center."*
+> — [Meters for Microsoft Copilot Pay-as-You-Go Services](https://learn.microsoft.com/en-us/microsoft-365/copilot/pay-as-you-go/meters)
+
+Cowork consumes **Copilot Credits**, managed under **Microsoft 365 admin center → Copilot → Cost Management**. That report *is* per user, but at the time of writing it is available only in the admin centre UI and as a manual CSV export — there is **no public API**, so this product cannot import it.
+
+If Microsoft later publishes an Azure meter for Cowork, the Azure cost import will pick it up as soon as you add it to `AzureCostMeterFilterValues` — no product update needed.
+
+---
+
+## Verifying it works
+
+Every run writes a row to `dbo.agent_cost_import_log`, whether it succeeded or not. This exists because several failure modes otherwise look identical to "there was nothing to import".
+
+```sql
+SELECT TOP 20 import_name, imported_utc, window_from, window_to, rows_read, rows_saved, error
+FROM dbo.agent_cost_import_log
+ORDER BY imported_utc DESC;
+```
+
+| `import_name` | What it covers |
+|---|---|
+| `CopilotStudioCredits` | Per-agent credit consumption |
+| `CopilotStudioUserCredits` | Per-person credit consumption |
+| `CopilotStudioCapacity` | Tenant entitlement / remaining capacity snapshot |
+| `AzureCostManagement` | Daily Azure spend |
+
+A healthy row has an empty `error`. `rows_read = 0` with an empty `error` is a *successful* import that genuinely found nothing.
+
+The **Agent costs** page surfaces the same information in plain English, and the [Health](Monitoring) page lists which imports are enabled.
+
+---
+
+## Troubleshooting
+
+### "Caller is not an authorized app"
+
+The runtime service principal has a valid token but has not been authorised inside Power Platform. See [Configuring Power Platform access](#configuring-power-platform-access). This is by far the most common cause of an empty Copilot Studio credit report.
+
+### The per-agent figures import, but there are no per-person figures
+
+The per-user routes are newer than the rest of the licensing API. If your tenant cannot serve them, the import records the failure against `CopilotStudioUserCredits` and **carries on** — the per-agent figures are unaffected and are still recorded as up to date.
+
+This is intentional. In testing against a live tenant, an unusable per-user route returned a persistent HTTP 500 rather than a clean "not found", so the import treats that read as best-effort rather than letting it block everything else.
+
+Check the `CopilotStudioUserCredits` row in `agent_cost_import_log` for the reason.
+
+### The Azure import is enabled but nothing appears
+
+In order of likelihood:
+
+1. `AzureCostScopes` is not set. The import log will say so explicitly.
+2. The service principal lacks `Cost Management Reader` on the scope. The import log names the role.
+3. The meter filter matches nothing. **A filter that matches nothing is indistinguishable from having no spend**, so the page and the log both call this out. Clear `AzureCostMeterFilterValues`, re-run, and see what actually comes back.
+4. For EA enrollments, the *"AO view charges"* policy is disabled.
+
+### Azure figures keep changing
+
+Expected. Azure re-estimates an open billing period several times a day and only finalises it a few days after the period ends. The portal marks such rows **"Estimate — can still change"**, and the import keeps re-reading them until the period closes, at which point they become **"Final — billing period closed"**.
+
+### An import stopped retrying
+
+If an import is *refused* (a permissions problem), it backs off to its normal interval instead of re-asking Microsoft every cycle — retrying cannot fix a missing role assignment. Fix the permission and the next scheduled run picks it up. To force it sooner, delete the Redis key `CopilotStudioCreditsLastImported` or `AzureCostLastImported`; restarting the web-job does **not** clear them, because they are stored in Redis.
+
+---
+
+## Related
+
+- [App registrations setup](App%20Registrations%20Setup)
+- [Security & permissions model](Security%20Model)
+- [Configuration reference](Configuration%20Reference)
+- [Copilot analytics](Copilot)
+- [Database schema](Database%20Schema)

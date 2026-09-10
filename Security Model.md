@@ -17,6 +17,11 @@ Two distinct kinds of access, both held by the runtime service principal:
 
 1. **Microsoft Graph & Microsoft 365 API permissions** (application permissions, admin-consented) — read-only access to the workloads you enable. Full list and per-permission reasons: [Prerequisites → Permissions](Prerequisites#permissions).
 2. **Azure RBAC roles** — data-plane access to the solution's own Azure resources (Storage, Redis, Service Bus, Cognitive). Assigned automatically by the installer on the resource group. Full list: [Prerequisites → Azure RBAC roles](Prerequisites#azure-rbac-roles-data-plane).
+3. **Optional agent-cost grants — deliberately NOT made by the installer.** Both of the agent-cost imports need a tenant-wide grant that would be inappropriate to make on your behalf, so both remain inert until an administrator grants them explicitly:
+   - **Copilot Studio credits** — a **Power Platform** role for the runtime service principal (`Power Platform reader` is sufficient and is the least-privilege option). Without it Power Platform issues a token and then refuses every request with *"Caller is not an authorized app"*.
+   - **Azure costs** — **`Cost Management Reader`** on each Cost Management scope you want to read. For EA/MCA billing-account scopes this is granted in the billing portal rather than through Azure RBAC.
+
+   Both are read-only. See [Agent costs](Agent%20Costs) for how to grant them and why they are separated out.
 
 All Microsoft 365 access is **read-only** — the solution never writes back to your tenant's workloads.
 

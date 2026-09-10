@@ -24,7 +24,7 @@ When running locally they come from the project's `App.config` / `Web.config`. S
 The single `ImportJobSettings` app setting is a `;`-separated list of flags controlling **which importers run**. Every flag defaults to `False` (opt-in), so you only list the ones you want `True` and order doesn't matter. A complete value with **every** flag:
 
 ```
-ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHistory=True;ImportPowerPlatform=True;ImportDlp=True;WebTraffic=True;GraphUsageReports=True;GraphTeams=True;GraphUsersMetadata=True;Calls=True;SentEmails=True
+ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHistory=True;ImportPowerPlatform=True;ImportDlp=True;CopilotStudioCredits=True;AzureCostManagement=True;WebTraffic=True;GraphUsageReports=True;GraphTeams=True;GraphUsersMetadata=True;Calls=True;SentEmails=True
 ```
 
 | Flag | Enables | Needs |
@@ -40,6 +40,8 @@ ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHi
 | `SentEmails` | Sent-email import from each user's `sentitems` folder. | `Mail.Read`. |
 | `ImportPowerPlatform` | **Power Platform** workload — PowerApps, Power Automate, Power BI and Copilot Studio (all delivered via the `Audit.General` feed). **Opt-in / default off** (newer workload); when off these events are dropped at ingest and their staging merges don't run. Enabling it also subscribes the importer to `Audit.General`. | `ActivityFeed.Read`. |
 | `ImportDlp` | **(Optional.)** Tenant-wide **Data Loss Prevention** policy activity from the separate `DLP.All` feed — Exchange Online, SharePoint/OneDrive and endpoint devices. **Not needed for Copilot DLP reporting**, which rides on the Copilot interaction records under `Copilot`. Safe to leave off. | `ActivityFeed.ReadDlp` — a **separate grant** from `ActivityFeed.Read`, with its own admin consent, **not granted by the installer**. |
+| `CopilotStudioCredits` | **Billed Copilot Studio consumption** (Copilot Credits) from the Power Platform licensing API — what Microsoft actually charged, per agent and, where the tenant's API supports it, per person. Distinct from `ImportPowerPlatform`, which imports Copilot Studio *activity* from the audit feed. | A **Power Platform role** for the runtime service principal (**not granted by the installer**). See [Agent costs → Configuring Power Platform access](Agent%20Costs#configuring-power-platform-access). |
+| `AzureCostManagement` | **Daily Azure spend** from Microsoft Cost Management, for the scopes and meters you configure. Resource-scoped, so it can never be attributed per user. | `Cost Management Reader` on each scope (**not granted by the installer**) plus the `AzureCostScopes` app setting. See [Agent costs](Agent%20Costs). |
 
 See [Prerequisites → Permissions](Prerequisites#permissions) for the full permission detail and [What data is collected](Data%20Collection) for the resulting data.
 
@@ -147,3 +149,20 @@ The non-fresh Graph imports run only once per their interval. To force them to r
 
 If CPU is still a concern at `Gentle`, the other lever is to **scale the App Service plan up** (e.g. B2/B3 or a Standard tier with more vCPUs) — see [Architecture and costs](Architecture%20and%20Costs).
 
+
+## Agent costs (optional)
+
+Settings for the two agent-cost imports. Only meaningful when `CopilotStudioCredits` / `AzureCostManagement` are enabled in `ImportJobSettings`. Full guidance, including the permission grants both need, is in [Agent costs](Agent%20Costs).
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `CopilotStudioCreditsIntervalHours` | `24` | Minimum hours between Copilot Studio credit imports. `0` = every cycle. |
+| `CopilotStudioCreditsTrailingWindowDays` | `7` | Days re-read each run so restated usage days are corrected. **Capped at 180** — the import makes at least one request *per day* in the window, so this is a direct multiplier on request count. |
+| `AzureCostScopes` | *(none)* | **Required for the Azure import**, which otherwise declines to run rather than guessing a subscription. `;`-separated Cost Management scopes, e.g. `/subscriptions/00000000-0000-0000-0000-000000000000`. |
+| `AzureCostMeterFilterValues` | *(none)* | `;`-separated values to filter to. **Empty imports every meter at the scope** — deliberately, so you can discover what your agent spend is called, then narrow. |
+| `AzureCostMeterFilterDimension` | `ServiceName` | Which dimension the filter matches. `MeterCategory` and `Meter` are the other sensible choices. Filtering is *not* limited by the grouping cap below. |
+| `AzureCostGroupBy` | `ResourceId;Meter` | Which dimensions to group by. **Cost Management allows at most two** and rejects a query with more, so anything beyond the first two is ignored with a warning. `ResourceId` is the default because the subscription and resource group can be recovered from it. |
+| `AzureCostTrailingWindowDays` | `5` | Minimum days re-read each run. The import automatically reaches further back while an older billing period is still open, so figures stop being marked "estimate" once Azure closes the period. |
+| `AzureCostIntervalHours` | `24` | Minimum hours between Azure cost imports. |
+
+> Their last-run flags are Redis keys `CopilotStudioCreditsLastImported` and `AzureCostLastImported` — delete them to force a re-run (see [Forcing a re-import](#forcing-a-re-import-clearing-the-last-run-flags)). Restarting the WebJob does **not** clear them when Redis is configured.

@@ -45,6 +45,7 @@
 * [Copilot analytics](Copilot)
 * [Copilot Adoption tool](Copilot%20Adoption%20Tool)
   * [User guide](Copilot%20Adoption%20User%20Guide)
+* [Agent costs](Agent%20Costs)
 
 ### Reference
 * [Configuration reference](Configuration%20Reference)
