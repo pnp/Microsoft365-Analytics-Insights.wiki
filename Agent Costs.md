@@ -261,8 +261,15 @@ If an import is *refused* (a permissions problem), it backs off to its normal in
 
 ## Related
 
+**The Copilot section**
+
+- [Copilot analytics](Copilot) — what Copilot data is collected, and when
+- [Copilot Adoption Tool](Copilot%20Adoption%20Tool) — who is paying for a licence they don't use, and who should have one
+- [Copilot Adoption – User Guide](Copilot%20Adoption%20User%20Guide) — the practical how-to
+
+**Elsewhere**
+
 - [App registrations setup](App%20Registrations%20Setup)
 - [Security & permissions model](Security%20Model)
 - [Configuration reference](Configuration%20Reference)
-- [Copilot analytics](Copilot)
 - [Database schema](Database%20Schema)

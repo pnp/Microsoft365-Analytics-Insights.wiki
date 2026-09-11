@@ -317,6 +317,12 @@ Agents appear only once they have been *used*. An agent built but never run is i
 
 ## Related pages
 
-- [Copilot Adoption Tool](Copilot-Adoption-Tool) — the specification and design principles
+**The Copilot section**
+
 - [Copilot analytics](Copilot) — what Copilot data is collected, and when
+- [Copilot Adoption Tool](Copilot-Adoption-Tool) — the specification and design principles
+- [Agent costs](Agent%20Costs) — what your Copilot Studio agents cost, and what they were charged for
+
+**Elsewhere**
+
 - [Monitoring](Monitoring) and [Health alerts](Health%20Alerts) — checking the imports are running

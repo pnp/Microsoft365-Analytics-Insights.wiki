@@ -157,7 +157,7 @@ The information is displayed in the matrix that can be changed dynamically based
 
 For audit events to be crawled, the table dbo.OrgUrls must have at least one row. If you are not using SPO Advanced Analytics your table will be empty.
 
-By default, `Audit.SharePoint` and `Audit.General` are crawled.
+By default, **no audit feed is crawled** — every import is opt-in. `Audit.SharePoint` is subscribed only when the `ActivityLog` flag is on, and `Audit.General` (which carries Copilot and Power Platform) only when `Copilot` or `ImportPowerPlatform` is on. See [Configuration reference → What to import](Configuration%20Reference#what-to-import--importjobsettings).
 
 You can add a new row with any content to enable audit logging crawling:
 

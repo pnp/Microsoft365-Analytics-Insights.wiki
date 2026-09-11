@@ -1,6 +1,30 @@
 # Copilot Analytics
 
-This page describes what Microsoft 365 Copilot data the analytics engine tracks, how it is collected, and when.
+Microsoft 365 Copilot is the area this solution goes deepest on. This page is the **reference for the Copilot data itself** — what is tracked, how it is collected, when it arrives, and which tables it lands in.
+
+## The Copilot section
+
+| Page | What it is for |
+|-|-|
+| **Copilot analytics** (this page) | What Copilot data the engine collects, the import schedule, credit estimation, prompt history, DLP impact and the database tables. |
+| **[Copilot Adoption Tool](Copilot%20Adoption%20Tool)** | The specification for the Copilot Adoption area of the portal — what every figure means and the rules a new feature has to satisfy. |
+| **[Copilot Adoption – User Guide](Copilot%20Adoption%20User%20Guide)** | The practical walkthrough: deciding who keeps a licence, who should get one, and where to spend enablement effort. |
+| **[Agent costs](Agent%20Costs)** | Copilot Studio credits and Azure spend per agent — what Microsoft charges you, and for what. |
+
+Copilot data also shows up elsewhere: [what data is collected](Data%20Collection#copilot-events) lists the Copilot feeds alongside every other workload, and the [database schema](Database%20Schema#copilot) documents the tables in full.
+
+### On this page
+
+* [Data source](#data-source) and [import schedule](#import-schedule)
+* [What is tracked](#what-is-tracked) — chat, file and meeting interactions
+* [Accessed resources](#accessed-resources), [interaction contexts](#interaction-contexts) and [AI system plugins](#ai-system-plugins)
+* [Credit estimation](#credit-estimation), [app hosts](#app-hosts) and [custom agent detection](#custom-agent-detection)
+* [Copilot usage reports](#copilot-usage-reports) — Microsoft's own official figures, from Graph
+* [Copilot AI interaction history](#copilot-ai-interaction-history-prompt-history) — prompt statistics, sentiment and keywords
+* [DLP impact on Copilot](#dlp-impact-on-copilot)
+* [Database tables](#database-tables) and [required permissions](#required-permissions)
+
+---
 
 ## Data Source
 
@@ -8,7 +32,7 @@ Copilot events are collected from the **Office 365 Management Activity API** usi
 
 Reference: <https://learn.microsoft.com/en-us/office/office-365-management-api/copilot-schema>
 
-For Copilot events to be imported, `Audit.General` must be included in the `ContentTypesListAsString` configuration key (it is by default). Additionally, the `ActivityLog` import task must be enabled in `ImportJobSettings`.
+For Copilot events to be imported, the **`Copilot` flag must be enabled in `ImportJobSettings`** (it is **off** by default). That is what subscribes the importer to the `Audit.General` feed — the installer derives `ContentTypesListAsString` from the flags you tick, and `Audit.General` is only added when `Copilot` or `ImportPowerPlatform` is on. Enabling `ActivityLog` alone subscribes to `Audit.SharePoint` and will **not** bring in any Copilot data.
 
 ## Import Schedule
 

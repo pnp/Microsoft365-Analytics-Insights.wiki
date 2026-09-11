@@ -3,8 +3,18 @@
 * [What data is collected](Data%20Collection)
 * [The web portal](Web%20Portal)
 * [Licence activity](Licence%20Activity)
-* [Copilot data & stats](Copilot)
 * [Architecture & costs](Architecture%20and%20Costs)
+
+### Copilot
+* [Copilot analytics](Copilot)
+  * [What is tracked](Copilot#what-is-tracked)
+  * [Credit estimation](Copilot#credit-estimation)
+  * [Usage reports](Copilot#copilot-usage-reports)
+  * [Prompt history](Copilot#copilot-ai-interaction-history-prompt-history)
+  * [DLP impact on Copilot](Copilot#dlp-impact-on-copilot)
+* [Copilot Adoption Tool](Copilot%20Adoption%20Tool)
+  * [User guide](Copilot%20Adoption%20User%20Guide)
+* [Agent costs](Agent%20Costs)
 
 ### Getting started
 * [Prerequisites](Prerequisites)
@@ -42,10 +52,6 @@
 * [Activity & Usage Analytics](Analytics)
   * [Runbook schedules](Runbook%20Schedules)
 * [Analytics data model](Analytics%20-%20Data%20model)
-* [Copilot analytics](Copilot)
-* [Copilot Adoption tool](Copilot%20Adoption%20Tool)
-  * [User guide](Copilot%20Adoption%20User%20Guide)
-* [Agent costs](Agent%20Costs)
 
 ### Reference
 * [Configuration reference](Configuration%20Reference)

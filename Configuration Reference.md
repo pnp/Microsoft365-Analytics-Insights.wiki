@@ -14,7 +14,7 @@ When running locally they come from the project's `App.config` / `Web.config`. S
 
 | Name | Purpose |
 |---|---|
-| `SPOInsightsEntities` | The analytics **SQL database** (Entity Framework). The single source of reporting data. |
+| `SPOInsightsEntities` | The analytics **SQL database** (Entity Framework). The single source of reporting data. Authenticates with **Microsoft Entra ID** when the string carries no `User ID` / `Integrated Security` / `Authentication=` keyword and the server is `*.database.windows.net` — otherwise a SQL login is used. See [Security Model → Microsoft Entra ID for Azure SQL](Security%20Model#microsoft-entra-id-for-azure-sql). |
 | `Redis` | Azure Cache for Redis (token & lookup cache). Authenticates with Entra ID RBAC when the cache has access keys disabled (no password in the string). |
 | `ServiceBus` | Service Bus namespace (Teams **Calls** queue). Only present when the Calls import is enabled. Authenticated with Entra ID RBAC — the SAS key in the string is ignored. |
 | `Storage`, `AzureWebJobsStorage`, `AzureWebJobsDashboard` | The storage account (WebJobs host + blob storage for logs and PowerShell SQL extensions). |
@@ -30,7 +30,8 @@ ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHi
 | Flag | Enables | Needs |
 |---|---|---|
 | `WebTraffic` | SharePoint web tracking (page hits, clicks, sessions, page metadata) via the AITracker JavaScript. | Application Insights + AITracker deployed to sites. |
-| `ActivityLog` | Audit-log import from the Office 365 Management Activity API (SharePoint, Exchange, Azure AD, Copilot, etc.). Power Platform is gated **separately** by `ImportPowerPlatform` below. | `ActivityFeed.Read`. |
+| `ActivityLog` | **SharePoint** audit-log import from the Office 365 Management Activity API (`Audit.SharePoint`) — file and page activity, sharing, syncs. Copilot and Power Platform ride the separate `Audit.General` feed and are gated by their own flags below. | `ActivityFeed.Read`. |
+| `Copilot` | **Microsoft 365 Copilot interactions** from the audit feed (`Audit.General`) — app host, agent (including custom agents), accessed resources, AI models, response messages and estimated Copilot Credits. Also what powers the **DLP impact on Copilot** report and the **Copilot Adoption** area. Independent of `GraphCopilotUsageReports`, which pulls Microsoft's own published figures instead. | `ActivityFeed.Read` (no extra grant). See [Copilot analytics](Copilot). |
 | `GraphUsageReports` | Daily/weekly usage reports (SharePoint, Teams, Outlook, OneDrive, Yammer, Microsoft 365 apps). | `Reports.Read.All`. |
 | `GraphTeams` | Teams metadata (teams, channels, tabs) and optional deep chat analytics. | `Group.Read.All` (+ delegated perms for deep analytics). |
 | `GraphUsersMetadata` | User attributes & SKUs for all seen users. | `User.Read.All`, `Organization.Read.All`. |
@@ -61,6 +62,19 @@ See [Prerequisites → Permissions](Prerequisites#permissions) for the full perm
 | `KeyVaultUrl` | Key Vault that holds the runtime secret / certificate. |
 | `UseClientCertificate` | `True` to authenticate the runtime account with a certificate instead of a client secret. See [Certificate authentication](Certificate%20Authentication). |
 
+### Azure SQL authentication (installer config)
+
+These live in the **saved installer configuration file**, not in App Service settings. They are additive — a configuration file saved before they existed loads as SQL authentication, the behaviour it was saved with.
+
+| Setting | Purpose |
+|---|---|
+| `SqlAuthMode` | `SqlLogin` (the zero value, and the default for older config files) or `EntraId`. Serialised **by name** — the literal string `EntraId`, not `Entra`. |
+| `SQLEntraAdminLogin`, `SQLEntraAdminObjectId`, `SQLEntraAdminPrincipalType` | The Microsoft Entra administrator to set on a **newly created** SQL server. Optional — defaults to the installer's own service principal, which is the identity that must sign in to apply the schema upgrade. Azure allows exactly one Entra administrator per server. The **installer** only sets it while creating a server. You can replace it yourself in the Azure portal, but doing so evicts the installer's principal and breaks the next schema upgrade — use `SQLEntraDatabaseUsers` to hand out data access instead. |
+| `SQLEntraDatabaseUsers` | Microsoft Entra users and groups given their own access to the database, as contained database users granted `db_owner`. Edited in the installer at **Azure Config → SQL database users…**. Each entry has a `Login` (UPN or group name, also used as the database user name), an optional `ObjectId` (resolved from the login via Microsoft Graph when blank — supply it if the app registrations cannot read the directory) and a `PrincipalType` of `User` or `Group`. Applied on every run, but only on a database using Entra ID authentication: SQL Server refuses to create external users over a SQL login. This is the supported way to let people query the data without reassigning the server's single Entra administrator. |
+| `SQLServerAdminUsername`, `SQLServerAdminPasswordHash` | **Deprecated**, but retained and still used on the SQL-login path. Greyed out in the installer when Entra is selected. |
+
+See [Security Model → Microsoft Entra ID for Azure SQL](Security%20Model#microsoft-entra-id-for-azure-sql) for how the App Service and Automation account are granted database access, and for the upgrade caveat.
+
 ## Cognitive Services (optional)
 
 | Setting | Purpose |
@@ -88,7 +102,7 @@ These are rarely changed. Most are set by the installer or left at their default
 | `DaysBeforeNowToDownload` | 6 | How many days back the activity importer downloads on each run. |
 | `ReadHitsDaysBeforeToday` | (unset) | How many days back to start reading web-traffic hits from Application Insights. Can also be passed via the `-readHitsDaysBeforeToday` command-line argument. |
 | `TimeChunkOverlapMinutes` | 5 | Overlap between time chunks to avoid missing events at boundaries. |
-| `MaxSummaryFetchConcurrency` | (importer default) | Parallelism when fetching usage-report summaries. |
+| `MaxSummaryFetchConcurrency` | `8` | Parallelism when fetching usage-report summaries. |
 | `ForceUsageReportsImport` | off | Forces a usage-reports import even if one ran recently (diagnostics). |
 | `ContentTypesListAsString` | `Audit.SharePoint` | Which Office 365 Management Activity API content types to subscribe to. |
 | `ResolveCopilotResourceMetadata` | `True` | Resolve Copilot **file/meeting** metadata (file name/site, meeting name/date) from the Graph. Set `False` to keep only Copilot **agent** metadata (agent id/name/type, cost, messages, accessed resources) and skip the per-event Graph resolution — this removes serial, network-bound calls from the save path when only Copilot **agent-level** reporting is needed. Optional; not written by the installer. |
@@ -102,7 +116,7 @@ These are rarely changed. Most are set by the installer or left at their default
 
 The two importer WebJobs (`Office365ActivityImporter` and `AppInsightsImporter`) run **continuously** on the **same App Service plan** as the website (Basic **B1** = 1 vCPU by default, **B2** in production). Each WebJob wakes on a fixed cycle and, by default, fans work out across many threads — so on a small plan you can see short bursts of **100% CPU**, which may trip tenant CPU alerts.
 
-These settings let you trade a little import speed for **lower, steadier CPU** without losing freshness on the data that needs it. **Audit events and web-traffic hits keep their normal cycle cadence at every level** — only the burst concurrency (and, at `Gentle`, the cycle pause) change. The other Graph imports (user metadata, user Teams apps, Teams crawl) change very little intraday, so by default they now run **once a day** instead of every cycle.
+These settings let you trade a little import speed for **lower, steadier CPU** without losing freshness on the data that needs it. **Audit events and web-traffic hits keep their normal cycle cadence at every level** — only the burst concurrency (and, at `Gentle`, the cycle pause) change. The other Graph imports (user metadata and the Teams crawl) change very little intraday, so at `Balanced` and `Gentle` they are gated to run **once a day** instead of every cycle. At the default `High` they still run every cycle.
 
 All of these are **optional** — they are *not* written by the installer. To change them, add the key on **App Service → Configuration → Application settings** and restart the WebJobs.
 
@@ -110,13 +124,13 @@ All of these are **optional** — they are *not* written by the installer. To ch
 
 | Value | Audit-load threads | Cycle pause | Non-fresh Graph imports* | Effect |
 |---|---|---|---|---|
-| `High` | 20 | 10 min | every cycle | Fastest, highest peak CPU — full pre-feature behaviour. |
-| `Balanced` **(default)** | 8 | 10 min | daily (24h) | Modestly eased; the recommended default. |
+| `High` **(default)** | 20 | 10 min | every cycle | Fastest, highest peak CPU — full pre-feature behaviour. |
+| `Balanced` | 8 | 10 min | daily (24h) | Modestly eased; a good first step if the plan runs hot. |
 | `Gentle` | 3 | 20 min | daily (24h) | Lowest CPU; imports take longer but stay well below 100%. |
 
-*\*Non-fresh Graph imports = user metadata, user Teams apps, and the Teams crawl. Audit events and web-traffic hits keep their normal cycle cadence at every level.*
+*\*Non-fresh Graph imports = user metadata and the Teams crawl. Audit events and web-traffic hits keep their normal cycle cadence at every level.*
 
-> **Upgrade note:** the default is **`Balanced`**, so existing installs ease up automatically after upgrading. Setting `ImportAggressiveness=High` fully restores the previous behaviour (including running the non-fresh Graph imports every cycle); `Gentle` gives the quietest footprint.
+> **The default is `High`**, which is the original behaviour — upgrading does **not** quietly slow your imports down. If the App Service plan is running hot, set `ImportAggressiveness=Balanced` (or `Gentle` for the quietest footprint); nothing changes until you do.
 
 ### Individual overrides
 
@@ -126,12 +140,35 @@ Any of these override the value the preset would otherwise supply:
 |---|---|---|
 | `MaxAuditReportLoadConcurrency` | preset (High 20 / Balanced 8 / Gentle 3) | Max parallel threads used to full-load audit reports from the Activity API. The main per-cycle CPU lever. |
 | `ImportCyclePauseMinutes` | preset (High/Balanced 10 / Gentle 20) | Minutes a WebJob waits between import cycles. |
-| `GraphMetadataImportIntervalHours` | preset (High 0 / Balanced 24 / Gentle 24) | Minimum hours between the **static** non-fresh imports (user metadata, user Teams apps). `0` = run every cycle. |
+| `GraphMetadataImportIntervalHours` | preset (High 0 / Balanced 24 / Gentle 24) | Minimum hours between the **static** non-fresh imports (user metadata). `0` = run every cycle. |
 | `GraphTeamsImportIntervalHours` | preset (High 0 / Balanced 24 / Gentle 24) | Minimum hours between **Teams** crawls. Separate from the above because Teams analytics (channel messages/reactions) is fresher — lower it to keep Teams current without un-gating the static imports. `0` = run every cycle. |
 | `ForceGraphMetadataImport` | off | One-off: bypass the gate for **all** of the non-fresh Graph imports on the next cycle(s). See [Forcing a re-import](#forcing-a-re-import-clearing-the-last-run-flags). |
-| `ImportStartStaggerMinutes` | half the cycle pause | One-off delay before the hits WebJob's first cycle, so the two WebJobs don't peak on the shared plan at the same time. `0` disables. |
+| `ImportStartStaggerMinutes` | `0` (disabled) | One-off delay before the hits WebJob's first cycle, so the two WebJobs don't peak on the shared plan at the same time. A good starting point is **half the cycle pause**. |
+| `MaxSqlCommitConcurrency` | preset (High 20 / Balanced 8 / Gentle 3) | Max parallel SQL commit operations. Lower this first if the **database** is the bottleneck rather than the App Service. |
 
 > The gate's "last run" timestamps are stored in **Redis** when it's configured (so the gate survives WebJob restarts), otherwise in an **in-memory fallback** (the gate still works but resets whenever the WebJob restarts). Redis read/write failures are **fail-open** — a cache blip never skips an import.
+
+### Copilot import pacing
+
+The two optional Graph-based Copilot imports are paced separately from `ImportAggressiveness`, because both are expensive per user and neither needs to be fresh by the hour.
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `GraphCopilotUsageReportsIntervalHours` | `24` | Minimum hours between [Copilot usage report](#what-to-import--importjobsettings) imports. `0` runs every cycle. Microsoft publishes these daily, so there is nothing to gain from going faster. |
+| `CopilotInteractionHistoryIntervalHours` | `24` | Minimum hours between Copilot prompt-history imports. `0` runs every cycle. |
+| `CopilotInteractionHistoryMaxUsersPerCycle` | `500` | **The main safety valve.** The interaction-history endpoint is **one HTTP call per user**, so an unscoped tenant-wide run at the 200,000-user design target would be 200,000 Graph calls per cycle. The import stops at this many users and resumes where it left off next cycle. Scope it properly with `UserGroupsFilter` as well. |
+| `CopilotInteractionHistoryMaxDaysBackOnFirstRun` | `30` | How far back to reach for a user the importer has never seen. Bounds the initial backfill. |
+| `CopilotInteractionHistoryEmptyUserBackOffHours` | `72` | How long to wait before re-checking a user who returned nothing — typically someone without the `M365_COPILOT_BUSINESS_CHAT` service plan. Stops the import spending its per-cycle budget on users who will never have data. |
+| `SentEmailNoMailboxRetryHours` | `24` | How long to wait before retrying a user whose mailbox could not be read by the optional [sent-email import](#what-to-import--importjobsettings). |
+
+### Environment-variable switches
+
+Two further controls are read from the **environment** rather than from the settings above (`AUDIT_PERBATCH_DEDUP_CACHE` in the previous table is the third). On App Service, application settings are surfaced as environment variables, so you still set them under **Configuration → Application settings**.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `AUDIT_MAX_CONCURRENT_SAVES` | `1` (strictly serial) | How many audit batches may commit in parallel. `1` is the original serial path against the single shared staging table; **above 1** each save builds its own sharded staging table and only the shared-table writes (the merge and the metadata pass) stay serialised. Anything that is not a whole number greater than 1 — unset, blank, non-numeric, zero or negative — leaves the serial default. **Validate in a non-production environment before using it.** |
+| `AI_USAGE_REPORT_SAVE_DIAGNOSTICS` | off | Opt-in, privacy-safe per-stage diagnostics for the daily usage-report save path, emitted to Application Insights. Accepts a truthy value (e.g. `true`/`1`). Off by default and a no-op when unset, so the hot path keeps its normal cost. |
 
 ### Forcing a re-import (clearing the last-run flags)
 

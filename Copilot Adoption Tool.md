@@ -4,7 +4,7 @@ This page is the **specification** for the Copilot Adoption area of the admin si
 
 > **Looking for how to use it?** See the [Copilot Adoption User Guide](Copilot-Adoption-User-Guide) — walkthroughs, worked scenarios, a glossary, and what each warning means.
 
-> **Use this page whenever the tool is changed.** Every pull request that adds or alters a figure, chart, list or export in this area should be reviewed against the [feature review checklist](#feature-review-checklist) at the bottom, and this page should be updated in the same change. If a proposed feature does not fit the purpose below, that is a finding worth raising rather than a reason to quietly widen the scope.
+> **Use this page whenever the tool is changed.** Every pull request that adds or alters a figure, chart, list or export in this area should be reviewed against the [feature review checklist](#6-feature-review-checklist) at the bottom, and this page should be updated in the same change. If a proposed feature does not fit the purpose below, that is a finding worth raising rather than a reason to quietly widen the scope.
 
 ---
 
@@ -594,7 +594,14 @@ Telemetry never changes request behaviour: every tracking call in this feature i
 
 ## Related pages
 
+**The Copilot section**
+
 - [Copilot analytics](Copilot) — what Copilot data is collected and when
+- [Copilot Adoption – User Guide](Copilot%20Adoption%20User%20Guide) — the practical how-to for this tool
+- [Agent costs](Agent%20Costs) — Copilot Studio credits and Azure spend per agent
+
+**Elsewhere**
+
 - [Activity & Usage Analytics](Analytics)
 - [Analytics data model](Analytics%20-%20Data%20model)
 - [Configuration reference](Configuration%20Reference)

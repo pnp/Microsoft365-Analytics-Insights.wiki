@@ -1,4 +1,10 @@
-## master - next release (DB schema update required)
+> **This page is a historical archive. It is not the current release notes.**
+>
+> Current, operator-facing release notes live on **[GitHub Releases](https://github.com/pnp/Microsoft365-Analytics-Insights/releases)** — that is the authoritative source, and it is where every build from **1604 onwards** is documented, including the schema migrations each one carries and the upgrade steps they need.
+>
+> The newest entry below describes changes that shipped in **build 1604**. Anything after that — the Copilot usage reports, prompt history, Copilot Adoption Tool, Licence activity, agent costs, DLP impact on Copilot, Entra ID authentication for Azure SQL, and the audit/Yammer/Stream table retirement — is on GitHub Releases, and the resulting schema is documented in [Database schema](Database%20Schema) and [What data is collected](Data%20Collection).
+
+## build 1604 (DB schema update required)
 
 This release introduces several new features and an important schema repair. **It contains database schema changes that must be applied before the new binaries are run.** If you have a large `audit_events` table (50M+ rows) please read [Audit Events FK Upgrade](Audit%20Events%20FK%20Upgrade) before starting — the FK validation step can take from minutes to hours depending on table size and SQL tier.
 

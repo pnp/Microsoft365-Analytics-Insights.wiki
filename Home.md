@@ -6,6 +6,25 @@
 
 Microsoft 365 Advanced Analytics is an open-source engine that continuously collects *enhanced* usage data from across Microsoft 365 — SharePoint, Teams, Outlook, OneDrive, Viva Engage (Yammer), Copilot, Power Platform and more — into a **single SQL database you own**. Reporting and dashboards then build on that dataset, so you can analyse adoption, engagement and ROI in ways the built-in reports can't.
 
+**Copilot is where this solution goes deepest**, and it is where most people start — see below.
+
+## Copilot analytics
+
+Microsoft's own Copilot reporting tells you how many people were "active". This solution tells you *who*, *in which apps and agents*, *against which files*, *at what cost* — and keeps the history for as long as you want it.
+
+[![The Copilot Adoption overview in the portal](media/copilot-adoption-adoption-top.png)](Copilot%20Adoption%20User%20Guide)
+
+<sub>The Copilot Adoption overview, captured from a demo deployment populated with generated data — the names and figures are fictional.</sub>
+
+| Start here | What it gives you |
+|-|-|
+| **[Copilot analytics](Copilot)** | The data itself: every interaction with its app host, agent (including custom agents), accessed resources, AI models, response messages and estimated Copilot Credits — plus optional [prompt-history statistics](Copilot#copilot-ai-interaction-history-prompt-history) (never the prompt text), [Microsoft's own usage reports](Copilot#copilot-usage-reports) and [DLP impact](Copilot#dlp-impact-on-copilot). |
+| **[Copilot Adoption Tool](Copilot%20Adoption%20Tool)** | The portal area that answers the two spending questions: who is paying for a licence they don't use, and who would benefit from one they don't have. Grades engagement 0–100, counts *unlicensed* Copilot Chat use as proven demand, and exports the lot with department, manager and job title. |
+| **[Copilot Adoption – User Guide](Copilot%20Adoption%20User%20Guide)** | How to actually run a licence-reclaim review, plan an enablement programme, and prove it worked. |
+| **[Agent costs](Agent%20Costs)** | What your **Copilot Studio agents** cost in Copilot Credits, and what agent workloads cost in **Azure** — per agent, per day, and (where Microsoft reports it) per person. |
+
+> **Permissions and timing.** Copilot collection is switched on with the **`Copilot`** flag in `ImportJobSettings` (off by default), which subscribes the importer to the `Audit.General` audit feed. It needs **no extra Entra consent** — it rides the same `ActivityFeed.Read` grant as the standard activity import, and so does [DLP impact](Copilot#dlp-impact-on-copilot). Expect a **2–3 day delay** between an interaction and its audit event appearing. The other optional Copilot feeds — [usage reports](Copilot#copilot-usage-reports), [prompt history](Copilot#copilot-ai-interaction-history-prompt-history) and [agent costs](Agent%20Costs) — each need their own grant, and meeting enrichment additionally needs a [Teams application access policy](Copilot#meeting-enrichment-also-needs-a-teams-application-access-policy). Full list: [required permissions](Copilot#required-permissions).
+
 ## Why it's more than the built-in reports
 
 | | Microsoft 365 built-in reports | Microsoft 365 Advanced Analytics |
@@ -20,9 +39,9 @@ Microsoft 365 Advanced Analytics is an open-source engine that continuously coll
 
 ## What you can do with it
 
+- **Track Copilot adoption & ROI** — who's using it, in which apps and agents, against which files and resources, and what the agents cost.
 - **Measure real adoption** by department, region, role or license — not just tenant-wide totals.
 - **See how SharePoint is actually used** — page hits, sessions, link clicks, searches, performance, geography and device, down to the page.
-- **Track Copilot adoption & ROI** — who's using it, in which apps and agents, against which files and resources.
 - **Right-size licensing** with per-user, per-app usage history.
 - **Watch Teams call quality** and meeting habits at the session level.
 - **Trend over years**, not weeks, with history you keep.
@@ -39,8 +58,7 @@ Optional during install: [private endpoints](Private%20Endpoints) and [certifica
 
 ## Understand the solution
 
-* **[What data is collected](Data%20Collection)** — the full data-collection map across SharePoint, Teams, Outlook, OneDrive, Viva Engage, Copilot, Power Platform and more.
-* **[Copilot analytics](Copilot)** — the Copilot-specific stats and data recorded: app hosts, agents (including custom agents), accessed resources, AI models, response messages and estimated Copilot Credits, plus the tables they land in.
+* **[What data is collected](Data%20Collection)** — the full data-collection map across SharePoint, Teams, Outlook, OneDrive, Viva Engage (Yammer), Copilot, Power Platform and more.
 * **[Architecture & costs](Architecture%20and%20Costs)** — the Azure components used, performance tiers, and indicative running costs.
 * **[Database schema](Database%20Schema)** — the SQL tables the data lands in.
 
@@ -48,8 +66,8 @@ Optional during install: [private endpoints](Private%20Endpoints) and [certifica
 
 Some of these require additional configuration after the engine is installed (see [Additional solutions](Deployment%20Guidance#additional-solutions)).
 
+* **[Copilot](Copilot)** — Copilot usage, adoption and agent-cost reporting. See [Copilot analytics](#copilot-analytics) above.
 * **[Activity & Usage Analytics](Analytics)** — Power BI reporting over the collected dataset (see also the [data model](Analytics%20-%20Data%20model)).
-* **[Copilot Analytics](Copilot)** — Copilot usage and adoption reporting.
 * **SharePoint Insights** — an additional solution built on the engine (see the repository).
 
 ## Operate & maintain

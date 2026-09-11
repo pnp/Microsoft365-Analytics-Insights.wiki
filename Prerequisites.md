@@ -145,6 +145,15 @@ Beyond the API permissions above, the runtime service principal needs **data-pla
 
 > **Key Vault:** the runtime service principal is granted **secret Get/List** via a Key Vault **access policy** (not an Azure RBAC role) so it can read the runtime secret. The installer adds this automatically.
 
+> **The optional agent-cost imports need two grants the installer deliberately does NOT make.** Both are tenant-wide or subscription-wide privilege grants, so they are left to an administrator who can make that decision:
+>
+> | Import | Grant needed | Scope | Who can grant it |
+> |---|---|---|---|
+> | **Copilot Studio credits** (`CopilotStudioCredits`) | A **Power Platform role** for the runtime service principal | Tenant | Power Platform Administrator |
+> | **Azure costs** (`AzureCostManagement`) | **Cost Management Reader** | Every scope you want to read | Owner / User Access Administrator on that scope, or a billing admin for EA/MCA |
+>
+> The Azure import additionally does nothing until you set the **`AzureCostScopes`** app setting — it has no default. Without these, ticking the boxes produces authorization failures or an empty report rather than data. Full setup: [Agent costs](Agent%20Costs).
+
 ---
 
 ## Deployment credentials

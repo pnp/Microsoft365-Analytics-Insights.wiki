@@ -54,13 +54,15 @@ Statistics focused on adoption. All information is historical, and a snapshot ke
 |-|-|
 | User activity. More information on fields in activity reports: [https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports?view=o365-worldwide\#which-activity-reports-are-available-in-the-admin-center](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports?view=o365-worldwide#which-activity-reports-are-available-in-the-admin-center) | By user: Files viewed or edited. Files synced. Files shared internally. Files shared externally. Storage used in bytes. Active file count. Total file count. |
 
-## Yammer Messages & Usage
+## Viva Engage (Yammer) Usage
 
 Statistics focused on groups & user activity. All information is historical, and a snapshot kept each day the solution is running.
 
 | Element | Description |
 |-|-|
-| Yammer activity. More information on fields in activity reports: [https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports?view=o365-worldwide\#which-activity-reports-are-available-in-the-admin-center](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports?view=o365-worldwide#which-activity-reports-are-available-in-the-admin-center) | By user: Posted count. Read count. Liked count. By group: Posted count. Read count. Liked count. Member count By all messages (global - in preview): Total count. Likes count. Replies count. Followers count. |
+| Yammer activity. More information on fields in activity reports: [https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports?view=o365-worldwide\#which-activity-reports-are-available-in-the-admin-center](https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/activity-reports?view=o365-worldwide#which-activity-reports-are-available-in-the-admin-center) | By user: Posted count. Read count. Liked count. By group: Posted count. Read count. Liked count. Member count. |
+
+> **The legacy Viva Engage *message* import has been retired.** It had not been written to for years, and its tables (`yammer_messages`, `yammer_msg_to_stream`) were removed by the `RetireUnusedAuditYammerStreamTables` migration. Per-message detail — total/likes/replies/followers counts and the Stream-embed relation — is therefore **no longer collected**. The Viva Engage **usage reports** above are a different import and are unaffected.
 
 ## User Apps and Platforms Usage
 
@@ -82,17 +84,15 @@ It was removed because it grew faster than anything else in the schema for a rep
 - **`TeamsAppInstallation.ReadForUser.All` is no longer needed** and can be revoked.
 - **Existing history is not deleted.** The three add-on tables are dropped only if all three are empty; if you hold data they are retained read-only, along with their reporting views — but reachable only via SQL and those views, not the API.
 
-## Stream Activity
+## Stream Activity (retired)
 
-Statistics focused on stream activity. All information is historical, and a snapshot kept each day the solution is running.
+**Microsoft Stream (Classic) has been retired by Microsoft**, so no tenant produces these events any more. The dedicated Stream tables (`stream_videos`, `event_meta_stream`) and the Streams-to-Yammer post relation were removed by the `RetireUnusedAuditYammerStreamTables` migration.
 
-| Element | Description |
-|-|-|
-| Stream activity. More information on Stream events - <https://techcommunity.microsoft.com/t5/microsoft-stream-archive/microsoft-stream-audit-events-now-in-office-365-security-amp/ba-p/285203> | By user: Videos watched & edited, with which client application. Streams-to-Yammer post relation for embedded streams. |
+Stream records that do still arrive are imported as **generic audit events** (`audit_events` plus `event_meta_general`, which keeps the raw record JSON), so no audit coverage is lost. Existing data is only dropped if the tables are empty — see [Database Schema → Retired tables](Database%20Schema#retired-tables-retireunusedaudityammerstreamtables).
 
 ## Misc Audit Data
 
-Given we already scan the audit logs for SharePoint, other workloads can be imported too, although by default this is disabled.
+Every audit workload is opt-in. When `ActivityLog=True` the importer subscribes to `Audit.SharePoint`; the workloads below then arrive on the same feed. Copilot, Power Platform and DLP are gated separately by their own flags — see [Configuration reference → What to import](Configuration%20Reference#what-to-import--importjobsettings).
 
 | Element | Description |
 |-|-|
@@ -112,6 +112,8 @@ For all users seen by the system & active in Azure AD, this information is read 
 The SQL database table schema is explained in [Database schema](Database%20Schema).
 
 ## Copilot Events
+
+*Config flag: `Copilot`. **Off by default.** Enabling it subscribes the importer to the `Audit.General` feed; no Entra permission beyond the existing `ActivityFeed.Read` is needed.*
 
 | Element | Description |
 |-|-|
@@ -147,6 +149,38 @@ Copilot prompt history. **Prompt and response text are never stored.**
 | Language, sentiment, keywords | **Only when Cognitive Services is configured.** A detected language, a positive-sentiment confidence (0.0–1.0), and extracted keywords. |
 
 > **Privacy.** With Cognitive Services configured, prompt text is sent to Azure AI Language for analysis and the extracted keywords are stored — and a keyword can amount to a whole short prompt. This is the one place user-authored content leaves the tenant. See [Security Model → Copilot prompt content](Security%20Model#copilot-prompt-content). Scope the import with `UserGroupsFilter`; it is tenant-wide otherwise.
+
+## DLP impact on Copilot
+
+*No extra permission and no extra toggle — this works with the `Copilot` import you already have on.*
+
+Microsoft Purview DLP policies can stop Copilot using content. DLP policies scoped to the **"Microsoft 365 Copilot and Copilot Chat"** location do **not** emit records on the separate `DLP.All` audit feed; a Copilot block is reported *inside* the `CopilotInteraction` record instead. Those records are therefore the only source that can attribute a DLP block to a specific agent.
+
+| Element | Description |
+|-|-|
+| Copilot DLP matches | Per (resource × policy × rule) on an interaction: policy, rule (with severity and rule mode), action, affected resource name/type, sensitivity label, and whether the user was actually **blocked** or the rule merely **audited**. Carries the agent and user, via `copilot_chats`. |
+| Tenant-wide DLP rule matches *(optional — `ImportDlp` + `ActivityFeed.ReadDlp`)* | Exchange, SharePoint/OneDrive and endpoint rule matches from the `DLP.All` feed: policy, rule, action, blocked flag. **No agent identity** — these records carry the literal `UserKey = "DlpAgent"`, so they are never combined with the Copilot figures. |
+
+> **Blocked is not the same as "a policy matched".** A rule can list `BlockAccess` and still block nothing because it is running in **simulation** (`RuleMode = "Audit only"`). The two are reported separately and never merged.
+>
+> **Privacy.** The solution records *that* a policy fired — policy, rule, severity, action, and the affected resource's name and sensitivity label — and never the content that triggered it. It deliberately does not request the separate *"Read DLP policy events including sensitive details"* permission.
+
+## Agent costs (optional)
+
+*Config flags: `CopilotStudioCredits` and `AzureCostManagement`. Both off by default, and each needs its own extra grant that the installer deliberately does not make for you.*
+
+Two separate imports from two different Microsoft APIs. See [Agent costs](Agent%20Costs) for the full setup.
+
+| Element | Description |
+|-|-|
+| Copilot Studio credits, per agent *(needs a Power Platform role)* | Per agent, environment and day: billed and non-billed Copilot Credits, billing feature, AI model, tool invoked, knowledge sources, channel and harness, plus Microsoft's distinct-user count for that billed line. |
+| Copilot Studio credits, per person *(same grant)* | Per person, agent and day: billed credits, identified by Entra object ID and resolved to a directory user where possible. Unresolved people still have their credits counted and are retried on later cycles. |
+| Copilot Studio credit capacity | Tenant capacity snapshots: entitled, consumed, allocated, available, pay-as-you-go consumed, status. |
+| Azure costs *(needs `Cost Management Reader` on each scope)* | Daily Azure spend for the scopes and meters you point it at: subscription, resource, resource group, service, meter category/sub-category/name, cost, currency, quantity, and whether the figure is still an estimate. |
+
+> **Azure costs have no user attribution, and never can.** Azure bills by resource — no Azure billing report, including the full cost export, records who caused a charge.
+>
+> **Microsoft Cowork is not billed through an Azure meter** and has no public API, so it cannot be imported here.
 
 ## Power Platform Adoption Events
 
