@@ -15,7 +15,7 @@ When running locally they come from the project's `App.config` / `Web.config`. S
 | Name | Purpose |
 |---|---|
 | `SPOInsightsEntities` | The analytics **SQL database** (Entity Framework). The single source of reporting data. Authenticates with **Microsoft Entra ID** when the string carries no `User ID` / `Integrated Security` / `Authentication=` keyword and the server is `*.database.windows.net` — otherwise a SQL login is used. See [Security Model → Microsoft Entra ID for Azure SQL](Security%20Model#microsoft-entra-id-for-azure-sql). |
-| `Redis` | Azure Cache for Redis (token & lookup cache). Authenticates with Entra ID RBAC when the cache has access keys disabled (no password in the string). |
+| `Redis` | **Optional for core imports/reporting.** Omit or leave empty to run without Redis; in-process import state resets on restart, and Teams deep analytics is unavailable. When configured, the Redis token/lookup cache authenticates with Entra ID RBAC if access keys are disabled (no password in the string). See [Architecture & costs](Architecture%20and%20Costs#what-optional-means) for the installer caveat. |
 | `ServiceBus` | Service Bus namespace (Teams **Calls** queue). Only present when the Calls import is enabled. Authenticated with Entra ID RBAC — the SAS key in the string is ignored. |
 | `Storage`, `AzureWebJobsStorage`, `AzureWebJobsDashboard` | The storage account (WebJobs host + blob storage for logs and PowerShell SQL extensions). |
 

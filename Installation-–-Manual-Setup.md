@@ -6,7 +6,7 @@ These are the steps to install the Microsoft 365 Advanced Analytics Engine solut
 
 This manual guide is organised into three stages - follow them in order:
 
-1. **[Azure resources](Manual%20Install%20Azure%20Resources)** - create the Storage, Application Insights, App Service, SQL, Redis, Service Bus and (optional) Cognitive Services resources.
+1. **[Azure resources](Manual%20Install%20Azure%20Resources)** - create the core resources, then add Redis, Service Bus and Cognitive Services only for the features being evaluated. For a reduced-footprint PoC and its limitations, see [Architecture & costs](Architecture%20and%20Costs#minimum-small-poc).
 2. **[Deploy the binaries](Manual%20Install%20Deploy%20Binaries)** - publish the web-jobs and website through Kudu ZIP deployment over HTTPS, then set the App Service connection strings and app settings.
 3. **[Web tracking & final config](Manual%20Install%20Web%20Tracking%20and%20Config)** - deploy the AITracker script and SPFx extension to SharePoint, set the runtime app reply URLs, and configure filtered URLs.
 
@@ -19,8 +19,8 @@ Key configuration data to collect & store during this setup process:
 
   * Azure storage account connection-string: used for storing web-job runtime data in App Services (names: "AzureWebJobsDashboard" and "AzureWebJobsStorage").
   * SQL Server connection string ("SPOInsightsEntities") – used for the SQL Server database.
-  * Redis connection string.
-  * Service-bus connection string.
+  * Redis connection string, only if using Redis. Omit or leave empty for core imports without Teams deep analytics.
+  * Service-bus connection string, only if enabling Teams Calls imports.
 
 * **Microsoft 365/Azure AD runtime app registration** – used to grant access to activity data:
 
@@ -59,4 +59,4 @@ Connection strings:
 | SPOInsightsEntities   | data source=metlifeanalyticsdemosvr.database.windows.net,1433;initial catalog=o365analytics;persist security info=True;user id=sqladmin;password=...;MultipleActiveResultSets=True;Connection Timeout=120 | SQLAzure |
 | Storage | DefaultEndpointsProtocol=https;AccountName=contoso;AccountKey=...;EndpointSuffix=core.windows.net                                                                                                         | Custom |
 
-All the connection strings are required.
+SQL (`SPOInsightsEntities`) and Storage (`Storage`, `AzureWebJobsStorage`, `AzureWebJobsDashboard`) are required. **Redis is optional for core imports/reporting**; omit or clear its effective value rather than leaving a placeholder endpoint. **ServiceBus is required only with `Calls=True`**. The example inventory includes optional features, not a minimum-cost configuration.

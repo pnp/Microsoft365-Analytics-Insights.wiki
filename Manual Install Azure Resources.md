@@ -112,7 +112,9 @@ The full connection-string we’ll formulate & configure later, when you [deploy
 
 ### Create Azure Cache for Redis
 
-The solution depends on a Redis instance for various caching layers, so we need to create one.
+**Optional for core imports and reporting.** Skip this section for the [minimum-cost PoC](Architecture%20and%20Costs#minimum-small-poc), and omit or clear the `Redis` connection string. Without Redis, in-process import state resets on restart and Teams deep analytics is unavailable.
+
+The following screenshots describe the **legacy classic Azure Cache for Redis** setup. New installer deployments use Azure Managed Redis instead; do not use the legacy C0 tier below to estimate their cost.
 
 1. Search for "Azure Cache for Redis" and create an instance.
     1. Cache type: can be basic C0, as we do not make heavy use of Redis.
@@ -126,7 +128,7 @@ The solution depends on a Redis instance for various caching layers, so we need 
 
 ### Create Service Bus Namespace + Queue
 
-The solution uses service-bus to queue asynchronous events for background processing, for example incoming call notifications.
+**Optional; required only for Teams Calls imports.** Skip this section when `Calls=False`. When enabled, Service Bus queues incoming call notifications for background processing.
 
 1. Search for "Service Bus" and create a new namespace.
 
