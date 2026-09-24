@@ -20,10 +20,10 @@ Read this before promising anyone a chargeback report.
 | Question | Answer |
 |---|---|
 | Which agent cost the most? | **Yes.** Per agent, per environment, per day. |
-| What was it charged *for*? | **Yes.** Billing feature, AI model, tool invoked, knowledge source, channel. |
-| Which *person* spent Copilot Studio credits? | **Yes, where your tenant's API supports it** — Microsoft added per-user reporting to the licensing API in July 2026. These are Microsoft's own figures; nothing is estimated or shared out. People are shown **by name (UPN)** — see the note below. |
+| What was it charged *for*? | **The billing feature only** (for example *Generative answer*), and the harness that implies. Microsoft's licensing API does not report the AI model, tool, knowledge source or channel, so the portal does not offer them. |
+| Which *person* spent Copilot Studio credits? | **Yes, where your tenant's API supports it** — Microsoft added per-user reporting to the licensing API in July 2026. These are Microsoft's own figures; nothing is estimated or shared out. People are shown **by name (UPN)** — see the note below. **Check the Power Platform access note first:** the licensing routes have refused this import's application-only sign-in on the tenant tested so far. |
 | Which *person* caused an Azure charge? | **No, and this can never be added.** Azure bills by resource. No Azure billing report — including the full cost export — records who caused a charge. |
-| What did Microsoft Cowork cost? | **Probably not here.** See [Microsoft Cowork](#microsoft-cowork) below. |
+| What did Microsoft Cowork cost? | **Pay-as-you-go spend only, and only once you separate it.** Microsoft documents that Cowork, Copilot Studio and Work IQ API consumption all appear under the one `Microsoft Copilot Studio` service. See [Microsoft Cowork](#microsoft-cowork) below. |
 
 > **The per-agent and per-person figures come from different Microsoft endpoints.** One is not a breakdown of the other, so their totals will not always match exactly. The portal says so on the page.
 
@@ -54,6 +54,8 @@ The symptom is unmistakable:
 ```
 
 There are two ways to authorise the service principal. Start with **Option A** — it is the modern path and grants far less. Fall back to Option B if the error persists; needing it is not a sign you did Option A wrong.
+
+> ⚠️ **Set expectations before you start: this import signs in as the application, and Microsoft has not confirmed that the licensing routes accept that.** Microsoft documents the service-principal role model (in preview) but not whether these routes honour it, and on the tenant tested an application-only token was refused **even with `Power Platform reader` assigned at tenant scope**; the per-agent `/resources` route was refused even to a signed-in Global Administrator. The routes themselves are documented — including the per-user one ("Get Tenant Users") — but the `includeFields` parameter this import sends to the tenant-level `/resources` route is documented only for the environment-level equivalent. If the import keeps being refused after Option A and Option B, leave the toggle off. Nothing else depends on it except the **Copilot Credits** block on the Copilot Adoption **Cowork** tab, which simply does not appear.
 
 > **Tested:** assigning `Power Platform reader` succeeds and is accepted at tenant scope. With an administrator token, the **entitlement** and **per-user** routes then return data. The **per-agent `/resources`** route was still refused in that test — including to a Global Administrator — so if your per-agent figures stay empty while per-user figures arrive, that is a known gap rather than a mistake in your setup.
 
@@ -142,7 +144,7 @@ Restart the `Office365ActivityImporter` web-job (or wait for the next cycle) and
 
 2. Grant the runtime service principal **`Cost Management Reader`** on each scope. For subscriptions and management groups this is a normal Azure RBAC assignment (Access control (IAM) → Add role assignment). For **EA and MCA billing-account** scopes the equivalent role is granted in the billing portal, *not* through Azure RBAC.
 
-3. For an **EA enrollment**, also make sure the *"AO view charges"* policy is enabled, or the subscription-scoped queries return nothing.
+3. For an **EA enrollment**, also make sure the *"AO view charges"* policy is enabled, or the subscription-scoped queries return nothing. For a **Microsoft Customer Agreement**, a Billing profile owner must allow Azure charges to be visible to subscription-scope users, or the same happens.
 
 4. Set `AzureCostScopes` (below) and restart the web-job.
 
@@ -152,10 +154,10 @@ If the service principal is not authorised you will see the import log entry nam
 
 ## Turning the imports on
 
-Tick these in the installer, on the **Targets** page:
+Tick these in the installer, on the **Targets** page (each has a **needs setup** link beside it):
 
-- **Copilot Studio credits (per agent and per person — needs extra role)**
-- **Azure costs (needs AzureCostScopes app setting)**
+- **Copilot Studio credits**
+- **Azure costs**
 
 Both are off by default, and neither does anything until the matching permission above is in place.
 
@@ -168,38 +170,63 @@ Set these on the **App Service** (Configuration → Application settings). None 
 | `CopilotStudioCreditsIntervalHours` | `24` | Minimum hours between Copilot Studio credit imports. `0` runs every cycle. |
 | `CopilotStudioCreditsTrailingWindowDays` | `7` | How many days back to re-read each run, so restated usage days are corrected. Capped at 180 — the import makes at least one request **per day** in the window. |
 | `AzureCostScopes` | *(none)* | **Required for the Azure import.** Semicolon-separated Cost Management scopes. |
-| `AzureCostMeterFilterValues` | *(none)* | Semicolon-separated values to filter to. **Empty means import every meter at the scope** — see below. |
+| `AzureCostMeterFilterValues` | *(none)* | Semicolon-separated values to filter to. For Copilot spend use **`Microsoft Copilot Studio`** (see below). **Empty means import every meter at the scope.** |
 | `AzureCostMeterFilterDimension` | `ServiceName` | Which dimension the filter matches. `MeterCategory` and `Meter` are the other sensible choices. |
-| `AzureCostGroupBy` | `ResourceId;Meter` | Which two dimensions to group by. **Cost Management allows a maximum of two** — more are ignored. |
-| `AzureCostTrailingWindowDays` | `5` | Minimum days back to re-read. The import automatically reaches further when an older billing period is still open. |
-| `AzureCostIntervalHours` | `24` | Minimum hours between Azure cost imports. |
+| `AzureCostGroupBy` | `ResourceId;Meter` | Which two dimensions to group by. **Cost Management allows a maximum of two** — more are ignored. An entry `TagKey:<tag name>` groups by a tag instead of a dimension, for example `ResourceId;TagKey:serviceName` — see [Microsoft Cowork](#microsoft-cowork). |
+| `AzureCostTrailingWindowDays` | `5` | Minimum days back to re-read. The import automatically reaches further when an older billing period is still open. Raise it (for example to `60`) for a first run that should cover more than the current month. |
+| `AzureCostIntervalHours` | `24` | Minimum hours between Azure cost imports. Set it to `1` while testing a new filter or grouping, then set it back. `0` re-runs even a successful import on every cycle, spending the same Cost Management quota each time — avoid leaving it there. (A throttled run is retried on the next cycle at any interval; see [HTTP 429](#the-azure-import-fails-with-http-429-throttled).) |
 
 ### Finding the right meter filter
 
-Leave `AzureCostMeterFilterValues` empty for the first run. The import then brings back **every meter at the scope** — including your ordinary infrastructure spend, which will look odd on a page titled "Agent costs". That is deliberate: it is how you discover what your own agent spend is actually called.
+**For Copilot spend, filter on `Microsoft Copilot Studio`.** Microsoft bills Copilot pay-as-you-go consumption to Azure under that service name. The public [Azure Retail Prices API](https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20%27Microsoft%20Copilot%20Studio%27) lists its meter **`Pay As You Go Copilot Credit`** (effective 1 September 2025) alongside the older **`Pay As You Go Message`**, which is still listed; filtering on the service rather than the meter catches both. With the default `ServiceName` dimension:
 
-Look at the Azure breakdown on the Agent costs page, identify the service or meter you care about, then set the filter and let the next run replace the data.
+```
+AzureCostMeterFilterValues = Microsoft Copilot Studio
+```
 
-> The import **replaces** each scope and window on every run, so narrowing the filter automatically removes the rows that no longer match. You do not need to clear the table by hand.
+To find anything else, you can leave `AzureCostMeterFilterValues` empty for one run. The import then brings back **every meter at the scope**, including your ordinary infrastructure spend. Look at the Azure breakdown on the Agent costs page, identify the service or meter you care about, then set the filter and let the next run replace the data.
+
+> ⚠️ **Avoid an unfiltered run on a large subscription or management group.** It is one row per resource, meter and day. Up to and including build 1838, storing a large result gets quadratically slower (measured: 20,000 rows took 167 seconds; 100,000 rows would take roughly an hour), and it runs inside the importer's cycle. A very large result can also exceed the import's 200-page safety limit, in which case nothing is stored and the import retries on the next cycle. The next release stores rows in linear time (20,000 rows in about 28 seconds), but filtering first is still the better habit.
+
+> The import **replaces** each scope's *refresh window* on every run, so narrowing the filter removes the rows in that window that no longer match. The window always covers the current billing month (and the previous one until the 8th), so a change made early in the month rewrites the whole month. Rows older than the window keep the filter they were imported with.
 
 ### About `AzureCostGroupBy`
 
 Cost Management permits only **two** group-by clauses per query. Whichever dimensions you do not group by are simply not returned, and the portal will not offer them as a breakdown option.
 
-The default `ResourceId;Meter` is chosen because a resource ID contains the subscription and resource group, so two groupings still yield four usable dimensions. Choosing `ServiceName;Meter` instead gives you service-level reporting but loses per-resource detail.
+The default `ResourceId;Meter` is chosen because a resource ID contains the subscription and resource group, so two groupings still yield four usable dimensions. Choosing `ServiceName;Meter` instead gives you service-level reporting but loses per-resource detail. The page only offers a breakdown for a dimension that some stored row has a value for — so the **Service** breakdown needs `ServiceName` as one of the two groupings (filtering on it is not enough), and the **Tag value** breakdown appears only once at least one row carries a tag value.
+
+`TagKey:<tag name>` uses one of the two slots to group by a tag. The query API returns tags **only** when grouped by them. The result is stored in `tag_key` / `tag_value`, and the Agent costs page offers a **Tag value** breakdown. The trade-off is real: with `ResourceId;TagKey:serviceName` the meter is not returned, so `meter_name` is empty for those rows — and the page's summary shows no credit quantity once more than one tag value has spend, because it only totals a quantity when a single meter/tag combination contributes.
+
+> Changing the grouping mid-month is safe for the refresh window, but rows older than it keep the grouping they were imported with. A breakdown across the change will show a **"Not reported"** bucket on whichever dimension the older or newer rows lack.
 
 ---
 
 ## Microsoft Cowork
 
-Cowork is **not** billed through an Azure meter. Microsoft's own documentation routes it elsewhere:
+**Pay-as-you-go Cowork spend does reach Azure — under the same service as Copilot Studio and Work IQ API** (and, on the tenant tested, the same `Pay As You Go Copilot Credit` meter). Microsoft documents the shared service directly:
 
-> *"Looking for information on Copilot Cowork or Work IQ API billing? These services are managed through the Microsoft admin center."*
-> — [Meters for Microsoft Copilot Pay-as-You-Go Services](https://learn.microsoft.com/en-us/microsoft-365/copilot/pay-as-you-go/meters)
+> *"Copilot Cowork, Copilot Studio, and Work IQ API consumption appears under the Microsoft Copilot Studio service rather than separate services for each experience."*
+> — [View Copilot Credit consumption in the Microsoft 365 admin center and on your Azure bill](https://learn.microsoft.com/en-us/microsoft-365/copilot/usage-based-billing-compare-dashboard-views)
 
-Cowork consumes **Copilot Credits**, managed under **Microsoft 365 admin center → Copilot → Cost Management**. That report *is* per user, but at the time of writing it is available only in the admin centre UI and as a manual CSV export — there is **no public API**, so this product cannot import it.
+Asked whether the Azure bill will show a separate Cowork line, the same page answers *"Not currently"* and advises: *"To attribute cost to a specific service, separate it by Azure subscription or resource group, or use service tags as they become available."* A filter on `Microsoft Copilot Studio` therefore gives you all three experiences together. To see Cowork on its own:
 
-If Microsoft later publishes an Azure meter for Cowork, the Azure cost import will pick it up as soon as you add it to `AzureCostMeterFilterValues` — no product update needed.
+- **Separate it by resource group or subscription (documented).** Link Cowork's pay-as-you-go billing to its own resource group or subscription. The default `ResourceId;Meter` grouping keeps the resource group, so the Agent costs page breaks it out with no further configuration.
+- **Group by the `serviceName` billing tag (observed, not documented).** On the tenant tested, each usage record carried a `serviceName` tag — values such as `Cowork` and `WorkIQAPI` — added by the billing pipeline. It is **not** an Azure resource tag, so you will not see it on the resource in the portal, and Microsoft does not document it yet ("service tags as they become available"). To try it:
+
+  ```
+  AzureCostMeterFilterValues = Microsoft Copilot Studio
+  AzureCostGroupBy           = ResourceId;TagKey:serviceName
+  ```
+
+  After the next run, open **Agent costs → Azure → Tag value**, or query `SELECT tag_value, SUM(cost) FROM dbo.azure_cost_daily GROUP BY tag_value`. If no row has a tag value, your tenant does not have the tag; go back to the default grouping, because the tag grouping costs you the meter column.
+
+What this can and cannot show:
+
+- **Pay-as-you-go only.** Microsoft: *"Azure Cost Management doesn't show consumption against Capacity Packs."* Credits drawn from a capacity pack never reach this import.
+- **A pre-purchase plan (P3) appears as a purchase, not spread over usage.** This import reads *actual* cost, which shows a P3 when it is charged — once if paid up front, otherwise monthly. Only Cost Management's *amortized* view distributes it over the credits consumed, so while a P3 covers your usage, daily figures here understate what that usage consumed.
+- **Tenant-wide.** Azure has no per-user attribution. The per-user Copilot Credits view is in the **Microsoft 365 admin center → Copilot → Cost Management**, as a UI and CSV only, with no public API.
+- The Copilot Adoption **Cowork** tab does not use this data. Its Copilot Credits block comes from the Copilot Studio credits import, and is labelled as the shared pool.
 
 ---
 
@@ -220,9 +247,21 @@ ORDER BY imported_utc DESC;
 | `CopilotStudioCapacity` | Tenant entitlement / remaining capacity snapshot |
 | `AzureCostManagement` | Daily Azure spend |
 
-A healthy row has an empty `error`. `rows_read = 0` with an empty `error` is a *successful* import that genuinely found nothing.
+A healthy row has an empty `error`. `rows_read = 0` with an empty `error` means the import treated Microsoft's answer as empty — usually a filter that matches nothing, or genuinely no spend in the window. It does not prove there was none: the import does not yet tell an empty answer from a malformed one. If you expected spend, check the filter and query Cost Management directly for the same scope and dates. For the Azure import, `rows_saved` counts rows written: rows in the refresh window that the new result no longer contains — after narrowing the filter, for example — are removed, and that removal is not counted in the log.
+
+What the Azure import stored, including the Cowork split when you group by the tag:
+
+```sql
+SELECT usage_date, service_name, meter_name, tag_key, tag_value, currency,
+       SUM(cost) AS cost, SUM(quantity) AS credits, MAX(CAST(is_estimated AS int)) AS any_estimate
+FROM dbo.azure_cost_daily
+GROUP BY usage_date, service_name, meter_name, tag_key, tag_value, currency
+ORDER BY usage_date DESC, cost DESC;
+```
 
 The **Agent costs** page surfaces the same information in plain English, and the [Health](Monitoring) page lists which imports are enabled.
+
+> **Testing a new setting today?** An import that has run — even one that was refused — waits `AzureCostIntervalHours` / `CopilotStudioCreditsIntervalHours` (24 by default) before running again. Set the interval to `1` while you test, then put it back. An import that failed *transiently* (a timeout, a throttle) is not counted as having run, so it is retried on the next cycle whatever the interval says. The exception is the per-person credits read: it is best-effort and kept out of that decision, so when only it fails, the per-agent figures are recorded as up to date and the per-person read waits for the normal interval.
 
 ---
 
@@ -253,9 +292,15 @@ In order of likelihood:
 
 Expected. Azure re-estimates an open billing period several times a day and only finalises it a few days after the period ends. The portal marks such rows **"Estimate — can still change"**, and the import keeps re-reading them until the period closes, at which point they become **"Final — billing period closed"**.
 
+> The import treats billing periods as calendar months, which is correct for EA and Microsoft Customer Agreement billing. A pay-as-you-go (MOSP) subscription bills on its sign-up anniversary instead, so on those the estimate/final label can change a few days before or after the real period close.
+
+### The Azure import fails with HTTP 429 (throttled)
+
+Cost Management throttles per scope and per tenant. It tells callers how long to wait in its own `x-ms-ratelimit-microsoft.costmanagement-*-retry-after` / `x-ms-ratelimit-microsoft.consumption-retry-after` headers rather than the standard `Retry-After`. Up to and including build 1838 the import read only the standard header, so a throttled scope retried every few seconds and gave up. A throttled run is not counted as having run, so the next importer cycle tries again **whatever `AzureCostIntervalHours` says** — raising the interval does not stop a throttle loop. The next release waits as long as those headers ask. On an affected build, reduce what each run asks for (filter to `Microsoft Copilot Studio`, and fewer scopes), make sure the interval is not `0`, and if the 429s continue, turn the **Azure costs** import off until they stop.
+
 ### An import stopped retrying
 
-If an import is *refused* (a permissions problem), it backs off to its normal interval instead of re-asking Microsoft every cycle — retrying cannot fix a missing role assignment. Fix the permission and the next scheduled run picks it up. To force it sooner, delete the Redis key `CopilotStudioCreditsLastImported` or `AzureCostLastImported`; restarting the web-job does **not** clear them, because they are stored in Redis.
+If an import is *refused* (a permissions problem), it backs off to its normal interval instead of re-asking Microsoft every cycle — retrying cannot fix a missing role assignment. Fix the permission and the next scheduled run picks it up. To force it sooner: where Redis is configured, delete the Redis key `CopilotStudioCreditsLastImported` or `AzureCostLastImported` — restarting the web-job does **not** clear those. Without Redis the last-run times are held in memory, so restarting the web-job does clear them.
 
 ---
 

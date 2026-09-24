@@ -526,33 +526,154 @@ Persona targets are expressed only in the three signals the analysis actually me
 
 The analysis is the most expensive thing the web application does, and its failure mode is quiet: a query that exceeds the 90-second command timeout **degrades to a warning on the page rather than an error**, so a tenant can sit with a half-populated report for months and never raise a ticket. Telemetry exists to make that visible to an operator instead of only to whoever happens to open the page.
 
-Every completed analysis emits one **`CopilotAdoptionAnalysis`** custom event to Application Insights, with per-step durations as *measurements* (numbers), not dimensions (strings) — so they can be percentiled and charted without casting.
+It is sent to the solution's own Application Insights resource (the web app's `AppInsightsConnectionString` setting). The web app sends **custom events, traces and exceptions only** — it does not install the Application Insights HTTP modules, so there is no `requests` or `dependencies` telemetry to look for. There are two custom events:
+
+| Event | When | Use it for |
+|---|---|---|
+| **`CopilotAdoptionLifecycle`** | Many per run, as each boundary is crossed, plus a heartbeat every 30 seconds | Diagnosing a run that is slow, stuck, failing or was killed. **This is the one to start with**: it exists while the run is still going and survives a run that never finishes |
+| **`CopilotAdoptionAnalysis`** | One per **completed** run | Trends, percentiles and alerts across runs. It is *not* emitted by a run that hangs, crashes or is recycled |
+
+The lifecycle events carry the run's `RunId` as a dimension. Every event of the run, and any exception it raised, also has it as `operation_Id` — and that is the **only** place the completion event carries it, so join `CopilotAdoptionAnalysis` on `operation_Id`. From the next release the id is also returned to the browser — `runId` in the 202 "still building" body, an `X-CopilotAdoption-RunId` header, and `diagnostics.runId` in the summary JSON — so a customer's browser trace (HAR) identifies the exact run. Nothing in either event is derived from tenant data: every value is a duration, a count, a compile-time name, a type name or a numeric error code.
+
+### The lifecycle stream
+
+| `Stage` | Meaning |
+|---|---|
+| `Started` | A run began for `WindowDays` (and a licence override if `HasSeatOverride`) |
+| `Queued` / `GateAcquired` / `GateBypassed` *(next release)* | Each web app instance runs at most two analyses at once, plus one more on the overflow slot after a 3-minute wait. The limit is held in the web app's own memory, so a scaled-out plan has that allowance per instance, and while the app restarts with overlapping recycling, the outgoing and incoming copies can briefly each run their own. `Queued` means this run waited for a slot; `GateAcquired.DurationMs` is how long. Heartbeats continue while it waits, with nothing in `ActiveOperations`. `GateBypassed` means this run did not get a slot within 3 minutes and went ahead on the single overflow slot. On its own that does not prove anything is hung — earlier queued runs may simply have taken each slot as it freed — so check whether the runs holding the slots are still heartbeating |
+| `GateTimedOut` *(next release)* | Terminal. As `GateBypassed`, but the overflow slot was taken too, so the run was dropped without touching the database rather than adding load. The page keeps polling, and its next poll queues a fresh run with a new `RunId` |
+| `QueueFull` *(next release)* | Terminal. Both slots were busy and eight runs were already queued, so the run was turned away at once, without queueing. The page's next poll tries again. Seen repeatedly, more distinct periods and licence overrides are being requested at once than the web app will queue |
+| `Abandoned` *(next release)* | Terminal. The run queued, and nobody had asked for its result for 60 seconds with no request still waiting on it, so it never touched the database. It can happen while the run is still queued (it re-checks every 15 seconds) or just after it reaches a slot or the overflow slot. Normal when someone clicks through several periods |
+| `StepStarted` / `StepCompleted` / `StepFailed` | One analysis step (licensed users, weekly trend, opportunities, Cowork readiness...) |
+| `QueryStarted` / `QueryCompleted` / `QueryFailed` | One SQL query inside a step, named in `Query` |
+| `ScoringStarted` / `ScoringCompleted` | The in-memory scoring of the loaded rows |
+| `ServiceReturned` → `CachePublished` → `CompletionTelemetryReturned` | The analysis finished and callers can already read it (the cache is written before either of the first two is sent) → publication confirmed → the completion event was handed to the channel |
+| `Failed` | Terminal. The run threw; an exception with the same `RunId` is in the `exceptions` table |
+| `Heartbeat` | Every 30 s while the run is alive, with `ActiveOperations` (what is running right now), working set, managed heap, Gen2 collections, free thread-pool workers and timer drift |
+| `HostStopping` | The web app shut down during the run; `ShutdownReason` says why |
+
+**Reading a failed query.** On builds up to and including 1838, `QueryFailed` carries only `ExceptionType`, the *innermost* exception's type. A SQL command timeout's innermost exception is `Win32Exception` (SqlClient wraps "The wait operation timed out" in a `SqlException` with error number -2). So on those builds, read **`ExceptionType = Win32Exception` with `DurationMs` ≈ 90,000 as a command timeout**. `SqlException` covers every other SQL error, and the page's warning text says which. From the next release, failure events also carry:
+
+- **`FailureKind`**, one of:
+  - `Timeout`
+  - `Deadlock`
+  - `Throttled`
+  - `Unavailable`
+  - `Connection`
+  - `Permission`
+  - `SchemaMismatch` (the database was not upgraded)
+  - `SqlError`
+  - `Cancelled`
+  - `OutOfMemory`
+  - `Other`
+- **`SqlErrorNumber`**, for example `-2` for a timeout, `1205` for a deadlock, `208` for an invalid object, or `10928`/`40501` for Azure SQL resource limits.
+- **`Win32ErrorCode`**.
+- **`ExceptionChain`**: the exception type names, outermost to innermost.
+
+**What the last event of a stuck run tells you:**
+
+| Last evidence | What it proves |
+|---|---|
+| No `Started` event and an immediate page | A 10-minute web-process cache hit; nothing ran |
+| `QueryStarted` without `QueryCompleted` | That query had not returned: connection, SQL execution, transfer and materialisation are all inside this boundary. Query Store says whether SQL itself finished |
+| `QueryCompleted` without `StepCompleted` | SQL returned; the C# projection for that step did not finish |
+| All steps complete, no `ScoringCompleted` | Final in-memory scoring stalled or failed |
+| Repeating `Heartbeat` | The run is alive; read `ActiveOperations` to see what it is waiting on |
+| `HostStopping` | A graceful shutdown interrupted the run |
+| No terminal event, and the next run has a new `InstanceId` | Abrupt process loss (recycle, out-of-memory, crash) |
+
+### The completion event
+
+Every completed analysis also emits one **`CopilotAdoptionAnalysis`** event, with per-step durations as *measurements* (numbers), not dimensions (strings) — so they can be percentiled and charted without casting.
 
 | Where | What |
 |---|---|
-| `customDimensions` | `WindowDays`, `WarningCount`, `Outcome` (`Complete` / `Degraded`), `TimedOut`, `SlowestStep` |
-| `customMeasurements` | `TotalMs`, plus `<Step>Ms` for every step — `LicensedUsersMs`, `WeeklyTrendMs`, `AgentEstateMs`, `LicenceOpportunitiesMs`, `UnlicensedPopulationMs`, `UsageByAppMs`, `ResourceTypesMs`, `ScoringMs` |
+| `customDimensions` | `WindowDays`, `WarningCount`, `Outcome` (`Complete` / `Degraded`), `TimedOut`, `SlowestStep`; from the next release also `FiguresIncomplete` and `FailedSteps` |
+| `customMeasurements` | `TotalMs`, plus `<Step>Ms` for every step: `LicenceTypesMs`, `DataSourceProbesMs`, `LicensedUsersMs`, `UsageByAppMs`, `WeeklyTrendMs`, `CoworkReadinessMs`, `LicenceOpportunitiesMs`, `AgentEstateMs`, `UnlicensedPopulationMs`, `ResourceTypesMs`, `ScoringMs`; from the next release also `FailedQueryCount`, `TimedOutQueryCount`, `IncompleteReasonCount` |
 
-**One event per *analysis*, not per request.** The event is emitted inside the cache's `Lazy` factory, so a cache hit — which does no work — does not appear as though it did. Otherwise the p95 would be dominated by cached reads and the slow runs, which are the whole point of measuring, would vanish into the average.
+> ⚠️ **Do not alert on `Outcome == "Degraded"` on builds up to and including 1838.** There it means `WarningCount > 0`, and almost every real tenant has at least one caveat that is not a failure — the Cowork eligibility note is added on every run that sees any Cowork use. From the next release `Outcome` is `Degraded` only when the figures are known to be incomplete (`FiguresIncomplete`: a query failed, or data is still being backfilled) or a query or step failed. `TimedOut` changes the same way: from meaning "some step took 90 s or more" to meaning "a query was classified as a timeout". On older builds, use the `QueryFailed` query below instead.
 
-Step names come from `CopilotAdoptionSteps` constants so a saved query or alert keeps working across releases. Nothing in the event is derived from tenant data: every value is a duration, a count or a compile-time constant.
+Step names come from `CopilotAdoptionSteps` and query names from `CopilotAdoptionQueries`, so a saved query or alert keeps working across releases.
 
 ### Queries an operator actually wants
 
-**Is any tenant's report degrading?** This is the important one — it finds reports that look fine but are not.
+**One row per run — start here, and find your `RunId`:**
 
 ```kusto
 customEvents
-| where name == "CopilotAdoptionAnalysis"
-| where tostring(customDimensions.Outcome) == "Degraded"
-    or tostring(customDimensions.TimedOut) == "true"
-| project timestamp,
-          window = customDimensions.WindowDays,
-          warnings = customDimensions.WarningCount,
-          slowest = customDimensions.SlowestStep,
-          totalMs = customMeasurements.TotalMs
-| order by timestamp desc
+| where timestamp > ago(1d) and name == "CopilotAdoptionLifecycle"
+| extend RunId = tostring(customDimensions.RunId), Stage = tostring(customDimensions.Stage),
+         WindowDays = toint(customDimensions.WindowDays), ElapsedMs = tolong(customMeasurements.ElapsedMs)
+| summarize Started = min(timestamp), LastEvent = max(timestamp), MaxElapsedMs = max(ElapsedMs),
+            Stages = make_set(Stage, 64), FailedQueries = countif(Stage == "QueryFailed"),
+            FailedSteps = countif(Stage == "StepFailed"), Heartbeats = countif(Stage == "Heartbeat")
+            by RunId, WindowDays, InstanceId = tostring(customDimensions.InstanceId)
+| join kind=leftouter (
+    customEvents
+    | where timestamp > ago(1d) and name == "CopilotAdoptionAnalysis"
+    | project RunId = operation_Id, FiguresIncomplete = tostring(customDimensions.FiguresIncomplete)
+  ) on RunId
+| extend Published = set_has_element(Stages, "ServiceReturned") or set_has_element(Stages, "CachePublished")
+| extend Outcome = case(
+    set_has_element(Stages, "Failed"), "Failed (exception)",
+    set_has_element(Stages, "GateTimedOut"), "Dropped: no slot within the queue wait",
+    set_has_element(Stages, "QueueFull"), "Turned away: queue full",
+    set_has_element(Stages, "Abandoned"), "Abandoned before it touched the database",
+    Published and (FailedQueries > 0 or FailedSteps > 0), "Completed - DEGRADED",
+    Published and FiguresIncomplete == "true", "Completed - figures incomplete",
+    set_has_element(Stages, "CompletionTelemetryReturned"), "Completed",
+    Published, "Completed (completion event not confirmed)",
+    set_has_element(Stages, "HostStopping"), "Interrupted (host stopping)",
+    LastEvent < ago(2m), "Stopped with no terminal event (process lost?)",
+    MaxElapsedMs > 600000, "Still running after 10+ min (the page has given up)",
+    "Running")
+| project Started, RunId, WindowDays, Outcome, TotalSec = round(MaxElapsedMs / 1000.0, 1),
+          FailedQueries, FailedSteps, Heartbeats, InstanceId, LastEvent
+| order by Started desc
 ```
+
+"Completed" means the run finished without a failed query or step, which is not the same as complete figures: they can also be incomplete while the Copilot interaction backfill is catching up. From the next release the query picks that up from the completion event's `FiguresIncomplete`; on 1838, which does not send it, check the page's banner or `figuresIncomplete` in the summary JSON.
+
+`CachePublished` is the moment the page could show the result. The cache is written just before `ServiceReturned` is sent, so either of the two means the result was available; the query treats them alike. `CompletionTelemetryReturned` only confirms the completion event was handed to the channel afterwards. A run with the first and not the second, long after it finished, produced its result, but its `CopilotAdoptionAnalysis` event is unconfirmed — look for one with the same `operation_Id`, since the event can arrive when its confirmation does not. A `StepFailed` with no `QueryFailed` is still a degraded run: the step's own C# code (a projection, or the scoring) failed after its queries had returned.
+
+**Everything one run did, in order:**
+
+```kusto
+customEvents
+| where timestamp > ago(3d) and name == "CopilotAdoptionLifecycle"
+| where tostring(customDimensions.RunId) == "<RunId>"
+| project timestamp, Seq = tolong(customMeasurements.Sequence), Stage = tostring(customDimensions.Stage),
+          Step = tostring(customDimensions.Step), Query = tostring(customDimensions.Query),
+          ExceptionType = tostring(customDimensions.ExceptionType), FailureKind = tostring(customDimensions.FailureKind),
+          SqlErrorNumber = tostring(customDimensions.SqlErrorNumber), DurationMs = tolong(customMeasurements.DurationMs),
+          ElapsedMs = tolong(customMeasurements.ElapsedMs), Active = tostring(customDimensions.ActiveOperations),
+          WorkingSetMB = round(todouble(customMeasurements.ProcessWorkingSetBytes) / 1048576, 0),
+          Shutdown = tostring(customDimensions.ShutdownReason)
+| order by Seq asc
+```
+
+**Which queries fail or are close to the timeout?** Seven days, for trends and for picking the slow ones:
+
+```kusto
+customEvents
+| where timestamp > ago(7d) and name == "CopilotAdoptionLifecycle"
+| extend Stage = tostring(customDimensions.Stage)
+| where Stage in ("QueryCompleted", "QueryFailed")
+| extend Query = tostring(customDimensions.Query), WindowDays = toint(customDimensions.WindowDays),
+         ExceptionType = tostring(customDimensions.ExceptionType), FailureKind = tostring(customDimensions.FailureKind),
+         DurationMs = tolong(customMeasurements.DurationMs)
+| extend Failure = case(Stage == "QueryCompleted", "",
+    isnotempty(FailureKind), FailureKind,
+    ExceptionType == "Win32Exception" and DurationMs >= 85000, "Timeout (inferred)",
+    ExceptionType)
+| summarize Runs = count(), Failures = countif(Stage == "QueryFailed"),
+            p50 = percentile(DurationMs, 50), p95 = percentile(DurationMs, 95), MaxMs = max(DurationMs),
+            FailureKinds = make_set_if(Failure, Stage == "QueryFailed", 8)
+            by Query, WindowDays
+| order by Failures desc, p95 desc
+```
+
+**Why was SQL slow?** The telemetry says *which* query took the time and how it failed, not what the database was waiting on. For that, take the failing query's UTC window to the Azure SQL database itself: Query Store (Query Performance Insight in the portal) for the top queries by duration and CPU in that window, their wait categories (`sys.query_store_wait_stats`), and the database's CPU, Data IO, Log IO and DTU metrics. A query that is slow only while the importer is running points at contention rather than at the query.
 
 **How slow is the analysis, and which step owns it?**
 
@@ -567,22 +688,76 @@ customEvents
 
 ```kusto
 customEvents
-| where name == "CopilotAdoptionAnalysis"
-| summarize runs = count() by slowest = tostring(customDimensions.SlowestStep)
-| order by runs desc
+| where timestamp > ago(7d) and name == "CopilotAdoptionAnalysis"
+| mv-expand kind=array m = customMeasurements
+| extend Step = tostring(m[0]), Ms = todouble(m[1])
+| where Step endswith "Ms" and Step != "TotalMs"
+| summarize p50 = percentile(Ms, 50), p95 = percentile(Ms, 95), MaxMs = max(Ms) by Step
+| order by p95 desc
 ```
 
-**Approaching the timeout?** Worth alerting on before it starts failing — a step at 70s on a growing tenant will be a warning next quarter.
+**Were several periods analysed at once?** Overlapping runs compete for the same database.
 
 ```kusto
 customEvents
-| where name == "CopilotAdoptionAnalysis"
-| where todouble(customMeasurements.TotalMs) > 60000
-| project timestamp, slowest = customDimensions.SlowestStep,
-          totalMs = customMeasurements.TotalMs
+| where timestamp > ago(1d) and name == "CopilotAdoptionLifecycle"
+| summarize Start = min(timestamp), End = max(timestamp), WindowDays = take_any(toint(customDimensions.WindowDays))
+            by RunId = tostring(customDimensions.RunId)
+| mv-expand Minute = range(bin(Start, 1m), bin(End, 1m), 1m) to typeof(datetime)
+| summarize ConcurrentRuns = dcount(RunId), Windows = make_set(WindowDays) by Minute
+| where ConcurrentRuns > 1
+| order by Minute desc
 ```
 
-Suggested alert: **any event with `TimedOut == "true"`**, and a warning-level rule on `p95(TotalMs) > 60000`. Both are generic enough to sit alongside the existing `HealthCheck` and `ImporterHeartbeat` rules.
+**Web-process memory during analyses** (each cached analysis holds tens of thousands of rows per list):
+
+```kusto
+customEvents
+| where timestamp > ago(7d) and name == "CopilotAdoptionLifecycle"
+| where isnotnull(customMeasurements.ProcessWorkingSetBytes)
+| summarize WorkingSetMB = max(todouble(customMeasurements.ProcessWorkingSetBytes)) / 1048576
+            by bin(timestamp, 10m), cloud_RoleInstance
+| render timechart
+```
+
+Suggested alerts. The [Health Alerts](Health-Alerts) procedure alerts on the **number of rows** a query returns, so each query below returns rows only when there is something to act on:
+
+- **any `QueryFailed` in 24 hours**:
+
+  ```kusto
+  customEvents
+  | where timestamp > ago(24h) and name == "CopilotAdoptionLifecycle"
+  | where tostring(customDimensions.Stage) == "QueryFailed"
+  | summarize Failures = count(), Queries = make_set(tostring(customDimensions.Query), 16)
+  | where Failures > 0
+  ```
+
+  The last line matters: a `summarize` with no `by` returns a row even when nothing matched, which would fire the alert every time;
+- **a run with no terminal event after 15 minutes** — stuck, very slow, or lost with its process:
+
+  ```kusto
+  customEvents
+  | where timestamp > ago(1h) and name == "CopilotAdoptionLifecycle"
+  | summarize Started = min(timestamp), Stages = make_set(tostring(customDimensions.Stage), 64)
+              by RunId = tostring(customDimensions.RunId)
+  | where Started < ago(15m)
+  | where array_length(set_intersect(Stages, dynamic(["ServiceReturned", "CachePublished", "Failed", "HostStopping",
+                                                      "Abandoned", "GateTimedOut", "QueueFull"]))) == 0
+  ```
+
+- a warning-level rule on **`p95(TotalMs)` above 60 seconds** for any window:
+
+  ```kusto
+  customEvents
+  | where timestamp > ago(24h) and name == "CopilotAdoptionAnalysis"
+  | summarize p95Ms = percentile(todouble(customMeasurements.TotalMs), 95), Runs = count()
+              by WindowDays = tostring(customDimensions.WindowDays)
+  | where p95Ms > 60000
+  ```
+
+They sit alongside the rules on the [Health Alerts](Health-Alerts) page. Note that page's caveat: `ImporterHeartbeat`, and the `HealthCheck` probes most of its rules look for, come from a later runtime phase (today only the blob checkpoint reports a `HealthCheck`), so until then its liveness rule relies on `FinishedImportCycle`.
+
+> **Asking a customer for evidence?** The lifecycle events are privacy-safe by design and can be shared as they are. Exception *messages* (`innermostMessage`, and the `message` of traces) can quote data values. Ask for exception *types* only, or have the customer review them before sending.
 
 ### Exceptions
 
