@@ -52,7 +52,7 @@ You can control retention with the `WeeksToKeep` variable:
 
 ![WeeksToKeep variable](media/analytics-weekstokeep-variable.png)
 
-This variable is read by the maintenance script.
+This variable is read by the `Weekly_Update` runbook. Increasing it later doesn't add the older weeks on its own: see [Rebuilding profiling data](Rebuilding%20Profiling%20Data).
 
 ### Automation variables
 
@@ -152,6 +152,10 @@ The information is displayed in the matrix that can be changed dynamically based
 >**Important!** If you want to extend the report to load additional data, create new calculated columns or measures, you should use this report template and not `Analytics_DataModel.pbit`.
 
 ## Additional considerations
+
+### Rebuilding the profiling data
+
+Each week is compiled once and never revisited, so weeks compiled from incomplete data — during an outage, or before an upgrade added new metrics such as Copilot — keep their old numbers. To drop and recompile them, see [Rebuilding profiling data](Rebuilding%20Profiling%20Data).
 
 ### Audit events
 

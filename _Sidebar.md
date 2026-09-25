@@ -51,6 +51,7 @@
 ### Solutions
 * [Activity & Usage Analytics](Analytics)
   * [Runbook schedules](Runbook%20Schedules)
+  * [Rebuilding profiling data](Rebuilding%20Profiling%20Data)
 * [Analytics data model](Analytics%20-%20Data%20model)
 
 ### Reference
