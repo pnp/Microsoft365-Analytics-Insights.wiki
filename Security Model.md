@@ -25,13 +25,21 @@ Two distinct kinds of access, both held by the runtime service principal:
 
 All Microsoft 365 access is **read-only** — the solution never writes back to your tenant's workloads.
 
-## Licence activity user-detail permission
+## Who can see what in the portal
 
-*Unreleased (`dev` only); see [draft release PR #458](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/458).*
+*Not yet released: in development under [#660](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/660) and [#661](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/661).*
 
-The [Licence activity report](Licence%20Activity) shows the same detail to everyone who can sign in to the portal — there is no second permission level, and the `LicenceActivity.ReadUsers` application role it once required has been removed. Control access by controlling **who may sign in to the portal at all**, as described below.
+Signing in to the portal is controlled by Entra ID: restrict it with **Assignment required? = Yes** on the enterprise application. Inside the portal, two **app roles** on the runtime app registration decide what each signed-in person sees:
 
-This permission is specific to the new licence-activity endpoints. It does not create an aggregate-only security boundary around the rest of the existing portal, separate Insights from Administration, or grant Microsoft Graph application permissions. Continue restricting access to the portal itself.
+| App role | Grants |
+|---|---|
+| *(none)* | Insights: every aggregate figure and chart. No names. |
+| `Portal.SeePII` | Data about individual people: per-person lists, named rankings, and their CSV and Excel exports. |
+| `Portal.Administration` | The Administration area. |
+
+The two are independent, and both are **enforced by default**. The web server refuses what a user may not see (HTTP 403) and the portal hides it, so a direct link or an export does not get round it. The app setting `EnforcePortalRoles=false` switches the checks off for the whole deployment, which is how the portal behaved before them.
+
+This controls the **portal**, not the database: anyone with direct SQL access can read everything. See [Portal permissions](Portal%20Permissions) for setup, the upgrade path and troubleshooting.
 
 ## Secrets & Key Vault
 

@@ -19,6 +19,7 @@
 ### Getting started
 * [Prerequisites](Prerequisites)
 * [Security & permissions model](Security%20Model)
+  * [Portal permissions](Portal%20Permissions)
 
 ### Installation
 * [App registrations setup](App%20Registrations%20Setup)

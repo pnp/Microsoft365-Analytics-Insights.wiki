@@ -8,6 +8,8 @@ How to use the **Copilot Adoption** area of the admin site to decide who should 
 
 **Where to find it:** the portal splits into **Insights** and **Administration**. Copilot Adoption is the third item under Insights.
 
+**Who sees the names:** *not yet released:* the per-user lists (licensed users, licence opportunities, Cowork readiness), their CSV exports, the per-user sheets of the Excel workbook and the accountability roll-up by manager need the **See PII** [portal permission](Portal%20Permissions). Without it you see every aggregate on this page, and the workbook comes without its per-user sheets.
+
 ![The portal, with Copilot Adoption in the Insights navigation](media/copilot-adoption-portal-landing.png)
 
 ---

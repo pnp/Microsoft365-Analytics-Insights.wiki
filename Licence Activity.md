@@ -22,9 +22,9 @@ The tab stays visible even if imports are disabled. `GraphUsersMetadata` supplie
 
 Microsoft 365 workload measures use the existing `GraphUsageReports` import. Copilot prefers the official per-user `GraphCopilotUsageReports` source where it can answer the selected period, with supported imported evidence used as a fallback. Each workload identifies its source and coverage independently. A missing workload does not hide the feature.
 
-Everyone authorised to sign in to the portal sees the whole report — the licence overview, the per-person list and every export. **There is no second permission level.** The report used to gate its individual-user drill-down behind a `LicenceActivity.ReadUsers` application role; that role was **removed**. If you created it for an earlier build you can delete it and remove its assignments — nothing reads it any more, and its absence does not restrict anything.
+Everyone authorised to sign in to the portal sees the licence overview and can export its totals. *Not yet released:* the **People** tab and an export that includes the people need the **See PII** [portal permission](Portal%20Permissions) (app role `Portal.SeePII`); without it the report is aggregate-only. The report once gated its drill-down behind a `LicenceActivity.ReadUsers` application role; that role was **removed** and nothing reads it. If you created it for an earlier build you can delete it and its assignments, and assign `Portal.SeePII` instead.
 
-Continue restricting who may sign in to the portal at all, as described in [Verify](Verify) and [Security model](Security%20Model) — that remains the control that matters.
+Continue restricting who may sign in to the portal at all, as described in [Verify](Verify) and [Security model](Security%20Model).
 
 No database migration or installer saved-config schema change is required.
 

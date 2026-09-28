@@ -9,7 +9,7 @@ The solution ships a web portal — the ASP.NET **Web** app service — that eve
 
 The portal opens on **Insights**. Each area has its own left-hand navigation; switching areas keeps you signed in and does not reload the page.
 
-> Access to the portal is controlled by Entra ID. We recommend restricting it to specific administrators — see [Verify the deployment](Verify). There is **no separate permission for the two areas, and none within them**: anyone who can sign in can see everything, including the Licence activity report's per-person detail and the DLP impact report.
+> Access to the portal is controlled by Entra ID. We recommend restricting it to specific administrators — see [Verify the deployment](Verify). *Not yet released:* inside the portal, two permissions decide what each person sees. Anyone who can sign in reads the **aggregates** in Insights; the **Administration** area needs the `Portal.Administration` app role, and anything about an **individual person** (per-person lists, named rankings and their exports) needs `Portal.SeePII`. See [Portal permissions](Portal%20Permissions).
 
 ---
 
@@ -80,7 +80,7 @@ Authorise (or de-authorise) individual teams for deep Teams analytics. Granting 
 #### User data lookup
 Enter a user's UPN to see **everything the solution holds about that person** in SQL: their profile, per-category record counts broken down by workload, a drill-down to the most recent rows, and which import workloads are enabled (so a legitimate zero count is explained rather than mysterious).
 
-This is the page to use for a data-subject access request, or to answer "why is this person missing from a report?".
+This is the page to use for a data-subject access request, or to answer "why is this person missing from a report?". *Not yet released:* it needs both the Administration and the See PII [portal permissions](Portal%20Permissions).
 
 #### Service configuration
 What this deployment is actually pointed at, in one place:

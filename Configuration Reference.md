@@ -61,6 +61,7 @@ See [Prerequisites → Permissions](Prerequisites#permissions) for the full perm
 | `AADInstance` | Azure AD authority. Default `https://login.microsoftonline.com/`. |
 | `KeyVaultUrl` | Key Vault that holds the runtime secret / certificate. |
 | `UseClientCertificate` | `True` to authenticate the runtime account with a certificate instead of a client secret. See [Certificate authentication](Certificate%20Authentication). |
+| `EnforcePortalRoles` | *Not yet released.* Whether the web portal checks its two app roles, `Portal.Administration` and `Portal.SeePII`. **Absent means on.** Only the value `false` turns the checks off, which lets every signed-in user see the Administration area and data about individual people. Not written by the installer, and kept across upgrades. See [Portal permissions](Portal%20Permissions). |
 
 ### Azure SQL authentication (installer config)
 
