@@ -10,7 +10,7 @@ What someone sees in the [web portal](Web%20Portal) depends on two permissions, 
 | **+ See PII** (`Portal.SeePII`) | Also **data about individual people**: per-person lists, named rankings, and their exports. |
 | **+ Administration** (`Portal.Administration`) | Also the **Administration** area: service health, logs, profiling, Teams permissions, service configuration. |
 
-The two permissions are **independent**. Administration does not include See PII, so an operator can run the service without seeing anyone's personal data. **User data lookup** is both administrative and about one named person, so it needs both.
+The two permissions are **independent**. Administration does not include See PII, so an operator can run the service without seeing the reports' data about individual people. The Administration area's own logs and install history can still name some accounts; see [What this does and does not protect](#what-this-does-and-does-not-protect). **User data lookup** is both administrative and about one named person, so it needs both.
 
 > **Enforced by default.** A deployment that has not set the roles up shows every user aggregates only, and shows nobody the Administration area. See [Upgrading from an earlier build](#upgrading-from-an-earlier-build).
 
@@ -24,7 +24,7 @@ The two permissions are **independent**. Administration does not include See PII
 |---|---|---|
 | Copilot Adoption | Every aggregate, and the **Excel workbook without its per-person sheets** | Also the licensed-user, licence-opportunity and Cowork readiness lists, their CSV exports, the per-person workbook sheets, and the accountability roll-up by manager |
 | Licence activity | The overview and the totals-only Excel export | Also the **People** tab (who holds a licence, most and least active) and an export that includes them |
-| Teams Explorer | Every aggregate | Also the **People** section (champions and dormant users) with its CSV exports, and the top meeting organisers and attendees |
+| Teams Explorer | Every aggregate, including power users per department | Also the champion and dormant-user lists on the **People** tab, with their CSV exports, and the top meeting organisers and attendees |
 | Agent costs | Every aggregate | Also the per-user Copilot Studio credits table |
 | DLP impact | Every aggregate, including *how many* people were affected | Also the table of the people DLP blocked |
 
@@ -55,25 +55,28 @@ In the Entra admin center: **App registrations** → *your runtime app* → **Ap
 
 Tick **Do you want to enable this app role?** on both. The **Value** is what the portal checks, so type it exactly as shown.
 
-Or with the Azure CLI. This adds the two roles and keeps any roles the app already has:
+Or with the Azure CLI, in Windows PowerShell 5.1 or PowerShell 7. This adds the two roles and keeps any roles the app already has:
 
 ```powershell
 $appId = '<runtime app client ID>'
-$existing = @(az ad app show --id $appId --query appRoles | ConvertFrom-Json)
+# ForEach-Object unrolls the array the same way in both PowerShell editions. origin is read-only in
+# Microsoft Graph, so it is left out of what is sent back.
+$existing = @(az ad app show --id $appId --query appRoles -o json | Out-String | ConvertFrom-Json |
+    ForEach-Object { $_ } | Select-Object -Property * -ExcludeProperty origin)
 $wanted = @(
     [ordered]@{ allowedMemberTypes = @('User'); displayName = 'Portal - Administration'; value = 'Portal.Administration'
         description = 'See and use the Administration area of the analytics portal.'; id = (New-Guid).Guid; isEnabled = $true },
     [ordered]@{ allowedMemberTypes = @('User'); displayName = 'Portal - See PII'; value = 'Portal.SeePII'
         description = 'See data about individual people in the analytics portal: per-person lists, named rankings and their exports.'; id = (New-Guid).Guid; isEnabled = $true }
 )
-$roles = @($existing | Where-Object { $_ }) + @($wanted | Where-Object { $_.value -notin $existing.value })
+$roles = @($existing) + @($wanted | Where-Object { $_.value -notin @($existing | ForEach-Object { $_.value }) })
 $file = New-TemporaryFile
-ConvertTo-Json -InputObject $roles -Depth 5 | Set-Content -Path $file -Encoding utf8
-az ad app update --id $appId --app-roles "@$file"
+[IO.File]::WriteAllText($file.FullName, (ConvertTo-Json -InputObject $roles -Depth 5))
+az ad app update --id $appId --app-roles "@$($file.FullName)"
 Remove-Item $file
 ```
 
-> `--app-roles` **replaces** the app's whole list of roles, which is why the script reads the existing ones first. Running it twice is harmless.
+> `--app-roles` **replaces** the app's whole list of roles, which is why the script reads the existing ones first. Running it twice is harmless: the second run finds both roles and sends the list back unchanged.
 
 ### 2. Assign people to the roles
 
@@ -84,7 +87,9 @@ Remove-Item $file
 
 ### 3. Sign out and back in
 
-The roles are read when you sign in, so a change takes effect at the next sign-in. Use **Sign out** in the portal header, then open the portal again.
+The roles are read when you sign in, and a portal sign-in lasts as long as the Entra ID token behind it: one hour, unless your tenant has a token lifetime policy. The portal then renews the sign-in by itself, so a change reaches everyone within about an hour. To see it straight away, use **Sign out** in the portal header, then open the portal again.
+
+Removing a role works the same way. Someone who is signed in keeps the permission until their sign-in renews, within about an hour.
 
 ### 4. Check
 
@@ -122,8 +127,8 @@ If you cannot set the roles up in time, set `EnforcePortalRoles=false` before up
 | *This needs the Administration permission. Ask an Entra ID administrator to assign you the Portal.Administration app role.* | Your sign-in carries no `Portal.Administration` role. | Assign the role, then sign out and back in. |
 | *This shows information about individual people, which needs the See PII permission. Ask an Entra ID administrator to assign you the Portal.SeePII app role.* | Your sign-in carries no `Portal.SeePII` role. | As above, with `Portal.SeePII`. |
 | Assigned through a group, but still refused | The person is in a group nested inside the assigned one, or the tenant has no Entra ID P1. | Assign the group they are directly in, or assign the person directly. |
-| An assignment changed, but the portal did not | The roles are read at sign-in. | Sign out and back in. |
-| An export link opens a page of JSON beginning `{"code":"portalPermissionRequired"` | A per-person export was opened from a saved or shared link by someone without See PII. | Expected. The portal hides those export buttons from people without the permission. |
+| An assignment changed, but the portal did not | The roles are read at sign-in, and a sign-in lasts about an hour. | Sign out and back in, or wait up to an hour. |
+| An export link opens a plain page saying *This shows information about individual people, which needs the See PII permission…* (always in English) | A per-person export was opened from a saved or shared link by someone without See PII. | Expected. The portal hides those export buttons from people without the permission. |
 | Everyone can suddenly see names and the Administration area | `EnforcePortalRoles` is set to `false`. | Remove the setting, or set it to `true`. |
 
 ---
@@ -133,3 +138,5 @@ If you cannot set the roles up in time, set `EnforcePortalRoles=false` before up
 - **It controls what the portal shows, not what the database holds.** Anyone with direct access to the SQL database can read everything, including every table these permissions hide in the portal. Give database access only to people who may see personal data: see [Security model → Give yourself access to query the database](Security%20Model#give-yourself-access-to-query-the-database).
 - **Aggregates are shown to everyone who can sign in.** Copilot Adoption leaves out segments smaller than its minimum size (`MinSeatsPerSegment`, 5 seats), but other reports can show a small count, and a small enough group can point to a person.
 - **Page addresses are not treated as personal.** Web activity lists the pages people visited. A OneDrive address can contain its owner's name, and those addresses are shown to every portal user.
+- **Azure resource names and tags are not treated as personal.** Agent costs can break Azure spend down by resource, resource group, subscription, or the tag you chose to import (`TagKey:` in `AzureCostGroupBy`). If a name or tag value identifies a person, for example an `Owner` tag holding an email address, every portal user sees it. Import a tag such as a cost centre instead if that matters to you.
+- **The Administration area shows operational records, not reports about people, but they can still name accounts.** The install log records who ran the installer and the installer configuration, which includes the SQL administrator and database user accounts. Service health can show an error message that names a user. Assign Administration to people you trust with that.
