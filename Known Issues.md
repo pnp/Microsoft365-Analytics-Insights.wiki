@@ -35,11 +35,37 @@ automatically create the resource from an ARM template.
 
 ## AADSTS65001: The user or administrator has not consented to use the application with ID
 
-If you see this message on logging into the app-service website, you may need to
-consent to the Graph permissions still or if the delegated permission are incorrect.
+**This no longer stops anyone signing in to the web portal.** From the release that fixes
+[#670](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/670), signing in only asks
+Entra ID for `openid`, `email` and `profile`. The delegated Microsoft Graph permissions
+`Team.ReadBasic.All` and `ChannelMessage.Read.All` are only used by
+[Teams deep analytics](Deployment%20Guidance#enable-deep-analytics-for-teams), and the portal asks
+for them only when an administrator selects **Connect to Microsoft Teams** on
+**Administration > Teams permissions**.
 
-* First, check all the permissions are present – both application & delegated (see
-[Prerequisites > Permissions](Prerequisites#permissions)).
+**On older builds** every sign-in asked for those two permissions, so a runtime app registration
+without admin consent for them failed *every* sign-in with a server error page like this:
+
+```text
+[ApplicationException: Got error 'Response status code does not indicate success: 400 (Bad Request).' trying to get OAuth token from Azure AD.
+Response body: '{"error":"invalid_grant","error_description":"AADSTS65001: The user or administrator has not consented to use the application with ID '...' named '...'. Send an interactive authorization request for this user and resource. ...","error_codes":[65001],...,"suberror":"consent_required",...}']
+```
+
+This catches out tenants that never use Teams deep analytics: the portal's sign-in succeeds at
+Entra ID, then fails when the site asks for a token for permissions that were never granted. Upgrade
+to fix it. Until you can, granting admin consent for the two delegated permissions (below) lets
+people sign in again.
+
+**On current builds you'll only see this error on the Teams permissions page**, after selecting
+**Connect to Microsoft Teams**. The page says *Microsoft Teams isn't connected* and shows
+`Microsoft Entra ID error code: AADSTS65001`. You stay signed in, and the rest of the portal is
+unaffected. The web app also records a warning in Application Insights under the operation name
+`Web Teams connection`, including Entra ID's full response (trace and correlation IDs included).
+
+If you want Teams deep analytics, an Entra ID administrator needs to grant the permissions:
+
+* First, check the delegated permissions are present on the runtime app registration (see
+[Prerequisites > Delegated permissions](Prerequisites#delegated-permissions)).
   * **Note**: "Team.ReadBasic.All" is both an application permission and a delegated
   one. We need specifically the "user delegated" permission. If this distinction is
   incorrect, you will see the above error message.
@@ -56,8 +82,8 @@ user account:
     Consent for all the organization too is possible. Ensure you can at least consent
     for yourself.
 
-* Try accessing the app-service again with a browser "private/incognito" mode. Each
-test should be done this way.
+* Then select **Connect to Microsoft Teams** again. Test in a browser "private/incognito"
+window each time, so an older session doesn't get in the way.
 * Failing all these, try revoking the Graph permissions of the runtime application and
 consenting again either from Azure AD portal or the URL above.
 
@@ -68,14 +94,13 @@ consenting again either from Azure AD portal or the URL above.
     ![Table Description automatically generated](media/known-issues-table-description-automatically-generated.png)
 
 Still not working? Check there are no enterprise application policies that block any
-of these permissions/scopes, which are requested by the web-application from Azure AD:
+of these permissions/scopes, which the web application requests from Entra ID:
 
-* openid
-* email
-* profile
-* offline_access
-* Team.ReadBasic.All - delegated
-* ChannelMessage.Read.All - delegated
+* When anyone signs in: `openid`, `email`, `profile`
+* Only when an administrator connects Microsoft Teams on the Teams permissions page:
+  * `offline_access`
+  * `Team.ReadBasic.All` - delegated
+  * `ChannelMessage.Read.All` - delegated
 
 ## Database Schema Migration Errors
 

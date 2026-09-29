@@ -122,10 +122,14 @@ If reports show empty Power Platform tables after deploy, the most likely cause 
 
 #### Delegated permissions
 
+These are **only** needed for [Teams deep analytics](Deployment%20Guidance#enable-deep-analytics-for-teams). Signing in to the web portal doesn't use them: the portal asks for them only when an administrator selects **Connect to Microsoft Teams** on **Administration > Teams permissions**, so a tenant that hasn't granted them can still use everything else in the portal. `ChannelMessage.Read.All` always needs **admin consent**, so in practice an Entra ID administrator grants both for the organisation.
+
+> **Older builds asked for these at every sign-in.** Before the fix for [#670](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/670), a runtime app registration without consent for them stopped *anyone* signing in, with `AADSTS65001` — see [Known Issues](Known%20Issues#aadsts65001-the-user-or-administrator-has-not-consented-to-use-the-application-with-id).
+
 API | Permission | Reason
 -|-|-
-Graph | ChannelMessage.Read.All | For deep analytics in selected Teams where enabled (see [Enable Deep Analytics for Teams](Deployment%20Guidance#enable-deep-analytics-for-teams)).
-Graph | Team.ReadBasic.All | Read basic Teams information.
+Graph | ChannelMessage.Read.All | For deep analytics in selected Teams where enabled (see [Enable Deep Analytics for Teams](Deployment%20Guidance#enable-deep-analytics-for-teams)). Needs admin consent.
+Graph | Team.ReadBasic.All | Lists the Teams you belong to on the Teams permissions page, so you can choose which to authorise.
 
 #### Azure RBAC roles (data-plane)
 

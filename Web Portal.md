@@ -77,6 +77,8 @@ The current state of the profiling data: earliest and latest dates for each comp
 #### Teams permissions
 Authorise (or de-authorise) individual teams for deep Teams analytics. Granting access stores a delegated refresh token in Redis for the importer to use. Teams that are not authorised here are not deeply analysed.
 
+The delegated Teams permissions this needs are requested here, never at sign-in: when the portal has no Microsoft Graph token for you, the page offers **Connect to Microsoft Teams**, which takes you to Entra ID and back. If Entra ID refuses — typically because nobody has granted admin consent yet — the page explains what's missing, and the rest of the portal carries on working. See [Prerequisites → Delegated permissions](Prerequisites#delegated-permissions).
+
 #### User data lookup
 Enter a user's UPN to see **everything the solution holds about that person** in SQL: their profile, per-category record counts broken down by workload, a drill-down to the most recent rows, and which import workloads are enabled (so a legitimate zero count is explained rather than mysterious).
 

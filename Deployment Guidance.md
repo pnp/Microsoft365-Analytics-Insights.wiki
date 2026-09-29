@@ -278,6 +278,12 @@ On the administration website is also where you can give analytics deeper access
 
 In order to do this though, a user has to give analytics access to each Team proactively.
 
+1. Open **Administration > Teams permissions** in the web portal.
+2. If the page asks, select **Connect to Microsoft Teams**. The portal takes you to Microsoft Entra ID for the delegated `Team.ReadBasic.All` and `ChannelMessage.Read.All` permissions and straight back to the page — without a prompt, once an administrator has granted consent. Signing in to the portal doesn't ask for these, so only this page needs them.
+3. Select the Teams to authorise and save.
+
+If the page says **Microsoft Teams isn't connected**, it says why, and shows Entra ID's error code. Most often an administrator hasn't yet granted admin consent for the delegated permissions on the runtime app registration — see [Known Issues → AADSTS65001](Known%20Issues#aadsts65001-the-user-or-administrator-has-not-consented-to-use-the-application-with-id) and [Prerequisites → Delegated permissions](Prerequisites#delegated-permissions).
+
 ![](media/deployment-guidance-teams-analytics-access.png)
 
 Note: the page can take a few seconds to load the 1st time.
