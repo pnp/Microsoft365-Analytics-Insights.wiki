@@ -147,6 +147,8 @@ Verify this worked by executing `exists <key>`, which returns `0` once the key i
 
 If no new users or user changes have arrived for weeks and the logs show a `Request_UnsupportedQuery` error for `/users/delta` on every run, the stored token has expired: see [Troubleshooting → New users and user changes stop arriving](Troubleshooting#new-users-and-user-changes-stop-arriving-expired-user-delta-token).
 
+On builds that have it, you can do this from the web portal instead of the Redis console: **Administration → User import → Clear checkpoint**. See [Web portal → User import](Web%20Portal#user-import).
+
 ## Unexpected Error Installing App Service Contents
 
 App Service content is deployed through the SCM/Kudu endpoint over HTTPS. If this stage fails, check outbound HTTPS/proxy access to `https://<app-name>.scm.azurewebsites.net` and any App Service SCM access restrictions.
@@ -170,6 +172,8 @@ full sync of the users needs to be completed.
     ```
 
 1. Force a full sync of the users.
+
+    On builds that have it, use **Administration → User import → Clear checkpoint** in the web portal. Otherwise:
 
     1. Open the redis console in the Azure portal.
     1. Run the following to get the delta token key: `keys UserDeltaCode-*`

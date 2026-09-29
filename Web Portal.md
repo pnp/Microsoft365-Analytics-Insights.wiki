@@ -82,6 +82,23 @@ Enter a user's UPN to see **everything the solution holds about that person** in
 
 This is the page to use for a data-subject access request, or to answer "why is this person missing from a report?".
 
+#### User import
+**Unreleased — available in `dev` only.** Whether the Graph **user import** has a stored checkpoint, and a way to clear it.
+
+After its first full read, the user import saves a checkpoint — a Microsoft Graph delta token, kept in Azure Cache for Redis — so each later run reads only the users that changed. The page shows:
+
+- whether the user import is switched on (`GraphUsersMetadata`);
+- whether a checkpoint is stored, and the Redis key it is stored under (the token itself is never shown);
+- when the user import last completed, and how often it runs (`GraphMetadataImportIntervalHours`).
+
+**Clear checkpoint** makes the next run read **every** user again, exactly as a first install does. Use it when user details in the reports look out of date, or after the user import has been switched off or failing for weeks. Nothing is deleted from the database, but on a large tenant the full read takes much longer than a normal run. By default the import then runs on the next import cycle; untick **Run the user import on the next import cycle** to let it wait for its normal interval instead.
+
+It is safe to clear the checkpoint while a user import is running: that run does not save its checkpoint over yours, so the full read still happens on the next cycle.
+
+Without Azure Cache for Redis there is nothing to clear — the checkpoint is never saved, and every run already reads every user.
+
+> Anyone who can sign in to the portal can clear the checkpoint. See the note on access at the top of this page.
+
 #### Service configuration
 What this deployment is actually pointed at, in one place:
 

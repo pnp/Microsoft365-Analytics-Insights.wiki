@@ -202,6 +202,8 @@ User import - read 12,345 users (all) from Graph API
 
 That run reads every user, like a first install, so on a large tenant it takes longer than a normal run.
 
+The same builds add an **Administration → User import** page to the web portal. It shows whether a checkpoint is stored and when the user import last completed, and clears the checkpoint on request, so you no longer need the Redis console for this. See [Web portal → User import](Web%20Portal#user-import).
+
 Any other failure — `401`, `403`, `429`, `5xx` or a timeout — keeps the token, because it says nothing about the token's age. Instead the run is reported as not finished: it logs `User import - the /users/delta read stopped on page ...`, then `User import - NOT moving the user checkpoint forward: ...` and `User metadata refresh did not complete successfully; it will be retried on the next cycle.`, records no `FinishedSectionImport` event, and is tried again on the next cycle.
 
 **Workaround on builds without the fix: delete the token.** The next run then reads the full user list, exactly as a first install does, and catches up. The key is stored exactly as shown, with no prefix, in Redis database 0:
