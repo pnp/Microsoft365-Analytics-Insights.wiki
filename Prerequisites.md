@@ -55,7 +55,7 @@ API | Permission | Reason
 -|-|-
 Graph | AppCatalog.Read.All | Reading apps in the Teams app catalog.
 Graph | CallRecords.Read.All | Reading call-record data after calls are made.
-Graph | Group.Read.All | Enumerating Teams data, **and** resolving the groups named in `UserGroupsFilter` when scoping the Copilot AI interaction history import to a pilot group.
+Graph | Group.Read.All | Enumerating Teams data, **and** reading the members of the groups named in `UserGroupsFilter`. When that setting is used, every import applies it - including the web-traffic import - so both web jobs need this permission. See [Configuration Reference → Restricting imports to Entra groups](https://github.com/pnp/Microsoft365-Analytics-Insights/wiki/Configuration-Reference#restricting-imports-to-entra-groups-usergroupsfilter).
 Graph | OnlineMeetings.Read.All | Reading Copilot event meeting context. **Also needs a Teams application access policy** — see [Copilot → Meeting enrichment also needs a Teams application access policy](https://github.com/pnp/Microsoft365-Analytics-Insights/wiki/Copilot#meeting-enrichment-also-needs-a-teams-application-access-policy).
 Graph | Organization.Read.All | Reading SKUs for users at an org level.
 Graph | Reports.Read.All | Reading user and device usage reports, **and the three Microsoft 365 Copilot usage reports** when `GraphCopilotUsageReports` is enabled. Global cloud only. A missing or unconsented grant now **fails** the report import rather than recording an empty day — see [Copilot → Copilot usage reports](https://github.com/pnp/Microsoft365-Analytics-Insights/wiki/Copilot#copilot-usage-reports).
