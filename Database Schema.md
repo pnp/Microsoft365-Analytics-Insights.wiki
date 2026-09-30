@@ -384,4 +384,6 @@ These tables are for any other use.
 | org_urls               | URLs used for importing activity from Microsoft 365. URL base and exact match.    |
 | import_log             | Debugging import log entries – message, machine name, timestamp.               |
 | group_crawl_config     | Groups/Teams crawl configuration – Graph ID and include/exclude flag.          |
+| user_scope_purge_jobs  | One row per purge of people outside `UserGroupsFilter`, started from the web portal's **Administration → User scope** page: state, progress, rows changed per table, and who started it. |
+| user_scope_purge_candidates | The users a running purge is removing. Emptied when the purge ends.       |
 | __MigrationHistory      | Entity Framework 6 migration log. Do not edit!                                |

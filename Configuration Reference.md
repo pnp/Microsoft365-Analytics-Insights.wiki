@@ -147,9 +147,9 @@ Tenant-wide reports with no per-person rows - the Copilot summary and trend repo
 - **A filter that matches no group** means **nobody is in scope**: no per-person data is imported, and a warning is logged every cycle. Check the group names.
 - **If the groups can't be read** - a missing permission, or a failed or throttled request - the imports carry on with the last list that did resolve. If none has resolved since the web job started, they import **everyone** and log an error every cycle until the groups can be read: a failure never stops the imports. The **Copilot AI interaction history** import is the exception, and imports **nobody** instead.
 
-**Changing the filter.** Changing the setting restarts the web jobs. The next user-directory import then reads the whole directory, so the people the new filter lets in are added. People who join a group later are added by a full re-read of the directory, at most once a day.
+**Changing the filter.** Changing the setting restarts the web jobs and the web app. The next user-directory import then reads the whole directory, so the people the new filter lets in are added. People who join a group later are added by a full re-read of the directory, at most once a day. A [purge](Web%20Portal#purging-people-outside-the-scope) that is running when the setting changes stops, because it chose the people to remove under the old filter.
 
-**Not retroactive.** Data imported before the filter was set, or about people who have since left its groups, stays in the database. Setting the filter does not delete it.
+**Not retroactive.** Data imported before the filter was set, or about people who have since left its groups, stays in the database: setting the filter doesn't delete it. To remove it, use **Administration → User scope** in the web portal - see [The web portal → Purging people outside the scope](Web%20Portal#purging-people-outside-the-scope).
 
 ## Reducing importer CPU usage (aggressiveness)
 

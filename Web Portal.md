@@ -82,6 +82,47 @@ Enter a user's UPN to see **everything the solution holds about that person** in
 
 This is the page to use for a data-subject access request, or to answer "why is this person missing from a report?".
 
+#### User scope
+How `UserGroupsFilter` resolved, and a purge of what was imported about people outside it. The filter itself, and what it does to each import, is described in [Configuration reference → Restricting imports to Entra groups](Configuration%20Reference#restricting-imports-to-entra-groups-usergroupsfilter).
+
+- **Filter** — the configured patterns, whether they resolved and when, and how many people are in scope. If the groups couldn't be read it says why; a `403` from Microsoft Graph means the runtime app registration is missing `Group.Read.All`. **Refresh** reads the groups again straight away; otherwise the web app re-reads them about once an hour.
+- **Groups** — each matched group with its object ID, how many direct user members it has, and which patterns matched it. Patterns that matched no group are listed too.
+- **People in the database** — how many users are stored, and how many of them are inside and outside the scope.
+
+##### Purging people outside the scope
+The filter only affects what is imported from now on. **Purge** removes what was imported earlier about everyone outside the scope: people imported before the filter was set, and people who have since left its groups.
+
+| | |
+|---|---|
+| **Deleted** | Their audit-log events and Copilot details; web sessions, page views, clicks and searches; page comments and likes; sent-email records; Teams ownership, membership and reactions; Microsoft 365, Copilot and Cowork usage rows; Copilot interaction-history statistics; licence assignments, Copilot Studio per-user credits and Copilot reclaim exclusions; and then their user record. |
+| **Anonymised** | On a Teams call with someone inside the scope, they become the anonymous **Unknown User** and their call feedback is deleted. A call with nobody inside the scope left on it is deleted. A Power App or flow they were given access to keeps its share record, without them as the recipient. People they managed are kept, with no manager, and replies to their page comments are kept, no longer linked to the comment. |
+| **Kept** | Everything about people inside the scope, and tenant-wide figures such as the Copilot summaries and SharePoint site usage. The shared lists the imports look values up in - email addresses, page URLs and search terms - are not purged, so an address can remain as a recipient of email sent by someone inside the scope. |
+
+**It can't be undone.** If you might need the data again, take a database backup first, or note the time you start so that Azure SQL point-in-time restore can take you back.
+
+**When it won't start.** A purge only ever works from a list of group members read from Microsoft Graph at that moment - complete, and with at least one person in it. It won't start:
+- when no filter is set, because everyone is in scope;
+- when the groups can't be read completely. The last list that did resolve is never used, because someone who has joined a group since would look as if they were outside it;
+- when the filter matches nobody, because that would remove everyone;
+- when there is nobody outside the scope, or another purge is already running.
+
+You also have to tick a box confirming that you understand it can't be undone.
+
+**While it runs.** The purge works in the background, in small batches, while the imports carry on, so you can leave the page. When you come back it shows the phase, how many people it has removed, and how many rows it has changed per table: a table name counts rows deleted, and a `table.column` name counts rows kept but anonymised. Only one purge runs at a time, even when the web app has several instances.
+
+- **Stop** takes effect after the current batch. What has been removed stays removed; start the purge again to finish it.
+- **If the web app restarts** - a deployment, a scale operation, platform maintenance - the purge carries on from where it stopped when the app starts again.
+- **If `UserGroupsFilter` changes while it runs,** it stops instead. Changing the setting restarts the web app, and the people it was removing were chosen under the old filter, so some may be inside the new one. Start it again to purge against the new filter. If the filter changes after you confirm but before the purge has worked out who to remove, it removes nobody.
+- **People with new data.** The imports keep running during a purge. They re-read the groups about once an hour, so for up to an hour they can still import data about someone who has just left a group - and if they haven't been able to read the groups since they started, they import everyone. Anyone outside the scope who gets new data after the purge has passed a table is kept, together with that data, and counted as **skipped**. Running the purge again removes them.
+
+**How long it takes.** Mostly it depends on how many rows it deletes. On a developer machine, with 200,000 users and 2 million audit events, a purge of 20% of the people took about a minute and a half, and a purge of 90% of them (a filter set to a pilot group) about five minutes. It reads each per-person table once, so the time grows with the size of the database. It also writes around 0.7 KB of transaction log for every row it deletes. On a smaller Azure SQL service tier that log rate, not the CPU, sets the pace: a purge that removes tens of millions of rows can run for many hours there, and the imports slow down while it runs. Consider scaling the database up for the duration.
+
+**Who can run it.** Anyone who can sign in to the portal - see the note at the top of this page - so restrict portal access to administrators. Each purge records who started it.
+
+**Logs.** Each purge logs its progress to the web app's Application Insights as `traces`, and a failure as an `exception` too, with the purge's number and counts - never a person's name or address.
+
+**Database upgrade.** The purge keeps its progress in two tables, `user_scope_purge_jobs` and `user_scope_purge_candidates`, created by the database upgrade `202609301200001_AddUserScopePurgeJobs`. They are new and empty, so the upgrade takes under a second. If you upgrade the database by hand, run `202609301200001_AddUserScopePurgeJobs.manual.sql` from the release.
+
 #### Service configuration
 What this deployment is actually pointed at, in one place:
 
