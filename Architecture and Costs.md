@@ -22,7 +22,7 @@ Runtime state that used to require a cache now lives in the solution storage acc
 
 ### What "optional" means
 
-The required runtime state is kept in the existing `Storage` account, not in a separate cache. The `AnalyticsState` table holds import last-run stamps, Graph delta checkpoints, Teams authorisation tokens, sent-email mailbox cursors and short-lived Azure AI Language result cache entries. The `Storage` connection string is required: the web app and WebJobs refuse to start without one. Only a development setup that leaves it empty keeps this state in memory instead, where it resets whenever the process restarts and Teams deep analytics cannot be enabled.
+The required runtime state is kept in the existing `Storage` account, not in a separate cache. The `AnalyticsState` table holds import last-run stamps, Graph delta checkpoints, Teams authorisation tokens, sent-email mailbox cursors and short-lived Azure AI Language result cache entries. The installer always configures the `Storage` connection string. Without one (normally only a development setup), this state is kept in memory instead, just as it was when no Redis connection string was configured: it resets whenever the process restarts, and Teams deep analytics cannot be enabled.
 
 Automation is not needed simply to collect Microsoft 365 usage reports. Leave the enhanced aggregation/maintenance runbooks unscheduled, or omit the account when installing manually, if those additional reports are not being evaluated.
 
