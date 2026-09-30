@@ -22,7 +22,7 @@ Runtime state that used to require a cache now lives in the solution storage acc
 
 ### What "optional" means
 
-The required runtime state is kept in the existing `Storage` account, not in a separate cache. The `AnalyticsState` table holds import last-run stamps, Graph delta checkpoints, Teams authorisation tokens, sent-email mailbox cursors and short-lived Azure AI Language result cache entries. If a hand-built or development environment has no `Storage` connection string, the web app and WebJobs refuse to start; only a local in-memory fallback is used by developer scenarios, and that state resets on restart.
+The required runtime state is kept in the existing `Storage` account, not in a separate cache. The `AnalyticsState` table holds import last-run stamps, Graph delta checkpoints, Teams authorisation tokens, sent-email mailbox cursors and short-lived Azure AI Language result cache entries. The `Storage` connection string is required: the web app and WebJobs refuse to start without one. Only a development setup that leaves it empty keeps this state in memory instead, where it resets whenever the process restarts and Teams deep analytics cannot be enabled.
 
 Automation is not needed simply to collect Microsoft 365 usage reports. Leave the enhanced aggregation/maintenance runbooks unscheduled, or omit the account when installing manually, if those additional reports are not being evaluated.
 
@@ -74,15 +74,14 @@ At the same rates, a **Windows B2** plan is approximately **€94.02/month** and
 
 The previous medium-environment illustration was up to **20,000 users**, **1,000 teams**, around **10,000 hits/audit events daily**, and **one year of collected data**. Those are illustrative workload assumptions, **not a capacity guarantee**. Import choices, event volume, retention and concurrent reporting matter more than user count alone; enhanced usage profiling and larger workloads can require substantially higher SQL tiers. See [Activity & Usage Analytics](Analytics#how-much-extra-resources-are-needed).
 
-## Architecture diagram
-
-The diagram shows the broader architecture, including optional components; it is not the minimum PoC shopping list.
-
-![Architecture diagram](media/architecture.jpg)
-
-
 ### Cost impact of the cache removal
 
 The installer no longer provisions Azure Managed Redis or Azure Cache for Redis. At the West Europe pay-as-you-go rates checked on **30 September 2026**, Azure Managed Redis **Balanced B0** is **€0.0163 per instance-hour** (about **€11.90/month** per instance, or **€23.80/month** with the default high-availability pair). **Balanced B1** is **€0.0326 per instance-hour** (about **€23.80/month** per instance, or **€47.60/month** with high availability). A legacy classic Basic C0 cache is **€0.0189/hour** (about **€13.80/month**).
 
 For upgrade cleanup and one-off import effects, see [Upgrading from a release that used Redis](Updating%20the%20solution#upgrading-from-a-release-that-used-redis). Runtime state now uses Azure Table storage in the existing storage account: **€0.0003 per 10,000 transactions** and **€0.0386 per GB-month** for LRS under the same pricing assumptions. The `AnalyticsState` table is small — last-run stamps, delta tokens and delegated Teams tokens — so the practical cost is usually negligible compared with App Service and SQL.
+
+## Architecture diagram
+
+The diagram shows the broader architecture, including optional components; it is not the minimum PoC shopping list.
+
+![Architecture diagram](media/architecture.jpg)

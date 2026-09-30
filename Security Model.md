@@ -52,7 +52,7 @@ The solution prefers **Entra ID (RBAC) authentication over keys** wherever the s
 | Service | How the runtime authenticates |
 |---|---|
 | Service Bus | Entra ID RBAC (*Azure Service Bus Data Owner*). **No SAS keys** — works with namespaces that have local/SAS auth disabled. |
-| Storage | Connection-string account key when available and shared-key access is allowed; otherwise Entra ID RBAC. Runtime state in `AnalyticsState` needs *Storage Table Data Contributor*, while blob checkpoints and logs need *Storage Blob Data Contributor*. |
+| Storage | Connection-string account key when available and shared-key access is allowed; otherwise Entra ID RBAC. The runtime state table (`AnalyticsState`) and the audit-import checkpoint table need *Storage Table Data Contributor*; blob containers (logs, PowerShell SQL extensions) need *Storage Blob Data Contributor*. |
 | Cognitive Services | Key, with automatic fallback to Entra ID RBAC (*Cognitive Services User*) when key auth is disabled. |
 | Key Vault | Entra ID token + a vault access policy (Get/List secrets). |
 | SQL Database | **Microsoft Entra ID token auth** when the connection string carries no SQL login — works with servers that have SQL authentication disabled. Falls back to SQL authentication via the `SPOInsightsEntities` connection string. See below. |

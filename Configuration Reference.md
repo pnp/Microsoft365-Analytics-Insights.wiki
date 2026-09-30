@@ -38,7 +38,7 @@ The table uses one partition per state type and one entity per value:
 
 Each row stores the logical key in `Key` and the value in `Value` as plain text; timestamps use round-trip ISO 8601. Very large values, such as the no-mailbox list in a large tenant, are gzip-compressed into `ValueGzipChunks` plus `ValueGzip0`, `ValueGzip1` and so on, still in one row. Cached rows can have `ExpiresUtc`. Row keys are normally the same as the logical key, except Azure Tables' forbidden characters (`/`, `\`, `#`, `?`, control characters) and `%` are escaped as `%XX` — for example a guest UPN containing `#EXT#` becomes `%23EXT%23`. Keys over 255 characters are stored as `%%` plus the SHA-256 hash.
 
-If the `Storage` connection string is missing in a hand-built or development setup, the web app and WebJobs refuse to start. The only fallback is in-memory state for developer scenarios: it resets when the process restarts, and Teams deep analytics cannot be enabled. The Teams permissions page reports that Azure Storage is not configured.
+The `Storage` connection string is required: the web app and WebJobs refuse to start without one. Only a development setup that leaves it empty keeps this state in memory instead: it resets when the process restarts, and Teams deep analytics cannot be enabled (the Teams permissions page reports that Azure Storage is not configured).
 
 ### Forcing a re-import or retry by clearing state
 

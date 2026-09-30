@@ -189,7 +189,7 @@ App Insights Query | Time Period | Trigger count
 -|-|-
 `customEvents \| where name == "HealthCheck" and tostring(customDimensions.Status) == "Unhealthy"` | 15 minutes | > 0
 
-One generic rule covers SQL, Activity API, Graph, Key Vault, Storage, Service Bus, the runtime credential and DNS — the `Component` dimension tells you which one failed. Append `and tostring(customDimensions.Component) == "Sql"` to alert on a single component only.
+One generic rule covers SQL, Activity API, Graph, Key Vault, Service Bus, the runtime credential, DNS and the audit-import blob checkpoint (`BlobCheckpoint`, which also reflects whether the storage account's Table service is reachable) — the `Component` dimension tells you which one failed. Append `and tostring(customDimensions.Component) == "Sql"` to alert on a single component only.
 
 * **Web-jobs not heartbeating** (alert when the result is 0)
 

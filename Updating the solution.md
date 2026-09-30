@@ -32,7 +32,7 @@ The output should look something like this:
 
 ## Upgrading from a release that used Redis
 
-The upcoming release removes Azure Cache for Redis / Azure Managed Redis from the product. Runtime state now lives in the solution storage account, in the `AnalyticsState` Azure Table. Redis contents are **not migrated**. Plan the following one-off effects after upgrading from an older release.
+The solution no longer uses Azure Cache for Redis / Azure Managed Redis. Runtime state lives in the solution storage account, in the `AnalyticsState` Azure Table. If you are upgrading from a release that used Redis, its contents are **not migrated**: plan for the following one-off effects.
 
 ### What changes immediately
 
