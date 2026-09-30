@@ -16,7 +16,7 @@ See [Prerequisites → Solution service principals](Prerequisites#solution-servi
 Two distinct kinds of access, both held by the runtime service principal:
 
 1. **Microsoft Graph & Microsoft 365 API permissions** (application permissions, admin-consented) — read-only access to the workloads you enable. Full list and per-permission reasons: [Prerequisites → Permissions](Prerequisites#permissions).
-2. **Azure RBAC roles** — data-plane access to the solution's own Azure resources (Storage, Redis, Service Bus, Cognitive). Assigned automatically by the installer on the resource group. Full list: [Prerequisites → Azure RBAC roles](Prerequisites#azure-rbac-roles-data-plane).
+2. **Azure RBAC roles** — data-plane access to the solution's own Azure resources (Storage, Service Bus, Cognitive). Assigned automatically by the installer on the resource group. Full list: [Prerequisites → Azure RBAC roles](Prerequisites#azure-rbac-roles-data-plane).
 3. **Optional agent-cost grants — deliberately NOT made by the installer.** Both of the agent-cost imports need a tenant-wide grant that would be inappropriate to make on your behalf, so both remain inert until an administrator grants them explicitly:
    - **Copilot Studio credits** — a **Power Platform** role for the runtime service principal (`Power Platform reader` is sufficient and is the least-privilege option). Without it Power Platform issues a token and then refuses every request with *"Caller is not an authorized app"*.
    - **Azure costs** — **`Cost Management Reader`** on each Cost Management scope you want to read. For EA/MCA billing-account scopes this is granted in the billing portal rather than through Azure RBAC.
@@ -39,6 +39,12 @@ This permission is specific to the new licence-activity endpoints. It does not c
 - Prefer **certificate authentication** for the runtime account where possible — the certificate's private key lives in Key Vault and no client secret is needed. See [Certificate authentication](Certificate%20Authentication).
 - The runtime account is granted **Get/List secrets** on the vault via a Key Vault **access policy** (not an Azure RBAC role).
 
+## Where delegated Teams tokens are stored
+
+Teams deep analytics stores one delegated refresh token per authorised Team in the solution storage account, in the `AnalyticsState` table under `PartitionKey = TeamsAuth` with the Team id as the row key. These are secrets: anyone who can read that table through storage account keys or Storage Table Data Reader/Contributor can read the stored tokens. Restrict storage account key access and RBAC accordingly.
+
+The signed-in administrator's own portal token is not stored in `AnalyticsState`; it only lives in the encrypted authentication cookie for the web app session.
+
 ## Authenticating to Azure services (RBAC-first)
 
 The solution prefers **Entra ID (RBAC) authentication over keys** wherever the service supports it:
@@ -46,8 +52,7 @@ The solution prefers **Entra ID (RBAC) authentication over keys** wherever the s
 | Service | How the runtime authenticates |
 |---|---|
 | Service Bus | Entra ID RBAC (*Azure Service Bus Data Owner*). **No SAS keys** — works with namespaces that have local/SAS auth disabled. |
-| Redis | Entra ID (AAD) token auth when access keys are disabled (*Data Owner* access-policy assignment). |
-| Storage | Entra ID RBAC (*Storage Blob Data Contributor*). |
+| Storage | Connection-string account key when available and shared-key access is allowed; otherwise Entra ID RBAC. Runtime state in `AnalyticsState` needs *Storage Table Data Contributor*, while blob checkpoints and logs need *Storage Blob Data Contributor*. |
 | Cognitive Services | Key, with automatic fallback to Entra ID RBAC (*Cognitive Services User*) when key auth is disabled. |
 | Key Vault | Entra ID token + a vault access policy (Get/List secrets). |
 | SQL Database | **Microsoft Entra ID token auth** when the connection string carries no SQL login — works with servers that have SQL authentication disabled. Falls back to SQL authentication via the `SPOInsightsEntities` connection string. See below. |

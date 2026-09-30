@@ -75,7 +75,7 @@ The current state of the profiling data: earliest and latest dates for each comp
 ### Manage
 
 #### Teams permissions
-Authorise (or de-authorise) individual teams for deep Teams analytics. Granting access stores a delegated refresh token in Redis for the importer to use. Teams that are not authorised here are not deeply analysed.
+Authorise (or de-authorise) individual teams for deep Teams analytics. Granting access stores a delegated refresh token in the solution storage account (`AnalyticsState`, `TeamsAuth` partition) for the importer to use. Teams that are not authorised here are not deeply analysed.
 
 #### User data lookup
 Enter a user's UPN to see **everything the solution holds about that person** in SQL: their profile, per-category record counts broken down by workload, a drill-down to the most recent rows, and which import workloads are enabled (so a legitimate zero count is explained rather than mysterious).
@@ -85,7 +85,7 @@ This is the page to use for a data-subject access request, or to answer "why is 
 #### Service configuration
 What this deployment is actually pointed at, in one place:
 
-- **Azure resources** — SQL server, Redis, Cognitive Services, Service Bus and the web app URL.
+- **Azure resources** — SQL server, storage account, Cognitive Services, Service Bus and the web app URL.
 - **Imports and schema** — which import workloads are enabled, and whether the database schema matches the deployed build. If migrations are pending it says so and names them; run the upgrader (see [Updating the solution](Updating%20the%20solution)).
 - **Teams calls** — whether the calls import is on, the Graph call-records webhook endpoint, and the state of its subscription. There is a **test webhook** action that sends a live validation POST, which is the quickest way to prove the endpoint is reachable from Microsoft Graph.
 

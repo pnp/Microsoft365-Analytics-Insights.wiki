@@ -2,7 +2,7 @@
 
 How to use the **Copilot Adoption** area of the admin site to decide who should keep a Microsoft 365 Copilot licence, who should get one, and where to spend your enablement effort.
 
-> This is the practical guide. If you want to know *why* the tool is designed the way it is, or you are adding a feature to it, read [Copilot Adoption Tool](Copilot-Adoption-Tool) instead — that page is the specification.
+> This is the practical guide. If you want to know *why* the tool is designed the way it is, or you are adding a feature to it, read [Copilot Adoption Tool](Copilot%20Adoption%20Tool) instead — that page is the specification.
 
 > **About the screenshots.** Every screenshot on this page comes from a demo deployment populated with generated data. The user names, agent names and figures are fictional (Contoso, Fabrikam, Tailspin Toys and similar) — they illustrate the layout, not a real tenant.
 
@@ -320,7 +320,7 @@ Agents appear only once they have been *used*. An agent built but never run is i
 **The Copilot section**
 
 - [Copilot analytics](Copilot) — what Copilot data is collected, and when
-- [Copilot Adoption Tool](Copilot-Adoption-Tool) — the specification and design principles
+- [Copilot Adoption Tool](Copilot%20Adoption%20Tool) — the specification and design principles
 - [Agent costs](Agent%20Costs) — what your Copilot Studio agents cost, and what they were charged for
 
 **Elsewhere**

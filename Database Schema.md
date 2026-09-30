@@ -45,7 +45,7 @@ All these tables relate to the users table mentioned above. All are populated fr
 | user_state_or_province    | Lookup table.                                                   |
 | user_usage_locations      | Lookup table.                                                   |
 
-User data is populated for all users on 1st execution, then only updated users from thereon (assuming the delta key is found in Redis).
+User data is populated for all users on first execution, then only updated users from there onwards when the Graph delta checkpoint is present in the `AnalyticsState` table (`UserImport` / `UserDeltaCode-<tenant-id>-v2`).
 
 ## Web Sessions
 

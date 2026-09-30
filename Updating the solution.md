@@ -29,6 +29,40 @@ The output should look something like this:
 
 **Important**: once done, verify the web-jobs are running as per the [Verify](Verify#verify-import-jobs-are-running) page. If a database schema change has been applied or is required, then you should double-check the new binaries are running correctly.
 
+
+## Upgrading from a release that used Redis
+
+The upcoming release removes Azure Cache for Redis / Azure Managed Redis from the product. Runtime state now lives in the solution storage account, in the `AnalyticsState` Azure Table. Redis contents are **not migrated**. Plan the following one-off effects after upgrading from an older release.
+
+### What changes immediately
+
+- The installer no longer creates a cache, cache access policy, firewall rule, private endpoint or `privatelink.redis.*` private DNS zone, and no longer grants **Redis Cache Contributor**. Saved installer configuration schema moves from **2.6.0** to **3.0.0**; older files still load, but `RedisName` and `NetworkConfig.CustomEndpointNames.Redis` are ignored.
+- The installer UI no longer asks for a cache name or cache private-endpoint name. The web app and WebJobs no longer read a `Redis` connection string. Installer upgrades remove that connection string from App Service because the full connection-string collection is rewritten.
+- The replacement state table is created automatically in the existing storage account named by the `Storage` connection string. If shared-key storage access is disabled, the runtime service principal must have **Storage Table Data Contributor** on the storage account. The installer already grants it; **Storage Blob Data Contributor** alone is not enough for tables.
+- Private deployments use the storage account's existing `table` private endpoint and `privatelink.table.core.windows.net` DNS zone. No new resource, role or network rule is needed.
+
+### One-off import effects
+
+- **Teams deep analytics:** re-authorise every Team once in **Administration → Teams permissions**. The old per-Team delegated tokens were stored in Redis. Until re-authorised, those Teams' channel messages are not read; other Teams data continues importing.
+- **Interval-gated imports:** the first cycle runs every gated import because the previous last-run stamps are gone. This includes user metadata, Teams metadata, Copilot usage reports, interaction history, Copilot Studio credits, Azure costs and usage reports.
+- **Graph user import:** the first run performs a full read of all users because there is no delta checkpoint. This can take a few hours on a very large tenant; users are updated, not duplicated.
+- **Usage reports and Teams channels:** each usage report downloads its full configured window once, and Teams channels are read in full once after re-authorisation.
+- **Sent email import:** if enabled, each mailbox's Sent Items folder is read once more. Messages already imported are skipped, but the first pass is much slower than a normal delta run on large tenants.
+
+### Clean up the old cache after the upgrade
+
+The installer logs a warning for every `Microsoft.Cache/redis` or `Microsoft.Cache/redisEnterprise` resource it finds in the solution resource group, explaining that it is no longer used and can be deleted to stop paying for it. It never deletes resources automatically.
+
+After confirming nothing else uses the cache:
+
+1. Delete the Azure Cache for Redis / Azure Managed Redis resource.
+2. On private deployments, delete the cache private endpoint and the `privatelink.redis.azure.net` / `privatelink.redis.cache.windows.net` private DNS zone if nothing else uses them.
+3. Optionally remove the runtime service principal's now-unused **Redis Cache Contributor** role assignment from the resource group.
+
+### Manual or binaries-only deployments
+
+For deployments not upgraded by the installer, delete the `Redis` connection string from the App Service and keep the `Storage` connection string. If the storage account has shared-key access disabled, grant the runtime service principal **Storage Table Data Contributor** on the storage account before starting the new WebJobs.
+
 ## Schema-change considerations
 
 Most upgrades do not change the database schema. When they do, the installer will run any pending Entity Framework migrations during step 3 above. Some migrations can take significant time on large tenants — read the release notes for the version you are upgrading to before starting the maintenance window.

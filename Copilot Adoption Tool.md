@@ -2,7 +2,7 @@
 
 This page is the **specification** for the Copilot Adoption area of the admin site (`/copilot-adoption`). It is not a how-to — it describes what the tool is *for*, what every figure on it means, and the rules any new feature has to satisfy.
 
-> **Looking for how to use it?** See the [Copilot Adoption User Guide](Copilot-Adoption-User-Guide) — walkthroughs, worked scenarios, a glossary, and what each warning means.
+> **Looking for how to use it?** See the [Copilot Adoption User Guide](Copilot%20Adoption%20User%20Guide) — walkthroughs, worked scenarios, a glossary, and what each warning means.
 
 > **Use this page whenever the tool is changed.** Every pull request that adds or alters a figure, chart, list or export in this area should be reviewed against the [feature review checklist](#6-feature-review-checklist) at the bottom, and this page should be updated in the same change. If a proposed feature does not fit the purpose below, that is a finding worth raising rather than a reason to quietly widen the scope.
 
@@ -720,7 +720,7 @@ customEvents
 | render timechart
 ```
 
-Suggested alerts. The [Health Alerts](Health-Alerts) procedure alerts on the **number of rows** a query returns, so each query below returns rows only when there is something to act on:
+Suggested alerts. The [Health Alerts](Health%20Alerts) procedure alerts on the **number of rows** a query returns, so each query below returns rows only when there is something to act on:
 
 - **any `QueryFailed` in 24 hours**:
 
@@ -755,7 +755,7 @@ Suggested alerts. The [Health Alerts](Health-Alerts) procedure alerts on the **n
   | where p95Ms > 60000
   ```
 
-They sit alongside the rules on the [Health Alerts](Health-Alerts) page. Note that page's caveat: `ImporterHeartbeat`, and the `HealthCheck` probes most of its rules look for, come from a later runtime phase (today only the blob checkpoint reports a `HealthCheck`), so until then its liveness rule relies on `FinishedImportCycle`.
+They sit alongside the rules on the [Health Alerts](Health%20Alerts) page. Note that page's caveat: `ImporterHeartbeat`, and the `HealthCheck` probes most of its rules look for, come from a later runtime phase (today only the blob checkpoint reports a `HealthCheck`), so until then its liveness rule relies on `FinishedImportCycle`.
 
 > **Asking a customer for evidence?** The lifecycle events are privacy-safe by design and can be shared as they are. Exception *messages* (`innermostMessage`, and the `message` of traces) can quote data values. Ask for exception *types* only, or have the customer review them before sending.
 

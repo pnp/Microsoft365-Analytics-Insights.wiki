@@ -22,7 +22,6 @@ We're going to monitor the following metrics & problems:
 
 * App Service Plan
 * SQL Database
-* Azure Cache for Redis
 * Service Bus (only relevant if the Teams calls import is enabled)
 
 ## Permissions
@@ -165,9 +164,6 @@ Create the alert on the database & select **DTU percentage** for the signal (not
 
 DTUs explained — [Service tiers - DTU-based purchase model - Azure SQL Database | Microsoft Docs](https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tiers-dtu).
 
-* **Azure Cache for Redis**
-
-Redis is unlikely to need scaling as its usage is fairly limited, but just in case, measure **Server Load** and alert when it stays above 80% for an extended period.
 
 * **Service Bus** (only if the Teams calls import is enabled)
 
@@ -193,7 +189,7 @@ App Insights Query | Time Period | Trigger count
 -|-|-
 `customEvents \| where name == "HealthCheck" and tostring(customDimensions.Status) == "Unhealthy"` | 15 minutes | > 0
 
-One generic rule covers SQL, Activity API, Graph, Key Vault, Redis, Service Bus, the runtime credential and DNS — the `Component` dimension tells you which one failed. Append `and tostring(customDimensions.Component) == "Sql"` to alert on a single component only.
+One generic rule covers SQL, Activity API, Graph, Key Vault, Storage, Service Bus, the runtime credential and DNS — the `Component` dimension tells you which one failed. Append `and tostring(customDimensions.Component) == "Sql"` to alert on a single component only.
 
 * **Web-jobs not heartbeating** (alert when the result is 0)
 

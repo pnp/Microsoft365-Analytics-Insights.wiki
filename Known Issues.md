@@ -125,24 +125,13 @@ this, you will see unexpected SQL login failures during web-job execution.
 
 ## User Data Won’t Refresh Correctly
 
-Users are read from Graph and updated when needed thanks to the Graph delta
-functionality. If for some reason user updates aren’t being applied correctly, you can
-force a full read of users again by deleting the delta token in Redis. First get your
-delta code key:
+Users are read from Microsoft Graph and then updated by Graph delta queries. If this is the first run after upgrading from a cache-backed release, see [Upgrading from a release that used Redis](Updating%20the%20solution#upgrading-from-a-release-that-used-redis) before treating the full read as a fault. If updates are not being applied correctly, force a full read of users by clearing the user import checkpoint.
 
-You need your tenant ID to form the cache key used to store the value in this format:
+Preferred method: open the portal and go to **Administration → User import**, then use **Clear checkpoint**. The page shows the backing `AnalyticsState` table, partition and row key it will clear.
 
-`UserDeltaCode-$tenantGuid`
+Manual method: open the solution storage account in Azure Storage Explorer or the Azure portal's Storage browser, go to **Tables → `AnalyticsState`**, filter for `PartitionKey = UserImport`, and delete the row `UserDeltaCode-<tenant-id>-v2`. Use the tenant ID from your own deployment; for documentation examples use a placeholder such as `00000000-0000-0000-0000-000000000000`.
 
-For example, "UserDeltaCode-ffcdb539-892e-4eef-94f6-0d9851c479ba".
-
-![Graphical user interface, application Description automatically generated](media/known-issues-user-data-wont-refresh-correctly.png)
-
-In Azure portal you can connect to the Redis console (or use your own connection).
-
-Run `del $key` with the key name generated above.
-
-Verify this worked by executing `keys *`.
+The next user import performs a full read and then writes a fresh delta checkpoint. This can take a few hours on a very large tenant, but existing users are updated rather than duplicated. Restarting the WebJob does not clear the persisted checkpoint.
 
 ## Unexpected Error Installing App Service Contents
 
@@ -168,12 +157,7 @@ full sync of the users needs to be completed.
 
 1. Force a full sync of the users.
 
-    1. Open the redis console in the Azure portal.
-    1. Run the following to get the delta token key: `keys *`
-    1. The key will have the following format: UserDeltaCode-{tenant-id}
-    1. Delete the key with: `del UserDeltaCode-{tenant-id}`
-
-        ![Redis operations](media/issues-redis-clear.png)
+    Use **Administration → User import → Clear checkpoint**, or delete `UserImport` / `UserDeltaCode-<tenant-id>-v2` from the `AnalyticsState` table in the solution storage account.
 
 The next time the web job runs, all the licensing information will be downloaded again
 and it should be updated in the database.
