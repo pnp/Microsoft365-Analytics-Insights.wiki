@@ -94,9 +94,9 @@ The filter only affects what is imported from now on. **Purge** removes what was
 
 | | |
 |---|---|
-| **Deleted** | Their audit-log events and Copilot details; web sessions, page views, clicks and searches; page comments and likes; sent-email records; Teams ownership, membership and reactions; Microsoft 365, Copilot and Cowork usage rows; Copilot interaction-history statistics; licence assignments, Copilot Studio per-user credits and Copilot reclaim exclusions; and then their user record. |
+| **Deleted** | Their audit-log events and Copilot details; web sessions, page views, clicks and searches; page comments and likes; sent-email records; Teams ownership, membership and reactions; Microsoft 365, Copilot and Cowork usage rows; Copilot interaction-history statistics; licence assignments, Copilot Studio per-user credits and Copilot reclaim exclusions; their user-organisation values; and then their user record. |
 | **Anonymised** | On a Teams call with someone inside the scope, they become the anonymous **Unknown User** and their call feedback is deleted. A call with nobody inside the scope left on it is deleted. A Power App or flow they were given access to keeps its share record, without them as the recipient. People they managed are kept, with no manager, and replies to their page comments are kept, no longer linked to the comment. |
-| **Kept** | Everything about people inside the scope, and tenant-wide figures such as the Copilot summaries and SharePoint site usage. The shared lists the imports look values up in - email addresses, page URLs and search terms - are not purged, so an address can remain as a recipient of email sent by someone inside the scope. |
+| **Kept** | Everything about people inside the scope, and tenant-wide figures such as the Copilot summaries and SharePoint site usage. The shared lists the imports look values up in - email addresses, page URLs and search terms - are not purged, so an address can remain as a recipient of email sent by someone inside the scope. Nor is the change log of user-organisation CSV imports, kept in Azure Storage, which records whom each import changed: it is a record of administrators' actions. |
 
 **It can't be undone.** If you might need the data again, take a database backup first, or note the time you start so that Azure SQL point-in-time restore can take you back.
 
