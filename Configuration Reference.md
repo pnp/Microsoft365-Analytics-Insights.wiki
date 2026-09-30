@@ -23,7 +23,7 @@ When running locally they come from the project's `App.config` / `Web.config`. S
 
 Runtime state is stored in the existing storage account named by the `Storage` connection string. If you are upgrading from an older cache-backed release, see [Upgrading from a release that used Redis](Updating%20the%20solution#upgrading-from-a-release-that-used-redis). The table is **`AnalyticsState`** and is created automatically on first use. It is reached the same way as the existing audit-import blob checkpoint table: by storage account key when the connection string contains one and shared-key access is allowed, otherwise by the runtime service principal. When shared-key access is disabled, the runtime principal needs **Storage Table Data Contributor** on the storage account; **Storage Blob Data Contributor** does not grant table access.
 
-On private-endpoint deployments, this uses the storage account's `table` private endpoint and the `privatelink.table.core.windows.net` DNS zone. No separate cache, role assignment, firewall rule or private DNS zone is required.
+On private-endpoint deployments, this uses the storage account's `table` private endpoint and the `privatelink.table.core.windows.net` DNS zone. The installer has created both since **Stable build 1716**; a private deployment last installed with an earlier build gets them when the installer is run again (see [Manual or binaries-only deployments](Updating%20the%20solution#manual-or-binaries-only-deployments) if you upgrade without it). No separate cache, role assignment, firewall rule or private DNS zone is required.
 
 The table uses one partition per state type and one entity per value:
 

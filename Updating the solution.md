@@ -39,7 +39,7 @@ The solution no longer uses Azure Cache for Redis / Azure Managed Redis. Runtime
 - The installer no longer creates a cache, cache access policy, firewall rule, private endpoint or `privatelink.redis.*` private DNS zone, and no longer grants **Redis Cache Contributor**. Saved installer configuration schema moves from **2.6.0** to **3.0.0**; older files still load, but `RedisName` and `NetworkConfig.CustomEndpointNames.Redis` are ignored.
 - The installer UI no longer asks for a cache name or cache private-endpoint name. The web app and WebJobs no longer read a `Redis` connection string. Installer upgrades remove that connection string from App Service because the full connection-string collection is rewritten.
 - The replacement state table is created automatically in the existing storage account named by the `Storage` connection string. If shared-key storage access is disabled, the runtime service principal must have **Storage Table Data Contributor** on the storage account. The installer already grants it; **Storage Blob Data Contributor** alone is not enough for tables.
-- Private deployments use the storage account's existing `table` private endpoint and `privatelink.table.core.windows.net` DNS zone. No new resource, role or network rule is needed.
+- Private deployments use the storage account's `table` private endpoint and `privatelink.table.core.windows.net` DNS zone, which the installer has created since **Stable build 1716**. If your private deployment was last installed with an earlier build, running the current installer for this upgrade adds them. No other new resource, role or network rule is needed.
 
 ### One-off import effects
 
@@ -62,6 +62,8 @@ After confirming nothing else uses the cache:
 ### Manual or binaries-only deployments
 
 For deployments not upgraded by the installer, delete the `Redis` connection string from the App Service and keep the `Storage` connection string. If the storage account has shared-key access disabled, grant the runtime service principal **Storage Table Data Contributor** on the storage account before starting the new WebJobs.
+
+On **private deployments**, also make sure the storage account has a `table` private endpoint (the installer names it `pe-<storage account>-table`) linked to the `privatelink.table.core.windows.net` private DNS zone, before starting the new WebJobs. Installers before **Stable build 1716** did not create them, so a private deployment last installed with an older build and upgraded with the binaries alone cannot reach its runtime state. Every state operation then fails with `403 AuthorizationFailure`. The Graph user import is deferred on every cycle. Because it runs first, the Microsoft Graph imports after it (usage reports, Copilot usage reports, Teams, sent email, Copilot interaction history) are skipped too. The WebJob logs `Got exception on GetGraphTeamsAndUserData: User delta token store is unavailable and this process has no last committed checkpoint. Deferring user metadata/licence import rather than treating the outage as a cache miss and starting a full tenant crawl.` Teams deep analytics can't be authorised either. The audit import logs `Storage firewall/network rules rejected the Table checkpoint request (HTTP 403 AuthorizationFailure)` at startup, which looks like a public-networking problem but here means the endpoint is missing. Run the current installer, or create the endpoint and DNS link by hand.
 
 ## Schema-change considerations
 
