@@ -1,8 +1,8 @@
 # Licence activity
 
-> **Availability:** this feature is in `dev` through [feature PR #456](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/456), but is **not in the current stable release**. [Draft release PR #458](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/458) contains it and remains held for performance work. Do not treat the dev merge as a stable-release or scale-readiness approval.
+> **Availability:** in stable releases. The [measured scale limitations](#measured-scale-limitations-azure-sql-200-400-dtus) below still apply.
 
-**Insights > Reports > Licence activity** is a high-level explorer for leaders reviewing Microsoft 365 usage and administrators reviewing licence assignments. It starts with assigned-user counts and separate Teams, Outlook, OneDrive, SharePoint and Copilot activity distributions. It does not analyse content or prompts, buy licences, or remove assignments.
+**Insights > Licence activity** is a high-level explorer for leaders reviewing Microsoft 365 usage and administrators reviewing licence assignments. It starts with assigned-user counts and separate Teams, Outlook, OneDrive, SharePoint and Copilot activity distributions. It does not analyse content or prompts, buy licences, or remove assignments.
 
 ## What the figures mean
 
@@ -22,9 +22,9 @@ The tab stays visible even if imports are disabled. `GraphUsersMetadata` supplie
 
 Microsoft 365 workload measures use the existing `GraphUsageReports` import. Copilot prefers the official per-user `GraphCopilotUsageReports` source where it can answer the selected period, with supported imported evidence used as a fallback. Each workload identifies its source and coverage independently. A missing workload does not hide the feature.
 
-Everyone authorised to sign in to the portal sees the whole report — the licence overview, the per-person list and every export. **There is no second permission level.** The report used to gate its individual-user drill-down behind a `LicenceActivity.ReadUsers` application role; that role was **removed**. If you created it for an earlier build you can delete it and remove its assignments — nothing reads it any more, and its absence does not restrict anything.
+Everyone who can sign in to the portal sees the licence overview, the workload distributions and the department and country breakdowns. The per-person view — the **People** tab, with its ranking, search and paging — and the people in the Excel export need the **See PII** permission, the `Portal.SeePII` app role, enforced from Stable build 1846. See [Portal permissions](Portal%20Permissions).
 
-Continue restricting who may sign in to the portal at all, as described in [Verify](Verify) and [Security model](Security%20Model) — that remains the control that matters.
+An earlier pre-release build gated the drill-down behind a `LicenceActivity.ReadUsers` app role. Nothing reads that role any more: if you created it, delete it and its assignments, and assign `Portal.SeePII` instead.
 
 No database migration or installer saved-config schema change is required.
 
@@ -34,7 +34,7 @@ Start with the SKU overview. Assigned-user counts show the size of each populati
 
 Department and country filters use imported user metadata. An **unknown** demographic means that metadata was not supplied; it is not a real department or country. Breakdowns count distinct people, not the sum of their licence assignments. Large demographic lists are bounded, with truncation indicated.
 
-Select a licence to inspect its users if you have the additional role. Choose the workload to rank, and the number of most-active and least-active users. The two lists use the selected workload only. Browse the rest of the population with server-side sorting and paging.
+Select a licence to inspect its users if you hold **See PII**. Choose the workload to rank, and the number of most-active and least-active users. The two lists use the selected workload only. Browse the rest of the population with server-side sorting and paging.
 
 **Search uses UPN or email, not display name.** The current user importer and schema do not store Graph user display names. The explorer does not invent names from email addresses. Department, country and licence names retain their existing Unicode support.
 
@@ -86,7 +86,7 @@ The page distinguishes **disabled imports**, **not-yet-imported data**, **missin
 
 Use **Export to Excel** to download a real `.xlsx` workbook containing the displayed aggregate snapshot, source coverage, demographic breakdowns, date/filter settings and interpretation notes.
 
-For an authorised administrator with a user view loaded, the workbook also contains the **current most-active list, least-active list and browse page**, with their supporting workload evidence. It is deliberately bounded: it does not silently export the entire directory or rerun a different query.
+For a reader with **See PII** and a user view loaded, the workbook also contains the **current most-active list, least-active list and browse page**, with their supporting workload evidence. It is deliberately bounded: it does not silently export the entire directory or rerun a different query.
 
 The workbook records the generation time of the overview and user results. It is built from those cached results, not from a fresh database query that could disagree with the screen. Treat a downloaded workbook containing individual users as organisational data and apply your usual access and retention controls.
 

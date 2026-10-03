@@ -10,13 +10,15 @@ If the runtime authentication settings are correct, you’ll be able to login to
 
 ![Graphical user interface, text, application, email Description automatically generated](media/verify-verify-limit-access-to-solution-website.png)
 
-Next, **limit access to this website**.
+Next, **give the right people the portal's permissions**. From Stable build 1846 the **Administration** area needs the `Portal.Administration` app role, and data about individual people needs `Portal.SeePII`. Nobody holds either until you assign them — including you — so assign them now. See [Portal permissions](Portal%20Permissions).
+
+Then, **limit access to this website**.
 
 Depending on your company directory policies, this website may be accessible to anyone with a valid login on the same directory. We recommend you limit access to this site to just specific users that administer the analytics solution.
 
 ![Graphical user interface, application Description automatically generated](media/verify-verify-limit-access-to-solution-website-2.png)
 
-Here you can set whether only specifically assigned users should have access to the web application or anyone in the organization. We recommend limiting the access to specific administrators:
+Here you can set whether only specifically assigned users should have access to the web application or anyone in the organization. We recommend limiting the access to specific administrators. With **Assignment required?** set to **Yes**, everyone who uses the portal needs an assignment — including people who should only see aggregate insights. See [Portal permissions → Restrict who can sign in](Portal%20Permissions#restrict-who-can-sign-in).
 
 ### Verify Import Jobs are Running
 
@@ -46,7 +48,8 @@ For more logging info, please check Application Insights trace logging– see mo
 
 Your deployment is healthy when **all** of these are true:
 
-- [ ] You can sign in to the admin website and it loads the status page.
+- [ ] You can sign in to the web portal, and **Administration → Service health** loads for someone holding `Portal.Administration`.
+- [ ] `Portal.Administration` and `Portal.SeePII` are assigned only to the people who need them, and the `EnforcePortalRoles` app setting is absent or `true`.
 - [ ] Access to the website is limited to named administrators (not the whole directory).
 - [ ] Both web-jobs — **AppInsightsImporter** and **Office365ActivityImporter** — show **Running** in the App Service *web-jobs* blade.
 - [ ] Each web-job prints its configured values at start-up with no authentication or connection errors.

@@ -44,7 +44,7 @@ Everything on the page serves one of those, or justifies a number that does.
 
 ## Before you start
 
-The tool needs data. Check **Health** if anything looks empty.
+The tool needs data. Check **Administration → Service health** (needs the Administration permission) if anything looks empty.
 
 | Import | What you lose without it |
 |---|---|
@@ -54,6 +54,8 @@ The tool needs data. Check **Health** if anything looks empty.
 | **Microsoft 365 usage reports** (Teams / Outlook / SharePoint / OneDrive) | The ability to find heavy Microsoft 365 users who have never had a Copilot licence |
 
 If an import is missing the page still works — it tells you what it could not calculate rather than showing a silently wrong number.
+
+**Parts of the page show individual people, and need the See PII permission** (the `Portal.SeePII` app role): the **Licensed users** tab, the people lists for licence opportunities and Cowork readiness, their CSV exports, the *Direct manager* breakdown, the page-wide user filter and the per-person sheets of the Excel report. Without it you see the aggregate figures, and the page says where individual details are hidden. See [Portal permissions](Portal%20Permissions).
 
 > **Expect a delay.** Copilot events reach the Activity API roughly **2–3 days** after they happen, and Microsoft's usage reports are published a few days in arrears. "Yesterday" is never complete.
 
@@ -72,8 +74,8 @@ The period selector and the **Excel report** button sit top right; the six tabs 
 3. Look at the two **gauges**. If adoption is high but habit is low, everybody opened Copilot once and stopped — a very common and very expensive pattern.
 4. Scroll to the **adoption funnel** and find the biggest single drop. That is where your effort goes.
 5. Open the **Enablement plan** card. It tells you how many people need each kind of intervention.
-6. Go to **Licensed users**, sort by *Least engaged first*, and export the CSV. That is your reclaim conversation.
-7. Go to **Licence opportunities**, tick **Recommended only**, and export. That is your purchase or reallocation case.
+6. Go to **Licensed users**, sort by *Least engaged first*, and export the CSV. That is your reclaim conversation. (Needs **See PII**.)
+7. Go to **Licence opportunities**, tick **Recommended only**, and export. That is your purchase or reallocation case. (Needs **See PII**.)
 
 Anywhere a number surprises you, click the small **ⓘ** next to it. It tells you what the number means, how it was calculated, the formula, and which import it came from.
 

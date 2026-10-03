@@ -9,7 +9,7 @@ The solution ships a web portal — the ASP.NET **Web** app service — that eve
 
 The portal opens on **Insights**. Each area has its own left-hand navigation; switching areas keeps you signed in and does not reload the page.
 
-> Access to the portal is controlled by Entra ID. We recommend restricting it to specific administrators — see [Verify the deployment](Verify). There is **no separate permission for the two areas, and none within them**: anyone who can sign in can see everything, including the Licence activity report's per-person detail and the DLP impact report.
+> **Who can see what.** Anyone who can sign in sees the **Insights** area's aggregate figures. The **Administration** area needs the **Administration** permission, and data about individual people — per-person lists, named rankings and their exports, plus the user filter that can narrow figures to a few people — needs **See PII**. Both are Entra ID app roles on the runtime app registration (`Portal.Administration` and `Portal.SeePII`), enforced from Stable build 1846. They are independent: Administration does not include See PII. You can also limit who may sign in at all. See [Portal permissions](Portal%20Permissions).
 
 ---
 
@@ -25,31 +25,34 @@ An in-app version of the Power BI reports, with a sub-area per workload. Workloa
 
 Each area charts usage over a configurable window (the last 3 months by default).
 
-**Licence activity (unreleased, available in `dev` only)** is always visible, including when its user-metadata prerequisite is disabled. It provides an executive SKU overview, separate workload activity distributions, department/country breakdowns, and role-protected administrative drill-down with ranking, UPN/email search and bounded paging. Its own date controls support presets and a validated custom UTC range. **Export to Excel** saves the current bounded snapshot with coverage and interpretation notes. See [Licence activity](Licence%20Activity) for access, prerequisites and important data limitations.
-
 ### Copilot Adoption
 Answers the two questions that decide Copilot spend:
 
 - which **licensed** users are not getting value from their licence (as a graded score, not a yes/no); and
 - which **unlicensed** heavy Microsoft 365 users have the strongest case for one.
 
-Both lists export to CSV so they can be handed to department leads or attached to a licence request.
+Both lists export to CSV so they can be handed to department leads or attached to a licence request. The lists and their exports show individual people, and the page-wide user filter can narrow the figures to a handful of them, so all of these need **See PII**; without it the page shows the aggregate figures only.
 
 For a walkthrough of the page and how to run a licence review with it, see the [Copilot Adoption user guide](Copilot%20Adoption%20User%20Guide).
 
+### Licence activity
+Always visible, including when its user-metadata prerequisite is disabled. It provides an executive SKU overview, separate workload activity distributions and department/country breakdowns, plus a **People** tab — ranking, UPN/email search and bounded paging — for readers with **See PII**. Its own date controls support presets and a validated custom UTC range. **Export to Excel** saves the current bounded snapshot with coverage and interpretation notes. See [Licence activity](Licence%20Activity) for prerequisites and important data limitations.
+
 ### DLP impact
 
-Where Microsoft Purview Data Loss Prevention policies stopped Microsoft 365 Copilot using content — which **agents** and which **people** were affected, how often, and which policies were responsible. Agent and person rows expand to show the individual policies behind their numbers.
+Where Microsoft Purview Data Loss Prevention policies stopped Microsoft 365 Copilot using content — which **agents** and which **people** were affected, how often, and which policies were responsible. Agent and person rows expand to show the individual policies behind their numbers; the person rows need **See PII**.
 
 Blocked and **audited-only** are always separate columns, because a policy still in simulation matches without withholding anything; merging them would report users as blocked when they were not.
 
-**This needs no extra permission** — it reads the Copilot audit records the `Copilot` import already collects, which are the only place a DLP block can be attributed to a specific agent. A second, **optional** section shows tenant-wide DLP activity (Exchange, SharePoint/OneDrive, endpoints) and needs the `ImportDlp` toggle plus `ActivityFeed.ReadDlp` consent; it is kept separate because those records carry no agent identity.
+**This needs no extra API permission** — it reads the Copilot audit records the `Copilot` import already collects, which are the only place a DLP block can be attributed to a specific agent. A second, **optional** section shows tenant-wide DLP activity (Exchange, SharePoint/OneDrive, endpoints) and needs the `ImportDlp` toggle plus `ActivityFeed.ReadDlp` consent; it is kept separate because those records carry no agent identity.
 
 See [Copilot → DLP impact on Copilot](Copilot#dlp-impact-on-copilot).
 
 ---
 
 ## Administration
+
+Everything in this area needs the **Administration** permission (the `Portal.Administration` app role); without it the area isn't offered at all. See [Portal permissions](Portal%20Permissions).
 
 ### Monitoring
 
@@ -75,10 +78,10 @@ The current state of the profiling data: earliest and latest dates for each comp
 ### Manage
 
 #### Teams permissions
-Authorise (or de-authorise) individual teams for deep Teams analytics. Granting access stores a delegated refresh token in Redis for the importer to use. Teams that are not authorised here are not deeply analysed.
+Authorise (or de-authorise) individual teams for deep Teams analytics. The page lists your Teams through Microsoft Graph as you; when it has no Graph access for you yet, it offers **Connect to Microsoft Teams**, which asks Entra ID for the optional delegated permissions `Team.ReadBasic.All` and `ChannelMessage.Read.All`. Authorising a team stores your delegated refresh token for it in the `TeamsAuth` partition of the solution's `AnalyticsState` Azure table, for the importer to use. Teams that are not authorised here are not deeply analysed. See [Portal permissions → Teams deep analytics](Portal%20Permissions#teams-deep-analytics-delegated-graph-permissions).
 
 #### User data lookup
-Enter a user's UPN to see **everything the solution holds about that person** in SQL: their profile, per-category record counts broken down by workload, a drill-down to the most recent rows, and which import workloads are enabled (so a legitimate zero count is explained rather than mysterious).
+Enter a user's UPN to see **everything the solution holds about that person** in SQL: their profile, per-category record counts broken down by workload, a drill-down to the most recent rows, and which import workloads are enabled (so a legitimate zero count is explained rather than mysterious). Because it is about one person, it needs **See PII** as well as Administration.
 
 This is the page to use for a data-subject access request, or to answer "why is this person missing from a report?".
 

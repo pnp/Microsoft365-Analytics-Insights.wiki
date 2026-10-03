@@ -53,13 +53,11 @@ The runtime service principal must have permissions granted to the activity and 
 
 The list of permissions can be found in the [prerequisites docs](Prerequisites#permissions).
 
-In the runtime app registration, add the permissions in the following screenshot. Click "API permissions" and then "Add a permission".
+In the runtime app registration, click "API permissions" and then "Add a permission".
 
 There are two sources we need to read data from: `Office 365 Management API` and `Microsoft Graph`.
 
-The permissions for the Office runtime application should look like this if you need all the permissions used (see your solution specific documentation):
-
-![API permissions](media/deployment-guidance-api-permissions.png)
+Add the **Application** permissions listed in [Prerequisites → Permissions](Prerequisites#permissions) for the imports you plan to enable. Add the two **Delegated** Microsoft Graph permissions only if you will use Teams deep analytics, and when you add them choose **Delegated permissions** rather than **Application permissions** — both names exist as each type. When you have finished, every row on the **API permissions** page should show **Granted for** *your organisation* in the **Status** column.
 
 When permissions are added initially, they are not granted until an Entra ID administrator can consent to them.
 
@@ -92,6 +90,12 @@ This is documented on its own page — including the exact URL format (the HTTPS
 > 📄 **[Runtime app reply URLs](Runtime%20App%20Reply%20URLs)**
 
 >**Note**: this step requires the URL of the Azure App Service you have (or will have) created. You may need to come back to it once the app service exists — but don't skip it, as it's required for the website to work.
+
+#### Create the portal app roles on the Runtime application
+
+From Stable build 1846, the web portal decides who may use its **Administration** area, and who may see data about individual people, from two **app roles** on the runtime app registration: `Portal.Administration` and `Portal.SeePII`. Nobody holds them until you assign them — including whoever runs the installer — so create and assign them as part of setup. This is also where you limit who can sign in to the portal at all:
+
+> 📄 **[Portal permissions](Portal%20Permissions)**
 
 #### Create Installation application
 
@@ -151,5 +155,5 @@ This time add `reader` role:
 
 Great! The installer should now be able to create all the resources needed.
 
-Finally, register the web app's URL as a reply URL on the runtime app registration so users can sign in to the website — see **[Runtime app reply URLs](Runtime%20App%20Reply%20URLs)** (we recommend doing this once the app service exists, as you'll need its URL).
+Finally, register the web app's URL as a reply URL on the runtime app registration so users can sign in to the website — see **[Runtime app reply URLs](Runtime%20App%20Reply%20URLs)** (we recommend doing this once the app service exists, as you'll need its URL) — and assign the portal's app roles to the people who will use it — see **[Portal permissions](Portal%20Permissions)**.
 

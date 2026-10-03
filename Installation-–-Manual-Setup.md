@@ -8,7 +8,7 @@ This manual guide is organised into three stages - follow them in order:
 
 1. **[Azure resources](Manual%20Install%20Azure%20Resources)** - create the core resources, then add Redis, Service Bus and Cognitive Services only for the features being evaluated. For a reduced-footprint PoC and its limitations, see [Architecture & costs](Architecture%20and%20Costs#minimum-small-poc).
 2. **[Deploy the binaries](Manual%20Install%20Deploy%20Binaries)** - publish the web-jobs and website through Kudu ZIP deployment over HTTPS, then set the App Service connection strings and app settings.
-3. **[Web tracking & final config](Manual%20Install%20Web%20Tracking%20and%20Config)** - deploy the AITracker script and SPFx extension to SharePoint, set the runtime app reply URLs, and configure filtered URLs.
+3. **[Web tracking & final config](Manual%20Install%20Web%20Tracking%20and%20Config)** - deploy the AITracker script and SPFx extension to SharePoint, set the runtime app reply URLs and portal app roles, and configure filtered URLs.
 
 When all three stages are done, [verify the deployment](Verify).
 

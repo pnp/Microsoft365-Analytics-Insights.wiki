@@ -120,12 +120,14 @@ Per-workload Microsoft Learn references the importer is built against:
 
 If reports show empty Power Platform tables after deploy, the most likely cause is that auditing is on for the tenant but not for the target Power Apps / Automate / Copilot Studio environment(s). Validate by searching the [Microsoft Purview portal](https://purview.microsoft.com/) audit log for the corresponding activity (e.g. `LaunchPowerApp`, `FlowRunStarted`, `ViewReport`) before suspecting the importer.
 
-#### Delegated permissions
+#### Delegated permissions (optional)
+
+Only needed if you use Teams deep analytics. From Stable build 1846 they are requested when an administrator selects **Connect to Microsoft Teams** on the portal's **Administration → Teams permissions** page, never at sign-in, so a deployment without them works normally. Add them as **Delegated** permissions — both names also exist as application permissions, which don't help here — and grant admin consent. See [Portal permissions → Teams deep analytics](Portal%20Permissions#teams-deep-analytics-delegated-graph-permissions).
 
 API | Permission | Reason
 -|-|-
-Graph | ChannelMessage.Read.All | For deep analytics in selected Teams where enabled (see [Enable Deep Analytics for Teams](Deployment%20Guidance#enable-deep-analytics-for-teams)).
-Graph | Team.ReadBasic.All | Read basic Teams information.
+Graph | ChannelMessage.Read.All | Reading channel messages in the Teams an administrator authorises for deep analytics (see [Enable Deep Analytics for Teams](Deployment%20Guidance#enable-deep-analytics-for-teams)). Always needs admin consent.
+Graph | Team.ReadBasic.All | Listing the administrator's own Teams on the Teams permissions page.
 
 #### Azure RBAC roles (data-plane)
 
@@ -153,6 +155,17 @@ Beyond the API permissions above, the runtime service principal needs **data-pla
 > | **Azure costs** (`AzureCostManagement`) | **Cost Management Reader** | Every scope you want to read | Owner / User Access Administrator on that scope, or a billing admin for EA/MCA |
 >
 > The Azure import additionally does nothing until you set the **`AzureCostScopes`** app setting — it has no default. Without these, ticking the boxes produces authorization failures or an empty report rather than data. Full setup: [Agent costs](Agent%20Costs).
+
+### Portal app roles (for people)
+
+From Stable build 1846, the web portal checks two Entra ID **app roles** that you create on the runtime app registration and assign to people or groups:
+
+App role | Grants
+-|-
+`Portal.Administration` | The portal's **Administration** area.
+`Portal.SeePII` | Data about identifiable people: per-person lists, named rankings and their exports, plus the user filter that can narrow figures to a few people.
+
+Nobody holds either role until you assign it, including whoever runs the installer, so decide who gets which before you upgrade. They are not API permissions and need no admin consent. See [Portal permissions](Portal%20Permissions).
 
 ---
 

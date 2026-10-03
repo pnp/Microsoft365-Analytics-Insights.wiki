@@ -23,6 +23,7 @@
 ### Installation
 * [App registrations setup](App%20Registrations%20Setup)
   * [Runtime app reply URLs](Runtime%20App%20Reply%20URLs)
+  * [Portal permissions](Portal%20Permissions)
 * [Install with the installer](Deployment%20Guidance)
 * [Manual installation](Installation-%E2%80%93-Manual-Setup)
   * [1. Azure resources](Manual%20Install%20Azure%20Resources)

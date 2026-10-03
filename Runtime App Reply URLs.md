@@ -42,7 +42,7 @@ A few things that commonly trip people up:
 
 4. Under **Implicit grant and hybrid flows**, tick **ID tokens (used for implicit and hybrid flows)**.
 
-    The website signs in with the hybrid `code id_token` flow, so it receives the ID token directly from the sign-in redirect — that's why **ID tokens** must be enabled. Ticking **Access tokens** as well is harmless but not required: the app redeems the authorization code for access tokens server-side.
+    The website signs in with the hybrid `code id_token` flow, so it receives the ID token directly from the sign-in redirect — that's why **ID tokens** must be enabled. Ticking **Access tokens** as well is harmless but not required: when the portal needs a Microsoft Graph token — only for the optional Teams deep analytics connection — it redeems an authorization code server-side.
 
     ![Adding the app service as redirect URI](media/deployment-guidance-adding-the-app-service-as-redirect-uri.png)
 

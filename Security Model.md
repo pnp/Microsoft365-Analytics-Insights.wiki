@@ -7,7 +7,7 @@ A consolidated view of how the solution authenticates, what it can access, and h
 The solution uses **two Entra ID app registrations** (service principals):
 
 - **Installer** — used only during install/upgrade to create & configure the Azure resources. Needs **Owner** of the resource group + **Reader** on the subscription.
-- **Runtime** — used by the running importers to read Microsoft 365 data and access the Azure resources.
+- **Runtime** — used by the running importers to read Microsoft 365 data and access the Azure resources. It is also the app registration people sign in to the web portal with, so the portal's app roles are defined on it (see [below](#who-can-use-the-web-portal)).
 
 See [Prerequisites → Solution service principals](Prerequisites#solution-service-principals).
 
@@ -25,13 +25,17 @@ Two distinct kinds of access, both held by the runtime service principal:
 
 All Microsoft 365 access is **read-only** — the solution never writes back to your tenant's workloads.
 
-## Licence activity user-detail permission
+## Who can use the web portal
 
-*Unreleased (`dev` only); see [draft release PR #458](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/458).*
+Access to the [web portal](Web%20Portal) has three layers, all set in Entra ID on the **runtime** app registration. [Portal permissions](Portal%20Permissions) has the steps.
 
-The [Licence activity report](Licence%20Activity) shows the same detail to everyone who can sign in to the portal — there is no second permission level, and the `LicenceActivity.ReadUsers` application role it once required has been removed. Control access by controlling **who may sign in to the portal at all**, as described below.
+1. **Sign-in.** Anyone who can sign in sees the aggregate insights. By default that is every account in your directory, guests included; set **Assignment required?** on the enterprise application to limit it to people you assign.
+2. **Administration** — the `Portal.Administration` app role. Unlocks the Administration area: service health, configuration, Teams authorisation, user organisations, user import and user scope.
+3. **See PII** — the `Portal.SeePII` app role. Unlocks data about identifiable people: per-person lists, named rankings and their exports, plus the user filter that can narrow figures to a few people.
 
-This permission is specific to the new licence-activity endpoints. It does not create an aggregate-only security boundary around the rest of the existing portal, separate Insights from Administration, or grant Microsoft Graph application permissions. Continue restricting access to the portal itself.
+The two roles are independent: Administration does not imply See PII, so the service can be run by someone who never sees data about an individual. The web app enforces both on every request, from Stable build 1846, unless the `EnforcePortalRoles` app setting is `false`; hiding a control in the browser is not the boundary.
+
+The portal acts on Microsoft Graph as the signed-in person only for the optional Teams deep analytics connection, which asks for the delegated `Team.ReadBasic.All` and `ChannelMessage.Read.All` permissions. Signing in asks only for `openid email profile`.
 
 ## Secrets & Key Vault
 

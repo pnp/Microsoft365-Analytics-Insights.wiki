@@ -276,7 +276,13 @@ On the administration website is also where you can give analytics deeper access
 -   Sentiment analysis (positive vs negative).
 -   Keywords.
 
-In order to do this though, a user has to give analytics access to each Team proactively.
+In order to do this though, a user has to give analytics access to each Team proactively. That needs:
+
+-   the optional **delegated** Microsoft Graph permissions `Team.ReadBasic.All` and `ChannelMessage.Read.All` on the runtime app registration, with admin consent;
+-   the portal's **Administration** permission (`Portal.Administration` app role) for whoever does it; and
+-   **Connect to Microsoft Teams**, which the **Administration → Teams permissions** page offers when it has no Graph access for you yet.
+
+See [Portal permissions → Teams deep analytics](Portal%20Permissions#teams-deep-analytics-delegated-graph-permissions). After upgrading from a build before 1846, authorise each Team again: authorisations were kept in Redis, which is no longer used, and were not carried over.
 
 ![](media/deployment-guidance-teams-analytics-access.png)
 

@@ -35,11 +35,22 @@ automatically create the resource from an ARM template.
 
 ## AADSTS65001: The user or administrator has not consented to use the application with ID
 
-If you see this message on logging into the app-service website, you may need to
-consent to the Graph permissions still or if the delegated permission are incorrect.
+Where you see this message depends on the build:
 
-* First, check all the permissions are present – both application & delegated (see
-[Prerequisites > Permissions](Prerequisites#permissions)).
+* **Stable build 1846 and later:** on the portal's **Administration → Teams permissions** page, after
+selecting **Connect to Microsoft Teams**. The page says *"Microsoft Teams isn't connected"* and shows the
+code `AADSTS65001`. Signing in to the portal now asks only for `openid email profile`, so the rest
+of the portal keeps working; only Teams deep analytics is affected.
+* **Before build 1846:** when signing in to the portal. Every sign-in requested the delegated Teams
+permissions, so a tenant that hadn't consented to them couldn't use the portal at all — sign-in ended with
+this error, `consent_required` or an HTTP 500.
+
+Either way, the delegated Teams permissions are missing from the runtime app registration, are the wrong
+type, or haven't been consented.
+
+* First, check the delegated permissions are present and consented (see
+[Portal permissions → Teams deep analytics](Portal%20Permissions#teams-deep-analytics-delegated-graph-permissions)
+and [Prerequisites → Delegated permissions](Prerequisites#delegated-permissions-optional)).
   * **Note**: "Team.ReadBasic.All" is both an application permission and a delegated
   one. We need specifically the "user delegated" permission. If this distinction is
   incorrect, you will see the above error message.
@@ -68,14 +79,11 @@ consenting again either from Azure AD portal or the URL above.
     ![Table Description automatically generated](media/known-issues-table-description-automatically-generated.png)
 
 Still not working? Check there are no enterprise application policies that block any
-of these permissions/scopes, which are requested by the web-application from Azure AD:
+of the permissions/scopes the web application requests from Entra ID:
 
-* openid
-* email
-* profile
-* offline_access
-* Team.ReadBasic.All - delegated
-* ChannelMessage.Read.All - delegated
+* When signing in (build 1846 and later): `openid`, `email`, `profile`
+* When connecting to Microsoft Teams — and, before build 1846, at every sign-in: `openid`, `email`,
+`profile`, `offline_access`, `Team.ReadBasic.All` (delegated), `ChannelMessage.Read.All` (delegated)
 
 ## Database Schema Migration Errors
 

@@ -78,6 +78,12 @@ This value needs to be set to what was picked for your service-app URL:
 
 See below to check if these settings are correct & valid.
 
+## Configure Portal App Roles
+
+From Stable build 1846, the web portal's **Administration** area needs the `Portal.Administration` app role, and data about individual people needs `Portal.SeePII`. Create both roles on the runtime app registration and assign them to the people who will use the portal — nobody holds them until you do. You can also limit who may sign in to the portal at all.
+
+> For the steps — role values, assigning users and groups, restricting sign-in and troubleshooting — see **[Portal permissions](Portal%20Permissions)**.
+
 ## Configure Filtered URLs
 
 All SharePoint data for any import is ignored if it’s outside the scope of the `org_urls` table in the SQL database.
