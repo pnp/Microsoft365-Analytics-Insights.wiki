@@ -2,6 +2,7 @@
 * [Home](Home)
 * [What data is collected](Data%20Collection)
 * [The web portal](Web%20Portal)
+  * [Report filter](Report%20Filter)
 * [Licence activity](Licence%20Activity)
 * [Architecture & costs](Architecture%20and%20Costs)
 

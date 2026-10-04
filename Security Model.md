@@ -30,10 +30,12 @@ All Microsoft 365 access is **read-only** — the solution never writes back to 
 Access to the [web portal](Web%20Portal) has three layers, all set in Entra ID on the **runtime** app registration. [Portal permissions](Portal%20Permissions) has the steps.
 
 1. **Sign-in.** Anyone who can sign in sees the aggregate insights. By default that is every account in your directory, guests included; set **Assignment required?** on the enterprise application to limit it to people you assign.
-2. **Administration** — the `Portal.Administration` app role. Unlocks the Administration area: service health, configuration, Teams authorisation, user organisations, user import and user scope.
+2. **Administration** — the `Portal.Administration` app role. Unlocks the Administration area: service health, configuration, Teams authorisation, user organisations, user import, user scope and the report filter. Editing the report filter needs See PII as well.
 3. **See PII** — the `Portal.SeePII` app role. Unlocks data about identifiable people: per-person lists, named rankings and their exports, plus the user filter that can narrow figures to a few people.
 
 The two roles are independent: Administration does not imply See PII, so the service can be run by someone who never sees data about an individual. The web app enforces both on every request, from Stable build 1846, unless the `EnforcePortalRoles` app setting is `false`; hiding a control in the browser is not the boundary.
+
+A portal administrator can also set a [report filter](Report%20Filter) that every Insights report applies for everyone, so that, for example, each manager sees only their own organisation. The server enforces it on every report request, and it fails closed. It is not a security boundary while `EnforcePortalRoles` is `false`, because everyone can then switch it off for their own view.
 
 The portal acts on Microsoft Graph as the signed-in person only for the optional Teams deep analytics connection, which asks for the delegated `Team.ReadBasic.All` and `ChannelMessage.Read.All` permissions. Signing in asks only for `openid email profile`.
 

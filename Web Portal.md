@@ -15,6 +15,8 @@ The portal opens on **Insights**. Each area has its own left-hand navigation; sw
 
 ## Insights
 
+**The administrator's report filter.** A portal administrator can set a filter that every Insights page applies for everyone, on top of any filter a reader adds; for example, so that each manager sees only their own organisation. When one is set, every page shows its conditions near the top, labelled **Set by your administrator**, and readers can't remove them. See [Report filter](Report%20Filter).
+
 ### Overview
 The landing page. How much of each workload is in the database (audit events, web hits, Copilot interactions, users, and so on) and how fresh it is — the newest audit event and the newest web hit.
 
@@ -84,6 +86,9 @@ Authorise (or de-authorise) individual teams for deep Teams analytics. The page 
 Enter a user's UPN to see **everything the solution holds about that person** in SQL: their profile, per-category record counts broken down by workload, a drill-down to the most recent rows, and which import workloads are enabled (so a legitimate zero count is explained rather than mysterious). Because it is about one person, it needs **See PII** as well as Administration.
 
 This is the page to use for a data-subject access request, or to answer "why is this person missing from a report?".
+
+#### Report filter
+Conditions that every Insights report applies for everyone, on top of any filter a reader adds. A condition can compare with the person viewing, such as *Management chain includes the viewer*, so one filter gives each manager their own slice. The page previews your draft against your own account before you save. Because its value picker lists people, it needs **See PII** as well as Administration. See [Report filter](Report%20Filter).
 
 #### Service configuration
 What this deployment is actually pointed at, in one place:

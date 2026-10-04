@@ -16,7 +16,7 @@ Separately, and only if you use it, Teams deep analytics needs two *delegated* M
 
 **With neither permission**, a signed-in user sees the **Insights** area's aggregate figures: overview counts, reports, adoption and usage trends, and department or country breakdowns.
 
-**Administration** (`Portal.Administration`) unlocks the **Administration** area: Service health, Install log, Profiling, Teams permissions (including **Connect to Microsoft Teams**), User organisations, User import, User scope (including its purge) and Service configuration. User data lookup is in the same area, but it is about one person, so it needs See PII as well.
+**Administration** (`Portal.Administration`) unlocks the **Administration** area: Service health, Install log, Profiling, Teams permissions (including **Connect to Microsoft Teams**), User organisations, User import, User scope (including its purge), Report filter and Service configuration. Two pages in that area need See PII as well: User data lookup, because it is about one person, and [Report filter](Report%20Filter), because its value picker lists people. Administration on its own still lets someone switch an administrator's report filter off for their own view.
 
 **See PII** (`Portal.SeePII`) unlocks data about identifiable people wherever it appears:
 
@@ -28,8 +28,11 @@ Separately, and only if you use it, Teams deep analytics needs two *delegated* M
 | DLP impact | The table of people affected |
 | Agent costs | **Who is spending the credits** |
 | User data lookup (Administration area) | The whole page. It needs **both** permissions |
+| Report filter (Administration area) | The whole page. It needs **both** permissions |
 
 Without See PII those parts are hidden: tabs that only list people disappear, and other sections say *"Individual details are hidden"* in their place. The aggregate figures on the same page are unaffected. The user filter needs See PII even though it only narrows aggregate figures, because a narrow enough filter can single out a handful of people.
+
+The same reasoning applies to the [report filter](Report%20Filter) an administrator sets for everyone. A reader without See PII never sees the sign-in names it uses, and their reports are refused while it leaves them fewer than five people. See [Report filter → Readers without See PII](Report%20Filter#readers-without-see-pii).
 
 ## Before you start
 
@@ -114,6 +117,7 @@ See [Restrict a Microsoft Entra app to a set of users](https://learn.microsoft.c
 If you can't assign the roles in time for an upgrade, set the web app's `EnforcePortalRoles` app setting to `false` (**App Service** → **Environment variables** → **App settings**). Saving app settings restarts the web app.
 
 - `false` restores the behaviour from before build 1846: **everyone who can sign in holds both permissions**, including access to data about individual people. While it's off, the Administration area shows a warning.
+- While it's off, an administrator's [report filter](Report%20Filter) is not a security boundary: anyone can change it, or switch it off for their own view.
 - Only `false`, in any letter case, switches enforcement off. A missing or empty setting, or any other value (`0`, `no`, a typo), leaves the roles enforced: a typo in a security switch never widens access.
 - The installer doesn't write this setting, and keeps it when you re-run it. Remove it, or set it to `true`, once the roles are assigned.
 
@@ -163,6 +167,7 @@ The admin comes back to the page, still signed in, with *"Microsoft Teams isn't 
 | *"Portal permissions could not be checked, so administration features and individual details are hidden."* | The portal couldn't read `/api/PortalAccess` | Reload. If it persists, check the web app's Application Insights |
 | *"Role checks are switched off for this deployment (EnforcePortalRoles=false)…"* | `EnforcePortalRoles` is `false` | Remove the setting once the roles are assigned |
 | *"Microsoft Teams isn't connected"* | The delegated Teams permissions are missing or not consented | See [If Entra ID refuses](#if-entra-id-refuses) |
+| A report is refused with a message about *"the filter a portal administrator set"*, or with the See PII message while a report filter applies | The administrator's report filter can't be applied, or it leaves a reader without See PII fewer than five people | See [Report filter → When reports are refused or empty](Report%20Filter#when-reports-are-refused-or-empty) |
 | `AADSTS50011` at sign-in | The reply URL doesn't match | See [Runtime app reply URLs](Runtime%20App%20Reply%20URLs) |
 
 ## Related pages
@@ -170,4 +175,5 @@ The admin comes back to the page, still signed in, with *"Microsoft Teams isn't 
 - [App registrations setup](App%20Registrations%20Setup)
 - [Runtime app reply URLs](Runtime%20App%20Reply%20URLs)
 - [The web portal](Web%20Portal)
+- [Report filter](Report%20Filter)
 - [Security & permissions model](Security%20Model)

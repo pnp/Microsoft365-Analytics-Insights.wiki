@@ -372,6 +372,14 @@ These live in the **`profiling`** schema, not `dbo`. They are created by the SQL
 | profiling.UsageWeekly                 | **Wide, boolean.** One row per `(user_id, date)` with ~50 `BIT` "did this user use platform X this week" flags (Teams device, Office app × OS, Viva Engage device). |
 | profiling.TraceLogs                   | Operational log for the profiling compile pipeline.                            |
 
+## Portal settings
+
+Settings that portal administrators make in the web portal, kept in the analytics database so they share its backups and point-in-time restore.
+
+| Table Name            | Comments                                                                                                  |
+| -| -|
+| portal_global_filters | The administrator's [report filter](Report%20Filter): at most one row, holding the filter definition (`filter_json`), a `revision` that makes concurrent saves fail rather than overwrite each other, and when and by whom it was last saved (`modified_utc`, `modified_by`). Created empty by the `202610011330001_PortalGlobalFilter` migration, from the next stable release after build 1846. No row, or an empty `filter_json`, means no filter. |
+
 ## Miscellaneous Tables
 These tables are for any other use.
 
