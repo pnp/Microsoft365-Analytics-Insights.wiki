@@ -112,6 +112,15 @@ The drill-through must filter on the same key the aggregate was grouped by. The 
 
 Zero data is a normal state on a freshly installed tenant, not an error. A page that answers it with a grid of "no data" cards reads as broken software, tells the reader nothing about which of several quite different causes applies, and gives them nothing to do next. Every screen that can legitimately have nothing to show needs a written answer to "why is this empty, and what do I do about it?"
 
+### 2.11 Modelled estimates: hours only, never money, never added together
+
+The page carries three modelled estimates, each for a different decision: the **licence estimate** (the time a licence could give back to the people recommended for one), the **Cowork estimate** (the time Cowork could add on top of Copilot) and **time already saved by seat holders** (§3.6). All three follow the same rules:
+
+- **Hours, never money.** No currency, hourly rate, price or value appears on the page, in the API, or in the CSV and Excel exports. Pricing a modelled saving would state a figure the product cannot evidence, and there is no defensible fully-loaded hourly rate to price it with.
+- **Never added together.** Each answers a different question, so no figure sums two of them.
+- **A range, labelled as modelled, with its working.** Each is a low-to-high range, and the assumptions that produced it are listed on screen and in the workbook. The low end applies a conservative share of every assumption: 50% by default, shared by all three estimates.
+- **A reader's own assumptions stay with that reader.** Anyone can replace an assumption for their own browser tab. Nothing is written to the database, so one reader's figures cannot become someone else's report. An Excel export carries the changed figures as query parameters, and the estimate's sheet says they were entered in the portal.
+
 ---
 
 ## 3. What the tool measures
@@ -214,6 +223,39 @@ recommended when score >= 50
 
 The cap matters: without it a single extremely noisy mailbox would clear the threshold on email alone. Disabled accounts are excluded from candidates — but **kept** in the licensed-user list, because a disabled account still holding a Copilot licence is the clearest reclaim there is.
 
+### 3.6 Time already saved by seat holders (modelled)
+
+*From the next stable release after build 1846.* Answers the question a budget owner asks about the seats already bought: **how much time are they giving back?** It is the only modelled figure about people who already hold a licence, and it follows §2.11: hours only, a range, never added to the licence or Cowork estimate.
+
+It counts the Copilot actions that seat holders took in the period, from the Copilot audit log, and multiplies each by a visible time credit:
+
+```
+monthly actions = actions in the period x 28 / days in the period        (for each kind of action)
+high (hours a month) = (Outlook x 6 + Word/PowerPoint/Excel x 6 + Teams meetings x 30 + other x 0) / 60
+low  (hours a month) = high x 50%
+```
+
+| Kind of action | What counts | Default credit | Basis |
+|---|---|---|---|
+| Outlook | Actions whose app host is exactly Outlook | 6 minutes per action | Microsoft's Copilot assisted-hours credit for email actions ([Viva Insights metrics](https://learn.microsoft.com/en-us/viva/insights/advanced/reference/metrics)) |
+| Word, PowerPoint and Excel | Actions whose app host is exactly Word, PowerPoint or Excel | 6 minutes per action | Microsoft's assisted-hours credit for document actions ([Copilot Dashboard](https://learn.microsoft.com/en-us/viva/insights/org-team-insights/copilot-dashboard#details-on-the-copilot-assisted-hours-metric)) |
+| Teams meetings | Each distinct meeting a seat holder used Copilot in, **once per person**, however many prompts | 30 minutes per meeting | Microsoft credits meeting summaries by the meeting's length. The import doesn't reliably carry that, so this is a fixed, visible fallback |
+| Copilot Chat and other surfaces | Everything else | 0 minutes | Microsoft has published no per-prompt credit. They are counted and shown as uncredited actions, so the omission is visible |
+
+Rules worth preserving:
+
+- **Meetings take precedence.** An action linked to a meeting is credited only as that meeting, never also as an Outlook, Office or uncredited action.
+- **Agents and Cowork are left out entirely.** Cowork has its own estimate.
+- **Seat holders scored only from Microsoft's Copilot usage report are left out.** That report has prompt counts but no per-action detail, so they are counted separately as **Excluded users**.
+- **Aggregate only.** The estimate is given for the tenant, by engagement band and by department, never per person. Departments with fewer than `MinSeatsPerSegment` (5) seat holders are omitted, and at most `TopSegments` (10) departments are listed, those with the most hours first.
+- **The credits are options**, `CopilotSeatOutlookMinutesPerAction`, `CopilotSeatOfficeMinutesPerAction`, `CopilotSeatMeetingMinutesPerAction` and `CopilotSeatUncreditedMinutesPerAction`, returned with the results like every other option (§2.7). The low end uses the shared conservative share (§2.11).
+
+**Where it appears.** A headline card, *Time already saved by seat holders*, links to **Review on Licensed users**. There, the *Seat holders' time saved (modelled)* section shows the range, how many people it covers, the excluded users, the observed actions a month with the credit applied to each, and the department table. Like the rest of that tab, the section needs See PII. The workbook's *Seat holders time saved* sheet carries the same figures plus the band breakdown, and is included in every workbook, because it is aggregate.
+
+**Reader overrides.** A reader can change any of the four credits for their own browser tab (§2.11). The Excel export then sends only the changed credits as `copilotSeatOutlookMinutesPerAction`, `copilotSeatOfficeMinutesPerAction`, `copilotSeatMeetingMinutesPerAction` and `copilotSeatUncreditedMinutesPerAction`. These are page options, not configuration. The portal and the server both limit them: Outlook to 0–60 minutes, Word/PowerPoint/Excel and meetings to 0–120, and other surfaces to 0–240.
+
+**Cost.** One more query in each analysis, named `SeatHolderTimeSaved` both as a step and as a query in the telemetry (§9). On a synthetic 200,000-user tenant, with 60,000 seat holders and 12 million Copilot interactions, it took about 8 s for a 28-day period and about 43 s for 180 days. That is inside the 90-second per-query limit, but it lengthens the first, uncached load of a long period on a large tenant.
+
 ---
 
 ## 4. Data sources and their caveats
@@ -281,6 +323,8 @@ The Overview is ordered by **the questions a budget owner asks, in the order the
 
 Per-user list with server-side search, band / **recommended-action** / department filters, "Cowork users only", "Disabled accounts only", sorting and CSV export. Carries a short action tag per row with the meanings stated once above the table. The action filter is what the enablement-plan drill-through sets, and it is a normal, visible, reversible filter — arriving here from a click never leaves the reader on a filtered list with no way to see how they got there.
 
+Above the list sits *Seat holders' time saved (modelled)*: see §3.6.
+
 ### Unlicensed usage
 
 Unlicensed Copilot Chat as a population in its own right — headline users/interactions/habitual count, its own habit strip using identical rules to the licensed one, usage by app, and usage by department. This is the one Copilot population Microsoft's own reporting cannot see at all.
@@ -301,7 +345,7 @@ The full methodology: engagement score with a worked example, bands and habit bu
 
 ## 5b. Excel export — the point-in-time snapshot
 
-A **Excel report** button in the page header exports the whole report as a single `.xlsx`: twelve sheets covering every figure, table and chart on the page, with **native, live Excel charts** bound to the cells rather than pasted-in pictures.
+A **Excel report** button in the page header exports the whole report as a single `.xlsx`: a sheet for each part of the page, covering every figure, table and chart on it, with **native, live Excel charts** bound to the cells rather than pasted-in pictures.
 
 This is not "download the data" — the CSV exports already do that per list. It exists for a specific job: **comparing before and after an enablement programme.** A screenshot of a dashboard cannot be compared with another screenshot six months later — the numbers cannot be subtracted, and nobody can tell what period or thresholds either was run with. The workbook records both.
 
@@ -317,6 +361,7 @@ This is not "download the data" — the CSV exports already do that per list. It
 | Unlicensed usage | Headline figures, habit buckets, usage by app and department |
 | Enablement plan | Each action with how many people need it |
 | Licensed users | Per-user list, auto-filtered and frozen |
+| Seat holders time saved | Time already saved by seat holders (§3.6): actions, credits, the hours range, and the band and department breakdowns, with its assumptions |
 | Licence opportunities | Ranked candidates with their justifications |
 | How this is calculated | Every formula written out, plus the SKU classification table |
 
@@ -394,6 +439,7 @@ Run through this for **every** change to the Copilot Adoption area.
 - [ ] Does the figure degrade to an explicit warning (not a silent zero) when its import is missing?
 - [ ] Is a metric hidden entirely rather than shown as "0%" when the feature is not in use on the tenant?
 - [ ] Does a normalised figure keep the same meaning across all period options (7 / 28 / 90 / 180 days)?
+- [ ] Is a modelled figure in hours only, shown as a range with its assumptions, and never added to another estimate? (Principle 2.11.)
 
 **Consistency**
 - [ ] Is the scoring logic in `CopilotAdoptionScoring` (one implementation, unit-tested), not duplicated in SQL or TypeScript?
@@ -455,7 +501,7 @@ Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot das
 ### Tier 2 — valuable, heavier or needs a new import
 
 - **Actual credit consumption** imported to reconcile against our estimate.
-- **Deterministic "hours saved"** — an admin-configurable, action-weighted model (meeting summary = meeting length, drafting = *n* minutes) where every number traces to a count times a shown rate. Deliberately formula-based, which is a selling point against black-box narrative tooling.
+- **Deterministic "hours saved"** — an admin-configurable, action-weighted model (meeting summary = meeting length, drafting = *n* minutes) where every number traces to a count times a shown rate. Deliberately formula-based, which is a selling point against black-box narrative tooling. *Largely delivered* for people who already hold a licence, as time already saved by seat holders (§3.6). Still open: crediting a meeting by its real length, which needs meeting duration in the import.
 - **Before/after adopters vs matched non-adopters** — a difference-in-differences view of workload behaviour, like Viva's Business Impact Report but from data we already hold. Needs licence-assignment dates.
 - **Time-to-first-value and time-to-habit by onboarding cohort.**
 - **Agent depth** — per-agent credit consumption and adoption curve on top of the existing Keep/Review/Retire inventory.
@@ -589,7 +635,7 @@ Every completed analysis also emits one **`CopilotAdoptionAnalysis`** event, wit
 | Where | What |
 |---|---|
 | `customDimensions` | `WindowDays`, `WarningCount`, `Outcome` (`Complete` / `Degraded`), `TimedOut`, `SlowestStep`; from the next release also `FiguresIncomplete` and `FailedSteps` |
-| `customMeasurements` | `TotalMs`, plus `<Step>Ms` for every step: `LicenceTypesMs`, `DataSourceProbesMs`, `LicensedUsersMs`, `UsageByAppMs`, `WeeklyTrendMs`, `CoworkReadinessMs`, `LicenceOpportunitiesMs`, `AgentEstateMs`, `UnlicensedPopulationMs`, `ResourceTypesMs`, `ScoringMs`; from the next release also `FailedQueryCount`, `TimedOutQueryCount`, `IncompleteReasonCount` |
+| `customMeasurements` | `TotalMs`, plus `<Step>Ms` for every step: `LicenceTypesMs`, `DataSourceProbesMs`, `LicensedUsersMs`, `UsageByAppMs`, `WeeklyTrendMs`, `CoworkReadinessMs`, `LicenceOpportunitiesMs`, `AgentEstateMs`, `UnlicensedPopulationMs`, `ResourceTypesMs`, `ScoringMs`; from the next release also `FailedQueryCount`, `TimedOutQueryCount`, `IncompleteReasonCount`; and from the next stable release after build 1846, `SeatHolderTimeSavedMs` (§3.6) |
 
 > ⚠️ **Do not alert on `Outcome == "Degraded"` on builds up to and including 1838.** There it means `WarningCount > 0`, and almost every real tenant has at least one caveat that is not a failure — the Cowork eligibility note is added on every run that sees any Cowork use. From the next release `Outcome` is `Degraded` only when the figures are known to be incomplete (`FiguresIncomplete`: a query failed, or data is still being backfilled) or a query or step failed. `TimedOut` changes the same way: from meaning "some step took 90 s or more" to meaning "a query was classified as a timeout". On older builds, use the `QueryFailed` query below instead.
 

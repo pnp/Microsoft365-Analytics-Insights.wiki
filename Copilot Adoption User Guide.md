@@ -89,6 +89,7 @@ The executive view, in four numbered sections. They follow the order the questio
 
 **1. Where you stand**
 - **Headline cards** — licences, adoption, habit, reclaimable licences, engagement, unlicensed use, recommended candidates.
+- **Time already saved by seat holders** — a headline card with a modelled range of hours a month. **Review on Licensed users** opens the detail: see [Time already saved by seat holders](#time-already-saved-by-seat-holders).
 - **Where you stand** — the adoption and habit rates as gauges against a judgement scale. The *gap between them* is the finding: adoption near 100% with a habit rate near zero means everyone opened it once.
 - **Adoption funnel** — licensed → ever used → active → habitual → champion. The narrowing is the point.
 
@@ -147,6 +148,36 @@ Filter by band, **recommended action**, department, Cowork use, or **Disabled ac
 Arriving here by clicking a row of the enablement plan pre-sets the action filter. It is a normal filter in the toolbar, so you can widen it, narrow it further, or clear it.
 
 ![The Licensed users tab: filters, engagement score, band and recommended action per user](media/copilot-adoption-tab-licensed.png)
+
+#### Time already saved by seat holders
+
+*From the next stable release after build 1846.* The section **Seat holders' time saved (modelled)**, above the list, answers the question a budget owner asks about the seats already bought: *how much time are they giving back?*
+
+It counts the Copilot actions that seat holders took in the period, from the Copilot audit log, restates them as a 28-day month, and multiplies each by a time credit:
+
+| Copilot action | Default credit |
+|---|---|
+| Outlook | 6 minutes per action |
+| Word, PowerPoint and Excel | 6 minutes per action |
+| Teams meetings | 30 minutes per **meeting** per person, however many prompts |
+| Copilot Chat and other surfaces | 0 minutes: Microsoft has published no per-prompt credit, so these are counted and shown as uncredited actions |
+
+The Outlook and document credits are Microsoft's own Copilot assisted-hours credits. Microsoft credits a meeting summary by the meeting's length, which the import doesn't reliably carry, so meetings get a fixed 30 minutes instead. Agent and Cowork activity is left out altogether; Cowork has its own estimate.
+
+**What you see:**
+
+- **Modelled hours a month**, as a range. The high end applies every credit in full. The low end applies the conservative share, 50% by default. You can change that share in the time-saved models on the **Licence opportunities** and **Cowork** tabs, and this range follows.
+- **Excluded users**: seat holders known only from Microsoft's Copilot usage report. That report has prompt counts but no per-action detail, so they can't be modelled.
+- The **observed actions a month** of each kind, with the credit applied to each.
+- **Departments** with the most hours, up to ten. A department with fewer than five seat holders isn't shown, and there is no per-person figure.
+
+**Change a credit for your own session.** Type your own minutes into any of the four boxes, and the hours and the headline card follow. Your figures stay in this browser tab: they are never saved, and nobody else sees them. An Excel report you download afterwards uses them too, and its **Seat holders time saved** sheet says the assumptions were entered in the portal.
+
+**Read it as hours, and on its own.** It is never converted into money, and never added to the licence or Cowork estimates: each answers a different question.
+
+> **Without See PII** you see the headline card but not this section, because the Licensed users tab lists people. The Excel report's **Seat holders time saved** sheet has the same figures.
+
+> **On a large tenant, the first load of a long period is slower.** This estimate adds a query to every analysis. On a synthetic tenant with 60,000 seat holders it took about 8 seconds for 28 days and about 43 seconds for 180 days.
 
 ### Unlicensed usage
 
@@ -247,7 +278,7 @@ Each method is its own expandable section. Below, *How the engagement score is c
 
 ## The Excel report
 
-The **Excel report** button exports the whole thing: twelve sheets with **live, editable Excel charts** bound to the cells — not pictures. You can re-plot, re-theme, and paste them into a board deck.
+The **Excel report** button exports the whole thing: a sheet for each part of the report, with **live, editable Excel charts** bound to the cells — not pictures. You can re-plot, re-theme, and paste them into a board deck.
 
 | Sheet | Use |
 |---|---|
@@ -258,6 +289,7 @@ The **Excel report** button exports the whole thing: twelve sheets with **live, 
 | Agents, Unlicensed usage | The two populations Microsoft cannot show you |
 | Enablement plan | The size of each job |
 | Licensed users, Licence opportunities | The full lists, auto-filtered |
+| Seat holders time saved | The modelled hours seat holders' Copilot actions may be saving, with the credits used and the band and department breakdowns |
 | How this is calculated | Every formula, and the SKU classification |
 
 ---
@@ -278,6 +310,7 @@ The **Excel report** button exports the whole thing: twelve sheets with **live, 
 | **How often people open Copilot** | Infrequent 1–5, Moderate 6–10, Frequent 11–19, Daily 20+ **active days a month**. Unweighted — deliberately a different measure from "habitual", so the two can be compared |
 | **Breadth** | How many different Copilot surfaces (Teams, Word, Outlook, Chat…) someone uses |
 | **Business case score** | 0–100 for an unlicensed user. Already using Copilot Chat is worth the most, because it is evidence rather than inference |
+| **Time already saved by seat holders** | Modelled hours a month that the Copilot actions of people who already hold a licence may be saving. A range, in hours only, and never added to the licence or Cowork estimates |
 | **Cowork** | Microsoft 365 Copilot Cowork. Only shown if actually detected |
 
 ---
@@ -314,6 +347,9 @@ They are defined in the analysis options rather than hard-coded, and every scree
 
 **Why does the agent list not show an agent I know exists?**
 Agents appear only once they have been *used*. An agent built but never run is invisible here — and to everyone else.
+
+**Can I put a money value on the time saved?**
+Not in the tool. Every modelled figure on the page is in hours, because pricing a modelled saving needs an hourly rate the product can't evidence. The estimates are also never added together: time already saved by seat holders, the licence estimate and the Cowork estimate each answer a different question.
 
 ---
 
