@@ -135,22 +135,27 @@ this, you will see unexpected SQL login failures during web-job execution.
 
 Users are read from Graph and updated when needed thanks to the Graph delta
 functionality. If for some reason user updates aren’t being applied correctly, you can
-force a full read of users again by deleting the delta token in Redis. First get your
-delta code key:
+force a full read of users again by deleting the delta token in Redis. The key name
+is formed from your tenant ID, and depends on the build:
 
-You need your tenant ID to form the cache key used to store the value in this format:
+| Build | Key |
+|---|---|
+| Stable 1830 and earlier | `UserDeltaCode-<tenant-id>` |
+| Stable 1832 and later | `UserDeltaCode-<tenant-id>-v2` |
 
-`UserDeltaCode-$tenantGuid`
-
-For example, "UserDeltaCode-ffcdb539-892e-4eef-94f6-0d9851c479ba".
+For example, `UserDeltaCode-00000000-0000-0000-0000-000000000000-v2`.
 
 ![Graphical user interface, application Description automatically generated](media/known-issues-user-data-wont-refresh-correctly.png)
 
 In Azure portal you can connect to the Redis console (or use your own connection).
 
-Run `del $key` with the key name generated above.
+Run `del <key>` with the key name formed above.
 
-Verify this worked by executing `keys *`.
+Verify this worked by executing `exists <key>`, which returns `0` once the key is gone.
+
+If no new users or user changes have arrived for weeks and the logs show a `Request_UnsupportedQuery` error for `/users/delta` on every run, the stored token has expired: see [Troubleshooting → New users and user changes stop arriving](Troubleshooting#new-users-and-user-changes-stop-arriving-expired-user-delta-token).
+
+On builds that have it, you can do this from the web portal instead of the Redis console: **Administration → User import → Clear checkpoint**. See [Web portal → User import](Web%20Portal#user-import).
 
 ## Unexpected Error Installing App Service Contents
 
@@ -178,10 +183,12 @@ full sync of the users needs to be completed.
 
 1. Force a full sync of the users.
 
+    On builds that have it, use **Administration → User import → Clear checkpoint** in the web portal. Otherwise:
+
     1. Open the redis console in the Azure portal.
-    1. Run the following to get the delta token key: `keys *`
-    1. The key will have the following format: UserDeltaCode-{tenant-id}
-    1. Delete the key with: `del UserDeltaCode-{tenant-id}`
+    1. Run the following to get the delta token key: `keys UserDeltaCode-*`
+    1. The key will have the format `UserDeltaCode-{tenant-id}-v2` on Stable 1832 and later, or `UserDeltaCode-{tenant-id}` on Stable 1830 and earlier.
+    1. Delete the key with, for example: `del UserDeltaCode-{tenant-id}-v2`
 
         ![Redis operations](media/issues-redis-clear.png)
 

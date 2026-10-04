@@ -5,6 +5,7 @@ Contents:
 * [General Troubleshooting](#general-troubleshooting)
 * [Getting Problem Logs](#getting-problem-logs)
 * [Teams, Calls, Events Data Issues](#teams-calls-events-data-issues)
+* [User Data Issues](#user-data-issues)
 * [Network Restrictions for App Service HTTPS Deployment and SQL](#network-restrictions-for-app-service-https-deployment-and-sql)
 * [Power BI Refresh Troubleshooting](#power-bi-refresh-troubleshooting)
 * [Unexpected SharePoint Page Properties](#unexpected-sharepoint-page-properties)
@@ -158,6 +159,54 @@ You need to check the app-service logs to figure out why.
 ![A screenshot of a computer Description automatically generated](media/troubleshooting-no-logging-in-application-insights-2.png)
 
 In this case, we’ve updated the system without migrating the database correctly to the new schema, so the data-layer (entity framework) can’t initialise the database correctly & crashes.
+
+## User Data Issues
+
+### New users and user changes stop arriving (expired user delta token)
+
+**Affects:** builds without the fix for [#664](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/664), which is every stable build up to and including 1843, when the user import's checkpoint was kept in **Azure Cache for Redis**. Without Redis, those builds held the token in memory, so every user import read the full user list and the token could never get old. The fix shipped in Stable build 1846, which keeps the checkpoint in the solution's `AnalyticsState` Azure table instead.
+
+**Symptoms**
+
+* New Entra users are not imported. A user can still appear as a basic row created from their activity, but with no department, job title, office, manager or Entra object ID.
+* Changes to existing users stop arriving: department, job title, office, manager, company, country, state, postal code, usage location and mail. Every breakdown by department or organisation freezes on the day the token stopped working.
+* Nothing looks wrong: every run still records a `FinishedSectionImport` event for **User metadata refresh**.
+
+**Log signature.** Every user import writes this error (the token, date and IDs vary):
+
+```text
+Got HTTP exception calling https://graph.microsoft.com:443/v1.0/users/delta?$select=...&$expand=manager&$deltatoken=<token>: ... 400 ... Response body: {"error":{"code":"Request_UnsupportedQuery","message":"DeltaLink older than 30 days is not supported.", ...}}
+```
+
+followed by `User import - read 0 updated users from Graph API, using last delta.` That second line on its own is normal: it also appears when nothing changed in the tenant between two runs. What identifies this problem is **the same `/users/delta` error on every run**. To check, run this query against the deployment's Application Insights:
+
+```kusto
+traces
+| where timestamp > ago(30d)
+| where severityLevel == 3
+| where message contains "/users/delta" and message contains "Request_UnsupportedQuery"
+| summarize runs = count(), first_seen = min(timestamp), last_seen = max(timestamp)
+```
+
+On a build with the fix, expect at most one hit each time a token expires, immediately followed by the recovery warning shown below. A hit on every run means the build does not have the fix.
+
+**Cause.** The user import keeps a Microsoft Graph delta token, so each run reads only what changed since the last one. Graph stops accepting a token once it is too old. In practice `/users/delta` answers `400` with error code `Request_UnsupportedQuery`; the documented forms are `410 Gone` and the error code `syncStateNotFound`. A token only gets that old when the user import has not completed for weeks: the import was switched off (`GraphUsersMetadata`), the web-job was stopped, or runs kept failing. Builds without the fix never discarded a refused token, and the stored token had no expiry, so the stall carried on indefinitely — even after whatever stopped the imports had been fixed.
+
+**Fix: upgrade.** Builds with the fix recover without any admin action, in the same run: they discard the refused token and read the full user list again, which also catches up on everything that was missed. Expect this sequence:
+
+```text
+User import - Microsoft Graph rejected the stored /users/delta token (HTTP 400 (BadRequest), Graph error code 'Request_UnsupportedQuery'): it has expired, or Graph has reset synchronisation. Discarding the token and reading the full user list again in this run, which also catches up on every change made while it was unusable.
+Cleared persisted user delta token.
+User import - read 12,345 users (all) from Graph API
+```
+
+That run reads every user, like a first install, so on a large tenant it takes longer than a normal run.
+
+On builds with the fix you can also force a full read yourself, with **Administration → User import → Clear checkpoint**. The page also shows whether a checkpoint is stored and when the user import last completed. See [Web portal → User import](Web%20Portal#user-import).
+
+Any other failure — `401`, `403`, `429`, `5xx` or a timeout — keeps the token, because it says nothing about the token's age. Instead the run is reported as not finished: it logs `User import - the /users/delta read stopped on page ...`, then `User import - NOT moving the user checkpoint forward: ...` and `User metadata refresh did not complete successfully; it will be retried on the next cycle.`, records no `FinishedSectionImport` event, and is tried again on the next cycle.
+
+**On a build without the fix, upgrade.** Until you can, delete the stored token: the next run then reads the full user list, exactly as a first install does, and catches up. Those builds kept it in Azure Cache for Redis, database 0, under the key `UserDeltaCode-<tenant-id>-v2` (`UserDeltaCode-<tenant-id>` on Stable 1830 and earlier), where `<tenant-id>` is the Entra tenant GUID in lower case with hyphens. The first user import after upgrading from such a build reads every user once anyway, because the checkpoint moves to Azure Table storage and its old value isn't carried over.
 
 ## Misc Errors
 

@@ -87,6 +87,21 @@ Enter a user's UPN to see **everything the solution holds about that person** in
 
 This is the page to use for a data-subject access request, or to answer "why is this person missing from a report?".
 
+#### User import
+Whether the Graph **user import** has a stored checkpoint, and a way to clear it.
+
+After its first full read, the user import saves a checkpoint, a Microsoft Graph `/users/delta` token, so each later run reads only the users that changed. It is kept in the `UserImport` partition of the solution's `AnalyticsState` Azure table. The page shows:
+
+- whether the user import is switched on (`GraphUsersMetadata`);
+- where the checkpoint is kept, whether one is stored, and its partition and row key (the token itself is never shown);
+- when the user import last completed, and how often it runs (`GraphMetadataImportIntervalHours`).
+
+**Clear checkpoint** makes the next run read **every** user again, exactly as a first install does. Use it when user details in the reports look out of date, or after the user import has been switched off or failing for weeks. Nothing is deleted from the database, but on a large tenant the full read takes much longer than a normal run. By default the import then runs on the next import cycle; untick **Run the user import on the next import cycle** to let it wait for its normal interval instead.
+
+It is safe to clear the checkpoint while a user import is running: that run does not save its checkpoint over yours, so the full read still happens on the next cycle.
+
+Without Azure Storage (no `Storage` connection string) there is nothing to clear: the checkpoint is never saved, and every run already reads every user.
+
 #### Report filter
 Conditions that every Insights report applies for everyone, on top of any filter a reader adds. A condition can compare with the person viewing, such as *Management chain includes the viewer*, so one filter gives each manager their own slice. The page previews your draft against your own account before you save. Because its value picker lists people, it needs **See PII** as well as Administration. See [Report filter](Report%20Filter).
 
