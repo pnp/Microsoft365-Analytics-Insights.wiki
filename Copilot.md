@@ -189,6 +189,8 @@ Three reports are imported into three tables:
 
 Plus `copilot_usage_report_import_log`, one row per import run, so the Health page can show whether the last run succeeded.
 
+**Microsoft's per-user Cowork usage report is not imported.** It is only a page in the Microsoft 365 admin centre (**Copilot → Cowork → Usage**), with a CSV export, and has no Graph API. Builds 1833 to 1846 tried to import it from a Graph function that doesn't exist; see [Known issues](Known%20Issues#daily-graphhttp-400-exceptions-for-getmicrosoft365copilotcoworkusageuserdetail). Copilot Adoption counts Cowork from the audit feed instead, as interactions.
+
 - **Permission:** `Reports.Read.All`, admin-consented.
 - **Global cloud only.** Outside the global cloud these endpoints return 404, which the importer tolerates and records as the reason.
 - **A missing or unconsented grant now fails the import.** Previously a 403 was swallowed and recorded as an empty day, which read as "this tenant has no Copilot licences" and suppressed retry for 24 hours. It now surfaces the HTTP status on the Health page instead. A genuinely empty report is still a clean success.

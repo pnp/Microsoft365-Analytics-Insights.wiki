@@ -187,3 +187,24 @@ full sync of the users needs to be completed.
 
 The next time the web job runs, all the licensing information will be downloaded again
 and it should be updated in the database.
+
+## Daily `GraphHttp 400` exceptions for `getMicrosoft365CopilotCoworkUsageUserDetail`
+
+**Affects** Stable builds 1833 to 1846 with the Copilot usage-report import (`GraphCopilotUsageReports`) switched on. **Fixed** in the next stable release after build 1846.
+
+**Symptom.** Every daily Copilot usage-report run logs four exceptions in Application Insights, one for each URL the import tries:
+
+```text
+GraphHttp 400 GET …/getMicrosoft365CopilotCoworkUsageUserDetail(...)
+Resource not found for the segment 'getMicrosoft365CopilotCoworkUsageUserDetail'.
+```
+
+The Copilot usage-report import log records the failure against the Cowork report (from Stable build 1843 as `Report not available: …`), so the Health page's Data section can show an error for it.
+
+**Cause.** The function doesn't exist in Microsoft Graph. Microsoft's per-user Cowork usage report is only a page in the Microsoft 365 admin centre (**Copilot → Cowork → Usage**), with a CSV export, and has no API. `Resource not found for the segment` means Graph couldn't parse the address; it gives the same answer for any made-up function name. So despite the wording, `Report not available` never meant that the report hadn't reached your tenant yet.
+
+**Impact.** None on your data. No Cowork usage-report row was ever imported on any tenant, so every Cowork figure in Copilot Adoption already came from the Copilot audit log. The `dbo.cowork_usage_user_activity_log` table is empty, and stays.
+
+**Fix.** Upgrade. The release removes the Cowork import: the Copilot usage-report import runs only the three reports Graph provides, an unknown-function error from Graph is now reported as a failure rather than as "not available", and the Health page ignores the retired Cowork row in the import log. Copilot Adoption's Cowork figures are audit-only; see [Copilot Adoption Tool → Cowork comes from the Copilot audit log only](Copilot%20Adoption%20Tool#cowork-comes-from-the-copilot-audit-log-only).
+
+**Optional clean-up after upgrading.** One runtime-state row is no longer read or written. In the solution storage account's `AnalyticsState` table, you can delete the row with PartitionKey `ImportSchedule` and RowKey `GraphCopilotUsageReportsLastImported:CoworkUsageUserDetail`. Leaving it does no harm.

@@ -269,6 +269,25 @@ Rules worth preserving:
 
 Licence classification is **listed in full on the page**, including the SKUs that were *excluded*, because Microsoft ships Copilot-branded SKUs that are not a Microsoft 365 Copilot licence (Copilot Studio, Copilot for Sales) and ships new licence SKUs regularly. The licensed population must be checkable rather than taken on trust.
 
+### Cowork comes from the Copilot audit log only
+
+*From the next stable release after build 1846.* Every Cowork figure comes from **Cowork interactions in the Copilot audit log**, and is labelled as interactions, never as tasks. Microsoft's per-user Cowork usage report exists only as a page in the Microsoft 365 admin centre (**Copilot → Cowork → Usage**) with a CSV export. Microsoft Graph has no function for it, so the product doesn't import it. Where an admin can read a figure from that report themselves, the page names it and says the product doesn't import it.
+
+Builds from Stable 1833 to 1846 tried to import the report from a Graph function that doesn't exist (see [Known issues](Known%20Issues#daily-graphhttp-400-exceptions-for-getmicrosoft365copilotcoworkusageuserdetail)). No tenant ever received a row from it, so every Cowork figure ever shown was already audit-derived, and no real figure changes. Everything that only the report could have supplied is removed:
+
+- Cowork task counts, the scheduled versus user-initiated split, and the automation ratio;
+- 7-day retention, report active days and report last activity;
+- credits per Cowork task, the report's snapshot date and period, and the matching CSV columns and workbook rows;
+- in the Cowork time-saved model, the "tasks already running" row and the minutes-per-task input. Everyone in the estimate, including people already using Cowork, is modelled from the work they already do by hand.
+
+Cowork readiness is audit-only too. A person has used Cowork when the audit log shows at least one Cowork interaction, and is established when those interactions fall on at least `CoworkRegularMinActiveDays` (3) active days.
+
+**API change.** The Copilot Adoption API's JSON no longer contains these 22 properties. None was added or renamed:
+
+`coworkAutomationRatioPct`, `coworkCreditsPerTask`, `coworkMinutesSavedPerTask`, `coworkReportActiveDays`, `coworkReportLastActivityDate`, `coworkReportRetainedUser`, `coworkReportRetainedUsers`, `coworkReportRetentionPct`, `coworkReportScheduledTasks`, `coworkReportTotalTasks`, `coworkReportUserInitiatedTasks`, `coworkReportUsers`, `coworkTasks`, `coworkTasksPerActiveUser`, `coworkTaskUsers`, `coworkUsageReportAvailable`, `coworkUsageReportDate`, `coworkUsageReportPeriodDays`, `observedCoworkTasks`, `observedTaskRateUsers`, `observedTasksPerPersonPerMonth` and `projectedCoworkUsers`.
+
+`coworkAuditUsers` stays, and always equals `coworkUsers`. An old workbook link that still carries a `coworkMinutesSavedPerTask` parameter has it ignored.
+
 ---
 
 ## 5. The screens

@@ -311,7 +311,7 @@ The **Excel report** button exports the whole thing: a sheet for each part of th
 | **Breadth** | How many different Copilot surfaces (Teams, Word, Outlook, Chat…) someone uses |
 | **Business case score** | 0–100 for an unlicensed user. Already using Copilot Chat is worth the most, because it is evidence rather than inference |
 | **Time already saved by seat holders** | Modelled hours a month that the Copilot actions of people who already hold a licence may be saving. A range, in hours only, and never added to the licence or Cowork estimates |
-| **Cowork** | Microsoft 365 Copilot Cowork. Only shown if actually detected |
+| **Cowork** | Microsoft 365 Copilot Cowork. Only shown if actually detected. Counted as **interactions** from the Copilot audit log, never as tasks: Microsoft's per-user Cowork usage report has no API, so the tool doesn't import it |
 
 ---
 

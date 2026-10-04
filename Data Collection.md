@@ -184,7 +184,7 @@ Two separate imports from two different Microsoft APIs. See [Agent costs](Agent%
 
 > **Azure costs have no user attribution, and never can.** Azure bills by resource — no Azure billing report, including the full cost export, records who caused a charge.
 >
-> **Microsoft Cowork is not billed through an Azure meter** and has no public API, so it cannot be imported here.
+> **Microsoft Cowork's usage has no API**, so it can't be imported here; Copilot Adoption counts Cowork interactions from the Copilot audit log instead. Its pay-as-you-go spend does reach Azure, under the same `Microsoft Copilot Studio` service as Copilot Studio and Work IQ API, so the Azure costs import includes it, and can show it on its own once you separate it. See [Agent costs → Microsoft Cowork](Agent%20Costs#microsoft-cowork).
 
 ## Power Platform Adoption Events
 

@@ -338,6 +338,7 @@ Microsoft's **own** official Copilot usage figures, from the Graph reporting API
 | copilot_user_count_log         | Copilot user-count summary **and** trend reports.                                                             |
 | copilot_usage_user_activity_log | Per-user Copilot usage detail.                                                                               |
 | copilot_usage_report_import_log | One row per import run, so the Health page can show whether the last run succeeded.                          |
+| cowork_usage_user_activity_log | **Always empty.** Created for a per-user Cowork usage report that Microsoft Graph doesn't provide, so nothing ever wrote to it. The next stable release after build 1846 removes the import that tried; the table is kept so that the schema doesn't change. See [Known issues](Known%20Issues#daily-graphhttp-400-exceptions-for-getmicrosoft365copilotcoworkusageuserdetail). |
 
 > **Retention:** these tables had no age bound before and grew forever. `Clean Old Data Data.sql` now purges them in 10,000-row batches. That script is **not** deployed by the installer — see [Updating the solution](Updating%20the%20solution).
 
