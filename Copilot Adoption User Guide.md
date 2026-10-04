@@ -109,7 +109,7 @@ Each period is analysed and cached on its own, so the first load of a new range 
 - **Today's details.** Department, manager, country, office, company, account status and reclaim exclusions are today's values, not the ones that applied during the range.
 - **Reclaim applies only to seats that still exist.** Idle seat holders who no longer hold a seat are left out of the reclaimable figure, and the reconciliation in its **ⓘ** lists them as *"… no longer hold a seat"*.
 - **The agent inventory is today's.** It covers the same number of days, ending today.
-- **No named lists.** The Licensed users list and the whole of the **Licence opportunities** and **Cowork** tabs are replaced by a note, and the manager roll-up is left out, even for readers with See PII. The time-saved section on the Licensed users tab stays. The lists' CSV exports are refused, and the Excel report leaves out its per-person sheets. The counts on the Executive and Analyst views stay. Named lists would show people and managers as they are today against activity from the past, so choose a rolling period to act on named people.
+- **No named lists.** The person lists are hidden, even for readers with See PII: the Licensed users list, **Candidates** on the **Licence opportunities** tab, **People to enable** on the **Cowork** tab, and the manager roll-up. Everything else on those tabs stays: the time-saved section on Licensed users, the licence time-saved estimate on Licence opportunities, and Cowork's time saved, readiness and rollout plan. Where a list would be, a reader with See PII sees a note saying the period hides it; a reader without See PII sees the usual See PII note, and the page's warnings give the period as the reason. The lists' CSV exports are refused, and the Excel report leaves out its per-person sheets. The counts on the Executive and Analyst views stay. Named lists would show people and managers as they are today against activity from the past, so choose a rolling period to act on named people.
 
 The page shows these warnings for a past range:
 
@@ -134,7 +134,7 @@ In practice, a period before the upgrade shows adoption among roughly the seat h
 ### Exports and printing
 
 - The Excel report's file name carries the range and then the date it was produced, for example `copilot-adoption-2026-07-01-to-2026-09-30-2026-10-04.xlsx`, and its method sheet states the UTC dates it covers.
-- A printed page shows the dates it covers.
+- A printed page's header labels the period **Custom range** and gives its dates, for example *Custom range (1 Sep 2026 to 30 Sep 2026)*.
 - Scripts can ask for a past range too; see [Copilot Adoption Tool → The reporting period](Copilot%20Adoption%20Tool#37-the-reporting-period-rolling-windows-and-past-date-ranges).
 
 ---

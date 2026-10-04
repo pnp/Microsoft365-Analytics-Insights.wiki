@@ -299,11 +299,11 @@ The portal's controls produce both kinds: the **Period** list is rolling; **Last
 - `licensed-users`, `opportunities` and `cowork`, and their CSV exports, answer `400` with code `copilotAdoption.error.pastRangeNamedListsHidden`, even for See PII;
 - the summary drops the manager roll-up, as it does for a reader without See PII;
 - the workbook leaves out its per-person sheets, and its cover says *"not included (historical range)"*;
-- the portal replaces the Licensed users list and the Licence opportunities and Cowork tabs with a note, and every past range carries warning `pastRangeNamedListsHidden`.
+- the portal hides only the person lists (the Licensed users list, Licence opportunities' **Candidates** and Cowork's **People to enable**) and keeps every aggregate section of those tabs. In a list's place, a See PII holder sees the past-range note and a reader without See PII the usual See PII note. Every past range carries warning `pastRangeNamedListsHidden`.
 
 Counts stay.
 
-**Exports.** The workbook is named `copilot-adoption-<from>-to-<to>…-<generated>.xlsx` rather than `copilot-adoption-<N>d…-<generated>.xlsx`, and its method sheet gains a *Reporting period* row stating the UTC dates. A printed page shows the dates covered.
+**Exports.** The workbook is named `copilot-adoption-<from>-to-<to>…-<generated>.xlsx` rather than `copilot-adoption-<N>d…-<generated>.xlsx`, and its method sheet gains a *Reporting period* row stating the UTC dates. A printed page's header labels the period *Custom range* and gives its dates.
 
 ---
 
