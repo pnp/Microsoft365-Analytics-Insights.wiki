@@ -166,6 +166,8 @@ the information that is stored in the database does not get updated with it. In 
 to update them the database information regarding licenses must be cleared and a
 full sync of the users needs to be completed.
 
+> ⚠️ **From the next stable release after build 1846, let a user import complete before you clear anything.** That release records licence history, and it moves a renamed licence type's assignments, and their history, to the new name by itself, matched by SKU part number. Clearing the tables as below breaks that history: the next refresh records every assignment as ending and a new one starting, as if everyone had lost and regained every licence. See [Database schema → Licence history](Database%20Schema#licence-history).
+
 1. Clear the licenses information.
     Run the following statement in the database.
 

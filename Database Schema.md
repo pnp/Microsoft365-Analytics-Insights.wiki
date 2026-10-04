@@ -47,6 +47,54 @@ All these tables relate to the users table mentioned above. All are populated fr
 
 User data is populated for all users on 1st execution, then only updated users from thereon (assuming the delta key is found in Redis).
 
+### Licence history
+
+The user import also keeps a record of **who held which licence, and when**, and of each licence type's seat counts, every time it completes a licence refresh. Every licence type is recorded, not only Copilot. Nothing in the portal reads these tables yet: they start the record so that later reports have history to read.
+
+> **Availability:** from the next stable release after build 1846 (migration `202610021200001_LicenceHistory`). History starts at the first licence refresh that completes after the upgrade. Nothing earlier is backfilled.
+
+| Table Name                 | Comments                                                        |
+| -| -|
+| license_refresh_runs       | One row per licence refresh the user import completes: `completed_utc`, and the refresh before it (`previous_completed_utc`). A refresh that fails part-way records no row. |
+| user_license_history       | One row per continuous period in which a user held a licence type (`user_id`, `license_type_id`). `valid_from_utc` is when the import first saw the assignment, and `valid_to_utc` when it saw it gone; `valid_to_utc` is `NULL` while the licence is still held. There is at most one open row per user and licence type. |
+| license_seat_count_history | Each licence type's seat counts at every completed refresh, linked to it by `refresh_run_id`: `consumed_units`, and the prepaid `prepaid_enabled_units`, `prepaid_warning_units` and `prepaid_suspended_units`. Not recorded when the import has to read licences user by user (see below). |
+
+**Reading the dates.** The import sees licences only when it refreshes them, so each change is dated by the refresh that noticed it:
+
+- `from_source = 1`: the assignment appeared between two refreshes. It began after `valid_from_previous_refresh_utc` and no later than `valid_from_utc`.
+- `from_source = 0`: held **since at least** `valid_from_utc`; the real start isn't known. The first completed refresh after the upgrade records every existing assignment this way, at that refresh's `completed_utc`. Rows opened by drift repair (below) are recorded this way too.
+- A closed row ended after `valid_to_previous_refresh_utc` and no later than `valid_to_utc`.
+
+**How the import keeps it consistent:**
+
+- **Drift repair.** Each completed refresh closes any open row whose assignment has gone, and opens a `from_source = 0` row for any current assignment without one. After a completed refresh, the open rows therefore match `user_license_type_lookups`.
+- **Renames.** When a licence type's display name changes, its current assignments and their open history move to the renamed licence type, matched by SKU part number. A rename doesn't look like everyone losing one licence and gaining another.
+- **The per-user fallback.** When the import can't read the tenant's subscribed SKUs (that needs `Organization.Read.All`), it reads each user's licences one by one. A user whose licence details Graph can't read is skipped for that cycle, rather than having their licences closed. These cycles record no seat counts.
+- **Before the database upgrade,** the import skips the history, keeps the current-assignment tables up to date as before, and logs *"User import - licence history tables are not present yet; …"*.
+
+**Retention.** History is kept indefinitely: no retention job purges it. Removing people with the **User scope** purge removes their history too.
+
+**Storage.** The first completed refresh writes one row per current assignment: about 600,000 rows for 200,000 users who hold three licences each. After that, each refresh writes one row per assignment change, plus one seat-count row per licence type.
+
+**Check that it is working** once a user import has completed:
+
+```sql
+-- One row per completed licence refresh
+SELECT TOP 5 * FROM dbo.license_refresh_runs ORDER BY id DESC;
+
+-- After a completed refresh, the open history rows should match the current assignments
+SELECT
+    (SELECT COUNT(*) FROM dbo.user_license_history WHERE valid_to_utc IS NULL) AS open_history_rows,
+    (SELECT COUNT(*) FROM (SELECT DISTINCT user_id, license_type_id
+                           FROM dbo.user_license_type_lookups) AS l) AS current_assignments;
+
+-- Seat counts recorded by the latest refresh
+SELECT * FROM dbo.license_seat_count_history
+WHERE refresh_run_id = (SELECT MAX(id) FROM dbo.license_refresh_runs);
+```
+
+To watch it record a change, remove a licence from a test user in the Microsoft 365 admin centre. After the next user import completes, that user's history row has a `valid_to_utc`. Assign the licence again, and the following import opens a new row.
+
 ## Web Sessions
 
 These tables are specific for web-browsing activity only.

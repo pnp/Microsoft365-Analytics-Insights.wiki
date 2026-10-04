@@ -108,6 +108,10 @@ For all users seen by the system & active in Azure AD, this information is read 
 |-|-|
 | Users | Email. UPN. Office location. Usage location. Company name. Department. Job title. Manager. Azure AD identifier. |
 | User SKUs | Assigned SKU for each user. |
+| Licence history | When each user held each licence type: one record per continuous period, opened when the assignment appears and closed when it goes. Every licence type, not only Copilot. From the next stable release after build 1846, starting at the first licence refresh after the upgrade. |
+| Licence seat counts | Each licence type's consumed and prepaid (enabled, warning and suspended) seat counts, at every licence refresh. Needs `Organization.Read.All`, which the user import already uses to read the tenant's licences. |
+
+Licence history is kept indefinitely, and nothing in the portal displays it yet. See [Database schema → Licence history](Database%20Schema#licence-history).
 
 The SQL database table schema is explained in [Database schema](Database%20Schema).
 
