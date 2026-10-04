@@ -22,7 +22,7 @@ Separately, and only if you use it, Teams deep analytics needs two *delegated* M
 
 | Page | What needs See PII |
 |---|---|
-| Copilot Adoption | The **Licensed users** tab; the people lists for licence opportunities and Cowork readiness; their CSV exports; the *Direct manager* breakdown; the page-wide user filter; the per-person sheets of the Excel report |
+| Copilot Adoption | The **Licensed users** tab, including its detail of the time already saved by seat holders (the headline card still shows that estimate, without a link to the tab); the people lists for licence opportunities and Cowork readiness; their CSV exports; the *Direct manager* breakdown; the page-wide user filter; the per-person sheets of the Excel report |
 | Licence activity | The **People** tab (ranking, search and paging) and the people in its Excel export |
 | Teams Explorer | Named lists (top meeting organisers and attendees, champions, dormant users) and the people sections of its export |
 | DLP impact | The table of people affected |
@@ -30,7 +30,7 @@ Separately, and only if you use it, Teams deep analytics needs two *delegated* M
 | User data lookup (Administration area) | The whole page. It needs **both** permissions |
 | Report filter (Administration area) | The whole page. It needs **both** permissions |
 
-Without See PII those parts are hidden: tabs that only list people disappear, and other sections say *"Individual details are hidden"* in their place. The aggregate figures on the same page are unaffected. The user filter needs See PII even though it only narrows aggregate figures, because a narrow enough filter can single out a handful of people.
+Without See PII those parts are hidden: Copilot Adoption's **Licensed users** tab and Licence activity's **People** tab disappear, and other sections say *"Individual details are hidden"* in their place. The aggregate figures on the same page are unaffected. The user filter needs See PII even though it only narrows aggregate figures, because a narrow enough filter can single out a handful of people.
 
 The same reasoning applies to the [report filter](Report%20Filter) an administrator sets for everyone. A reader without See PII never sees the sign-in names it uses, and their reports are refused while it leaves them fewer than five people. See [Report filter → Readers without See PII](Report%20Filter#readers-without-see-pii).
 
