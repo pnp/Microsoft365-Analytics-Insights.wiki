@@ -79,6 +79,7 @@ The useful form of that information is **the size of each job** — "coach 76 pe
 - Segments below the minimum licence count are omitted rather than shown as noise.
 - Every missing or degraded import produces an explicit **warning** on the result, not a silently wrong number.
 - The **data sources** section names which import supplied each figure and the snapshot date it came from.
+- A past date range never names people, because it can only describe them with today's departments, managers and account status (§3.7).
 
 ### 2.5 The working is always available
 
@@ -149,7 +150,7 @@ Design decisions worth preserving:
 - **Depth is per *active* day.** Otherwise an intermittent-but-intensive user is penalised twice for the same low frequency.
 - **Every component is capped at 1 before weighting.** Nothing above target buys extra credit, and no single component can carry a user on its own.
 - **The weighted sum is divided by the total of the weights.** That is what keeps the result on a 0–100 scale whatever the weights are tuned to — and it is why the UI must quote each weight's *share* of the total rather than the raw weight. Quoting the raw weight is only correct while they happen to add up to 1.
-- **"Last *N* days" means exactly *N* distinct calendar dates**, ending today. The window starts at midnight *N−1* days ago, not *N* — starting *N* days back spans *N+1* dates, so a user active every single day would record 29 active days in a "28-day" window while `expectedActiveDays` is derived from 28. The numerator and the denominator have to measure the same window, or the score is inflated for precisely the most engaged users and the dates shown on screen are a day wider than their own label. One definition, `CopilotAdoptionScoring.WindowStartUtc`, sits beside `TargetActiveDays` so the two cannot drift apart.
+- **"Last *N* days" means exactly *N* distinct calendar dates**, ending today. The window starts at midnight *N−1* days ago, not *N* — starting *N* days back spans *N+1* dates, so a user active every single day would record 29 active days in a "28-day" window while `expectedActiveDays` is derived from 28. The numerator and the denominator have to measure the same window, or the score is inflated for precisely the most engaged users and the dates shown on screen are a day wider than their own label. One definition, `CopilotAdoptionScoring.WindowStartUtc`, sits beside `TargetActiveDays` so the two cannot drift apart. An explicit date range (§3.7) is its own inclusive dates, from midnight UTC on the first to the end of the last.
 
 ### 3.2 Engagement bands
 
@@ -256,6 +257,54 @@ Rules worth preserving:
 
 **Cost.** One more query in each analysis, named `SeatHolderTimeSaved` both as a step and as a query in the telemetry (§9). On a synthetic 200,000-user tenant, with 60,000 seat holders and 12 million Copilot interactions, it took about 8 s for a 28-day period and about 43 s for 180 days. That is inside the 90-second per-query limit, but it lengthens the first, uncached load of a long period on a large tenant.
 
+**Past date ranges.** For a past range (§3.7) it counts the actions taken in that range by that range's seat holders, the same population as every other seat figure.
+
+### 3.7 The reporting period: rolling windows and past date ranges
+
+*From the next stable release after build 1846.* The practical side, including the exact warning texts, is in the [user guide](Copilot%20Adoption%20User%20Guide#choosing-the-reporting-period).
+
+There are two kinds of period:
+
+| | Rolling window | Explicit (past) date range |
+|---|---|---|
+| **Request** | `windowDays` = 7, 28, 90 or 180. Any other value snaps to the nearest | `from` and `to`, both `yyyy-MM-dd`. When present they replace `windowDays` |
+| **Dates** | The last *N* calendar dates, ending now (§3.1) | `from` to `to` inclusive, in UTC: 7 to 180 dates, ending no later than yesterday, starting no earlier than 1753-01-01 |
+| **Seat holders** | Today's (`user_license_type_lookups`), as before this release | From licence history: everyone holding a Copilot-seat licence type at any point in the range |
+| **Named lists** | Shown to holders of See PII | Never shown |
+
+Every endpoint except `availability` accepts `from` and `to`: `summary`, `licence-types`, `sql`, `filters`, `licensed-users`, `opportunities` and `cowork` with their `/export`s, and `export/workbook`. Each period is analysed and cached on its own. A request that breaks a rule is refused with `400`, and the error's `code` (repeated as its `message`) is the translation key the portal shows:
+
+| Code | Refused because |
+|---|---|
+| `copilotAdoption.error.missingDate` | Only one of `from` and `to` was sent |
+| `copilotAdoption.error.invalidDateFormat` | A date is not `yyyy-MM-dd` |
+| `copilotAdoption.error.invalidDateRange` | Fewer than 7 or more than 180 dates, or the range ends today or later |
+| `copilotAdoption.error.dateTooEarly` | The range starts before 1753-01-01 |
+
+The portal's controls produce both kinds: the **Period** list is rolling; **Last calendar month**, **Last calendar quarter**, the four settled presets and **Custom range** are explicit. A custom range is checked in the browser by the same rules before it is sent.
+
+**One seat population per range.** A past range resolves licence-history availability once, as the first completed licence refresh (`MIN(completed_utc)` of `dbo.license_refresh_runs`), then uses one definition of "seat holder" in every seat-dependent query: licensed users, usage by app, the unlicensed figures (unlicensed means not in that population), licence opportunities, Cowork readiness and credits, and time saved by seat holders (§3.6). Mixing today's holders in one query with history in another would count the same person as licensed in one chart and unlicensed in the next.
+
+- **Overlap.** A history row counts when it overlaps `[from, to + 1 day)`.
+- **Held days** are clipped to the range and merged per person across overlapping or consecutive seat licence types, so two SKUs held at once count once. They cap the days a person's expected activity is worked out from: someone who held a seat for 10 days of a 90-day range is expected to be active over those 10 days, not 90.
+- **Seeded rows** (`from_source = 0`, written at the first refresh) are treated as held from the range start. A range that starts before history began therefore includes everyone who held a seat at the first refresh, which errs in both directions. Warning `licenceHistoryPartialForRange` carries the history start date.
+- **No history.** If the licence-history tables are missing or no refresh has completed yet, the range falls back to today's seat holders, with warning `licenceHistoryUnavailableForRange`.
+
+**Everything else is as of today.** Department, manager, country, office, company, account status and reclaim exclusions are today's values (warning `currentOrgDataForPastRange`). The agent inventory is computed for the same number of days ending now, not for the range (warning `agentInventoryAsOfNow`). Microsoft 365 usage-report evidence for opportunities and Cowork readiness is read for the range's dates only.
+
+**Reclaim acts only on seats that exist today.** A past seat holder who no longer holds a seat gets no reclaim tier; their reason reads *"No reclaim action - this person no longer holds a Copilot licence."* Disabled-account reclaims count only people who still hold a seat. Idle (never used or dormant) former holders are counted in `reclaimSeatsNoLongerHeld`, a fourth reconciliation term: *never used + dormant + disabled-but-active = reclaimable + held back for window mismatch + held back for review or exclusion + no longer hold a seat*.
+
+**A past range never names people.** Its people are described with today's departments, managers and account status, and reclaim and recommendations can only be acted on today, so:
+
+- `licensed-users`, `opportunities` and `cowork`, and their CSV exports, answer `400` with code `copilotAdoption.error.pastRangeNamedListsHidden`, even for See PII;
+- the summary drops the manager roll-up, as it does for a reader without See PII;
+- the workbook leaves out its per-person sheets, and its cover says *"not included (historical range)"*;
+- the portal replaces the Licensed users list and the Licence opportunities and Cowork tabs with a note, and every past range carries warning `pastRangeNamedListsHidden`.
+
+Counts stay.
+
+**Exports.** The workbook is named `copilot-adoption-<from>-to-<to>…-<generated>.xlsx` rather than `copilot-adoption-<N>d…-<generated>.xlsx`, and its method sheet gains a *Reporting period* row stating the UTC dates. A printed page shows the dates covered.
+
 ---
 
 ## 4. Data sources and their caveats
@@ -265,7 +314,7 @@ Rules worth preserving:
 | **Copilot audit log** (`copilot_chats`, from `Audit.General`) | Every user, licensed or not; per-app; matches the selected period exactly | Needs the Copilot audit import. Activity API events arrive 2–3 days in arrears |
 | **Microsoft Copilot usage report** | Licensed users only | Unusable when the tenant conceals user information. Its window is Microsoft's, not the one selected |
 | **Microsoft 365 usage reports** (Teams / Outlook / SharePoint / OneDrive) | Workload activity, used to find heavy users without a licence | A dated snapshot, not a period total. Published a few days in arrears |
-| **User metadata** (licences, department, manager, account status) | The licensed population and all segmentation | Without it there is no denominator and no segmentation |
+| **User metadata** (licences, department, manager, account status) | The licensed population and all segmentation | Without it there is no denominator and no segmentation. For a past date range the licensed population comes from licence history, but every attribute is today's (§3.7) |
 
 Licence classification is **listed in full on the page**, including the SKUs that were *excluded*, because Microsoft ships Copilot-branded SKUs that are not a Microsoft 365 Copilot licence (Copilot Studio, Copilot for Sales) and ships new licence SKUs regularly. The licensed population must be checkable rather than taken on trust.
 
@@ -366,7 +415,7 @@ The full methodology: engagement score with a worked example, bands and habit bu
 
 A **Excel report** button in the page header exports the whole report as a single `.xlsx`: a sheet for each part of the page, covering every figure, table and chart on it, with **native, live Excel charts** bound to the cells rather than pasted-in pictures.
 
-This is not "download the data" — the CSV exports already do that per list. It exists for a specific job: **comparing before and after an enablement programme.** A screenshot of a dashboard cannot be compared with another screenshot six months later — the numbers cannot be subtracted, and nobody can tell what period or thresholds either was run with. The workbook records both.
+This is not "download the data" — the CSV exports already do that per list. It exists for a specific job: **comparing before and after an enablement programme.** A screenshot of a dashboard cannot be compared with another screenshot six months later — the numbers cannot be subtracted, and nobody can tell what period or thresholds either was run with. The workbook records both. A past date range (§3.7) can also produce the "before" file afterwards, without its per-person sheets.
 
 | Sheet | Contents |
 |---|---|
@@ -457,7 +506,8 @@ Run through this for **every** change to the Copilot Adoption area.
 - [ ] Are percentages shown with their absolute counts?
 - [ ] Does the figure degrade to an explicit warning (not a silent zero) when its import is missing?
 - [ ] Is a metric hidden entirely rather than shown as "0%" when the feature is not in use on the tenant?
-- [ ] Does a normalised figure keep the same meaning across all period options (7 / 28 / 90 / 180 days)?
+- [ ] Does a normalised figure keep the same meaning across all period options (7 / 28 / 90 / 180 days, and an explicit date range)?
+- [ ] Does a new seat-dependent figure use the period's one seat population (today's holders for a rolling window, licence history for a past range), rather than querying licence assignments itself? (§3.7.)
 - [ ] Is a modelled figure in hours only, shown as a range with its assumptions, and never added to another estimate? (Principle 2.11.)
 
 **Consistency**
@@ -521,7 +571,7 @@ Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot das
 
 - **Actual credit consumption** imported to reconcile against our estimate.
 - **Deterministic "hours saved"** — an admin-configurable, action-weighted model (meeting summary = meeting length, drafting = *n* minutes) where every number traces to a count times a shown rate. Deliberately formula-based, which is a selling point against black-box narrative tooling. *Largely delivered* for people who already hold a licence, as time already saved by seat holders (§3.6). Still open: crediting a meeting by its real length, which needs meeting duration in the import.
-- **Before/after adopters vs matched non-adopters** — a difference-in-differences view of workload behaviour, like Viva's Business Impact Report but from data we already hold. Needs licence-assignment dates.
+- **Before/after adopters vs matched non-adopters** — a difference-in-differences view of workload behaviour, like Viva's Business Impact Report but from data we already hold. Needs licence-assignment dates, which the user import records from the next stable release after build 1846 ([Database schema → Licence history](Database%20Schema#licence-history)), so it can only cover people licensed after that.
 - **Time-to-first-value and time-to-habit by onboarding cohort.**
 - **Agent depth** — per-agent credit consumption and adoption curve on top of the existing Keep/Review/Retire inventory.
 - **Shadow / third-party AI usage** — the "paying twice for AI" signal. Our importer currently handles `CopilotInteraction` only; `ConnectedAIAppInteraction` / `AIAppInteraction` are separate ingestible operations.

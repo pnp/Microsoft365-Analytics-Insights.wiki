@@ -113,7 +113,7 @@ For all users seen by the system & active in Azure AD, this information is read 
 | Licence history | When each user held each licence type: one record per continuous period, opened when the assignment appears and closed when it goes. Every licence type, not only Copilot. From the next stable release after build 1846, starting at the first licence refresh after the upgrade. |
 | Licence seat counts | Each licence type's consumed and prepaid (enabled, warning and suspended) seat counts, at every licence refresh. Needs `Organization.Read.All`, which the user import already uses to read the tenant's licences. |
 
-Licence history is kept indefinitely, and nothing in the portal displays it yet. See [Database schema → Licence history](Database%20Schema#licence-history).
+Licence history is kept indefinitely. Copilot Adoption reads it to find who held a Copilot seat during a past date range ([user guide](Copilot%20Adoption%20User%20Guide#choosing-the-reporting-period)). See [Database schema → Licence history](Database%20Schema#licence-history).
 
 The SQL database table schema is explained in [Database schema](Database%20Schema).
 

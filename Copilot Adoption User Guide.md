@@ -17,6 +17,7 @@ How to use the **Copilot Adoption** area of the admin site to decide who should 
 - [What this tool is for](#what-this-tool-is-for)
 - [Before you start](#before-you-start)
 - [Your first fifteen minutes](#your-first-fifteen-minutes)
+- [Choosing the reporting period](#choosing-the-reporting-period)
 - [The tabs](#the-tabs)
 - [Three things people actually use it for](#three-things-people-actually-use-it-for)
 - [Reading the charts](#reading-the-charts)
@@ -78,6 +79,63 @@ The period selector and the **Excel report** button sit top right; the six tabs 
 7. Go to **Licence opportunities**, tick **Recommended only**, and export. That is your purchase or reallocation case. (Needs **See PII**.)
 
 Anywhere a number surprises you, click the small **ⓘ** next to it. It tells you what the number means, how it was calculated, the formula, and which import it came from.
+
+---
+
+## Choosing the reporting period
+
+*From the next stable release after build 1846.* Earlier builds offer only the rolling periods.
+
+The period controls sit at the top of the page. There are two kinds of period, and they behave differently:
+
+| | **Rolling period** | **Past date range** |
+|---|---|---|
+| **How to choose it** | The **Period** list: *Last 7 days*, *Last 28 days*, *Last 90 days* or *Last 180 days* | **Last calendar month**, **Last calendar quarter**, one of the settled presets (*Last settled week*, *Last 4 fully settled weeks*, *Last 90 settled days*, *Last 180 settled days*), or **Custom range** |
+| **Dates covered** | Up to now | Whole UTC calendar days, ending yesterday at the latest |
+| **Seat holders** | People who hold a Copilot licence today | People who held one at any point in the range, from the recorded licence history |
+| **Named lists and their exports** | Shown, with **See PII** | Hidden for everyone; the counts stay |
+
+- **Last calendar month** and **Last calendar quarter** are the previous full UTC calendar month and quarter: on 4 October, September and July to September.
+- **The settled presets** end on the latest Sunday that is at least three days old, the same presets as [Licence activity](Licence%20Activity#reporting-dates-and-coverage). They are past ranges, so *Last 4 fully settled weeks* is not the same as *Last 28 days*.
+- **Custom range:** enter **From** and **To**, then select **Apply**. The range must be 7 to 180 days long, counting both ends, and end no later than yesterday (UTC).
+- While a past range is active, the **Period** list says **Custom range**. Choose one of its rolling periods to go back.
+
+Each period is analysed and cached on its own, so the first load of a new range is slow, like the first load of a new rolling period.
+
+### What a past range shows
+
+- **Everyone who held a seat during the range.** Someone who held one for only part of the range is expected to be active only for that part: their expected active days are scaled to the days they held a seat, counting overlapping or back-to-back Copilot licences once.
+- **One population throughout.** The same seat holders are the licensed population everywhere: in usage by app, licence opportunities, Cowork readiness and time saved by seat holders. Everyone else counts as unlicensed.
+- **Today's details.** Department, manager, country, office, company, account status and reclaim exclusions are today's values, not the ones that applied during the range.
+- **Reclaim applies only to seats that still exist.** Idle seat holders who no longer hold a seat are left out of the reclaimable figure, and the reconciliation in its **ⓘ** lists them as *"… no longer hold a seat"*.
+- **The agent inventory is today's.** It covers the same number of days, ending today.
+- **No named lists.** The Licensed users list and the whole of the **Licence opportunities** and **Cowork** tabs are replaced by a note, and the manager roll-up is left out, even for readers with See PII. The time-saved section on the Licensed users tab stays. The lists' CSV exports are refused, and the Excel report leaves out its per-person sheets. The counts on the Executive and Analyst views stay. Named lists would show people and managers as they are today against activity from the past, so choose a rolling period to act on named people.
+
+The page shows these warnings for a past range:
+
+| Warning | What it means |
+|---|---|
+| *"This period does not end today, so named reclaim and recommendation lists and their exports are hidden. Counts remain visible; named action lists are only shown for periods ending today."* | Always shown for a past range |
+| *"Department, manager, country, office, company, account status and reclaim exclusions are today's values, not historical values for the selected period."* | Always shown for a past range |
+| *"The agent inventory remains an as-of-now view even when the reporting period is historical."* | Always shown for a past range |
+| *"Licence assignment history is not available yet, so this date range is scored against today's Copilot seat holders. People who held a seat during the range but no longer hold one are missing, and people licensed only after the range may be included."* | No licence history has been recorded yet. The seat holders are today's, which errs both ways |
+| *"Licence assignment history starts on {date}. Seat holders before that date are reconstructed from seeded rows held at the first history refresh, so people whose seat was removed earlier are missing, and people first licensed after the selected period may be included from the range start."* | The range starts before the recorded history does. The seat holders are approximate, in both directions |
+
+### Right after upgrading
+
+Licence history starts at the first licence refresh that the user import completes after the upgrade (see [Database schema → Licence history](Database%20Schema#licence-history)):
+
+- **Until that refresh completes**, every past range is scored against today's seat holders, with the *"not available yet"* warning.
+- **After it**, a past range that starts before that date gets the *"history starts on"* warning. Everyone who held a seat at the first refresh is treated as having held it from the start of the range, so for the time before the upgrade the seat holders are close to those on the day of the upgrade. Anyone whose seat was removed before the upgrade is missing, and anyone first licensed after the range but before the upgrade is included. Someone licensed part-way through the range is expected to be active from its start, so they look less engaged than they were.
+- **A range that starts on or after that date** is based entirely on recorded history, with no warning. Each change is dated by the licence refresh that noticed it, so it is accurate to within one user import.
+
+In practice, a period before the upgrade shows adoption among roughly the seat holders on the day of the upgrade, not the licence changes that happened during it. Periods after the upgrade follow the recorded history.
+
+### Exports and printing
+
+- The Excel report's file name carries the range and then the date it was produced, for example `copilot-adoption-2026-07-01-to-2026-09-30-2026-10-04.xlsx`, and its method sheet states the UTC dates it covers.
+- A printed page shows the dates it covers.
+- Scripts can ask for a past range too; see [Copilot Adoption Tool → The reporting period](Copilot%20Adoption%20Tool#37-the-reporting-period-rolling-windows-and-past-date-ranges).
 
 ---
 
@@ -258,6 +316,8 @@ Each method is its own expandable section. Below, *How the engagement score is c
 
 > **Check the thresholds match.** The tuning is adjustable. If someone changed a band boundary between the two runs, "adoption went up" might just mean the bar moved. Both files record what they used.
 
+> **Forgot the "before" file?** A past date range can recreate it afterwards, for example the calendar quarter before the programme against the one after. It is only as good as the licence history behind it, though: a period before licence history began is approximate, and a past range has no named lists. See [Choosing the reporting period](#choosing-the-reporting-period).
+
 ---
 
 ## Reading the charts
@@ -278,7 +338,7 @@ Each method is its own expandable section. Below, *How the engagement score is c
 
 ## The Excel report
 
-The **Excel report** button exports the whole thing: a sheet for each part of the report, with **live, editable Excel charts** bound to the cells — not pictures. You can re-plot, re-theme, and paste them into a board deck.
+The **Excel report** button exports the whole thing: a sheet for each part of the report, with **live, editable Excel charts** bound to the cells — not pictures. You can re-plot, re-theme, and paste them into a board deck. For a past date range, the file has no per-person sheets, and its name and method sheet carry the dates; see [Exports and printing](#exports-and-printing).
 
 | Sheet | Use |
 |---|---|
@@ -325,6 +385,8 @@ The **Excel report** button exports the whole thing: a sheet for each part of th
 | *"This tenant has 'concealed user information' enabled"* | Microsoft's per-user report returns hashed identities | Audit-derived figures are unaffected — this is why the audit import matters |
 | *"only N users could be analysed"* | A very large tenant hit the row cap | Rates describe those N users, **not** the whole tenant. Do not quote them as tenant-wide |
 | *"Could not load …"* | One query failed; the rest of the report is fine | The named chart is missing. Check Health, then retry |
+| *"Licence assignment history is not available yet …"* or *"Licence assignment history starts on …"* | A past date range is scored against today's seat holders, or partly reconstructed from the first licence refresh | Read its seat holders as approximate. See [Choosing the reporting period](#choosing-the-reporting-period) |
+| *"This period does not end today …"*, *"… are today's values …"* or *"The agent inventory remains an as-of-now view …"* | Shown for every past date range | Expected. Choose a rolling period to see named lists |
 
 ---
 

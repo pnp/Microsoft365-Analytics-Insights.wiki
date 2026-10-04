@@ -49,7 +49,7 @@ User data is populated for all users on first execution, then only updated users
 
 ### Licence history
 
-The user import also keeps a record of **who held which licence, and when**, and of each licence type's seat counts, every time it completes a licence refresh. Every licence type is recorded, not only Copilot. Nothing in the portal reads these tables yet: they start the record so that later reports have history to read.
+The user import also keeps a record of **who held which licence, and when**, and of each licence type's seat counts, every time it completes a licence refresh. Every licence type is recorded, not only Copilot. Copilot Adoption reads `user_license_history` and `license_refresh_runs` to find who held a Copilot seat during a past date range; see [Copilot Adoption Tool → The reporting period](Copilot%20Adoption%20Tool#37-the-reporting-period-rolling-windows-and-past-date-ranges). Nothing else in the portal reads these tables yet, and nothing reads `license_seat_count_history`.
 
 > **Availability:** from the next stable release after build 1846 (migration `202610021200001_LicenceHistory`). History starts at the first licence refresh that completes after the upgrade. Nothing earlier is backfilled.
 

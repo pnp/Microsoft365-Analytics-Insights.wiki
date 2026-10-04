@@ -16,7 +16,7 @@
 
 These are activity estimates, not productivity, ROI or compliance measures. Low activity is a reason to investigate with the user or department, not sufficient evidence to remove a licence.
 
-> **Licence history.** From the next stable release after build 1846, the user import also records when each user held each licence type, and each licence type's seat counts over time. This page doesn't read that history yet, so the *Historical period* row above still applies. See [Database schema → Licence history](Database%20Schema#licence-history).
+> **Licence history.** From the next stable release after build 1846, the user import also records when each user held each licence type, and each licence type's seat counts over time. Copilot Adoption reads it for its past date ranges, but this page doesn't yet, so the *Historical period* row above still applies. See [Database schema → Licence history](Database%20Schema#licence-history).
 
 ## Prerequisites and access
 
