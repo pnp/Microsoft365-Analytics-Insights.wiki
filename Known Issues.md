@@ -43,7 +43,14 @@ code `AADSTS65001`. Signing in to the portal now asks only for `openid email pro
 of the portal keeps working; only Teams deep analytics is affected.
 * **Before build 1846:** when signing in to the portal. Every sign-in requested the delegated Teams
 permissions, so a tenant that hadn't consented to them couldn't use the portal at all — sign-in ended with
-this error, `consent_required` or an HTTP 500.
+this error, `consent_required` or an HTTP 500. A typical server error page:
+
+  ```text
+  [ApplicationException: Got error 'Response status code does not indicate success: 400 (Bad Request).' trying to get OAuth token from Azure AD.
+  Response body: '{"error":"invalid_grant","error_description":"AADSTS65001: The user or administrator has not consented to use the application with ID '...' named '...'. Send an interactive authorization request for this user and resource. ...","error_codes":[65001],...,"suberror":"consent_required",...}']
+  ```
+
+  Upgrade to fix it. Until you can, granting admin consent for the two delegated permissions (below) lets people sign in again.
 
 Either way, the delegated Teams permissions are missing from the runtime app registration, are the wrong
 type, or haven't been consented.
@@ -67,8 +74,8 @@ user account:
     Consent for all the organization too is possible. Ensure you can at least consent
     for yourself.
 
-* Try accessing the app-service again with a browser "private/incognito" mode. Each
-test should be done this way.
+* Then select **Connect to Microsoft Teams** again. Test in a browser "private/incognito"
+window each time, so an older session doesn't get in the way.
 * Failing all these, try revoking the Graph permissions of the runtime application and
 consenting again either from Azure AD portal or the URL above.
 

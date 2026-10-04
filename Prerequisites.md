@@ -124,6 +124,8 @@ If reports show empty Power Platform tables after deploy, the most likely cause 
 
 Only needed if you use Teams deep analytics. From Stable build 1846 they are requested when an administrator selects **Connect to Microsoft Teams** on the portal's **Administration → Teams permissions** page, never at sign-in, so a deployment without them works normally. Add them as **Delegated** permissions — both names also exist as application permissions, which don't help here — and grant admin consent. See [Portal permissions → Teams deep analytics](Portal%20Permissions#teams-deep-analytics-delegated-graph-permissions).
 
+> **Older builds asked for these at every sign-in.** Before Stable build 1846, a runtime app registration without consent for them stopped *anyone* signing in, with `AADSTS65001`. See [Known Issues](Known%20Issues#aadsts65001-the-user-or-administrator-has-not-consented-to-use-the-application-with-id).
+
 API | Permission | Reason
 -|-|-
 Graph | ChannelMessage.Read.All | Reading channel messages in the Teams an administrator authorises for deep analytics (see [Enable Deep Analytics for Teams](Deployment%20Guidance#enable-deep-analytics-for-teams)). Always needs admin consent.
