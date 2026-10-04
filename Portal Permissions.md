@@ -14,7 +14,7 @@ Separately, and only if you use it, Teams deep analytics needs two *delegated* M
 
 ## What each permission unlocks
 
-**With neither permission**, a signed-in user sees the **Insights** area's aggregate figures: overview counts, reports, adoption and usage trends, and department or country breakdowns.
+**With neither permission**, a signed-in user sees the **Insights** area's aggregate figures: overview counts, reports, adoption and usage trends, and department or country breakdowns. The service-health snapshot on the Insights overview is part of the administrative side, so only holders of Administration see it.
 
 **Administration** (`Portal.Administration`) unlocks the **Administration** area: Service health, Install log, Profiling, Teams permissions (including **Connect to Microsoft Teams**), User organisations, User import, User scope (including its purge), Report filter and Service configuration. Two pages in that area need See PII as well: User data lookup, because it is about one person, and [Report filter](Report%20Filter), because its value picker lists people. Administration on its own still lets someone switch an administrator's report filter off for their own view.
 
@@ -24,7 +24,7 @@ Separately, and only if you use it, Teams deep analytics needs two *delegated* M
 |---|---|
 | Copilot Adoption | The **Licensed users** tab; the people lists for licence opportunities and Cowork readiness; their CSV exports; the *Direct manager* breakdown; the page-wide user filter; the per-person sheets of the Excel report |
 | Licence activity | The **People** tab (ranking, search and paging) and the people in its Excel export |
-| Teams Explorer | Named lists (top meeting organisers, champions, dormant users) and the people sections of its export |
+| Teams Explorer | Named lists (top meeting organisers and attendees, champions, dormant users) and the people sections of its export |
 | DLP impact | The table of people affected |
 | Agent costs | **Who is spending the credits** |
 | User data lookup (Administration area) | The whole page. It needs **both** permissions |
@@ -58,6 +58,29 @@ Things to get right:
 - **The Value is the only field the portal reads.** It must be `Portal.Administration` or `Portal.SeePII`. Letter case is ignored, but spelling is not: a misspelt value grants nothing and reports no error. The display name and description are labels you can change.
 - **Allowed member types must include Users/Groups.** A role limited to *Applications* can't be assigned to people.
 - **Roles belong to the app registration.** Every deployment that signs in with the same runtime app registration (a test site and a production site, say) shares the same assignments. Use a separate runtime app registration if different people must run each one.
+
+**Or with the Azure CLI**, in Windows PowerShell 5.1 or PowerShell 7. This adds the two roles and keeps any roles the app already has:
+
+```powershell
+$appId = '<runtime app client ID>'
+# ForEach-Object unrolls the array the same way in both PowerShell editions. origin is read-only in
+# Microsoft Graph, so it is left out of what is sent back.
+$existing = @(az ad app show --id $appId --query appRoles -o json | Out-String | ConvertFrom-Json |
+    ForEach-Object { $_ } | Select-Object -Property * -ExcludeProperty origin)
+$wanted = @(
+    [ordered]@{ allowedMemberTypes = @('User'); displayName = 'Portal Administration'; value = 'Portal.Administration'
+        description = 'Use the Administration area of the Microsoft 365 Advanced Analytics portal.'; id = (New-Guid).Guid; isEnabled = $true },
+    [ordered]@{ allowedMemberTypes = @('User'); displayName = 'Portal See PII'; value = 'Portal.SeePII'
+        description = 'See data about individual people in the Microsoft 365 Advanced Analytics portal.'; id = (New-Guid).Guid; isEnabled = $true }
+)
+$roles = @($existing) + @($wanted | Where-Object { $_.value -notin @($existing | ForEach-Object { $_.value }) })
+$file = New-TemporaryFile
+[IO.File]::WriteAllText($file.FullName, (ConvertTo-Json -InputObject $roles -Depth 5))
+az ad app update --id $appId --app-roles "@$($file.FullName)"
+Remove-Item $file
+```
+
+`--app-roles` **replaces** the app's whole list of roles, which is why the script reads the existing ones first. Running it twice is harmless: the second run finds both roles and sends the list back unchanged.
 
 ## Step 2: assign the roles
 
@@ -169,6 +192,14 @@ The admin comes back to the page, still signed in, with *"Microsoft Teams isn't 
 | *"Microsoft Teams isn't connected"* | The delegated Teams permissions are missing or not consented | See [If Entra ID refuses](#if-entra-id-refuses) |
 | A report is refused with a message about *"the filter a portal administrator set"*, or with the See PII message while a report filter applies | The administrator's report filter can't be applied, or it leaves a reader without See PII fewer than five people | See [Report filter → When reports are refused or empty](Report%20Filter#when-reports-are-refused-or-empty) |
 | `AADSTS50011` at sign-in | The reply URL doesn't match | See [Runtime app reply URLs](Runtime%20App%20Reply%20URLs) |
+
+## What this does and does not protect
+
+- **It controls what the portal shows, not what the database holds.** Anyone with direct access to the SQL database can read everything, including every table these permissions hide in the portal. Give database access only to people who may see data about individuals: see [Security model → Give yourself access to query the database](Security%20Model#give-yourself-access-to-query-the-database).
+- **Aggregates are shown to everyone who can sign in.** Copilot Adoption leaves out segments smaller than its minimum size (`MinSeatsPerSegment`, 5 seats), but other reports can show a small count, and a small enough group can point to a person.
+- **Page addresses are not treated as personal.** Web activity lists the pages people visited, and every portal user sees those addresses. An address can contain a person's name, as a OneDrive address does.
+- **Azure resource names and tags are not treated as personal.** Agent costs can break Azure spend down by resource, resource group, subscription, or the tag you chose to import (`TagKey:` in `AzureCostGroupBy`). If a name or tag value identifies a person, for example an `Owner` tag holding an email address, every portal user sees it. Import a tag such as a cost centre instead if that matters to you.
+- **The Administration area shows operational records, not reports about people, but they can still name accounts.** The install log records who ran the installer and the installer configuration, which includes the SQL administrator and database user accounts. Service health can show an error message that names a user. Assign Administration to people you trust with that.
 
 ## Related pages
 
