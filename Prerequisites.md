@@ -133,19 +133,18 @@ Graph | Team.ReadBasic.All | Listing the administrator's own Teams on the Teams 
 
 #### Azure RBAC roles (data-plane)
 
-Beyond the API permissions above, the runtime service principal needs **data-plane access to the Azure resources** the solution deploys (so it can read/write storage, use the cache, call Azure AI Language, and send/receive Teams-call messages). The installer **assigns these Azure RBAC roles automatically** — on the solution **resource group** — when you install or re-run it. They are listed here so you can pre-grant, audit, or assign them manually (for example for a binaries-only redeploy, or where policy restricts who may create role assignments).
+Beyond the API permissions above, the runtime service principal needs **data-plane access to the Azure resources** the solution deploys (so it can read/write storage, call Azure AI Language, and send/receive Teams-call messages). The installer **assigns these Azure RBAC roles automatically** — on the solution **resource group** — when you install or re-run it. They are listed here so you can pre-grant, audit, or assign them manually (for example for a binaries-only redeploy, or where policy restricts who may create role assignments).
 
 | Azure RBAC role | Scope | Why | When |
 |---|---|---|---|
 | **Reader** | Resource group | Read resource metadata, including Application Insights. | Always |
 | **Storage Blob Data Contributor** | Resource group | Create containers and read/write blobs. | Always |
-| **Redis Cache Contributor** | Resource group | Manage the cache (control-plane). Data-plane access is granted separately — see the note below. | Always |
+| **Storage Table Data Contributor** | Resource group | Read/write the `AnalyticsState` table for runtime state and table-based checkpoints when shared-key storage access is disabled. | Always |
 | **Cognitive Services User** | Resource group | Data-plane calls to Azure AI Language (sentiment / key-phrase) when key auth is disabled. | If Cognitive Services is enabled |
 | **Azure Service Bus Data Owner** | Resource group | Send (calls webhook) and receive (importer) on the Teams-calls queue via Entra ID RBAC instead of a SAS key. | If Service Bus (Teams calls) is enabled |
 
 > **Service Bus:** if your namespace has **local (SAS) authentication disabled**, the importer authenticates with Entra ID RBAC and **requires** the *Azure Service Bus Data Owner* role above. Re-running the installer assigns it; for a binaries-only redeploy, assign it once manually or the calls processor will return `401 Unauthorized`.
 
-> **Redis data-plane:** the *Redis Cache Contributor* role is **control-plane only** and does **not** grant data access. For Entra ID (RBAC) cache access the installer also creates a **Redis access-policy assignment** (`Data Owner`) for the runtime service principal on the cache. Both are required when the cache has access keys disabled.
 
 > **Key Vault:** the runtime service principal is granted **secret Get/List** via a Key Vault **access policy** (not an Azure RBAC role) so it can read the runtime secret. The installer adds this automatically.
 

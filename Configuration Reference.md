@@ -4,7 +4,7 @@ All of these settings are written for you by the **installer**. This page docume
 
 On a deployed solution the settings live on the **App Service → Configuration**:
 - **Application settings** — the `appSettings` keys below.
-- **Connection strings** — the SQL / Redis / Service Bus / Storage entries below.
+- **Connection strings** — the SQL / Service Bus / Storage entries below.
 
 When running locally they come from the project's `App.config` / `Web.config`. See also [Security & permissions model](Security%20Model) for how the secrets are protected, and [What data is collected](Data%20Collection) for what each import produces.
 
@@ -15,9 +15,44 @@ When running locally they come from the project's `App.config` / `Web.config`. S
 | Name | Purpose |
 |---|---|
 | `SPOInsightsEntities` | The analytics **SQL database** (Entity Framework). The single source of reporting data. Authenticates with **Microsoft Entra ID** when the string carries no `User ID` / `Integrated Security` / `Authentication=` keyword and the server is `*.database.windows.net` — otherwise a SQL login is used. See [Security Model → Microsoft Entra ID for Azure SQL](Security%20Model#microsoft-entra-id-for-azure-sql). |
-| `Redis` | **Optional for core imports/reporting.** Omit or leave empty to run without Redis; in-process import state resets on restart, and Teams deep analytics is unavailable. When configured, the Redis token/lookup cache authenticates with Entra ID RBAC if access keys are disabled (no password in the string). See [Architecture & costs](Architecture%20and%20Costs#what-optional-means) for the installer caveat. |
 | `ServiceBus` | Service Bus namespace (Teams **Calls** queue). Only present when the Calls import is enabled. Authenticated with Entra ID RBAC — the SAS key in the string is ignored. |
-| `Storage`, `AzureWebJobsStorage`, `AzureWebJobsDashboard` | The storage account (WebJobs host + blob storage for logs and PowerShell SQL extensions). |
+| `Storage`, `AzureWebJobsStorage`, `AzureWebJobsDashboard` | The storage account (WebJobs host, blob storage for logs and PowerShell SQL extensions, and the `AnalyticsState` Azure Table used for runtime state). |
+
+
+## Runtime state in Azure Table storage
+
+Runtime state is stored in the existing storage account named by the `Storage` connection string. If you are upgrading from an older cache-backed release, see [Upgrading from a release that used Redis](Updating%20the%20solution#upgrading-from-a-release-that-used-redis). The table is **`AnalyticsState`** and is created automatically on first use. It is reached the same way as the audit-import blob checkpoint table, and as Redis was. The credentials in the `Storage` connection string (the storage account key the installer writes, or a SAS) are used as they are. If the storage account denies them, for example because shared-key access is disabled or the key has been rotated, the runtime service principal is used instead (RBAC). If the connection string has no credentials, the service principal is used directly. The runtime principal needs **Storage Table Data Contributor** on the storage account for that; the installer grants it, and **Storage Blob Data Contributor** does not grant table access.
+
+On private-endpoint deployments, this uses the storage account's `table` private endpoint and the `privatelink.table.core.windows.net` DNS zone. The installer has created both since **Stable build 1716**; a private deployment last installed with an earlier build gets them when the installer is run again (see [Manual or binaries-only deployments](Updating%20the%20solution#manual-or-binaries-only-deployments) if you upgrade without it). No separate cache, role assignment, firewall rule or private DNS zone is required.
+
+The table uses one partition per state type and one entity per value:
+
+| PartitionKey | What it contains | Row keys / examples |
+|---|---|---|
+| `ImportSchedule` | Last-run and retry stamps for interval-gated imports. | `GraphUsersMetadataLastImported`, `GraphTeamsLastImported`, `GraphCopilotUsageReportsLastImported`, `GraphCopilotUsageReportsLastImported:UserCountTrend`, `GraphCopilotUsageReportsLastImported:UserCountSummary`, `GraphCopilotUsageReportsLastImported:UsageUserDetail`, `GraphCopilotUsageReportsLastImported:CoworkUsageUserDetail`, `CopilotInteractionHistoryLastImported`, `CopilotStudioCreditsLastImported`, `AzureCostLastImported`, `UserActivityLastImported`, `UserActivityReportLastImported:<ReportLoaderName>`, `UserActivityReportNextAttemptUtc:<ReportLoaderName>`, `statsLastUploaded`, `telemetryAdoptionStatsLastRun`. |
+| `UserImport` | Microsoft Graph `/users/delta` checkpoint. | `UserDeltaCode-<tenant-id>-v2`. |
+| `SentEmails` | One delta token per mailbox, plus the list of users with no mailbox: a header row (when the list was last rebuilt and how many pages hold it) and pages of up to 10,000 UPNs each. | `SentEmails-<UPN>`; `SentEmailNoMailboxUsers` (header), `SentEmailNoMailboxUsers:0`, `SentEmailNoMailboxUsers:1`, … (pages). |
+| `TeamsChannels` | Per-channel Teams message delta tokens. | `<teamId>\|<channelId>`. |
+| `TeamsAuth` | Delegated refresh token for each Team authorised for Teams deep analytics. These are secrets protected by the storage account's access control. | Team id. |
+| `CognitiveCache` | Azure AI Language results for Teams messages. Entries live for 24 hours; expired rows are ignored and purged. | SHA-256 hash of the analysed text. |
+
+Each row stores the logical key in `Key` and the value in `Value` as plain text; timestamps use round-trip ISO 8601. Values longer than 32,000 characters, such as a page of the no-mailbox list, are gzip-compressed into `ValueGzipChunks` plus `ValueGzip0`, `ValueGzip1` and so on, still in one row. A row holds at most about 1 MB, which is why the no-mailbox list, the one value that can grow with the size of the tenant, is split into pages rather than kept in one row. Cached rows can have `ExpiresUtc`. Row keys are normally the same as the logical key, except Azure Tables' forbidden characters (`/`, `\`, `#`, `?`, control characters) and `%` are escaped as `%XX` — for example a guest UPN containing `#EXT#` becomes `%23EXT%23`. Keys over 255 characters are stored as `%%` plus the SHA-256 hash.
+
+The installer always configures the `Storage` connection string. Without one (missing or empty; normally only a development setup), the web app and WebJobs still start, and keep this state in memory instead, just as they did when no Redis connection string was configured. In-memory state resets whenever the process restarts, so every restart brings a full user read and re-runs the interval-gated imports. The audit-import blob checkpoint is also held in memory, and Teams deep analytics cannot be enabled (the Teams permissions page reports that Azure Storage is not configured). The WebJob log says so at startup: `No Storage connection string configured - using in-memory import cadence gating (resets when the WebJob restarts).`
+
+### Forcing a re-import or retry by clearing state
+
+Open the storage account in **Azure Storage Explorer** or the Azure portal's **Storage browser**, then go to **Tables → `AnalyticsState`**, filter by `PartitionKey`, and delete the row you want the importer to rebuild. Restarting the WebJob does **not** clear these rows; it only clears the in-memory developer fallback.
+
+| Goal | Delete this row | Safer portal option |
+|---|---|---|
+| Run the Graph user metadata import on the next cycle | `PartitionKey = ImportSchedule`, `RowKey = GraphUsersMetadataLastImported` | None needed. |
+| Force a full read of all users | `PartitionKey = UserImport`, `RowKey = UserDeltaCode-<tenant-id>-v2` | **Administration → User import → Clear checkpoint**. |
+| Retry Copilot Studio credits sooner | `PartitionKey = ImportSchedule`, `RowKey = CopilotStudioCreditsLastImported` | None. |
+| Retry Azure cost import sooner | `PartitionKey = ImportSchedule`, `RowKey = AzureCostLastImported` | None. |
+| Re-run one usage-report loader | `PartitionKey = ImportSchedule`, rows `UserActivityReportLastImported:<ReportLoaderName>` and, if present, `UserActivityReportNextAttemptUtc:<ReportLoaderName>` | None. |
+
+The User import page now shows the table, partition and row key it clears, so administrators can audit or perform the same action manually.
 
 ## What to import — `ImportJobSettings`
 
@@ -147,7 +182,7 @@ Any of these override the value the preset would otherwise supply:
 | `ImportStartStaggerMinutes` | `0` (disabled) | One-off delay before the hits WebJob's first cycle, so the two WebJobs don't peak on the shared plan at the same time. A good starting point is **half the cycle pause**. |
 | `MaxSqlCommitConcurrency` | preset (High 20 / Balanced 8 / Gentle 3) | Max parallel SQL commit operations. Lower this first if the **database** is the bottleneck rather than the App Service. |
 
-> The gate's "last run" timestamps are stored in **Redis** when it's configured (so the gate survives WebJob restarts), otherwise in an **in-memory fallback** (the gate still works but resets whenever the WebJob restarts). Redis read/write failures are **fail-open** — a cache blip never skips an import.
+> The gate's "last run" timestamps are stored in `AnalyticsState` (`PartitionKey = ImportSchedule`), so the gate survives WebJob restarts. Storage read/write failures are **fail-open** — a storage blip never skips an import.
 
 ### Copilot import pacing
 
@@ -173,17 +208,12 @@ Two further controls are read from the **environment** rather than from the sett
 
 ### Forcing a re-import (clearing the last-run flags)
 
-The non-fresh Graph imports run only once per their interval. To force them to run again **now**:
+The non-fresh Graph imports run only once per their interval. To force them to run again **now**, use one of these options:
 
-1. **Config flag (recommended).** Set `ForceGraphMetadataImport=true` on **App Service → Configuration**, let one import cycle run, then set it back to `false` (or remove it). While `true` it bypasses the gate every cycle.
-2. **Restart the WebJob** — only when Redis is **not** configured (the in-memory gate is cleared on restart).
-3. **Clear the Redis flags** — when Redis **is** configured. The keys are stored unprefixed in Redis **database 0**; delete the ones you want to re-run:
-   ```
-   DEL GraphUsersMetadataLastImported
-   DEL GraphTeamsLastImported
-   DEL UserActivityLastImported     # daily usage reports (use ForceUsageReportsImport instead if you prefer)
-   ```
-   Use `redis-cli`, the Azure Portal cache **Console** blade, or any Redis client. The next cycle re-runs the cleared sections.
+1. **Config flag (recommended for user metadata and Teams).** Set `ForceGraphMetadataImport=true` on **App Service → Configuration**, let one import cycle run, then set it back to `false` (or remove it). While `true` it bypasses the gate every cycle.
+2. **Delete the relevant `AnalyticsState` row.** Open the solution storage account in Azure Storage Explorer or the Azure portal Storage browser, go to **Tables → `AnalyticsState`**, filter for `PartitionKey = ImportSchedule`, and delete the row you want to re-run, such as `GraphUsersMetadataLastImported`, `GraphTeamsLastImported` or `UserActivityLastImported`. See [Runtime state in Azure Table storage](#runtime-state-in-azure-table-storage) for the full row list.
+
+Restarting the WebJob does **not** clear persisted table state.
 
 If CPU is still a concern at `Gentle`, the other lever is to **scale the App Service plan up** (e.g. B2/B3 or a Standard tier with more vCPUs) — see [Architecture and costs](Architecture%20and%20Costs).
 
@@ -203,4 +233,4 @@ Settings for the two agent-cost imports. Only meaningful when `CopilotStudioCred
 | `AzureCostTrailingWindowDays` | `5` | Minimum days re-read each run. The import automatically reaches further back while an older billing period is still open, so figures stop being marked "estimate" once Azure closes the period. |
 | `AzureCostIntervalHours` | `24` | Minimum hours between Azure cost imports. |
 
-> Their last-run flags are Redis keys `CopilotStudioCreditsLastImported` and `AzureCostLastImported` — delete them to force a re-run (see [Forcing a re-import](#forcing-a-re-import-clearing-the-last-run-flags)). Restarting the WebJob does **not** clear them when Redis is configured.
+> Their last-run flags are `AnalyticsState` rows: `ImportSchedule` / `CopilotStudioCreditsLastImported` and `ImportSchedule` / `AzureCostLastImported`. Delete the relevant row to force a re-run (see [Forcing a re-import](#forcing-a-re-import-clearing-the-last-run-flags)). Restarting the WebJob does **not** clear persisted table state.

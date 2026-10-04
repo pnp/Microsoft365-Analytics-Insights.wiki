@@ -140,30 +140,15 @@ this, you will see unexpected SQL login failures during web-job execution.
 
 ## User Data Won’t Refresh Correctly
 
-Users are read from Graph and updated when needed thanks to the Graph delta
-functionality. If for some reason user updates aren’t being applied correctly, you can
-force a full read of users again by deleting the delta token in Redis. The key name
-is formed from your tenant ID, and depends on the build:
+Users are read from Microsoft Graph and then updated by Graph delta queries. If this is the first run after upgrading from a release that used Redis, see [Upgrading from a release that used Redis](Updating%20the%20solution#upgrading-from-a-release-that-used-redis) before treating the full read as a fault. If updates are not being applied correctly, force a full read of users by clearing the user import checkpoint.
 
-| Build | Key |
-|---|---|
-| Stable 1830 and earlier | `UserDeltaCode-<tenant-id>` |
-| Stable 1832 and later | `UserDeltaCode-<tenant-id>-v2` |
+Preferred method: open the portal and go to **Administration → User import**, then use **Clear checkpoint**. The page shows the `AnalyticsState` table, partition and row key it will clear.
 
-For example, `UserDeltaCode-00000000-0000-0000-0000-000000000000-v2`.
+Manual method: open the solution storage account in Azure Storage Explorer or the Azure portal's Storage browser, go to **Tables → `AnalyticsState`**, filter for `PartitionKey = UserImport`, and delete the row the User import page names. It is `UserDeltaCode-<tenant-id>-v2`, with a suffix added when Entra ID organisation types are configured; `<tenant-id>` is your Entra tenant ID in lower case with hyphens.
 
-![Graphical user interface, application Description automatically generated](media/known-issues-user-data-wont-refresh-correctly.png)
-
-In Azure portal you can connect to the Redis console (or use your own connection).
-
-Run `del <key>` with the key name formed above.
-
-Verify this worked by executing `exists <key>`, which returns `0` once the key is gone.
+The next user import performs a full read and then writes a fresh delta checkpoint. This can take a few hours on a very large tenant, but existing users are updated rather than duplicated. Restarting the WebJob does not clear the persisted checkpoint.
 
 If no new users or user changes have arrived for weeks and the logs show a `Request_UnsupportedQuery` error for `/users/delta` on every run, the stored token has expired: see [Troubleshooting → New users and user changes stop arriving](Troubleshooting#new-users-and-user-changes-stop-arriving-expired-user-delta-token).
-
-On builds that have it, you can do this from the web portal instead of the Redis console: **Administration → User import → Clear checkpoint**. See [Web portal → User import](Web%20Portal#user-import).
-
 ## Unexpected Error Installing App Service Contents
 
 App Service content is deployed through the SCM/Kudu endpoint over HTTPS. If this stage fails, check outbound HTTPS/proxy access to `https://<app-name>.scm.azurewebsites.net` and any App Service SCM access restrictions.
@@ -190,14 +175,7 @@ full sync of the users needs to be completed.
 
 1. Force a full sync of the users.
 
-    On builds that have it, use **Administration → User import → Clear checkpoint** in the web portal. Otherwise:
-
-    1. Open the redis console in the Azure portal.
-    1. Run the following to get the delta token key: `keys UserDeltaCode-*`
-    1. The key will have the format `UserDeltaCode-{tenant-id}-v2` on Stable 1832 and later, or `UserDeltaCode-{tenant-id}` on Stable 1830 and earlier.
-    1. Delete the key with, for example: `del UserDeltaCode-{tenant-id}-v2`
-
-        ![Redis operations](media/issues-redis-clear.png)
+    Use **Administration → User import → Clear checkpoint**, or delete `UserImport` / `UserDeltaCode-<tenant-id>-v2` from the `AnalyticsState` table in the solution storage account.
 
 The next time the web job runs, all the licensing information will be downloaded again
 and it should be updated in the database.

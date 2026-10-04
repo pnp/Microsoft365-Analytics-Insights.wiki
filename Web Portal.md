@@ -108,7 +108,7 @@ Conditions that every Insights report applies for everyone, on top of any filter
 #### Service configuration
 What this deployment is actually pointed at, in one place:
 
-- **Azure resources** — SQL server, Redis, Cognitive Services, Service Bus and the web app URL.
+- **Azure resources** — SQL server, storage account, Cognitive Services, Service Bus and the web app URL.
 - **Imports and schema** — which import workloads are enabled, and whether the database schema matches the deployed build. If migrations are pending it says so and names them; run the upgrader (see [Updating the solution](Updating%20the%20solution)).
 - **Teams calls** — whether the calls import is on, the Graph call-records webhook endpoint, and the state of its subscription. There is a **test webhook** action that sends a live validation POST, which is the quickest way to prove the endpoint is reachable from Microsoft Graph.
 

@@ -300,7 +300,7 @@ Cost Management throttles per scope and per tenant. It tells callers how long to
 
 ### An import stopped retrying
 
-If an import is *refused* (a permissions problem), it backs off to its normal interval instead of re-asking Microsoft every cycle — retrying cannot fix a missing role assignment. Fix the permission and the next scheduled run picks it up. To force it sooner: where Redis is configured, delete the Redis key `CopilotStudioCreditsLastImported` or `AzureCostLastImported` — restarting the web-job does **not** clear those. Without Redis the last-run times are held in memory, so restarting the web-job does clear them.
+If an import is *refused* (a permissions problem), it backs off to its normal interval instead of re-asking Microsoft every cycle — retrying cannot fix a missing role assignment. Fix the permission and the next scheduled run picks it up. To force it sooner, delete the relevant `AnalyticsState` table row in the solution storage account: `ImportSchedule` / `CopilotStudioCreditsLastImported` or `ImportSchedule` / `AzureCostLastImported`. Restarting the web-job does **not** clear persisted table state.
 
 ---
 

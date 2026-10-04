@@ -22,8 +22,7 @@ The installer now supports private VNet configuration out of the box. When the *
 2. **Private Endpoints** for all PaaS resources (placed on the default subnet):
    - SQL Server (default name `pe-{name}-sql`, group: `sqlServer`)
    - App Service (default name `pe-{name}-app`, group: `sites`)
-   - Redis Cache (default name `pe-{name}-redis`, group: `redisCache`)
-   - Storage Account — **blob only** (default name `pe-{name}-blob`, group: `blob`)
+   - Storage Account — **blob and table** (default names `pe-{name}-blob` and `pe-{name}-table`, groups: `blob` and `table`)
    - Key Vault (default name `pe-{name}-vault`, group: `vault`)
    - Service Bus (default name `pe-{name}-sb`, group: `namespace`)
    - Cognitive Services (default name `pe-{name}-cognitive`, group: `account`) — if enabled
@@ -33,8 +32,8 @@ The installer now supports private VNet configuration out of the box. When the *
 3. **Private DNS Zones** with VNet links and PE zone groups for automatic DNS resolution:
    - `privatelink.database.windows.net` (SQL)
    - `privatelink.azurewebsites.net` (App Service)
-   - `privatelink.redis.cache.windows.net` (Redis)
    - `privatelink.blob.core.windows.net` (Storage — blob)
+   - `privatelink.table.core.windows.net` (Storage — table)
    - `privatelink.vaultcore.azure.net` (Key Vault)
    - `privatelink.servicebus.windows.net` (Service Bus)
    - `privatelink.cognitiveservices.azure.com` (Cognitive Services)
@@ -42,7 +41,6 @@ The installer now supports private VNet configuration out of the box. When the *
 
    DNS zone deployment is optional — set `DeployDnsZones` to `false` in the installer config if you manage DNS yourself (for example with on-premises DNS or Azure DNS Private Resolver). In that case, only private endpoints and VNet integration are created and you must register the private IPs in your own DNS infrastructure.
 4. **SKU selection on creation** for VNet compatibility (the installer only sets these SKUs when **creating** the resource — existing resources are **not** upgraded automatically; see the limitations below):
-   - Redis: created at **Standard** (Basic does not support private endpoints)
    - Service Bus: created at **Premium** (private endpoints require Premium)
    - SQL Database: created at **S2** when networking is enabled
 5. **App Service VNet integration** — the installer configures the App Service to use the `app-integration` subnet (`VirtualNetworkSubnetId`) and enables **Route All** (`IsVnetRouteAllEnabled = true`) on the site config so all outbound traffic flows through the VNet.
@@ -55,12 +53,11 @@ The installer now supports private VNet configuration out of the box. When the *
 
 The installer does not handle the following steps, which must be completed manually:
 
-1. **Disable public access** on individual resources (SQL, Redis, Storage, Key Vault, Service Bus, Cognitive Services, App Service, etc.). The installer creates private endpoints but leaves public network access enabled so that the installer itself (and any current connections) can keep working. Once you have verified private connectivity, lock each resource down via its **Networking** blade.
-2. **Storage Account table endpoint** — the installer creates a private endpoint for **blob** storage only. If your workload accesses Azure Table Storage, you need to create an additional private endpoint for the `table` sub-resource manually. See [Storage Account](#storage-account).
-3. **Upgrade existing resources to a supported SKU** — the SKU enforcement above only applies to **newly created** resources. If you re-run the installer against an environment that already has a Basic Redis cache, Standard Service Bus namespace or Basic SQL Database, those will **not** be upgraded automatically (Service Bus in particular cannot be upgraded in place — see the note below). Plan to recreate or migrate them before enabling networking.
-4. **Application Insights & Log Analytics** — private link scope configuration for monitoring. See [Application Insights](#application-insights) and [Log Analytics](#log-analytics).
-5. **Disable call imports** — webhook-based call tracking does not work with private endpoints. See [Disable Call Imports](#disable-call-imports).
-6. **Power BI** — if using PBI reports with private SQL. See [Power BI Service](#power-bi-service-optional).
+1. **Disable public access** on individual resources (SQL, Storage, Key Vault, Service Bus, Cognitive Services, App Service, etc.). The installer creates private endpoints but leaves public network access enabled so that the installer itself (and any current connections) can keep working. Once you have verified private connectivity, lock each resource down via its **Networking** blade.
+2. **Upgrade existing resources to a supported SKU** — the SKU enforcement above only applies to **newly created** resources. If you re-run the installer against an environment that already has a Standard Service Bus namespace or Basic SQL Database, those will **not** be upgraded automatically (Service Bus in particular cannot be upgraded in place — see the note below). Plan to recreate or migrate them before enabling networking.
+3. **Application Insights & Log Analytics** — private link scope configuration for monitoring. See [Application Insights](#application-insights) and [Log Analytics](#log-analytics).
+4. **Disable call imports** — webhook-based call tracking does not work with private endpoints. See [Disable Call Imports](#disable-call-imports).
+5. **Power BI** — if using PBI reports with private SQL. See [Power BI Service](#power-bi-service-optional).
 
 ### Hybrid Worker VM Requirements
 
@@ -126,7 +123,7 @@ Your own infrastructure may have different requirements.
 
 In this guide, we assume that you have a working system created by either the installer or the manual configuration method.
 
-> **Note**: If you used the installer with VNet enabled, private endpoints and DNS zones for the services below (SQL, App Service, Redis, blob Storage, Key Vault, Service Bus, Cognitive Services and — if Graph usage reports are enabled — the Automation Account) are already created. You may still need to disable public access on each resource.
+> **Note**: If you used the installer with VNet enabled, private endpoints and DNS zones for the services below (SQL, App Service, Storage, Key Vault, Service Bus, Cognitive Services and — if Graph usage reports are enabled — the Automation Account) are already created. You may still need to disable public access on each resource.
 
 ### App Service
 
@@ -190,20 +187,6 @@ You may wish to create a specific IP address. We're going for automatic configur
 
 Now, apps need to use this internal address to connect to any database on this server.
 
-### Redis Cache
-
-A similar setup with Redis is needed.
-
-> **Note**: Redis requires at least **Standard** SKU for private endpoint support. The installer creates new caches at Standard when networking is enabled, but does **not** upgrade an existing Basic cache — you need to recreate it (or upgrade it manually in the Azure portal) before the private endpoint can be added.
-
-https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/cache-private-link
-
-![A screenshot of a computer Description automatically generated](media/private-endpoints-redis-cache.png)
-
-![A screenshot of a computer Description automatically generated](media/private-endpoints-redis-cache-2.png)
-
-![A screenshot of a computer Description automatically generated](media/private-endpoints-redis-cache-3.png)
-
 ### Service Bus
 
 Private endpoints and network isolation require a **Premium** tier service-bus.
@@ -259,7 +242,7 @@ As before this will create a network interface in the selected VNet + register w
 
 For storage, we need to configure private endpoints for table + blob services.
 
-> **Note**: The installer creates a private endpoint for **blob** storage only. If your workload uses Azure Table Storage, you need to create an additional private endpoint for the `table` sub-resource manually.
+> **Note**: The installer creates private endpoints for both **blob** and **table** storage when VNet support is enabled. The table endpoint carries `AnalyticsState`, including import checkpoints and Teams delegated tokens.
 
 ![A screenshot of a computer Description automatically generated](media/private-endpoints-storage-account.png)
 
@@ -353,7 +336,7 @@ Important: if you don't configure log analytics with the same Azure Monitor Priv
 
 Once components have been configured, the app service configuration will need to be updated.
 
-> **Note**: If you used the installer with VNet enabled, the app settings `WEBSITE_VNET_ROUTE_ALL` and `WEBSITE_DNS_SERVER` are already configured. The connection strings (SQL, Redis, Storage, Service Bus) use the standard public DNS names which automatically resolve to private IPs via the private DNS zones. No manual connection string changes are needed in that case.
+> **Note**: If you used the installer with VNet enabled, the app settings `WEBSITE_VNET_ROUTE_ALL` and `WEBSITE_DNS_SERVER` are already configured. The connection strings (SQL, Storage, Service Bus) use the standard public DNS names which automatically resolve to private IPs via the private DNS zones. No manual connection string changes are needed in that case.
 
 ### Disable Call Imports
 
@@ -397,12 +380,6 @@ Verify web-jobs are running:
 ![A screenshot of a web jobs application Description automatically generated](media/private-endpoints-change-sql-connection-3.png)
 
 Both web-jobs should be in the "running" state, without restarts.
-
-### Redis
-
-Redis doesn't require a connection string change as a CNAME record is added so, in my example, "advanalyticsdev.redis.cache.windows.net" points to "advanalyticsdev.privatelink.redis.cache.windows.net", which is pointed at the local VNet IP address.
-
-This means that no changes should be needed for the app-service to work with the old, public DNS.
 
 ### Service Bus
 

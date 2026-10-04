@@ -57,7 +57,6 @@ App service & app service plan names | Names of App Service to create + plan. Ap
 Azure cognitive services app (optional) | Endpoint + key
 Automation Account name | Name of automation account to create.
 Blob storage account name | Name of storage account to create. Must be unique.
-Azure Cache for Redis | Connection string
 Azure Service Bus | Connection string
 SQL Server name, admin username and password | Configuration for the database server to create. Must be a unique name.
 SQL Database name | Name of the database to create on the SQL Server.
@@ -171,7 +170,6 @@ The following resources need unique names in Azure as they will by default have 
 - Key vault
 - Storage
 - SQL Server
-- Redis
 - App Service name (the plan can be shared)
 - Cognitive Services
 
@@ -306,7 +304,7 @@ Open the administration website and navigate to "/yammerauth" page.
 
 You'll be asked to login and authorise the application.
 
-Once successful, Yammer will redirect back to the analytics site with a code that'll be converted into an access key & stored in Redis for yammer crawling.
+Once successful, Yammer will redirect back to the analytics site with a code that the solution exchanges for an access key used by the Yammer crawl.
 
 ![Yammer code got got](media/deployment-guidance-yammer-code-got-got.png)
 
