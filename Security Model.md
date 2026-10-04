@@ -58,7 +58,7 @@ The solution prefers **Entra ID (RBAC) authentication over keys** wherever the s
 | Service | How the runtime authenticates |
 |---|---|
 | Service Bus | Entra ID RBAC (*Azure Service Bus Data Owner*). **No SAS keys** — works with namespaces that have local/SAS auth disabled. |
-| Storage | Connection-string account key when available and shared-key access is allowed; otherwise Entra ID RBAC. The runtime state table (`AnalyticsState`) and the audit-import checkpoint table need *Storage Table Data Contributor*; blob containers (logs, PowerShell SQL extensions) need *Storage Blob Data Contributor*. |
+| Storage | Connection-string account key when available and shared-key access is allowed; otherwise Entra ID RBAC. The runtime state table (`AnalyticsState`) and the audit-import checkpoint table need *Storage Table Data Contributor*; blob containers (logs, PowerShell SQL extensions and, when it's on, [message tracing](Troubleshooting#message-tracing)) need *Storage Blob Data Contributor*. |
 | Cognitive Services | Key, with automatic fallback to Entra ID RBAC (*Cognitive Services User*) when key auth is disabled. |
 | Key Vault | Entra ID token + a vault access policy (Get/List secrets). |
 | SQL Database | **Microsoft Entra ID token auth** when the connection string carries no SQL login — works with servers that have SQL authentication disabled. Falls back to SQL authentication via the `SPOInsightsEntities` connection string. See below. |
@@ -142,6 +142,7 @@ ALTER ROLE db_owner ADD MEMBER [someone@contoso.com];
 - **Whose data is collected:** `UserGroupsFilter` limits every import to the direct members of named Entra groups; people outside them are left out, or stored as the anonymous Unknown User on calls they share with a member. It is not retroactive, but the web portal's **Administration → User scope** page can purge what was imported earlier about people outside the groups - see [Purging people outside the scope](Web%20Portal#purging-people-outside-the-scope). See [Configuration Reference → Restricting imports to Entra groups](Configuration%20Reference#restricting-imports-to-entra-groups-usergroupsfilter).
 - **Content & sentiment:** when Azure AI Language (Cognitive Services) is enabled, Teams chat, page comments, (optional) sent-email bodies **and (optional) Copilot prompts** are scored for sentiment/keywords. This is optional and off unless configured.
 - **Anonymous usage telemetry is opt-in and contains _no tenant data_** — only build version and which imports are enabled. Source is public and the receiver is documented: [Telemetry Service](Telemetry%20Service).
+- **Message tracing**, an optional diagnostic that is off by default, saves verbatim API responses, which can contain personal data, to a blob container in the solution's storage account for as long as it's switched on. See [Troubleshooting → Message tracing and privacy](Troubleshooting#message-tracing-and-privacy).
 - What is (and isn't) collected per workload: [What data is collected](Data%20Collection).
 
 ### Copilot prompt content

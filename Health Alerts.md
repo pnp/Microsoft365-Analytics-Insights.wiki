@@ -191,6 +191,8 @@ App Insights Query | Time Period | Trigger count
 
 One generic rule covers SQL, Activity API, Graph, Key Vault, Service Bus, the runtime credential, DNS and the audit-import blob checkpoint (`BlobCheckpoint`, which also reflects whether the storage account's Table service is reachable) — the `Component` dimension tells you which one failed. Append `and tostring(customDimensions.Component) == "Sql"` to alert on a single component only. The [Copilot audit backfill](Copilot#when-a-backfill-finishes) reports as `CopilotAuditBackfill` too, but only ever as `Healthy` or `Degraded`, so this rule never fires for it; follow a backfill on its own page instead.
 
+Message tracing reports as `MessageTracing`: `Degraded` for as long as it's switched on, as a reminder, or when it was requested but can't run or can't save to storage, and `Healthy` once it's off. It's never `Unhealthy`, so this rule doesn't fire for it. See [Troubleshooting → Message tracing](Troubleshooting#message-tracing).
+
 * **Web-jobs not heartbeating** (alert when the result is 0)
 
 App Insights Query | Time Period | Trigger count

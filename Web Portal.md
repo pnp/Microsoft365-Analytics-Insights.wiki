@@ -71,6 +71,8 @@ The at-a-glance green board, and the first place to look when something seems wr
 
 This complements the Azure Monitor alert rules described in [Health alerts](Health%20Alerts): alerts *tell* you when something breaks, Service health is what you *look at*.
 
+While [message tracing](Troubleshooting#message-tracing) is switched on, Component health shows a **Message tracing** row as Degraded, and so does the overall status. That's a deliberate reminder that API responses are being saved, not a fault. The row is also Degraded if tracing was requested but can't run, or can't save to Azure Blob storage; when tracing is off there's no row.
+
 #### Install log
 Every configuration that has been applied to the solution (the `sys_configs` table): when, by whom, the install messages, and the config JSON for each entry. The most recent entry is the current configuration — which makes this the fastest way to answer "what changed, and when?".
 

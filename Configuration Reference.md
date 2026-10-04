@@ -16,7 +16,7 @@ When running locally they come from the project's `App.config` / `Web.config`. S
 |---|---|
 | `SPOInsightsEntities` | The analytics **SQL database** (Entity Framework). The single source of reporting data. Authenticates with **Microsoft Entra ID** when the string carries no `User ID` / `Integrated Security` / `Authentication=` keyword and the server is `*.database.windows.net` — otherwise a SQL login is used. See [Security Model → Microsoft Entra ID for Azure SQL](Security%20Model#microsoft-entra-id-for-azure-sql). |
 | `ServiceBus` | Service Bus namespace (Teams **Calls** queue). Only present when the Calls import is enabled. Authenticated with Entra ID RBAC — the SAS key in the string is ignored. |
-| `Storage`, `AzureWebJobsStorage`, `AzureWebJobsDashboard` | The storage account (WebJobs host, blob storage for logs and PowerShell SQL extensions, and the `AnalyticsState` Azure Table used for runtime state). |
+| `Storage`, `AzureWebJobsStorage`, `AzureWebJobsDashboard` | The storage account (WebJobs host, blob storage for logs and PowerShell SQL extensions, and the `AnalyticsState` Azure Table used for runtime state). [Message tracing](#message-tracing-optional-diagnostics), when it's on, saves its captures to a blob container here too. |
 
 
 ## Runtime state in Azure Table storage
@@ -275,3 +275,20 @@ Settings for the two agent-cost imports. Only meaningful when `CopilotStudioCred
 | `AzureCostIntervalHours` | `24` | Minimum hours between Azure cost imports. |
 
 > Their last-run flags are `AnalyticsState` rows: `ImportSchedule` / `CopilotStudioCreditsLastImported` and `ImportSchedule` / `AzureCostLastImported`. Delete the relevant row to force a re-run (see [Forcing a re-import](#forcing-a-re-import-clearing-the-last-run-flags)). Restarting the WebJob does **not** clear persisted table state.
+
+## Message tracing (optional diagnostics)
+
+Settings for [message tracing](Troubleshooting#message-tracing), which saves the API responses that match a pattern to Azure Blob storage so you can see exactly what Microsoft returned. It is off unless `MessageTraceMatch` is set.
+
+Only the **Office365ActivityImporter** web job reads these settings, once, when it starts; the web app and the AppInsightsImporter web job ignore them. Set them on the solution's App Service, like the rest of this page. Saving app settings restarts the web jobs, so a change takes effect straight away.
+
+The installer doesn't write these settings, and it keeps them when you re-run it: it preserves every app setting it doesn't manage, and its log names them (*"Preserved … existing app setting(s) the installer does not manage: …"*). An upgrade therefore doesn't switch tracing off; remove `MessageTraceMatch` yourself.
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `MessageTraceMatch` | *(none)*: off | Turns message tracing on. One or more patterns separated by `;`, each matched against the **whole** JSON response body, ignoring case. `*` matches any run of characters and `?` one character, so put `*` at both ends to find text anywhere, such as `*00000000-0000-0000-0000-000000000000*`. Each pattern needs at least four characters that aren't `*` or `?`; if one doesn't, tracing stays off. Empty or missing turns tracing off. |
+| `MessageTraceContainer` | `message-traces` | The private blob container that receives the captures, in the storage account named by the `Storage` connection string. It must be a valid container name: 3–63 lowercase letters, digits and hyphens, starting and ending with a letter or digit, with no two hyphens together. If it isn't, tracing stays off. |
+| `MessageTraceMaxBodyBytes` | `33554432` (32 MB) | Responses larger than this are skipped. The most it can be is `268435456` (256 MB); a higher value is treated as 256 MB. |
+| `MessageTraceMaxPerHour` | `500` | The most captures saved in a clock hour (UTC) by each running importer; later matches are dropped until the next hour. |
+
+A value for either of the last two that isn't a whole number greater than zero leaves the default.
