@@ -181,7 +181,7 @@ This catches the standard AAD/MSAL error (AADSTS7000215) raised when the configu
 
 ### Health-telemetry alerts (component health, heartbeat, credential expiry, exception spike)
 
-These rules build on the uniform health telemetry and the cycle/section custom events (see the [Monitoring](Monitoring#confirm-import-cycles--sections-are-finishing-custom-events) page); they are also what the in-app **Health** tab surfaces. The `HealthCheck` probes these rules look for and the `ImporterHeartbeat` event are emitted by a later runtime phase (today only the blob checkpoint reports a `HealthCheck`, and never as `Unhealthy`) — you can create these rules now, they simply won't fire until that telemetry starts flowing. Until then, the **Activity import cycle has stalled** data-flow rule above is the interim liveness signal.
+These rules build on the uniform health telemetry and the cycle/section custom events (see the [Monitoring](Monitoring#confirm-import-cycles--sections-are-finishing-custom-events) page); they are also what the in-app **Health** tab surfaces. The `HealthCheck` probes these rules look for and the `ImporterHeartbeat` event are emitted by a later runtime phase (not every component reports a `HealthCheck` yet, and none reports one as `Unhealthy`) — you can create these rules now, they simply won't fire until that telemetry starts flowing. Until then, the **Activity import cycle has stalled** data-flow rule above is the interim liveness signal.
 
 * **Any component reported unhealthy**
 
