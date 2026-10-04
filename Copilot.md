@@ -6,7 +6,7 @@ Microsoft 365 Copilot is the area this solution goes deepest on. This page is th
 
 | Page | What it is for |
 |-|-|
-| **Copilot analytics** (this page) | What Copilot data the engine collects, the import schedule, credit estimation, prompt history, DLP impact and the database tables. |
+| **Copilot analytics** (this page) | What Copilot data the engine collects, the import schedule and how to backfill older history, credit estimation, prompt history, DLP impact and the database tables. |
 | **[Copilot Adoption Tool](Copilot%20Adoption%20Tool)** | The specification for the Copilot Adoption area of the portal — what every figure means and the rules a new feature has to satisfy. |
 | **[Copilot Adoption – User Guide](Copilot%20Adoption%20User%20Guide)** | The practical walkthrough: deciding who keeps a licence, who should get one, and where to spend enablement effort. |
 | **[Agent costs](Agent%20Costs)** | Copilot Studio credits and Azure spend per agent — what Microsoft charges you, and for what. |
@@ -16,6 +16,7 @@ Copilot data also shows up elsewhere: [what data is collected](Data%20Collection
 ### On this page
 
 * [Data source](#data-source) and [import schedule](#import-schedule)
+* [Backfilling older Copilot history](#backfilling-older-copilot-history-preview) (Preview) — importing interactions the live import could never reach
 * [What is tracked](#what-is-tracked) — chat, file and meeting interactions
 * [Accessed resources](#accessed-resources), [interaction contexts](#interaction-contexts) and [AI system plugins](#ai-system-plugins)
 * [Credit estimation](#credit-estimation), [app hosts](#app-hosts) and [custom agent detection](#custom-agent-detection)
@@ -43,6 +44,155 @@ Copilot events are imported as part of the **Office365ActivityImporter** web-job
 - Events already processed are skipped (tracked via the `ignored_audit_events` table).
 
 There is typically a **2–3 day delay** between a Copilot interaction occurring and the event appearing in the Activity API.
+
+## Backfilling older Copilot history (Preview)
+
+The [live import](#import-schedule) does all the routine work: every importer cycle it fetches recent Copilot interactions, and nobody has to start it. The **Copilot audit backfill** is for one problem only: Copilot interactions from **more than about a week ago that were never imported**. The live import can never reach those, however long you wait. It reads the Office 365 Management Activity API, which only offers content up to about seven days old, and only content created after your tenant's subscription to the feed started. The interactions are still in the Microsoft 365 unified audit log, which keeps them for 180 days with standard auditing. The backfill searches that log through Microsoft Graph and imports what the live import missed.
+
+> Not to be confused with *"Copilot interactions awaiting backfill"* on the Copilot Adoption page. That is an automatic upgrade of interactions already in the database, and needs nothing from you.
+
+### Live import or backfill?
+
+| | Live audit import | Copilot audit backfill (Preview) |
+|---|---|---|
+| **Use it for** | Keeping Copilot data up to date | Filling a gap in older history, once |
+| **Runs** | Automatically, every importer cycle | Only when an administrator starts it. It then works a few minutes at a time, after the live import in each importer cycle, until it has searched every day |
+| **Source** | Office 365 Management Activity API (`Audit.General`) | Microsoft Graph Audit Search (`/security/auditLog/queries`) over the unified audit log |
+| **Reaches back** | The last `DaysBeforeNowToDownload` days (6 by default). The API only offers content up to about 7 days old | Up to 180 days before you start it, or from a later date you choose |
+| **Imports** | Every workload you have switched on | Copilot interactions only (`CopilotInteraction`, record type 261) |
+| **Permission** | `ActivityFeed.Read` (Office 365 Management APIs), one of the standard permissions | `AuditLogsQuery.Read.All` (Microsoft Graph, application). Optional, and **not** granted by the installer |
+
+As a rule of thumb: if the missing history is less than about six days old, you don't need the backfill, because the live import catches up by itself once the importer is running again. If it's older than that, and less than 180 days old, use the backfill.
+
+### When to use it, and when not
+
+Use it after:
+
+- **a new install**, to bring in Copilot history from before the install;
+- **switching the `Copilot` import on**, to bring in history from before you did;
+- **an importer outage of more than about a week**, for example after a client secret expired or a deployment broke.
+
+Don't use it:
+
+- **routinely, or on a schedule.** The live import keeps the data current.
+- **to complete interactions already imported**, for example to fill in the [fields captured since build 1807](#fuller-audit-field-capture). It never changes a row that already exists.
+- **for other workloads.** It imports Copilot interactions only.
+- **for history older than 180 days.** It can't reach it, even if your tenant keeps audit records for longer.
+
+### Before you start a backfill
+
+1. **Grant `AuditLogsQuery.Read.All`.** On the runtime app registration, add the **Microsoft Graph** *application* permission `AuditLogsQuery.Read.All` and grant admin consent. Consenting to a Microsoft Graph application permission needs a **Privileged Role Administrator** (or Global Administrator). See [Backfill privacy](#backfill-privacy) for why you may want to remove it again afterwards.
+2. **Give it an importer cycle.** The importer checks the permission on the token it uses for each cycle, so a backfill picked up by a cycle that began before the consent fails with a missing-permission error. Wait until **Service health → Import liveness** shows a cycle that finished after you granted consent. If a backfill does fail this way, just start a new one.
+3. **Check that the `Copilot` import is on, and that the web app and web job have a `Storage` connection string.** The backfill keeps its progress in the `AnalyticsState` Azure table (partition `CopilotAuditBackfill`), where both can see it. If either is missing, the page says so and won't start a backfill.
+
+### Starting, following and cancelling a backfill
+
+Open **Administration → Copilot audit backfill** (`#/admin/copilot-audit-backfill`). It needs the **Administration** permission only, not See PII.
+
+1. Optionally set **Earliest date**. It is a UTC date. Leave it empty to go back the full 180 days; an earlier date is moved forward to 180 days ago. There is no end date: a backfill always runs up to the moment you start it.
+2. Select **Start backfill**. It shows **Queued** until the importer's next cycle picks it up, then **Running**.
+
+Only one backfill runs at a time, and the page shows only the latest. While one is queued or running, the page refreshes itself every few seconds.
+
+| Row | What it tells you |
+|---|---|
+| **Permission status** | Whether the runtime app's token carries `AuditLogsQuery.Read.All`. It says *Not checked yet* until the importer first picks the backfill up. |
+| **Slices completed / total** | A slice is one search, normally one UTC day. The total changes as days are split into smaller searches or recorded as gaps. |
+| **Queries in flight** | Searches submitted and not yet fully imported, at most four. **Current slice** is the oldest of them. |
+| **Records imported / seen** | *Seen* is what the searches returned, and *imported* is the interactions written, including partly saved ones it completed. The difference is the records already present, people outside `UserGroupsFilter`, and any record that couldn't be read. |
+| **Records already present** | Interactions already in the database with their Copilot details, which are skipped. Expect plenty for the last week, which the live import has already covered. |
+| **Completed days (most recent 12)**, **Failed days**, **Incomplete days** | Whole UTC days searched, and the days with gaps. See [When a backfill finishes](#when-a-backfill-finishes). |
+| **Last error** | The most recent problem. Not every error stops the backfill: see [Backfill errors](#backfill-errors). |
+
+**Cancel** stops the backfill during the importer's current or next cycle. Whatever it has already imported stays. Searches it has already submitted aren't withdrawn: Microsoft finishes them, and the backfill ignores the results.
+
+### Duration and the tenant's Audit Search allowance
+
+Audit Search is shared by everything in your tenant that uses it, including Microsoft Purview's own audit search, SIEM connectors and other tools. Microsoft gives each tenant a baseline of at least **200 search submissions in any rolling 24 hours** (see [Microsoft Graph service limits](https://learn.microsoft.com/en-us/graph/throttling-limits#security-audit-log-query-service-limits)). The backfill is deliberately gentle with it:
+
+- It submits **at most 100 searches in any 24 hours**, leaving at least half the baseline for everything else. When it reaches 100, it waits for its oldest submissions to drop out of the 24 hours.
+- It searches **one UTC day per search, newest first, with up to four searches running at once**. A day with more records than one search can return (at least a million) is split into four six-hour searches, and a six-hour search that is still too big is split into hours.
+- If Microsoft throttles a submission (`429`), it stops submitting for as long as Microsoft asks, and for **at least 15 minutes**. It keeps collecting the searches already running, and the throttled search doesn't count as a failed attempt.
+- If a submission fails for another reason, such as a Microsoft outage, a network error or a timeout, it stops submitting for **5 minutes**, then 10, 20, 40 and at most 60 if submissions keep failing, and goes back to normal once one succeeds. The failed search counts as one of its three attempts. A backfill only finishes when every day has been searched or recorded as a gap, so an outage makes it slower, never shorter.
+- It works for up to about **eight minutes in each importer cycle**, after the live import. Between cycles, Microsoft carries on running the searches already submitted.
+
+The 100-a-day limit and any pause apply to the backfill feature as a whole, not to one backfill: they're kept in one shared record in the `AnalyticsState` table, so cancelling a backfill and starting another doesn't reset them.
+
+So a full 180 days, about 181 searches, can't finish in less than a day: after its first 100 searches the backfill has to wait for the 24 hours to roll on before it submits the rest. Allow about two days. Slow searches, long importer cycles and days that have to be split all make it longer.
+
+### When a backfill finishes
+
+| State | What it means | What to do |
+|---|---|---|
+| **Completed** | Every slice was searched and imported. | [Check the result](#checking-a-backfills-result). |
+| **Completed with gaps** | It finished, but some days aren't complete. A **failed day** had a search that still failed after three attempts: Microsoft reported it as failed, it couldn't be submitted or its results couldn't be read, or it was still unfinished 24 hours after it was submitted. An **incomplete day** had an hour that still returned more records than one search can, so part of that hour is missing. | For failed days, start a new backfill with **Earliest date** on or before the oldest failed day. Incomplete days only happen in very large tenants, and searching again won't fill them. |
+| **Failed** | It stopped because of something that affects every day; **Last error** says what. What it imported before stopping stays. | Fix the cause, then start a new backfill. |
+| **Cancelled** | An administrator cancelled it. What it imported stays. | Nothing. |
+
+A new backfill can't target only the affected days. It searches every day from its earliest date up to the moment you start it, and skips what's already there, so choose the latest earliest date that covers the gap.
+
+On **Administration → Service health**, the backfill has its own row under **Component health**, *Copilot audit backfill*. Queued, running, completed and cancelled backfills report **Healthy**. A failed backfill, or one that completed with gaps, reports **Degraded**, never Unhealthy, because the backfill is optional; that also makes Service health's overall status Degraded. It stays Degraded for seven days after the backfill finished, unless a later backfill replaces it. After that it reports Healthy again, with a note to review the last result on the backfill page.
+
+### Backfill errors
+
+| Last error | Does it stop the backfill? | What to do |
+|---|---|---|
+| *The runtime app is missing AuditLogsQuery.Read.All.* | Yes | Grant the permission and consent, give it an importer cycle, then start a new backfill. |
+| *Copilot audit import is switched off.* | Yes | Switch the `Copilot` import back on, then start a new backfill. |
+| *Microsoft Graph refused the Audit Search request with 401 or 403.* | Yes | Check that `AuditLogsQuery.Read.All` is still consented, then start a new backfill. |
+| *Microsoft Graph rejected the Audit Search query shape.* | Yes | Graph answered `400 Bad Request`, so the backfill needs changing for your tenant. [Open an issue](https://github.com/pnp/Microsoft365-Analytics-Insights/issues). |
+| *Microsoft Graph returned audit records, but this build did not recognise their Copilot auditData format.* | Yes | [Open an issue](https://github.com/pnp/Microsoft365-Analytics-Insights/issues) before you try again. |
+| *Microsoft Graph throttled Audit Search query submissions.* | No | Nothing. It pauses and carries on. |
+| *Microsoft Graph Audit Search reported a failed query.* | No | Nothing. The same message covers a search that couldn't be submitted, or was still unfinished 24 hours after it was submitted. Each search is tried up to three times in all, and a day that still fails is listed under **Failed days**. |
+| *A Microsoft Graph Audit Search slice was still truncated after splitting to hours.* | No | Nothing. That day is listed under **Incomplete days**. |
+| *The backfill failed unexpectedly. Check the web job logs.* | No | Despite the wording, the backfill carries on next cycle. If the error keeps coming back, look for the exception in Application Insights. |
+
+The page can also show an error of its own, at the top. *Backfill state could not be read or saved in Azure Storage.* means the web app couldn't reach the `AnalyticsState` table: check the `Storage` connection string, that the storage account's Table service is reachable, and the runtime service principal's *Storage Table Data Contributor* role. *A Copilot audit backfill is already running.* means one was started since the page last refreshed; only one runs at a time.
+
+### What a backfill writes, and what it doesn't
+
+- **The same as the live import.** Backfilled interactions go through the live import's own save path. They get the same Copilot detail rows, agent classification, accessed resources, and meeting and file details, and appear in the Copilot reports on their original dates. The same [user scope](Configuration%20Reference#restricting-imports-to-entra-groups-usergroupsfilter) applies: people outside `UserGroupsFilter` aren't imported, and people removed by the [user-scope purge](Web%20Portal#purging-people-outside-the-scope) aren't brought back while the scope stays as it is.
+- **Compiled profiling weeks aren't updated.** The weekly profiling tables behind the [Activity & Usage Analytics](Analytics) reports compile each week once, so weeks compiled before the backfill keep their old Copilot figures. Recompile those weeks afterwards: see [Rebuilding profiling data → Option 1](Rebuilding%20Profiling%20Data#option-1-recompile-a-range-of-weeks).
+- **No duplicates.** Before writing, it checks whether each interaction is already in the database with its Copilot details (a `copilot_chats` row), skips those and counts them as *Records already present*. The save itself never creates duplicate rows either, so the overlap with the live import, which always includes the last week, is harmless, and so is running a backfill again.
+- **Complete interactions stay as they are.** An interaction that's already there with its Copilot details is skipped whole, so the backfill doesn't fill in the [fields captured since build 1807](#fuller-audit-field-capture) on older rows.
+- **Partly saved interactions are completed.** An interaction whose audit record was saved without its Copilot details, for example because a save was interrupted, doesn't count as already present: it's saved again and the missing details are written. So running a backfill again also repairs those, apart from roughly the last week, where the import's own duplicate check still counts them as done.
+- **Its searches are labelled.** Each one is named *M365 Analytics Insights Copilot backfill* followed by its UTC time range, so you can recognise them if they show up in Microsoft Purview's audit search list.
+
+### Backfill privacy
+
+- It stores the same data as the live import, from the same audit records. Copilot audit records contain no prompt or response text, and none is stored.
+- Its own telemetry in Application Insights, the `CopilotAuditBackfill` custom events and the `HealthCheck` events for the `CopilotAuditBackfill` component, carries only counts and state or error codes: no audit payloads, sign-in names, tenant IDs, record IDs or search IDs. As with every Graph import, a failing request can still appear with its URL in the importer's general error logs.
+- The backfill's record in `AnalyticsState` holds its window, progress and gaps, and the sign-in name of the administrator who started it. Microsoft Graph errors are kept as the HTTP status and Graph error code, without request URLs. A backfill's record is kept for 180 days after it last changed.
+- **`AuditLogsQuery.Read.All` can read your whole unified audit log**, every workload, not only Copilot. The backfill only asks for Copilot interactions, and nothing else in the solution uses the permission, so you can remove it once you no longer need the backfill.
+
+### Checking a backfill's result
+
+The page marks the backfill **Preview** and says: *"This backfill uses a newer Microsoft Graph API whose results have not been verified on every tenant. After the first days complete, check that the imported counts match what you expect before relying on the backfilled history."*
+
+To check, count interactions per UTC day before and after:
+
+```sql
+SELECT CAST(time_stamp AS date) AS [day], COUNT(*) AS interactions
+FROM dbo.copilot_chats
+WHERE time_stamp >= DATEADD(day, -180, SYSUTCDATETIME())
+GROUP BY CAST(time_stamp AS date)
+ORDER BY [day];
+```
+
+Days that were missing should now have counts in line with the days around them. To compare a day with the source, run a Microsoft Purview audit search for that day's Copilot interactions; expect fewer here if `UserGroupsFilter` is set. If the counts look wrong, [open an issue](https://github.com/pnp/Microsoft365-Analytics-Insights/issues).
+
+Its milestones are also recorded in Application Insights:
+
+```kql
+customEvents
+| where name == "CopilotAuditBackfill"
+| project timestamp, Outcome = tostring(customDimensions.Outcome), State = tostring(customDimensions.State),
+          ErrorCode = tostring(customDimensions.ErrorCode),
+          Imported = toint(customMeasurements.RecordsImported), Seen = toint(customMeasurements.RecordsSeen)
+| order by timestamp desc
+```
+
+`Outcome` is `started`, `throttled`, `submissionBudgetPaused`, `truncated`, `sliceFailed`, `sliceIncomplete` or `cycleError` along the way, and the final state at the end.
 
 ## What is Tracked
 
@@ -166,7 +316,7 @@ The importer previously downloaded and parsed the full Copilot audit record but 
 | AI model provider and version | Model name only |
 | Thread ID, client region, Copilot log version | Dropped |
 
-> **There is no backfill.** Office 365 Management Activity API content is only retrievable for about **7 days**, so these fields are populated for **newly imported interactions only**. Interactions imported before you upgrade keep `NULL` values and no child rows, and there is no way to recover them. The longer you leave the upgrade, the larger the gap in the middle of your history.
+> **Rows imported earlier are not filled in.** Office 365 Management Activity API content is only retrievable for about **7 days**, so these fields are populated for **newly imported interactions only**. Interactions imported before you upgrade keep `NULL` values and no child rows, and there is no way to recover them. The longer you leave the upgrade, the larger the gap in the middle of your history. The [Copilot audit backfill](#backfilling-older-copilot-history-preview) doesn't change this: it skips interactions that are already in the database with their Copilot details, so it doesn't fill these fields in.
 
 Two consequences worth planning for:
 
@@ -289,10 +439,11 @@ Copilot audit events are delivered through the Office 365 Management Activity AP
 - **Office 365 Management APIs** – `ActivityFeed.Read` (application permission).
 - **Microsoft Graph** – `OnlineMeetings.Read.All` and `Sites.Read.All` (application permissions) for resolving meeting and file metadata.
 
-The two Graph-based Copilot imports need their own permissions on top:
+The Graph-based Copilot features need their own permissions on top:
 
 - **`Reports.Read.All`** — for [Copilot usage reports](#copilot-usage-reports).
 - **`AiEnterpriseInteraction.Read.All`** — for [Copilot AI interaction history](#copilot-ai-interaction-history-prompt-history). **Not granted by the installer**; needs explicit admin consent.
+- **`AuditLogsQuery.Read.All`** — only for the optional [Copilot audit backfill](#backfilling-older-copilot-history-preview) (Preview). Microsoft Graph application permission. **Not granted by the installer**; needs explicit admin consent, which for a Microsoft Graph application permission means a Privileged Role Administrator. It can read your whole unified audit log, so consider removing it once you no longer need the backfill.
 
 Nothing extra is needed for [DLP impact on Copilot](#dlp-impact-on-copilot) — it reads the Copilot audit records above. `ActivityFeed.ReadDlp` is only for the **optional** tenant-wide DLP section.
 

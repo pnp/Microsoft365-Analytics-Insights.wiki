@@ -130,7 +130,7 @@ The SQL database table schema is explained in [Database schema](Database%20Schem
 | AI models used | Model name (e.g. deep reasoning models). |
 | Response messages | Message ID per copilot interaction. |
 
-Stable build 1807 additionally persists several fields the importer previously parsed and discarded: every interaction context (not just the first file or meeting), AI system plugins, accessed-resource actions, prompt messages and message sizes, thread ID, client region, Copilot log version, and AI model provider/version. **There is no backfill** — Management Activity API content is only retrievable for 7 days, so these are populated for newly imported interactions only and existing rows keep `NULL`. See [Copilot → Fuller audit-field capture](Copilot#fuller-audit-field-capture).
+Stable build 1807 additionally persists several fields the importer previously parsed and discarded: every interaction context (not just the first file or meeting), AI system plugins, accessed-resource actions, prompt messages and message sizes, thread ID, client region, Copilot log version, and AI model provider/version. **Rows imported earlier are not filled in** — Management Activity API content is only retrievable for 7 days, so these are populated for newly imported interactions only and existing rows keep `NULL`. See [Copilot → Fuller audit-field capture](Copilot#fuller-audit-field-capture). The optional [Copilot audit backfill](Copilot#backfilling-older-copilot-history-preview) (Preview) doesn't change that: it imports Copilot interactions that are missing, from up to 180 days back, and skips those already in the database with their Copilot details, so it doesn't fill these fields in.
 
 ## Copilot usage reports (optional)
 

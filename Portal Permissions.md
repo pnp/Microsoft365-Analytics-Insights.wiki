@@ -16,7 +16,7 @@ Separately, and only if you use it, Teams deep analytics needs two *delegated* M
 
 **With neither permission**, a signed-in user sees the **Insights** area's aggregate figures: overview counts, reports, adoption and usage trends, and department or country breakdowns. The service-health snapshot on the Insights overview is part of the administrative side, so only holders of Administration see it.
 
-**Administration** (`Portal.Administration`) unlocks the **Administration** area: Service health, Install log, Profiling, Teams permissions (including **Connect to Microsoft Teams**), User organisations, User import, User scope (including its purge), Report filter and Service configuration. Two pages in that area need See PII as well: User data lookup, because it is about one person, and [Report filter](Report%20Filter), because its value picker lists people. Administration on its own still lets someone switch an administrator's report filter off for their own view.
+**Administration** (`Portal.Administration`) unlocks the **Administration** area: Service health, Install log, Profiling, Teams permissions (including **Connect to Microsoft Teams**), User organisations, User import, User scope (including its purge), Report filter, [Copilot audit backfill](Copilot#backfilling-older-copilot-history-preview) and Service configuration. Two pages in that area need See PII as well: User data lookup, because it is about one person, and [Report filter](Report%20Filter), because its value picker lists people. Administration on its own still lets someone switch an administrator's report filter off for their own view.
 
 **See PII** (`Portal.SeePII`) unlocks data about identifiable people wherever it appears:
 

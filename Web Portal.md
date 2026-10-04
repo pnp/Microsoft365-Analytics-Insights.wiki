@@ -66,7 +66,7 @@ The at-a-glance green board, and the first place to look when something seems wr
 | **Overview** | Overall traffic light plus a per-section status grid. |
 | **Import liveness** | When each web-job last completed a cycle, and per-section import times. |
 | **Exceptions** | Exception volume over the last 24 hours and the most common exception types — a cheap early warning of failures no specific check anticipates. |
-| **Component health** | Runtime credential, Service Bus and Application Insights connectivity. |
+| **Component health** | Runtime credential, Service Bus and Application Insights connectivity, plus components that report their own health, such as the [Copilot audit backfill](Copilot#when-a-backfill-finishes). |
 | **Data overview** | Record counts, recent volumes and data freshness, plus database size. |
 
 This complements the Azure Monitor alert rules described in [Health alerts](Health%20Alerts): alerts *tell* you when something breaks, Service health is what you *look at*.
@@ -149,6 +149,9 @@ You also have to tick a box confirming that you understand it can't be undone.
 
 #### Report filter
 Conditions that every Insights report applies for everyone, on top of any filter a reader adds. A condition can compare with the person viewing, such as *Management chain includes the viewer*, so one filter gives each manager their own slice. The page previews your draft against your own account before you save. Because its value picker lists people, it needs **See PII** as well as Administration. See [Report filter](Report%20Filter).
+
+#### Copilot audit backfill
+**Preview.** A one-off import of Copilot interactions from up to 180 days ago that the normal audit import could never reach: after a new install, after switching the `Copilot` import on, or after an importer outage of more than about a week. Start a backfill here, follow it day by day, and cancel it if you need to. It works a few minutes at a time during the importer's cycles, and needs the optional Microsoft Graph permission `AuditLogsQuery.Read.All`, which the installer doesn't grant. Administration on its own is enough. See [Copilot → Backfilling older Copilot history](Copilot#backfilling-older-copilot-history-preview).
 
 #### Service configuration
 What this deployment is actually pointed at, in one place:

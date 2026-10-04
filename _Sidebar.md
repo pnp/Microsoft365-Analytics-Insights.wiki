@@ -8,6 +8,7 @@
 
 ### Copilot
 * [Copilot analytics](Copilot)
+  * [Backfilling older history (Preview)](Copilot#backfilling-older-copilot-history-preview)
   * [What is tracked](Copilot#what-is-tracked)
   * [Credit estimation](Copilot#credit-estimation)
   * [Usage reports](Copilot#copilot-usage-reports)
