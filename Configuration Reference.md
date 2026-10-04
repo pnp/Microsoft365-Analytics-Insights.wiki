@@ -143,10 +143,49 @@ These are rarely changed. Most are set by the installer or left at their default
 | `ContentTypesListAsString` | `Audit.SharePoint` | Which Office 365 Management Activity API content types to subscribe to. |
 | `ResolveCopilotResourceMetadata` | `True` | Resolve Copilot **file/meeting** metadata (file name/site, meeting name/date) from the Graph. Set `False` to keep only Copilot **agent** metadata (agent id/name/type, cost, messages, accessed resources) and skip the per-event Graph resolution — this removes serial, network-bound calls from the save path when only Copilot **agent-level** reporting is needed. Optional; not written by the installer. |
 | `AUDIT_PERBATCH_DEDUP_CACHE` | off | **Safety valve.** The audit importer builds its "already-processed" dedup cache **once per cycle** by default. Set `true` to revert to the older **per-batch** rebuild (much slower and higher memory on large tenants). Optional; not written by the installer. |
-| `UserGroupsFilter` | (unset) | Restrict imports to members of specific Entra ID groups. |
+| `UserGroupsFilter` | (unset) | Restrict every import to the direct members of named Entra ID groups. See [Restricting imports to Entra groups](#restricting-imports-to-entra-groups-usergroupsfilter). |
 | `WebAppURL` | (set by installer) | Public URL of the admin/website app service. |
 | `AppInsightsConnectionString` | (set by installer) | Application Insights connection string used for the solution's own logging/telemetry. |
 | `AppInsightsContainerName` | (set by installer) | The Application Insights resource the AITracker web-traffic data is read from. |
+
+### Restricting imports to Entra groups (`UserGroupsFilter`)
+
+Set `UserGroupsFilter` to import data only about the members of particular Entra ID groups - a Copilot pilot, a region, a business unit. Leave it unset, or set it to `*`, to import everyone.
+
+**Value.** One or more group names or group object IDs, separated by `;`. A `*` inside a name is a wildcard, and names match case-insensitively.
+
+| Example | Selects |
+|---|---|
+| `Copilot pilot` | Members of the group whose display name is exactly `Copilot pilot`. |
+| `00000000-0000-0000-0000-000000000000` | Members of the group with that object ID. |
+| `Pilot*;Contoso Sales` | Members of every group whose name starts with `Pilot`, and of `Contoso Sales`. |
+
+**Who counts as a member.** Direct user members of the matched groups only. Members of a nested group are **not** included, and neither are devices, service principals or other non-user members.
+
+**What it applies to.** Every import that records something about a person:
+
+| Import | Under a filter |
+|---|---|
+| User directory (user details and licences) | Only members are added to or updated in the users table. A manager who is not a member is not recorded. |
+| Audit log (SharePoint, Copilot, Power Platform, DLP) | Events by anyone else are skipped. |
+| Microsoft 365 usage reports, and the Copilot per-user usage report | Rows for anyone else are skipped. Concealed (de-identified) rows can't be matched to anyone, so they are skipped too. |
+| Copilot AI interaction history | Only members are read. |
+| Sent emails | Only members' mailboxes are read. |
+| Teams calls | A call is kept when anyone on it is a member. Everyone else on it is stored as the anonymous **Unknown User**, and none of their feedback is kept. A call with no members on it is not stored. |
+| Teams crawl | Only members are recorded as team owners and members. Channel messages and reactions by anyone else are left out of the channel statistics. |
+| Web traffic (Application Insights) | Page views, clicks, searches and page exits by anyone else are not stored, and neither are their page comments and likes. The page itself is still recorded. |
+| Copilot Studio per-user credits | Rows for anyone else are not stored. The per-agent and capacity totals stay tenant-wide. |
+
+Tenant-wide reports with no per-person rows - the Copilot summary and trend reports, Yammer group activity, SharePoint site usage - are not affected.
+
+**How the groups are resolved.** Each web job reads the groups' members from Microsoft Graph, which needs `Group.Read.All` (see [Prerequisites](Prerequisites#microsoft-graph--microsoft-365-api-permissions-application)). It does so when it starts and then about once an hour, and every import in that web job uses the same list. Each cycle logs how many people are in scope.
+
+- **A filter that matches no group** means **nobody is in scope**: no per-person data is imported, and a warning is logged every cycle. Check the group names.
+- **If the groups can't be read** - a missing permission, or a failed or throttled request - the imports carry on with the last list that did resolve. If none has resolved since the web job started, they import **everyone** and log an error every cycle until the groups can be read: a failure never stops the imports. The **Copilot AI interaction history** import is the exception, and imports **nobody** instead.
+
+**Changing the filter.** Changing the setting restarts the web jobs and the web app. The next user-directory import then reads the whole directory, so the people the new filter lets in are added. People who join a group later are added by a full re-read of the directory, at most once a day. The restart also stops a [purge](Web%20Portal#purging-people-outside-the-scope) that is running; start it again to purge against the new filter.
+
+**Not retroactive.** Data imported before the filter was set, or about people who have since left its groups, stays in the database: setting the filter doesn't delete it. To remove it, use **Administration → User scope** in the web portal - see [The web portal → Purging people outside the scope](Web%20Portal#purging-people-outside-the-scope).
 
 ## Reducing importer CPU usage (aggressiveness)
 

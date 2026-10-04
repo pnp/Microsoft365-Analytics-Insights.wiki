@@ -4,6 +4,8 @@ This solution can store analytics data for the following metrics for Microsoft 3
 
 > **Note**: depending on your requirements, not all areas of the solution need to be fully enabled. For all the data to be recorded for each area various permissions are needed, but if only a specific subset of statistics is required, the solution can work on a subset of permissions where appropriate. See [Prerequisites → Permissions](Prerequisites#permissions).
 
+> **Collecting data about some people only**: set `UserGroupsFilter` to limit every import below to the members of named Entra groups. See [Configuration Reference → Restricting imports to Entra groups](Configuration%20Reference#restricting-imports-to-entra-groups-usergroupsfilter) for exactly what each import does under a filter.
+
 ## SharePoint Online (Web and Audit Log)
 
 Usage focused on web-traffic & file usage activity.
