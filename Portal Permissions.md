@@ -62,11 +62,12 @@ Assignments are made on the app's **enterprise application** (its service princi
 
 1. On the runtime app registration's **Overview**, select the link next to **Managed application in local directory**. Alternatively, go to **Entra ID** → **Enterprise apps** → **All applications** and search for it by name or Application ID.
 2. Select **Users and groups** → **Add user/group**.
-3. Under **Users and groups**, select **None Selected**, choose the people or groups, then **Select**.
+3. Under **Users and groups**, select **None Selected**, choose the people or groups, then **Select**. If someone doesn't come up when you search by name, search for the start of their sign-in name (UPN) instead.
 4. Under **Select a role**, choose **Portal Administration** or **Portal See PII**, then **Assign**.
 
-One assignment carries one role, so someone who needs both permissions needs two assignments, or membership of two assigned groups.
+One assignment carries one role. To give someone both permissions, repeat steps 2–4 for the same person and choose the other role: they then appear twice in **Users and groups**, once for each role. Membership of two assigned groups works too.
 
+- **Don't use Edit assignment to add a second role.** It *replaces* the role on the assignment you select, so the person loses the role they had. The application's **Audit logs** record each edit as *Remove app role assignment from user* and *Add app role assignment grant to user* in the same second, with the old and new role under **Modified Properties**.
 - **Groups:** assigning a group needs Microsoft Entra ID P1 or P2, and only **direct** members receive the role — nested groups are not supported. See [Manage users and groups assignment to an application](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/assign-user-or-group-access-portal).
 - **Who gets what:** give Administration to the people who run the service. Give See PII only to people whose work needs named individuals, such as a licence reclaim review or a data-subject access request.
 
@@ -80,7 +81,13 @@ To withdraw a permission, **remove the assignment**. Disabling the app role is n
 
 ## Check what someone holds
 
-- **In Entra ID:** the enterprise application's **Users and groups** list shows each assignment and its role.
+- **In Entra ID, for one person:** go to **Entra ID** → **Users**, open the person and select **Applications**. Every assignment is a row with its **Role**, and the **Assignment** column says whether it was made directly; assignments inherited from a group are listed too. Type the runtime app's name in the filter box to see only its rows. Someone who holds both permissions has two rows, as here, where the runtime app is named *Analytics*:
+
+  ![A user's Applications page in the Microsoft Entra admin center, filtered to the runtime app: one row with the role Portal See PII and one with Portal Administration, both directly assigned](media/screenshots/entra-user-applications-portal-roles.png)
+
+- **In Entra ID, for the whole app:** the enterprise application's **Users and groups** list has a row per assignment, so someone with both permissions appears twice. The role is in the **Role assigned** column, which is often off the right-hand edge of the list: the columns are a fixed width, so on many screens only *Display name* and *Object type* fit. Hold **Shift** and turn the mouse wheel over the list (or swipe sideways on a touchpad) to scroll it, or zoom the browser out until the column appears. It is normally already ticked under **Manage view** → **Edit columns**, so ticking it there doesn't help.
+- **Give that list a few minutes.** A new assignment can take a few minutes to show in **Users and groups**. Straight after a second role was added, the list showed only the new one for a minute or two. Refresh before deciding a role was replaced.
+- **To withdraw one permission,** find the person's row for that role in **Users and groups**, tick it and select **Remove assignment**. Their other roles are separate rows and are not affected.
 - **In the portal:** only holders of `Portal.Administration` see **Administration** in the area switcher. A page the person can't use shows *"You do not have access to this page"*, with the permission, the app role to assign, and the **Application ID** the portal signs in with. If that ID isn't the app you assigned roles on, the roles are on the wrong app.
 - **From a script or an export link:** a refused request gets `403`. A script receives JSON like the example below; a browser that opens an export link directly gets the `message` as plain text.
 
@@ -159,6 +166,8 @@ The admin comes back to the page, still signed in, with *"Microsoft Teams isn't 
 | *"You do not have access to this page"* | The permission it names is missing | Assign the app role it names, on the app whose Application ID it shows |
 | *"Individual details are hidden"* | No `Portal.SeePII` | Assign it, if that person should see individual people |
 | A role is assigned but nothing changed | The session started before the assignment; the person is only in a *nested* group; the role's **Value** is misspelt; or the role is on another app registration | Sign out and back in; assign a group they belong to directly; correct the Value; compare the Application ID on the access-denied message |
+| Someone who should hold both permissions has only one | The second role was given with **Edit assignment**, which replaces the role instead of adding one | Add the missing role with **Add user/group** ([Step 2](#step-2-assign-the-roles)), then check the person's **Applications** page ([Check what someone holds](#check-what-someone-holds)) |
+| **Users and groups** doesn't show which role someone has | The **Role assigned** column is off the right-hand edge of the list | Scroll the list sideways (**Shift** + mouse wheel) or zoom out, or use the person's **Applications** page — see [Check what someone holds](#check-what-someone-holds) |
 | `AADSTS50105` at sign-in | **Assignment required?** is **Yes** and the person has no assignment | Assign them a role — the [reader role](#restrict-who-can-sign-in) if they should only see aggregates |
 | *"Portal permissions could not be checked, so administration features and individual details are hidden."* | The portal couldn't read `/api/PortalAccess` | Reload. If it persists, check the web app's Application Insights |
 | *"Role checks are switched off for this deployment (EnforcePortalRoles=false)…"* | `EnforcePortalRoles` is `false` | Remove the setting once the roles are assigned |
