@@ -21,7 +21,7 @@ Copilot data also shows up elsewhere: [what data is collected](Data%20Collection
 * [Credit estimation](#credit-estimation), [app hosts](#app-hosts) and [agent type](#agent-type-who-made-it-and-what-kind-it-is) — who made an agent, and what `is_custom_agent` means
 * [Copilot usage reports](#copilot-usage-reports) — Microsoft's own official figures, from Graph
 * [Copilot AI interaction history](#copilot-ai-interaction-history-prompt-history) — prompt statistics, sentiment and keywords
-* [DLP impact on Copilot](#dlp-impact-on-copilot)
+* [DLP impact on Copilot](#dlp-impact-on-copilot), including the [Copilot governance signals](#copilot-governance-signals) — jailbreak and XPIA rates, labelled content, models and plugins
 * [Database tables](#database-tables) and [required permissions](#required-permissions)
 
 ---
@@ -293,9 +293,9 @@ All Copilot data is stored in the tables documented in the [Database Schema](Dat
 | `copilot_event_contexts` | **Every** context on the interaction, unresolved and verbatim. |
 | `copilot_event_context_types` | Lookup for context types (`docx`, `TeamsMeeting`, …). |
 | `copilot_agents` | Agent definitions: name, agent ID, and whether the agent is customer-built (`is_custom_agent`: `1` customer-built, `0` Microsoft's, `NULL` not known — see [Agent type](#agent-type-who-made-it-and-what-kind-it-is)). |
-| `copilot_event_accessed_resources` | Resources Copilot referenced, with type, action, list item ID and sensitivity label. |
+| `copilot_event_accessed_resources` | Resources Copilot referenced, with type, action, list item ID, sensitivity label and the cross-prompt injection (XPIA) flag. |
 | `copilot_event_accessed_resource_actions` | Lookup for the action performed against a resource (`Read`, …). |
-| `copilot_event_messages` | Prompt and response messages: ID, size, and which of the two it is. No message text. |
+| `copilot_event_messages` | Prompt and response messages: ID, size, which of the two it is, and the jailbreak flag. No message text. |
 | `copilot_ai_models` / `copilot_event_ai_models` | AI models used per interaction, with provider and version. |
 | `copilot_ai_system_plugins` / `copilot_event_ai_system_plugins` | Plugins/connectors that grounded each answer. |
 | `sensitivity_labels` | Shared sensitivity label lookup. |
@@ -318,6 +318,50 @@ Every figure is split into two columns, and the difference matters:
 | **Audited only** | A policy matched but withheld nothing — typically a rule still in **simulation** (`RuleMode = "Audit only"`), or one whose actions are notify/report only. |
 
 A rule can list `BlockAccess` and still block nothing because it is running in simulation, so the two are never merged. The classification is deliberately conservative in both directions: an access failure carrying **no** policy detail is treated as *not DLP at all* (it is usually a deleted file or a permissions problem), and an action we don't recognise is treated as non-blocking rather than inventing a block.
+
+### Copilot governance signals
+
+Below the DLP tables, the page shows the prompt-safety and grounding signals Microsoft records on every Copilot interaction, for the same period and narrowed by any filter an administrator has applied to your reports, like the rest of the page. Like the DLP figures, it needs **no extra permission, toggle or schema change**: every value comes from the Copilot audit records the `Copilot` import already stores. Everything shown is an aggregate, so it needs no portal role beyond signing in.
+
+| Figure | What it means | Stored in |
+|-|-|-|
+| **Jailbreak attempts** | Interactions with a prompt Microsoft flagged as an attempt to get round Copilot's safeguards, **per 10,000** of the interactions on which the flag was reported. | `copilot_event_messages.jailbreak_detected` (`Messages[].JailbreakDetected`) |
+| **Cross-prompt injection (XPIA)** | Interactions in which Microsoft detected instructions planted in a resource Copilot used, **per 10,000** of the interactions on which the flag was reported. | `copilot_event_accessed_resources.xpia_detected` (`AccessedResources[].XPIADetected`) |
+| **Labelled content used** | The share of the resources Copilot used that carried a sensitivity label. A resource counts once for **each interaction** that used it, so this measures how often Copilot works with labelled content, not how much labelled content exists. | `copilot_event_accessed_resources.sensitivity_label_id` |
+| **AI models** | Interactions per model name, as a share of **all** interactions in the period. `DEEP_LEO` is the model Microsoft reports when Copilot used deep reasoning. | `copilot_ai_models` / `copilot_event_ai_models` |
+| **System plugins** | Interactions per plugin, as a share of all interactions. `BingWebSearch` means Copilot searched the public web. | `copilot_ai_system_plugins` / `copilot_event_ai_system_plugins` |
+| **Agents with DLP blocks** | The distinct agents a DLP policy blocked in the period, and the five blocked most. Whether each one is still worth keeping is its **Retire** / **Review** verdict on **Copilot Adoption → Agents**, which the card links to rather than repeating. | `copilot_dlp_events` (the same data as the tables above) |
+
+Model and plugin names are shown exactly as Microsoft reports them, in every portal language.
+
+#### "Not reported" is not "clean"
+
+Each rate is shown with its numerator **and** its denominator, plus how many of the period's interactions reported the flag at all — for example *"3 of the 12,000 interactions where Microsoft reported the signal"* and *"Reported on 12,000 of 20,000 interactions in this period (60%)"*. An interaction whose flag is missing is counted in **neither** figure: a missing flag means Microsoft did not report it, not that nothing happened, and counting it as clean would dilute the rate with interactions nobody checked. When no interaction in the period reported a flag, the card says **Not reported** instead of showing a rate, never *0 per 10,000*.
+
+Expect the reported count to be well below the number of interactions when the period reaches back before your upgrade to **Stable build 1832**, the first build that stored the two flags. Older interactions keep `NULL` (there is no backfill; the values do survive in `audit_events.event_data` if you ever need them), so they fall out of both sides of the rate rather than pulling it towards zero.
+
+The model shares do not add up to 100%: Microsoft does not name the model for most Microsoft 365 Copilot interactions ([Audit logs for Copilot and AI applications](https://learn.microsoft.com/en-us/purview/audit-copilot), `ModelTransparencyDetails`), and one interaction can use several models or plugins.
+
+#### Cost on a large tenant
+
+No index carries the jailbreak or XPIA flag, so each load scans `copilot_event_messages` and `copilot_event_accessed_resources` and joins them to the period's interactions. Measured on a synthetic tenant of 200,000 users (4 million interactions over 180 days, 8.4 million messages, 7 million accessed resources) on SQL Server Express LocalDB, which runs every query on a single core, the whole section took about **6 seconds for a 28-day period and about 11 seconds for 90 days**. Editions that run queries in parallel, such as Azure SQL Database, may be faster; either way, plan for seconds rather than milliseconds. The cost grows with how much Copilot history the database keeps, not only with the period, so it is highest on tenants that never prune it.
+
+To keep that off the rest of the page:
+
+- The section is loaded **by its own request**: the DLP figures appear without waiting for it, and if it fails it shows its own error while the rest of the page carries on.
+- Its result is **cached in the web app for 10 minutes** per period and per filter, so a reload, or a second administrator opening the page, costs nothing.
+
+For the same reason these figures are **not** in the Copilot Adoption workbook's *Snapshot facts* sheet: that analysis runs on every Copilot Adoption load and has to stay quick.
+
+#### DLP evaluations Microsoft deferred
+
+When Purview cannot finish a DLP evaluation in time it marks the interaction as deferred (`DLPEvaluationDeferred`). That interaction's DLP outcome is **unknown** — neither blocked nor allowed — so it is not counted in either column. The portal does not show deferred evaluations and nothing about them is stored. The Office 365 importer counts them as it imports and logs the total with each batch it commits, for example:
+
+```text
+DLP commit: 12 Copilot policy match(es) of which 4 blocked, 0 DLP.All rule match(es), 3 interaction(s) with a deferred (unknown) DLP evaluation.
+```
+
+A non-zero count that keeps appearing means the DLP figures for those periods are an undercount. Search the importer's WebJob log, or its Application Insights traces, for `deferred (unknown) DLP evaluation`.
 
 ### The optional tenant-wide half
 
