@@ -59,44 +59,104 @@ An error containing **`PrincipalDoesNotExist`** means the API cannot find the sp
 
 ### Assign and verify the role
 
-Then, in PowerShell, sign in as that administrator and run:
+Install the sign-in module once if it is not already installed:
 
 ```powershell
-Install-Module Az.Accounts -Scope CurrentUser   # once
+Install-Module Az.Accounts -Scope CurrentUser
+```
 
+Save the following as a `.ps1` file, replace both placeholders, and run the **whole script**. It signs in afresh, checks for the assignment before creating it, and verifies the result. Running it again does not create another assignment. Do not run a separate verification command that depends on variables from a previously completed script: those variables are local to that script.
+
+```powershell
+& {
+$ErrorActionPreference = "Stop"
 $TenantId = "<your tenant ID>"
 $EnterpriseAppObjectId = "<enterprise application Object ID>"
 
-Connect-AzAccount -TenantId $TenantId
-$secure = (Get-AzAccessToken -TenantId $TenantId -ResourceUrl "https://api.powerplatform.com/").Token
-$token  = [System.Net.NetworkCredential]::new("", $secure).Password
-$headers = @{ Authorization = "Bearer $token"; "Content-Type" = "application/json" }
+# Validate and normalise the IDs before making any request.
+$TenantId = ([guid]::Parse($TenantId)).ToString()
+$EnterpriseAppObjectId = ([guid]::Parse($EnterpriseAppObjectId)).ToString()
+if ($TenantId -eq [guid]::Empty.ToString() -or
+    $EnterpriseAppObjectId -eq [guid]::Empty.ToString()) {
+    throw "Replace the placeholder IDs with your tenant and enterprise application IDs."
+}
 
+$context = Connect-AzAccount -TenantId $TenantId
+if ($context.Context.Tenant.Id -ne $TenantId) {
+    throw "Sign-in selected a different tenant. Check the account and directory."
+}
+$access = Get-AzAccessToken -TenantId $TenantId `
+    -ResourceUrl "https://api.powerplatform.com/"
+$token = if ($access.Token -is [System.Security.SecureString]) {
+    [System.Net.NetworkCredential]::new("", $access.Token).Password
+} else {
+    $access.Token
+}
+if ([string]::IsNullOrWhiteSpace($token)) {
+    throw "No access token was returned. Do not continue with the role assignment."
+}
+$headers = @{ Authorization = "Bearer $token"; "Content-Type" = "application/json" }
+$uri = "https://api.powerplatform.com/authorization/roleAssignments?api-version=2024-10-01"
+$readerRoleId = "c886ad2e-27f7-4874-8381-5849b8d8a090"
+$scope = "/tenants/$TenantId"
+
+function Find-ReaderAssignment {
+    $next = $uri
+    $seen = @{}
+    while ($next) {
+        $pageUri = [uri]$next
+        if ($pageUri.Scheme -ne "https" -or
+            $pageUri.Host -ne "api.powerplatform.com" -or $seen.ContainsKey($next)) {
+            throw "Unexpected or repeated continuation URL. Verification stopped."
+        }
+        $seen[$next] = $true
+        $page = Invoke-RestMethod -Method Get -Headers $headers -Uri $next
+        if ($null -eq $page.PSObject.Properties["value"]) {
+            throw "Unexpected role-assignment response: missing value collection."
+        }
+        $page.value | Where-Object {
+            $_.principalObjectId -eq $EnterpriseAppObjectId -and
+            $_.roleDefinitionId -eq $readerRoleId -and $_.scope -eq $scope
+        }
+        $next = $page.nextLink
+        if (-not $next) { $next = $page.'@odata.nextLink' }
+    }
+}
+
+$existing = @(Find-ReaderAssignment)
+if ($existing.Count -gt 0) {
+    Write-Host "Verified: Power Platform reader is already assigned at tenant scope."
+    $existing | Format-Table roleAssignmentId, roleDefinitionId, scope
+    return
+}
 $body = @{
-    roleDefinitionId  = "c886ad2e-27f7-4874-8381-5849b8d8a090"   # Power Platform reader
+    roleDefinitionId  = $readerRoleId
     principalObjectId = $EnterpriseAppObjectId
     principalType     = "ApplicationUser"
-    scope             = "/tenants/$TenantId"
+    scope             = $scope
 } | ConvertTo-Json
 
-Invoke-RestMethod -Method Post -Headers $headers -Body $body `
-  -Uri "https://api.powerplatform.com/authorization/roleAssignments?api-version=2024-10-01"
+try {
+    Invoke-RestMethod -Method Post -Headers $headers -Body $body -Uri $uri | Out-Null
+} catch {
+    if ($null -eq $_.Exception.Response -or
+        [int]$_.Exception.Response.StatusCode -ne 409) {
+        throw
+    }
+    Write-Warning "The API returned Conflict. Checking whether the required assignment exists."
+}
+$verified = @(Find-ReaderAssignment)
+if ($verified.Count -eq 0) {
+    throw "The reader assignment could not be verified. Allow time for propagation and rerun; if the conflict persists, contact Microsoft support."
+}
+Write-Host "Verified: Power Platform reader is assigned at tenant scope."
+$verified | Format-Table roleAssignmentId, roleDefinitionId, scope
+}
 ```
 
-A successful call returns a `roleAssignmentId`. To verify the assignment, run the following in the same PowerShell session:
+Only the **Verified** message confirms that the enterprise application has the reader role at the requested tenant scope. An authentication failure, failed lookup or unverified conflict stops the script instead of reporting success. Never share the access token or authorization headers.
 
-```powershell
-$assignments = Invoke-RestMethod -Method Get -Headers $headers `
-  -Uri "https://api.powerplatform.com/authorization/roleAssignments?api-version=2024-10-01"
-
-$assignments.value |
-  Where-Object { $_.principalObjectId -eq $EnterpriseAppObjectId } |
-  Format-Table roleAssignmentId, roleDefinitionId, scope, principalType
-```
-
-Look for **all three**: your enterprise application's Object ID, the reader role ID `c886ad2e-27f7-4874-8381-5849b8d8a090`, and scope `/tenants/<your tenant ID>`. If the response includes a continuation link, follow it to check the remaining assignments; absence from the first page alone does not prove the role is missing.
-
-**If the POST returns HTTP 409 / `Conflict`:** an existing assignment is one possible explanation, but the generic message does not establish the cause. Run the verification above before retrying. If the matching reader assignment exists at tenant scope, do not create it again; continue to the import check in step 5. If it does not exist after checking all pages, keep the response and any request/correlation ID privately and raise the conflict with Microsoft support. Do not delete existing assignments or grant a broader role just to bypass the error.
+**If the POST returns HTTP 409 / `Conflict`:** an existing assignment is one possible explanation, but the generic message does not establish the cause. The script rechecks the assignment. If it verifies the matching reader assignment at tenant scope, continue to the import check in step 5. Otherwise keep the response and any request/correlation ID privately and raise a persistent conflict with Microsoft support. Do not delete existing assignments or grant a broader role just to bypass the error.
 
 > **A 401 or 403 does not always mean a missing role.** Microsoft has not confirmed that the licensing endpoints this import reads accept an application-only token, and its authentication guidance says the Power Platform API uses delegated permissions only for users. If the role is assigned and the import still fails, the API may currently require a signed-in administrator. In that case switch the import off. No other import is affected.
 
