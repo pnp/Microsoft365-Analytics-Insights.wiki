@@ -152,7 +152,7 @@ The credit estimate is stored both as a total (`copilot_chats.copilot_credit_est
 
 Declarative agents used by people **without** a Microsoft 365 Copilot licence are not priced. Whether they should be is a billing question the estimate does not try to answer.
 
-> **Estimates were 0 from Stable build 1552 until the fix for [#639](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/639).** In those builds the importer never worked out what kind of agent an interaction used, so every agent interaction was stored with an estimate of 0. Estimates already stored are **not** recomputed. Rows written after the fix carry `"CostModelVersion": "1.2.0.0"` and an `AgentCreditBasis`; older rows carry neither, which is how to tell them apart.
+> **Estimates were 0 from Stable build 1552 until the fix for [#639](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/639).** In those builds the importer never worked out what kind of agent an interaction used, so every agent interaction was stored with an estimate of 0. Estimates already stored are **not** recomputed. Rows written after the fix carry `"CostModelVersion": "1.2.0.0"` and an `AgentCreditBasis`; older rows carry an earlier `CostModelVersion` and no `AgentCreditBasis`, which is how to tell them apart.
 
 Reference: <https://learn.microsoft.com/en-us/microsoft-copilot-studio/requirements-messages-management>
 
