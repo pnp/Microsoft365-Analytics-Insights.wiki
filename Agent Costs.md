@@ -11,6 +11,8 @@ Two separate things are imported, from two different Microsoft APIs:
 
 Once imported, both appear on the **Agent costs** page in the portal (Insights → Agent costs).
 
+For guided setup, including manual application settings, finding the correct enterprise application Object ID and a rerunnable role-assignment script, see [Agent costs setup](Agent%20Costs%20Setup).
+
 ---
 
 ## What this can and cannot tell you
