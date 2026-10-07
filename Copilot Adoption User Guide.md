@@ -174,9 +174,11 @@ Three cards frame the estate before you get to the list. **Inventory health** is
 
 ![Agent usage by department](media/copilot-adoption-agents-01-agent-usage-by-department.png)
 
-The inventory lists every agent seen in the last 120 days, busiest first, and can be searched by agent name or ID, filtered by verdict, or narrowed to custom agents only. The search filters the list you already have, so it responds as you type rather than reloading the page. Long machine-generated agent IDs are shortened with an ellipsis — hover one to read it in full:
+The inventory lists every agent seen in the last 120 days, busiest first, and can be searched by agent name or ID, filtered by verdict, or narrowed to customer-built agents only. The search filters the list you already have, so it responds as you type rather than reloading the page. Long machine-generated agent IDs are shortened with an ellipsis — hover one to read it in full:
 
 ![The agent inventory, with a Keep / Review / Retire / New verdict per agent](media/copilot-adoption-agents-02-agent-inventory.png)
+
+The **Type** column says who made each agent: **Customer-built** (your organisation, in Copilot Studio for example), **Microsoft** (one Microsoft ships, such as Cowork), or **Unknown** when the audit log does not say — SharePoint agents, for example. Unknown agents are counted, not guessed: the *Active agents* card shows how many there are, and *Customer-built agents only* leaves them out. See [Agent type](Copilot#agent-type-who-made-it-and-what-kind-it-is) for how each agent is classified.
 
 ### Licence opportunities
 

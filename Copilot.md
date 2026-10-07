@@ -18,7 +18,7 @@ Copilot data also shows up elsewhere: [what data is collected](Data%20Collection
 * [Data source](#data-source) and [import schedule](#import-schedule)
 * [What is tracked](#what-is-tracked) — chat, file and meeting interactions
 * [Accessed resources](#accessed-resources), [interaction contexts](#interaction-contexts) and [AI system plugins](#ai-system-plugins)
-* [Credit estimation](#credit-estimation), [app hosts](#app-hosts) and [custom agent detection](#custom-agent-detection)
+* [Credit estimation](#credit-estimation), [app hosts](#app-hosts) and [agent type](#agent-type-who-made-it-and-what-kind-it-is) — who made an agent, and what `is_custom_agent` means
 * [Copilot usage reports](#copilot-usage-reports) — Microsoft's own official figures, from Graph
 * [Copilot AI interaction history](#copilot-ai-interaction-history-prompt-history) — prompt statistics, sentiment and keywords
 * [DLP impact on Copilot](#dlp-impact-on-copilot)
@@ -57,7 +57,7 @@ When a user interacts with Copilot without any file or meeting context (e.g. a g
 | Date/time | When the interaction occurred (UTC). |
 | User | The user who initiated the interaction. |
 | App host | Which Copilot surface was used (e.g. Teams, Word, Excel, Outlook, Bing, M365App, etc). |
-| Agent | The Copilot agent involved, if any. Includes whether it is a custom agent (extracted from `AppIdentity`). |
+| Agent | The Copilot agent involved, if any, with what kind of agent it is and who made it (see [Agent type](#agent-type-who-made-it-and-what-kind-it-is)). |
 | Accessed resources | Documents and data sources Copilot referenced to generate the response (see below). |
 | Contexts | Every context attached to the interaction — where the user was when they used Copilot (see [Interaction contexts](#interaction-contexts)). |
 | Messages | Message IDs and reported sizes for **both** the user prompt and the Copilot response. **Neither prompt nor response text is stored** — only the identifier, the size, and a flag recording which of the two it is. |
@@ -129,7 +129,7 @@ Where the audit payload reports them, the plugins and connectors that grounded a
 
 ## Credit Estimation
 
-For interactions involving a Copilot agent (standard or custom), the engine estimates the number of **Copilot Credits** consumed based on the Microsoft Copilot Studio billing model.
+For interactions with a **custom-engine** agent, the engine estimates the number of **Copilot Credits** consumed based on the Microsoft Copilot Studio billing model. This is an estimate from the audit log, not a bill: the **[Agent costs](Agent%20Costs)** page shows what Microsoft actually charged.
 
 | Billing Category | Credits | How Detected |
 |-|-|-|
@@ -137,7 +137,22 @@ For interactions involving a Copilot agent (standard or custom), the engine esti
 | Tenant Graph grounding | 10 per grounded answer | Accessed resources from SharePoint, OneDrive, Email, or Teams. |
 | Agent action (e.g. deep reasoning) | 5 per action | `DEEP_LEO` model detected in `ModelTransparencyDetails`. |
 
-The credit estimate is stored both as a total and as a JSON breakdown per event.
+The credit estimate is stored both as a total (`copilot_chats.copilot_credit_estimate_total`) and as a JSON breakdown per event (`copilot_credit_estimate_json`).
+
+**Which interactions are priced.** Whether an interaction is priced at all depends on the [agent's type](#agent-type-who-made-it-and-what-kind-it-is), and the JSON records the reason in `AgentCreditBasis`, so a genuine 0 can be told apart from one that was never assessed:
+
+| `AgentCreditBasis` | Meaning | Credits |
+|-|-|-|
+| `CustomEngine` | A custom-engine agent, such as a Copilot Studio agent. Priced as above. | As above |
+| `NoMessages` | A custom-engine agent, but the record carries no messages, so there is nothing to price. Copilot Studio writes its own record for every turn like this. In Microsoft 365 Copilot the same turn is logged again, with its messages, and that record carries the estimate — so a turn is never priced twice. Turns in Teams and the Copilot Studio test pane have only this record, so they are not priced. | 0 |
+| `Declarative` | A declarative agent, such as a Copilot Studio declarative agent or a SharePoint agent. The model does not price declarative agents. | 0 |
+| `MicrosoftAgent` | One of Microsoft's own agents, such as Cowork. The model does not price them — which is not the same as saying they use no credits. | 0 |
+| `NotAssessed` | The audit record does not say what kind of agent it is, so it was not assessed. Count these to see how much agent use the estimate cannot cover. | 0 |
+| `NoAgent` | Ordinary Microsoft 365 Copilot use, with no agent. Not billed in Copilot Credits. | 0 |
+
+Declarative agents used by people **without** a Microsoft 365 Copilot licence are not priced. Whether they should be is a billing question the estimate does not try to answer.
+
+> **Estimates were 0 from Stable build 1552 until the fix for [#639](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/639).** In those builds the importer never worked out what kind of agent an interaction used, so every agent interaction was stored with an estimate of 0. Estimates already stored are **not** recomputed. Rows written after the fix carry `"CostModelVersion": "1.2.0.0"` and an `AgentCreditBasis`; older rows carry neither, which is how to tell them apart.
 
 Reference: <https://learn.microsoft.com/en-us/microsoft-copilot-studio/requirements-messages-management>
 
@@ -147,9 +162,49 @@ The `AppHost` value indicates which Copilot surface the user was interacting wit
 
 Assist365, Bing, BashTool, DevUI, Excel, Loop, M365AdminCenter, M365App, Office, OneNote, Outlook, Planner, PowerPoint, SharePoint, Stream, Teams, VivaCopilot, VivaEngage, VivaGoals, Whiteboard, Word.
 
-## Custom Agent Detection
+## Agent type: who made it and what kind it is
 
-If the `AgentName` and `AgentId` fields are not set in the audit event but `AppIdentity` contains an organisation ID, the engine extracts the agent name from the `AppIdentity` string (format: `Copilot.Studio.Default-{OrgId}-{AgentName}`). These are flagged as custom agents via the `is_custom_agent` column.
+Each agent is described by two separate answers, because one yes/no flag cannot hold both: an agent built in Copilot Studio as a declarative agent is **customer-built** but not **custom-engine**, and Cowork is **Microsoft's** but not declarative.
+
+- **Origin** — who made the agent: **customer-built** (your organisation), **Microsoft**, or **unknown**. This is what the Copilot Adoption **Agents** tab and its Excel export show in the *Type* column, and what `is_custom_agent` stores.
+- **Kind** — **declarative**, **custom-engine**, or **unknown**. This decides whether the [credit estimate](#credit-estimation) prices an interaction.
+
+The importer works both out from the shape of the identifiers on each audit record. Anything it does not recognise is **unknown** — it never guesses, so a new kind of identifier from Microsoft shows up as an unknown count rather than as agents filed under the wrong heading.
+
+| Identifier on the audit record | Kind | Origin | Why |
+|-|-|-|-|
+| `AgentId` starts `CopilotStudio.Declarative.` | Declarative | Customer-built | [Documented by Purview](https://learn.microsoft.com/en-us/purview/audit-copilot) |
+| `AgentId` starts `CopilotStudio.CustomEngine.` | Custom-engine | Customer-built | Documented by Purview |
+| `AppIdentity` (or an agent keyed on it) is `Copilot.Studio.{environment}-{schema name}`, in the default environment or any other | Custom-engine | Customer-built | Copilot Studio's own record of a turn |
+| `AgentPlatform` is `CopilotStudio`, or `AppIdentity` starts `Copilot.Studio.CustomEngine.T_` | Custom-engine | Customer-built | The two records Copilot Studio and Microsoft 365 Copilot write for a Copilot Studio agent |
+| `TargetAgentName` is present | Custom-engine | Customer-built | Except on the identifiers in the last row, which have also been seen on Microsoft's own agents |
+| Any other `Copilot.Studio.*` AppIdentity, or `CopilotStudio.*` agent ID | Unknown | Customer-built | Purview documents both prefixes as agents created through Copilot Studio |
+| `SPO_…` or `SharePointAgents.Declarative.SPO_…` | Declarative | Unknown | A SharePoint agent. One a user built and a site's ready-made agent can share the prefix |
+| `Copilot.M365Copilot.…` (for example Cowork) | Unknown | Microsoft | A vetted list of Microsoft's own agent identifiers |
+| `BuiltIn_…`, `T_…`, `P_…`, a single word, or a bare GUID with nothing else to go on | Unknown | Unknown | Not enough evidence either way |
+
+### What `copilot_agents.is_custom_agent` means
+
+| Value | Meaning |
+|-|-|
+| `1` | **Customer-built.** |
+| `0` | **Microsoft's own agent.** |
+| `NULL` | **Not known.** The importer could not tell from the audit records it has seen for this agent. |
+
+A later record that has nothing to go on (`NULL`) never overwrites a value that is already known.
+
+**Older rows are not reliable, so don't read them on their own.** Before Stable build 1552 the flag was set only for agents keyed on their `AppIdentity`; from 1552 until the fix for [#639](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/639) it was never set, so every agent first seen in those builds has `NULL`, and a `0` from any older build does not mean "Microsoft's". An agent that is used again after the upgrade gets whatever value its new records support. The Copilot Adoption area does not depend on the stored value: it works out each agent's origin from its `agent_id` when the report runs, and only uses a stored `1` to settle an ID it cannot place by itself. So every agent with a recognisable ID is labelled as soon as you upgrade, with no data migration, and the rest show as *Unknown* until a new record identifies them.
+
+**Power BI.** The *Copilot Activity Dashboard* and *Copilot Agent Interactions* templates (`reports/Copilot/*.pbit`) read `is_custom_agent` directly, so they inherit the meaning above: `1` is customer-built, `0` is Microsoft's, and `NULL` — which these templates may show as *(Blank)* — is unknown, **not** Microsoft's. Agents first seen between Stable build 1552 and the fix stay `NULL` until a new record identifies them; the Copilot Adoption area is the better source for an agent's origin. *Copilot Agent Interactions* also reads the credit estimate columns; see the note under [Credit estimation](#credit-estimation) about estimates stored before the fix.
+
+To see how your own agents break down (please don't post the results anywhere public):
+
+```sql
+SELECT CASE is_custom_agent WHEN 1 THEN 'Customer-built' WHEN 0 THEN 'Microsoft' ELSE 'Not known' END AS stored_origin,
+       COUNT(*) AS agents
+FROM dbo.copilot_agents
+GROUP BY is_custom_agent;
+```
 
 ## Fuller audit-field capture
 
@@ -237,7 +292,7 @@ All Copilot data is stored in the tables documented in the [Database Schema](Dat
 | `copilot_event_meetings` | Meeting context: links to `online_meetings`. First meeting context only. |
 | `copilot_event_contexts` | **Every** context on the interaction, unresolved and verbatim. |
 | `copilot_event_context_types` | Lookup for context types (`docx`, `TeamsMeeting`, …). |
-| `copilot_agents` | Agent definitions: name, agent ID, custom flag. |
+| `copilot_agents` | Agent definitions: name, agent ID, and whether the agent is customer-built (`is_custom_agent`: `1` customer-built, `0` Microsoft's, `NULL` not known — see [Agent type](#agent-type-who-made-it-and-what-kind-it-is)). |
 | `copilot_event_accessed_resources` | Resources Copilot referenced, with type, action, list item ID and sensitivity label. |
 | `copilot_event_accessed_resource_actions` | Lookup for the action performed against a resource (`Read`, …). |
 | `copilot_event_messages` | Prompt and response messages: ID, size, and which of the two it is. No message text. |
