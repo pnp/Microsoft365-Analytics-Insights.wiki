@@ -37,7 +37,27 @@ There is currently **no admin centre screen** for this. You assign the role by c
 
 - **A person to run it** who holds the **Power Platform Administrator** or **Power Platform role-based access control administrator** role.
 - **Your tenant ID** (Entra ID → Overview → *Tenant ID*).
-- **The Object ID of the runtime app's *enterprise application*.** In Entra ID go to **Enterprise applications**, search for the runtime app's name and copy its **Object ID**. This is *not* the Object ID shown under *App registrations*, and it is not the Application (client) ID.
+- **The Object ID of the runtime app's *enterprise application*.** Follow the steps below; the app registration's Object ID will not work.
+
+### Find the correct Object ID
+
+1. In the [Entra admin centre](https://entra.microsoft.com), switch to the directory in which the runtime app is registered.
+2. Open **App registrations**, select the runtime app and open **Overview**. Copy its **Directory (tenant) ID** into `$TenantId`.
+3. On that same page, click the app's name beside **Managed application in local directory**. This opens the associated **enterprise application**.
+4. Copy the **Object ID from the enterprise application's Overview page** into `$EnterpriseAppObjectId`.
+
+If you cannot find that link, open **Enterprise applications → All applications** and search using the runtime app's **Application (client) ID**. This avoids confusing two applications with the same display name.
+
+| Value | What to use it for |
+|-|-|
+| Directory (tenant) ID | `$TenantId` |
+| Application (client) ID | Finding the matching enterprise application |
+| Object ID on the **App registration** | **Do not use** for this role assignment |
+| Object ID on the **Enterprise application** | `$EnterpriseAppObjectId` |
+
+An error containing **`PrincipalDoesNotExist`** means the API cannot find the specified service principal in the specified tenant. Recheck both IDs and the selected directory. After changing either variable, rerun the script from sign-in onwards so that the token and request body are rebuilt.
+
+### Assign and verify the role
 
 Then, in PowerShell, sign in as that administrator and run:
 
@@ -63,7 +83,20 @@ Invoke-RestMethod -Method Post -Headers $headers -Body $body `
   -Uri "https://api.powerplatform.com/authorization/roleAssignments?api-version=2024-10-01"
 ```
 
-A successful call returns a `roleAssignmentId`. To confirm, call `GET https://api.powerplatform.com/authorization/roleAssignments?api-version=2024-10-01` with the same headers.
+A successful call returns a `roleAssignmentId`. To verify the assignment, run the following in the same PowerShell session:
+
+```powershell
+$assignments = Invoke-RestMethod -Method Get -Headers $headers `
+  -Uri "https://api.powerplatform.com/authorization/roleAssignments?api-version=2024-10-01"
+
+$assignments.value |
+  Where-Object { $_.principalObjectId -eq $EnterpriseAppObjectId } |
+  Format-Table roleAssignmentId, roleDefinitionId, scope, principalType
+```
+
+Look for **all three**: your enterprise application's Object ID, the reader role ID `c886ad2e-27f7-4874-8381-5849b8d8a090`, and scope `/tenants/<your tenant ID>`. If the response includes a continuation link, follow it to check the remaining assignments; absence from the first page alone does not prove the role is missing.
+
+**If the POST returns HTTP 409 / `Conflict`:** an existing assignment is one possible explanation, but the generic message does not establish the cause. Run the verification above before retrying. If the matching reader assignment exists at tenant scope, do not create it again; continue to the import check in step 5. If it does not exist after checking all pages, keep the response and any request/correlation ID privately and raise the conflict with Microsoft support. Do not delete existing assignments or grant a broader role just to bypass the error.
 
 > **A 401 or 403 does not always mean a missing role.** Microsoft has not confirmed that the licensing endpoints this import reads accept an application-only token, and its authentication guidance says the Power Platform API uses delegated permissions only for users. If the role is assigned and the import still fails, the API may currently require a signed-in administrator. In that case switch the import off. No other import is affected.
 
