@@ -48,6 +48,9 @@ Blocked and **audited-only** are always separate columns, because a policy still
 
 See [Copilot → DLP impact on Copilot](Copilot#dlp-impact-on-copilot).
 
+### Agent costs
+What Microsoft billed for your Copilot Studio agents (Copilot Credits) by agent, environment and billing feature, plus optional Azure spend. It is empty until the opt-in **Copilot Studio credits** and/or **Azure costs** imports are enabled and granted permissions — see [Agent costs setup](Agent%20Costs%20Setup).
+
 ---
 
 ## Administration

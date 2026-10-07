@@ -44,6 +44,8 @@ ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHi
 | `CopilotStudioCredits` | **Billed Copilot Studio consumption** (Copilot Credits) from the Power Platform licensing API — what Microsoft actually charged, per agent and, where the tenant's API supports it, per person. Distinct from `ImportPowerPlatform`, which imports Copilot Studio *activity* from the audit feed. | A **Power Platform role** for the runtime service principal (**not granted by the installer**). See [Agent costs → Configuring Power Platform access](Agent%20Costs#configuring-power-platform-access). |
 | `AzureCostManagement` | **Daily Azure spend** from Microsoft Cost Management, for the scopes and meters you configure. Resource-scoped, so it can never be attributed per user. | `Cost Management Reader` on each scope (**not granted by the installer**) plus the `AzureCostScopes` app setting. See [Agent costs](Agent%20Costs). |
 
+For a step-by-step permissions walkthrough and a rerunnable PowerShell script, see [Agent costs setup](Agent%20Costs%20Setup).
+
 See [Prerequisites → Permissions](Prerequisites#permissions) for the full permission detail and [What data is collected](Data%20Collection) for the resulting data.
 
 > **Removed in Stable build 1807: `GraphUserApps`.** Per-user Teams app-install tracking is gone — the flag is ignored if present, the import no longer exists, and `TeamsAppInstallation.ReadForUser.All` is no longer needed. Direct callers of `detail?category=app-installs` in User Data Lookup now receive **HTTP 400**. See [Data Collection → Per-user Teams apps tracking (removed)](Data%20Collection#per-user-teams-apps-tracking-removed).

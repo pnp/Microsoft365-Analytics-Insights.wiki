@@ -3,6 +3,7 @@
 * [What data is collected](Data%20Collection)
 * [The web portal](Web%20Portal)
 * [Licence activity](Licence%20Activity)
+* [Agent costs setup](Agent%20Costs%20Setup)
 * [Architecture & costs](Architecture%20and%20Costs)
 
 ### Copilot
@@ -58,6 +59,7 @@
 ### Reference
 * [Configuration reference](Configuration%20Reference)
 * [Database schema](Database%20Schema)
+* [Synthetic demo data](Synthetic%20demo%20data)
 * [Product notes](Product%20Notes)
 
 ### Project
