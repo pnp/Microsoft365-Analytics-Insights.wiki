@@ -222,10 +222,43 @@ The cap matters: without it a single extremely noisy mailbox would clear the thr
 |---|---|---|
 | **Copilot audit log** (`copilot_chats`, from `Audit.General`) | Every user, licensed or not; per-app; matches the selected period exactly | Needs the Copilot audit import. Activity API events arrive 2–3 days in arrears |
 | **Microsoft Copilot usage report** | Licensed users only | Unusable when the tenant conceals user information. Its window is Microsoft's, not the one selected |
+| **Microsoft Copilot usage report — tenant summary** (`copilot_user_count_log`) | Microsoft's own tenant totals: prompts submitted and average prompts per active user | Licensed users only, Copilot as a whole rather than agents alone, Microsoft's own report period and date. Never added to audit figures. See [4.1](#41-microsofts-tenant-prompt-figures) |
 | **Microsoft 365 usage reports** (Teams / Outlook / SharePoint / OneDrive) | Workload activity, used to find heavy users without a licence | A dated snapshot, not a period total. Published a few days in arrears |
 | **User metadata** (licences, department, manager, account status) | The licensed population and all segmentation | Without it there is no denominator and no segmentation |
 
 Licence classification is **listed in full on the page**, including the SKUs that were *excluded*, because Microsoft ships Copilot-branded SKUs that are not a Microsoft 365 Copilot licence (Copilot Studio, Copilot for Sales) and ships new licence SKUs regularly. The licensed population must be checkable rather than taken on trust.
+
+### 4.1 Microsoft's tenant prompt figures
+
+Since Stable build 1833 the usage-report import has stored the tenant summary of Microsoft's Copilot usage report (`getMicrosoft365CopilotUserCountSummary`, version 2) in `copilot_user_count_log`. The page now reads it (#642) and shows Microsoft's **own** figures, exactly as the report states them, in Microsoft's own unit:
+
+| Figure | Summary / *Snapshot facts* key | Microsoft's definition |
+|---|---|---|
+| Prompts submitted | `microsoftReportPromptsSubmitted` | "Total prompts submitted": the prompts users sent to Copilot Chat in the period |
+| Prompts per active user | `microsoftReportAveragePromptsPerActiveUser` | "Average prompts submitted": the mean per active user, with Microsoft's definition of active |
+| Report date | `microsoftReportDate` | The last day of the report period (Microsoft's refresh date) |
+| Report period | `microsoftReportPeriodDays` | The period's real length in days |
+| Report version | `microsoftReportVersion` | `v1` or `v2`, as the import recorded it |
+
+**Which report.** The importer requests the 28-day summary in version 2 and falls back to the 30-day summary when a tenant only serves version 1 (Graph accepts D28 only in version 2, and D30 only in version 1). The page reads the stored period closest to 28 days, then the most recent report date for it whose row set is complete — its *Any App* row, where the tenant figures live, exists. It is Microsoft's latest report, as the admin centre shows it, so its period ends on Microsoft's date rather than on the page's. A past date range never reads a report dated after the range.
+
+**Where it appears.** One line under the headline figures on the Executive and Analyst views, naming Microsoft's report as the source and stating its period and report date (for example *28-day period to 5 Oct 2026*). In the workbook: the *Headline figures* sheet (its own block, after the audit-derived totals), the *Report* sheet's data sources, *Snapshot facts* (the keys above) and a paragraph on *How this is calculated*.
+
+**Caveats the surface states:**
+
+- **Scope differs.** Microsoft counts Copilot as its report covers it, not agents alone, so these are **not** the agent measure charted in Microsoft's 2026 Work Trend Index. No Work Trend Index figure, or any other external benchmark, is shown beside them (#547).
+- **Population differs.** Microsoft's report covers licensed users only; the audit-derived figures on the page also include unlicensed Copilot Chat.
+- **Never added to audit interaction counts** (#534). A prompt and an audit-log interaction are different units, so *Total interactions* contains no Microsoft prompt count, and nothing on the page sums or averages the two.
+
+**Blank, never zero.** A figure Microsoft did not report — version 1 of the report has no prompt counts — is a dash on the page with the reason beside it, and blank on *Snapshot facts*. With no summary imported at all, the line is not shown and every key is blank. A zero that Microsoft actually reported is shown as zero.
+
+**Concealed user information does not affect these figures.** The import records concealment only against the per-user report (`copilot_usage_report_import_log.is_upn_obfuscated`); the tenant summary carries no identities, so a concealed per-user run neither blanks nor zeroes it.
+
+**No agent figures from this report.** Microsoft's published version 2 schema for the tenant summary ([Learn](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/reports/copilotreportroot-getmicrosoft365copilotusercountsummary)) lists Any App, the Office apps, Copilot Chat, Edge, Microsoft 365 Copilot and Copilot Chat (work/web) — no agents surface. The only agent signal in Microsoft's usage reports is the per-user *Copilot Agent Last Activity Date*. Agent figures on this page come from the audit log.
+
+**Filtered views.** These are tenant totals with no per-person detail, so a view narrowed to an email domain or a user filter keeps them whole, badges the line *Tenant-wide*, and names them in the filter banner among the sections that stayed tenant-wide.
+
+**Cost.** One query in its own analysis step (`MicrosoftReportFigures`, step and query alike), seeking the table's unique index `(report_type, report_period_days, report_date, app_name)`. The table holds one row per Copilot surface per refresh date and is cleaned with the other usage reports, so the cost does not grow with tenant size. The SQL is on the Analyst view's line.
 
 ---
 
@@ -240,6 +273,7 @@ The Overview is ordered by **the questions a budget owner asks, in the order the
 | Element | Answers |
 |---|---|
 | Headline figures | Licences, adoption rate, habitual users, reclaimable licences, average/median engagement, unlicensed use, recommended candidates |
+| Microsoft's usage report line | Microsoft's own tenant prompts submitted and prompts per active user, with the report's period and date — beside the audit figures, never added to them (§4.1) |
 | Gauges | Adoption rate and habit rate against the judgement scale, side by side — the *gap between them* is the finding |
 | **Adoption funnel** | Where in *licensed → ever used → active → habitual → champion* the biggest drop is |
 
@@ -589,7 +623,7 @@ Every completed analysis also emits one **`CopilotAdoptionAnalysis`** event, wit
 | Where | What |
 |---|---|
 | `customDimensions` | `WindowDays`, `WarningCount`, `Outcome` (`Complete` / `Degraded`), `TimedOut`, `SlowestStep`; from the next release also `FiguresIncomplete` and `FailedSteps` |
-| `customMeasurements` | `TotalMs`, plus `<Step>Ms` for every step: `LicenceTypesMs`, `DataSourceProbesMs`, `LicensedUsersMs`, `UsageByAppMs`, `WeeklyTrendMs`, `CoworkReadinessMs`, `LicenceOpportunitiesMs`, `AgentEstateMs`, `UnlicensedPopulationMs`, `ResourceTypesMs`, `ScoringMs`; from the next release also `FailedQueryCount`, `TimedOutQueryCount`, `IncompleteReasonCount` |
+| `customMeasurements` | `TotalMs`, plus `<Step>Ms` for every step: `LicenceTypesMs`, `DataSourceProbesMs`, `LicensedUsersMs`, `UsageByAppMs`, `WeeklyTrendMs`, `CoworkReadinessMs`, `LicenceOpportunitiesMs`, `AgentEstateMs`, `UnlicensedPopulationMs`, `ResourceTypesMs`, `ScoringMs`; from the next release also `MicrosoftReportFiguresMs`, `FailedQueryCount`, `TimedOutQueryCount`, `IncompleteReasonCount` |
 
 > ⚠️ **Do not alert on `Outcome == "Degraded"` on builds up to and including 1838.** There it means `WarningCount > 0`, and almost every real tenant has at least one caveat that is not a failure — the Cowork eligibility note is added on every run that sees any Cowork use. From the next release `Outcome` is `Degraded` only when the figures are known to be incomplete (`FiguresIncomplete`: a query failed, or data is still being backfilled) or a query or step failed. `TimedOut` changes the same way: from meaning "some step took 90 s or more" to meaning "a query was classified as a timeout". On older builds, use the `QueryFailed` query below instead.
 
