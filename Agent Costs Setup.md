@@ -6,20 +6,66 @@ Both imports are off by default. The installer's *Test Configuration* does not c
 
 | Import | Installer checkbox | Where the data comes from | What you must grant |
 |-|-|-|-|
-| Copilot Studio credits | **Copilot Studio credits** | The Power Platform licensing API | A Power Platform role for the app registration |
+| Copilot Studio credits | **Copilot Studio credits** | The Power Platform licensing API | A Power Platform role for the runtime app registration |
 | Azure costs | **Azure costs** | Azure Cost Management | `Cost Management Reader` on each scope, plus the `AzureCostScopes` app setting |
 
 Both run once a day by default, so allow a full cycle before expecting figures.
 
+"The runtime app registration" is the Entra ID app registration the importer signs in with. See [App registrations setup](App%20Registrations%20Setup) if you need to find or recreate it.
+
 ## 1. Switch the imports on
 
-Tick **Copilot Studio credits** and/or **Azure costs** on the installer's Targets tab, then install or upgrade. Until one is on, the page tells you neither import is switched on.
+**With the installer:** tick **Copilot Studio credits** and/or **Azure costs** on the Targets tab, then install or upgrade.
+
+**Manually:** in the Azure portal, open the App Service for the solution, then **Settings → Environment variables → App settings** and edit **`ImportJobSettings`**. It is a `;`-separated list of flags. Add the ones you want, keeping what is already there:
+
+```
+...existing flags...;CopilotStudioCredits=True;AzureCostManagement=True
+```
+
+Save, then restart the App Service so the importer picks it up. See [Configuration reference → What to import](Configuration%20Reference#what-to-import--importjobsettings) for the full list of flags.
+
+Until one flag is on, the portal page says neither import is switched on.
 
 ## 2. Copilot Studio credits
 
-Assign the **Power Platform reader** role at **tenant scope** to the service principal of the runtime app registration. Use the Power Platform admin centre, or the Power Platform authorization API (`POST https://api.powerplatform.com/authorization/roleAssignments?api-version=2024-10-01`). The installer does not do this for you.
+The Power Platform API does not use Entra API permissions for service principals. It uses **Power Platform role-based access control (RBAC)**, which is separate from Azure roles. You give the runtime app registration the **Power Platform reader** role at **tenant scope**. The installer does not do this for you.
 
-> **A 401 or 403 does not always mean a missing role.** Microsoft has not confirmed that this API accepts an application-only token. If the role is assigned and the import still fails, the API may currently require a signed-in administrator. In that case switch the import off. No other import is affected.
+Microsoft's documentation: [Tutorial: Assign roles to service principals](https://learn.microsoft.com/en-us/power-platform/admin/programmability-tutorial-rbac-role-assignment) and [Power Platform RBAC](https://learn.microsoft.com/en-us/power-platform/admin/security/role-based-access-control). Microsoft marks this feature as **preview**.
+
+There is currently **no admin centre screen** for this. You assign the role by calling the Power Platform Authorization API. You need:
+
+- **A person to run it** who holds the **Power Platform Administrator** or **Power Platform role-based access control administrator** role.
+- **Your tenant ID** (Entra ID → Overview → *Tenant ID*).
+- **The Object ID of the runtime app's *enterprise application*.** In Entra ID go to **Enterprise applications**, search for the runtime app's name and copy its **Object ID**. This is *not* the Object ID shown under *App registrations*, and it is not the Application (client) ID.
+
+Then, in PowerShell, sign in as that administrator and run:
+
+```powershell
+Install-Module Az.Accounts -Scope CurrentUser   # once
+
+$TenantId = "<your tenant ID>"
+$EnterpriseAppObjectId = "<enterprise application Object ID>"
+
+Connect-AzAccount -TenantId $TenantId
+$secure = (Get-AzAccessToken -TenantId $TenantId -ResourceUrl "https://api.powerplatform.com/").Token
+$token  = [System.Net.NetworkCredential]::new("", $secure).Password
+$headers = @{ Authorization = "Bearer $token"; "Content-Type" = "application/json" }
+
+$body = @{
+    roleDefinitionId  = "c886ad2e-27f7-4874-8381-5849b8d8a090"   # Power Platform reader
+    principalObjectId = $EnterpriseAppObjectId
+    principalType     = "ApplicationUser"
+    scope             = "/tenants/$TenantId"
+} | ConvertTo-Json
+
+Invoke-RestMethod -Method Post -Headers $headers -Body $body `
+  -Uri "https://api.powerplatform.com/authorization/roleAssignments?api-version=2024-10-01"
+```
+
+A successful call returns a `roleAssignmentId`. To confirm, call `GET https://api.powerplatform.com/authorization/roleAssignments?api-version=2024-10-01` with the same headers.
+
+> **A 401 or 403 does not always mean a missing role.** Microsoft has not confirmed that the licensing endpoints this import reads accept an application-only token, and its authentication guidance says the Power Platform API uses delegated permissions only for users. If the role is assigned and the import still fails, the API may currently require a signed-in administrator. In that case switch the import off. No other import is affected.
 
 Optional App Service application settings:
 
@@ -32,8 +78,32 @@ Per-person figures appear only if your tenant's API offers them. Otherwise you s
 
 ## 3. Azure costs
 
-1. Grant the service principal **Cost Management Reader** on each scope you want to import. For a subscription or resource group this is an Azure role assignment. For EA or MCA billing accounts it is a billing-portal assignment.
-2. Set the **`AzureCostScopes`** application setting to the scope(s), separated by `;`, for example `/subscriptions/00000000-0000-0000-0000-000000000000`. With no scope the import does not run. There is no default.
+### 3a. Choose the scope
+
+A **scope** is the part of Azure whose costs you want: a subscription, a resource group, or a management group. Choose the one that contains your Copilot Credit billing. Pay-as-you-go Copilot Credits are billed to an Azure subscription through a billing policy, so that subscription is the usual choice. A scope looks like this:
+
+```
+/subscriptions/00000000-0000-0000-0000-000000000000
+/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/contoso-rg
+```
+
+To see which subscription your Copilot Credits are billed to, check **Cost Management → Cost analysis** in the Azure portal and look for the `Microsoft Copilot Studio` service.
+
+### 3b. Give the runtime app the Cost Management Reader role
+
+Microsoft's documentation: [Assign Azure roles using the Azure portal](https://learn.microsoft.com/en-us/azure/role-based-access-control/role-assignments-portal). You need Owner, User Access Administrator or Role Based Access Control Administrator on the scope.
+
+1. In the [Azure portal](https://portal.azure.com), open the scope (for example **Subscriptions** → your subscription).
+2. Select **Access control (IAM)** → **Add** → **Add role assignment**.
+3. On **Role**, search for and select **Cost Management Reader**, then **Next**.
+4. On **Members**, choose **User, group, or service principal**, click **Select members**, search for the runtime app registration's name, select it, then **Select**.
+5. **Review + assign**. Repeat for each scope.
+
+For **Enterprise Agreement or Microsoft Customer Agreement** billing accounts, the role is assigned in the billing portal instead, and the "AO view charges" (EA) or "Azure charges" (MCA) policy must be on. See [Assign access to Cost Management data](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/assign-access-acm-data).
+
+### 3c. Tell the importer which scope to read
+
+In the Azure portal, open the App Service → **Settings → Environment variables → App settings** and add **`AzureCostScopes`**, set to the scope(s) separated by `;`. With no scope the import does not run. There is no default. Restart the App Service afterwards.
 
 Optional application settings:
 
@@ -60,5 +130,5 @@ After one import cycle, open **Insights → Agent costs**. If the page is empty 
 | Neither agent cost import is switched on | Do step 1. |
 | Copilot Studio credit import is failing | Check the role in step 2, or whether Microsoft is refusing application-only access. |
 | Import ran but found no billed agent usage | Normal for a tenant with no Copilot Studio agents, or none that have used credits yet. |
-| Azure cost import is failing, or has not stored anything yet | Check the role and `AzureCostScopes` in step 3. |
+| Azure cost import is failing, or has not stored anything yet | Check the role in step 3b and `AzureCostScopes` in step 3c. |
 | Query matched no spend | The meter filter matches nothing. Compare it with a cost export from the same scope. |
