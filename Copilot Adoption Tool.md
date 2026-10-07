@@ -289,6 +289,38 @@ Unlicensed Copilot Chat as a population in its own right — headline users/inte
 
 The Copilot agent estate: active/known/custom counts, most-used and most-versatile agent, an inventory-health donut, a treemap of interactions per agent, agent usage by department, and the full inventory table with a **Keep / Review / Retire / New** verdict and a stated reason for each agent.
 
+#### Agent growth, year on year
+
+One line under the agent headline figures compares agent use in the most recent closed 28-day window with the same 28 days a year earlier, with a sparkline of every window in between (#645). It is this organisation's own version of the 2026 Work Trend Index's "monthly active agents" measure, compared **with itself**.
+
+| | |
+|---|---|
+| **Windows** | 14 consecutive, closed windows of 28 whole UTC days, most recent first. They end on the **last settled day**: today less `usageReportLagDays` (default 3), the margin the report already gives Microsoft's usage reports, because Copilot audit events arrive 2–3 days in arrears and Copilot Studio billing is re-read by the importer for a week. Window 13 starts exactly 364 days before window 0, so the two cover the same weekdays a year apart, and window 0 against window 13 is the year-on-year change. The series always ends at the last settled day before the analysis ran, whatever reporting period is selected, like the agent inventory |
+| **Per window** | *Active agents*: agents with at least one day of user-initiated use in the window, the report's definition. *Agent users*: distinct people. *Agent interactions*. *Interactions per agent user* |
+| **Which agents** | Today, **every agent** the Copilot audit log attributes an interaction to: the same agents, people and exclusions as the inventory, licensed and unlicensed users alike, Cowork included. Once the agent-origin classifier (#639) lands it counts **customer-built agents only**, the report's scope (Agent Builder, the Agents Toolkit and SharePoint agents). The page, the workbook and *Snapshot facts* (`agentGrowthScope`) all name the scope, so an export taken before that change can be told apart from one taken after it |
+| **Not measured is not zero** | A window is measured only when the Copilot audit log holds an interaction inside it **and** its history reaches back to the window's first day. Otherwise every figure is blank: a dash on screen, an empty cell in Excel. A window the import did not cover would otherwise read as "nobody used an agent", and in the year-ago window that is the denominator of any growth ratio. On a tenant whose Copilot audit history is younger than 392 days, the year-ago window stays blank until the history is long enough |
+| **Autonomous runs** | A **separate, labelled** figure that is never added to active agents: *agents billed in Copilot Studio*, the Copilot Studio agents with billed consumption in the window, from the agent-cost billing import (`copilot_studio_credit_daily`; see [Agent costs](Agent%20Costs)). The audit log records user-initiated use only, so an agent that runs on its own shows up in billing and not in the audit log. Billing also covers conversations, so this is evidence that agents ran, not a count of autonomous runs, and its agent ids are the licensing API's, so the two figures cannot be matched agent for agent. A window the billing import holds no rows for is blank |
+| **Cowork scheduled tasks** | **Not counted.** They would be the other evidence of autonomous runs, but the table meant to hold them (`cowork_usage_user_activity_log`) has never been written: Microsoft reports Cowork tasks only in its Cowork usage report in the Microsoft 365 admin centre (Copilot > Cowork > Usage), which this product does not import (#692) |
+| **The caveat, on screen** | This compares the organisation with itself. The report's **15x** is year-on-year growth in active agents across Microsoft's whole customer base. It is not a target, and not a benchmark for one organisation (#547) |
+
+**Where it lands.** The Agents tab (one line, with the SQL behind both figures); an **Agent growth** sheet in the Excel export (all fourteen windows, oldest first, with a live line chart, the sources and the caveat); the definitions on *How this is calculated*; and fixed keys for windows 0 and 13 on *Snapshot facts*: `agentGrowthActiveAgentsWindow0` and `agentGrowthActiveAgentsWindow13`, the same pair for `AgentUsers`, `Interactions`, `InteractionsPerAgentUser` and `CopilotStudioBilledAgents`, plus `agentGrowthScope` and `agentGrowthSettledThroughUtc`. Each is blank, never zero, when its window was not measured.
+
+> **⚠️ Keep a year of Copilot interactions, or the series goes blank.** Nothing about the series is stored (#605). Every run recomputes it from the raw Copilot interactions (`dbo.copilot_chats`) and Copilot Studio billing rows (`dbo.copilot_studio_credit_daily`), so it reaches back only as far as the database keeps those rows. [`Clean Old Data Data.sql`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/Clean%20Old%20Data%20Data.sql) keeps **one month**: applied to Copilot interactions, it destroys the series, leaving windows 1–13 blank and year-on-year comparison impossible until a year of data has built up again. As shipped, the script cleans the audit *metadata* tables (`event_meta_*`) and the usage-report tables, but **not** `copilot_chats` or `copilot_studio_credit_daily`, so it leaves this series intact. Keep it that way. If you extend the script, or shorten retention of Copilot data any other way, keep at least **392 days** (14 × 28) of both tables, and export the workbook first: its *Snapshot facts* sheet is the only baseline that survives.
+
+**Cost at 200,000 users.** Measured on a synthetic 200k-user tenant (9.6M Copilot interactions over 400 days, 3.1M of them with an agent, 90,000 Copilot users, 2,000 agents) against the real query, nine warm runs, cold run discarded, `OPTION (RECOMPILE)`. The series is one range seek on `IX_copilot_chats_time_stamp_user_id`, collapsed once to (window, agent, person) in a temp table. The issue's prototype asked for two `COUNT(DISTINCT ...)` in one grouping, which spools:
+
+| Query | Span | Logical reads | Elapsed (median) |
+|---|---|---|---|
+| As shipped | 28 days | 9,013 | 1.0 s |
+| | 364 days | 76,367 | 5.7 s |
+| | **392 days (the series)** | **79,029** | **5.1 s** |
+| Prototype in #645 | 28 days | 1,235,814 | 0.6 s |
+| | 364 days | 9,112,514 | 6.1 s |
+| | 392 days | 9,296,380 | 10.5 s |
+| Billing evidence | 392 days | 14,172 | 0.1 s |
+
+Both return the same figures for every window. At the span that ships, the shipped shape wins on reads (118x fewer) and elapsed time (2x faster). At 28 days the prototype is 0.4 s faster, because the temp table is a fixed cost, but it reads 137x more. The step runs beside the inventory rather than after it, and it is far inside the 90-second per-query budget. No schema change.
+
 ### Licence opportunities
 
 Ranked unlicensed candidates with their four component scores and a per-user justification safe to paste into a licence request. Unlike the licensed list, the justification genuinely **differs per row** — no two candidates reach the same score by the same route — so it stays a per-row column.
@@ -314,6 +346,7 @@ This is not "download the data" — the CSV exports already do that per list. It
 | Weekly trend | Six months of weekly data, with an active-users line chart and a stacked-area volume chart |
 | Departments and apps | Adoption by department and country, frequency/intensity, licensed vs unlicensed, usage by app, resource types |
 | Agents | Estate figures, health doughnut, and the full inventory with verdict and reason |
+| Agent growth | The 14 closed 28-day windows of the year-on-year agent growth series, oldest first, with a live chart, the separate Copilot Studio billing evidence, the sources and the caveat. Written only when the series was computed |
 | Unlicensed usage | Headline figures, habit buckets, usage by app and department |
 | Enablement plan | Each action with how many people need it |
 | Licensed users | Per-user list, auto-filtered and frozen |
