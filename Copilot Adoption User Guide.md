@@ -178,6 +178,8 @@ The inventory lists every agent seen in the last 120 days, busiest first, and ca
 
 ![The agent inventory, with a Keep / Review / Retire / New verdict per agent](media/copilot-adoption-agents-02-agent-inventory.png)
 
+**One turn, one interaction.** A turn with a Copilot Studio agent in Microsoft 365 Copilot is audited twice — once by Copilot Studio and once by Microsoft 365 Copilot — and both records are kept, but every figure on this tab counts the turn once. **Maker testing** in the Copilot Studio test pane is not agent use, so it is left out of the agent figures and verdicts; an agent that has only been tested in Copilot Studio is not listed. Details: [how a Copilot Studio agent's turns are counted](Copilot#how-a-copilot-studio-agents-turns-are-counted).
+
 ### Licence opportunities
 
 Unlicensed users ranked by how strong the case for a licence is, each with a written justification you can paste into a request. Unlike the licensed list, the justification genuinely differs per person.
@@ -313,7 +315,10 @@ Check the audit import in **Health**, and whether they hold a licence at all —
 They are defined in the analysis options rather than hard-coded, and every screen quotes the values actually used. Changing them is a code change today — but if you do, remember that two Excel snapshots are only comparable when both used the same values, which is why each file records them.
 
 **Why does the agent list not show an agent I know exists?**
-Agents appear only once they have been *used*. An agent built but never run is invisible here — and to everyone else.
+Agents appear only once they have been *used*. An agent built but never run is invisible here — and to everyone else. An agent that has only been tried in the Copilot Studio test pane is not listed either: that is its maker testing it, not anyone using it.
+
+**Why did an agent's interaction count drop after upgrading?**
+A turn with a Copilot Studio agent in Microsoft 365 Copilot used to count twice, because it is audited twice. It now counts once, for interactions imported after the upgrade (and the few days before it that the importer re-reads). See [how a Copilot Studio agent's turns are counted](Copilot#how-a-copilot-studio-agents-turns-are-counted).
 
 ---
 
