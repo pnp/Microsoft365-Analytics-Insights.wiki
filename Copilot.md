@@ -19,6 +19,7 @@ Copilot data also shows up elsewhere: [what data is collected](Data%20Collection
 * [What is tracked](#what-is-tracked) — chat, file and meeting interactions
 * [Accessed resources](#accessed-resources), [interaction contexts](#interaction-contexts) and [AI system plugins](#ai-system-plugins)
 * [Credit estimation](#credit-estimation), [app hosts](#app-hosts) and [agent type](#agent-type-who-made-it-and-what-kind-it-is) — who made an agent, and what `is_custom_agent` means
+* [How a Copilot Studio agent's turns are counted](#how-a-copilot-studio-agents-turns-are-counted) — one turn, one interaction, and maker testing
 * [Copilot usage reports](#copilot-usage-reports) — Microsoft's own official figures, from Graph
 * [Copilot AI interaction history](#copilot-ai-interaction-history-prompt-history) — prompt statistics, sentiment and keywords
 * [DLP impact on Copilot](#dlp-impact-on-copilot), including the [Copilot governance signals](#copilot-governance-signals) — jailbreak and XPIA rates, labelled content, models and plugins
@@ -162,6 +163,8 @@ The `AppHost` value indicates which Copilot surface the user was interacting wit
 
 Assist365, Bing, BashTool, DevUI, Excel, Loop, M365AdminCenter, M365App, Office, OneNote, Outlook, Planner, PowerPoint, SharePoint, Stream, Teams, VivaCopilot, VivaEngage, VivaGoals, Whiteboard, Word.
 
+A Copilot Studio agent's own runtime logs its channel instead: `m365copilot` (Microsoft 365 Copilot), `Microsoft Teams` and `Copilot Studio` (the maker's test pane). See [how a Copilot Studio agent's turns are counted](#how-a-copilot-studio-agents-turns-are-counted).
+
 ## Agent type: who made it and what kind it is
 
 Each agent is described by two separate answers, because one yes/no flag cannot hold both: an agent built in Copilot Studio as a declarative agent is **customer-built** but not **custom-engine**, and Cowork is **Microsoft's** but not declarative.
@@ -204,6 +207,44 @@ SELECT CASE is_custom_agent WHEN 1 THEN 'Customer-built' WHEN 0 THEN 'Microsoft'
        COUNT(*) AS agents
 FROM dbo.copilot_agents
 GROUP BY is_custom_agent;
+```
+
+## How a Copilot Studio agent's turns are counted
+
+*Added with issue [#699](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/699), phase 2.*
+
+One turn with a Copilot Studio agent can produce more than one audit record. The importer keeps **every** record, then lists the extra ones in `copilot_chat_duplicates`, so that every figure counts the turn **once**.
+
+| Where the agent was used | Audit records per turn | What is counted |
+|-|-|-|
+| **Microsoft 365 Copilot** | Two. The Copilot Studio runtime logs one (`AppHost` `m365copilot`, no messages), and Microsoft 365 Copilot logs another a few seconds later (`AppHost` `Office`, with the agent's name, the messages and the credit estimate). | The Microsoft 365 Copilot record. The runtime record is listed as its **twin**. The turn appears under `Office`, like every other Microsoft 365 Copilot turn, and not under `m365copilot` as well. |
+| **Teams** | One runtime record (`AppHost` `Microsoft Teams`), occasionally followed by an extra one a few seconds later (cause unknown). | The first record. A runtime record logged **within 10 seconds** of the previous one, in the same conversation with the same agent and user, is treated as part of the same turn. |
+| **Copilot Studio test pane** | One runtime record (`AppHost` `Copilot Studio`), and one each time the maker opens or reloads the agent's overview or Channels page. | **Maker testing** — see below. |
+
+**How the two Microsoft 365 Copilot records are matched.** They share only the conversation id (`CopilotEventData.ConversationId`); their thread ids differ. A runtime record and a Microsoft 365 Copilot record are a pair when they have the same agent, the same user and the same conversation, and the Microsoft 365 Copilot record was logged within **2 minutes** after the runtime record (or up to 5 seconds before it, for clock skew). Microsoft 365 Copilot's record has been seen 3–8 seconds after its twin, so 2 minutes leaves room for a slow answer. Pairs are **one-to-one**, and each record pairs with the nearest candidate, so several quick prompts in one conversation pair turn for turn. It doesn't matter whether the two records arrive in the same import cycle or in different ones, in either order, or are re-imported: whichever arrives second completes the pair, and nothing already paired is paired again.
+
+**What still counts in full.** A runtime record with no twin — Teams, the test pane, or a Microsoft 365 Copilot turn whose other record hasn't been imported yet — always counts. If its twin arrives in a later cycle, the turn's count moves from `m365copilot` to `Office`.
+
+**Accessed resources and DLP blocks** are counted once per turn too. Both records of a pair can list the same resource (a web-search result has been seen on both), and both can carry the same Copilot DLP block. A resource or block that only one record lists still counts.
+
+**Maker testing.** Chats in the Copilot Studio test pane (`AppHost` `Copilot Studio`) are kept, but they are left out of every **agent** figure — agent users, interactions, active days, apps used, the Keep / Review / Retire verdict, Top agents, agents used per person — and out of the **"by app"** charts and **licence activity**. Copilot Studio's own Monitor page leaves test-panel activity out of its analytics for the same reason. A maker's test chats still count as Copilot use in their own interactions and active days. An agent that has only ever been tested is not in the agent inventory.
+
+> **Interactions imported before this change are not paired.** Their conversation id was not stored, so a Microsoft 365 Copilot turn imported earlier still counts twice. The importer fills in the conversation id of any event it re-reads within its look-back window (`DaysBeforeNowToDownload`), so the last few days before the upgrade are paired as well.
+
+> **A trade-off to be aware of in Teams.** A genuine second prompt sent within 10 seconds of the previous one in the same Teams conversation is counted as part of the previous turn. That needs the first answer, and the user's next prompt, inside 10 seconds, so it is rare; counting the extra record as a turn would overcount every conversation it appears in.
+
+To see how much this affects your own tenant, run against your database (don't post the results publicly):
+
+```sql
+-- Extra audit records, by reason: 1 = runtime twin of a Microsoft 365 Copilot record, 2 = extra runtime record
+SELECT reason, COUNT_BIG(*) AS records
+FROM dbo.copilot_chat_duplicates
+GROUP BY reason;
+
+-- Maker testing in the Copilot Studio test pane
+SELECT COUNT_BIG(*) AS test_pane_interactions
+FROM dbo.copilot_chats
+WHERE app_host = N'Copilot Studio';
 ```
 
 ## Fuller audit-field capture
@@ -287,7 +328,8 @@ All Copilot data is stored in the tables documented in the [Database Schema](Dat
 
 | Table | Purpose |
 |-|-|
-| `copilot_chats` | Core interaction record: app host, agent, credit estimate, thread ID, client region, log version. Links to `audit_events`. |
+| `copilot_chats` | Core interaction record: app host, agent, credit estimate, thread ID, conversation ID, client region, log version. Links to `audit_events`. |
+| `copilot_chat_duplicates` | The audit records that are an extra record of a turn counted on another record — see [how a Copilot Studio agent's turns are counted](#how-a-copilot-studio-agents-turns-are-counted). |
 | `copilot_event_files` | File context: name, extension, URL, site. First file context only. |
 | `copilot_event_meetings` | Meeting context: links to `online_meetings`. First meeting context only. |
 | `copilot_event_contexts` | **Every** context on the interaction, unresolved and verbatim. |
