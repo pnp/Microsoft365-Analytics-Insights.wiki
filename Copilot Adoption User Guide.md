@@ -323,6 +323,7 @@ Agents appear only once they have been *used*. An agent built but never run is i
 
 - [Copilot analytics](Copilot) — what Copilot data is collected, and when
 - [Copilot Adoption Tool](Copilot-Adoption-Tool) — the specification and design principles
+- [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison) — an optional Analyst-view comparison of one named leadership group with the tenant (totals only)
 - [Agent costs](Agent%20Costs) — what your Copilot Studio agents cost, and what they were charged for
 
 **Elsewhere**

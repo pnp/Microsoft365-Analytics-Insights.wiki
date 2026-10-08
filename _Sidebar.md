@@ -15,6 +15,7 @@
   * [DLP impact on Copilot](Copilot#dlp-impact-on-copilot)
 * [Copilot Adoption Tool](Copilot%20Adoption%20Tool)
   * [User guide](Copilot%20Adoption%20User%20Guide)
+  * [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison)
 * [Agent costs](Agent%20Costs)
 
 ### Getting started
