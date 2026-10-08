@@ -60,14 +60,26 @@ For app-only access, **Option A** below is the least-privilege starting point. A
 In builds containing **Administration → Copilot Studio billing connection**, connect an administrator
 when the consumption routes refuse app-only access:
 
-1. Register `https://<portal-host>/signin-agent-costs` as a **Web** redirect URI on the runtime app
-   registration. Keep the portal's existing sign-in URI.
-2. Configure and grant admin consent to the delegated permissions exposed by **Power Platform API**
-   (public application ID `8578e004-a5c6-46e7-913e-12f58912df43`). Use the publisher's permissions for your
-   tenant, not a similarly named legacy API. The flow requests
-   `https://api.powerplatform.com/.default` and OpenID/offline scopes.
-   The entitlement API reference documents `.default`, not a `Licensing.Read` permission; there is no
-   invented licensing scope or guarantee that an allocation permission alone permits consumption.
+1. Open **Microsoft Entra ID → App registrations → your runtime app → Authentication → Add a platform → Web**
+   (or add a URI to its existing Web platform). Register `https://<portal-host>/signin-agent-costs`.
+   The callback is the configured **WebAppURL**, without its trailing slash, plus `/signin-agent-costs`.
+   Register a separate callback for each hosted slot or local instance you use. For a synthetic local
+   example with `WebAppURL=https://localhost:44400/`, add `https://localhost:44400/signin-agent-costs`.
+   Copy the actual local callback from the error/request rather than copying this example's port.
+   Keep the existing portal and Teams callbacks. This is a **Web** callback, not SPA or mobile/desktop.
+   Do not include a hash route, query string or trailing slash after `signin-agent-costs`.
+2. Open **API permissions → Add a permission → APIs my organization uses** and search by the public
+   application ID `8578e004-a5c6-46e7-913e-12f58912df43` (**Power Platform API**).
+   Select **Delegated permissions**, add **CopilotStudio.Licenses.Read** (Read Copilot Studio Licenses)
+   and **EnvironmentManagement.Environments.Read** (Read Environments), then select
+   **Grant admin consent for your organization** and confirm their granted status.
+   These are read-only delegated permissions advertised by that API; do not choose application
+   permissions or a similarly named legacy resource. If a permission is unavailable in your tenant,
+   consult Microsoft rather than substituting a write permission.
+   The flow requests `https://api.powerplatform.com/.default` and `openid profile offline_access`:
+   `.default` uses the configured delegated permissions; it is not itself a permission to add.
+   The entitlement reference does not document a `Licensing.Read` scope. The connection's consumption
+   probe checks actual billing access; configuring a resource does not guarantee that access.
    See [Microsoft's authentication setup](https://learn.microsoft.com/power-platform/admin/programmability-authentication-v2)
    and [the endpoint reference](https://learn.microsoft.com/rest/api/power-platform/licensing/entitlement-insight/get-tenant-resources-across-environments).
 3. Configure the existing `Storage` connection string and Table service access for both portal and
@@ -105,6 +117,21 @@ matching current credit stamp to force a retry.
 This requires upgrading to a build with the connection page and configuring/authorizing it afterwards.
 Synthetic tests validate the flow; access for a particular deployment still needs its own administrator's
 successful connection and subsequent importer run.
+
+### Connection setup troubleshooting
+
+| Error / symptom | Meaning | Action |
+|---|---|---|
+| **AADSTS650057: Invalid resource** for `https://api.powerplatform.com` | The runtime app has not configured that API as a requested resource. The service principal's Power Platform Reader role is a separate grant. | Add the delegated permissions and grant admin consent in step 2, then start a fresh Connect attempt. |
+| **AADSTS50011: redirect URI does not match** | The callback sent by this instance is not registered on the runtime app. A hosted callback does not configure a local development callback. | Add the exact URI shown in the error under **Authentication → Web**. Check scheme, host, local port, path and configured `WebAppURL`; retain the other callbacks. If a hosted instance sends localhost, correct that instance's `WebAppURL` instead of authorizing localhost for it. Retry Connect. |
+| Consent required / administrator approval required | The API permissions exist but the required consent has not been granted. | Have an authorized Entra administrator grant consent; reconnect after the change. |
+| Account mismatch / access refused | The selected billing account differs from the portal administrator, lacks portal Administration or cannot read consumption. | Sign in and connect with the same authorized account; check its Power Platform billing access. |
+| Storage unavailable / reconnect required | Durable credential storage or token renewal failed. | Check the shared Storage/Table access, runtime encryption credential, consent and Conditional Access. Do not paste tokens into app settings or bypass policy. |
+
+After connecting, refresh the connection status and confirm the next credit import succeeds on the
+Health / Agent Costs pages. A successful Entra sign-in alone does not prove billing API access or a
+completed import. Neither new callback registration nor delegated permission consent needs a new SQL
+migration. Entra registration changes alone do not require redeploying the application.
 
 ### Option A — assign a Power Platform role (least privilege, try first)
 
