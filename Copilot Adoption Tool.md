@@ -460,7 +460,7 @@ Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot das
 - **Time-to-first-value and time-to-habit by onboarding cohort.**
 - **Agent depth** — per-agent credit consumption and adoption curve on top of the existing Keep/Review/Retire inventory.
 - **Shadow / third-party AI usage** — the "paying twice for AI" signal. Our importer currently handles `CopilotInteraction` only; `ConnectedAIAppInteraction` / `AIAppInteraction` are separate ingestible operations.
-- **Structured survey / NPS ingestion** for sentiment — structured input only, never generative text (see below).
+- **Survey comparison guidance** — compare approved, aggregated employee-survey results with the adoption workbook outside the product; see [Pairing usage with an employee survey](Copilot-Adoption-User-Guide#pairing-usage-with-an-employee-survey). Survey ingestion and individual-response linkage are not part of this feature.
 
 ### Deliberately rejected
 

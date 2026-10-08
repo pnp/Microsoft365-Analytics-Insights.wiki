@@ -19,6 +19,7 @@ How to use the **Copilot Adoption** area of the admin site to decide who should 
 - [Your first fifteen minutes](#your-first-fifteen-minutes)
 - [The tabs](#the-tabs)
 - [Three things people actually use it for](#three-things-people-actually-use-it-for)
+- [Pairing usage with an employee survey](#pairing-usage-with-an-employee-survey)
 - [Reading the charts](#reading-the-charts)
 - [The Excel report](#the-excel-report)
 - [Glossary](#glossary)
@@ -226,6 +227,32 @@ Each method is its own expandable section. Below, *How the engagement score is c
 4. Compare. The **Report** sheet in each file records the period and every threshold used, so you can prove the two are comparable.
 
 > **Check the thresholds match.** The tuning is adjustable. If someone changed a band boundary between the two runs, "adoption went up" might just mean the bar moved. Both files record what they used.
+
+---
+
+## Pairing usage with an employee survey
+
+Usage shows what people did; a survey can explain what they experienced. Low usage alone cannot establish whether someone lacks training, manager support, permission to change their work, or a useful scenario. High usage cannot establish output quality or business value.
+
+**The product does not import survey responses or join them to individual usage.** Keep the survey in your organisation's approved survey system, such as Viva Glint, Viva Pulse or Microsoft Forms, and compare its aggregate results with the adoption workbook outside this product.
+
+### A repeatable comparison
+
+1. Agree the purpose with your privacy and employee-representative teams. Explain what is collected, who can read the results, how long they are retained, and that individual responses will not be matched to Copilot activity. Do not assume a form is anonymous: check its identity-recording settings and reporting access.
+2. Pick a small, consistent set of questions. For example, ask whether people know a useful Copilot scenario for their work, receive manager support to try it, can verify its output, and feel able to change a working practice. These are suggested local questions, not the Work Trend Index's validated questionnaire.
+3. Record the exact wording, answer scale and survey dates. Ask the same questions before and after an enablement programme. Use a reporting period aligned with the survey's recall period and keep the adoption settings, licence population and report filters comparable.
+4. Export the adoption workbook for each period. In the survey tool, export only department-level or other approved aggregate results, with respondent counts and the eligible population. Do not export names, email addresses, identifiers or free-text responses for this comparison.
+5. Show a survey cohort only when it has at least **10 respondents**, or the survey tool's stricter minimum. This is guidance for the comparison, not a configurable product setting. Small groups, unusual roles and combinations of filters may still identify people; suppress those results and complementary groups that would reveal them by subtraction.
+6. Put the two sources side by side. Keep each denominator visible: survey percentages describe respondents; adoption percentages describe the report's eligible users. Report response rates and changed cohort membership rather than treating the two populations as identical.
+
+| Pattern | What to investigate, not conclude |
+|---|---|
+| Low usage, low confidence | Whether useful scenarios, access or training are missing |
+| Low usage, strong confidence | Whether the work needs Copilot, whether licences cover the right people, and whether the reporting period is representative |
+| High usage, weak confidence in output | Verification practices and scenario-specific coaching; volume is not evidence of quality |
+| Usage and reported manager support both increase | Whether the programme helped; concurrent changes and response bias still prevent a causal claim |
+
+The [2026 Work Trend Index](https://www.microsoft.com/en-us/worklab/work-trend-index/2026/annual-report) provides context for organisational readiness and manager support. Its survey-based readiness findings are not interchangeable with this tool's telemetry or a local questionnaire. Do not present a local comparison as the Work Trend Index readiness index, or claim that an adoption-score change proves productivity improved.
 
 ---
 
