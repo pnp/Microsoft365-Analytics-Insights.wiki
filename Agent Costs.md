@@ -21,11 +21,11 @@ Read this before promising anyone a chargeback report.
 |---|---|
 | Which agent cost the most? | **Yes.** Per agent, per environment, per day. |
 | What was it charged *for*? | **Yes.** Billing feature, AI model, tool invoked, knowledge source, channel. |
-| Which *person* spent Copilot Studio credits? | **Yes, where your tenant's API supports it** — Microsoft added per-user reporting to the licensing API in July 2026. These are Microsoft's own figures; nothing is estimated or shared out. People are shown **by name (UPN)** — see the note below. |
+| Which *person* spent Copilot Studio credits? | **Yes, with a connected billing administrator.** These are Microsoft's own figures; nothing is estimated or shared out. People are shown **by name (UPN)** — see the note below. |
 | Which *person* caused an Azure charge? | **No, and this can never be added.** Azure bills by resource. No Azure billing report — including the full cost export — records who caused a charge. |
 | What did Microsoft Cowork cost? | **Probably not here.** See [Microsoft Cowork](#microsoft-cowork) below. |
 
-> **The per-agent and per-person figures come from different Microsoft endpoints.** One is not a breakdown of the other, so their totals will not always match exactly. The portal says so on the page.
+> **Per-agent figures are derived from the per-person data.** They cover only consumption Microsoft attributes to a person; the capacity tile's tenant total is authoritative. See [Connect a billing administrator](#connect-a-billing-administrator).
 
 > **People are matched to your directory automatically.** Microsoft's per-user report identifies each person by their Entra object ID (a GUID). The importer matches that against the object ID it already stores for every user it has imported, so the report shows the person's user principal name. Anyone it cannot match — most often somebody deleted from the directory, or created since the last user import — is shown as **"Unresolved user"** with the raw GUID, and **their credits are still counted**. Unresolved people are retried automatically on later import cycles, so a new starter normally resolves on the next run without you doing anything. Name resolution uses the **same Graph permission the user import already holds** — it needs no extra grant. To identify a GUID yourself, look it up in **Microsoft Entra ID → Users → search by Object ID**.
 > **The per-agent "people" counts cannot be added up.** Microsoft reports a distinct-user *count* per billed line. The same person appears under every agent they used, so summing those counts would report more users than you employ. The portal only ever shows the maximum, labelled "busiest slice".
@@ -38,7 +38,7 @@ Both imports use the **runtime** app registration you already created ([App regi
 
 | Import | Extra grant needed | Who can grant it |
 |---|---|---|
-| Copilot Studio credits | App-only: Power Platform Reader for the runtime service principal. Delegated: runtime app's Power Platform API consent and an administrator with billing access | Power Platform / Entra administrator |
+| Copilot Studio credits | Consumption: runtime app's Power Platform API consent and a connected administrator with billing access. Capacity: Power Platform Reader for the runtime service principal (app-only) | Power Platform / Entra administrator |
 | Azure costs | `Cost Management Reader` on each scope you want to read | Owner / User Access Administrator on that scope (or a billing admin for EA/MCA) |
 
 ---
@@ -53,24 +53,27 @@ A refusal can include:
 {"code":"ForbiddenAccess","message":"Caller is not an authorized app. Tenant '<your-tenant-id>'."}
 ```
 
-For app-only access, **Option A** below is the least-privilege starting point. A verified Reader assignment or legacy registration does not establish that the consumption routes accept that identity. Do not repeatedly recreate assignments or grant broader roles just because a request returns 403.
+For app-only access, **Option A** below is the least-privilege starting point, and it is only needed for the **capacity** read: Microsoft refuses app-only access to every consumption route, so consumption needs the connected administrator below. Do not repeatedly recreate assignments or grant broader roles just because a consumption request returns 403.
 
 ### Connect a billing administrator
 
-**Known service restriction:** delegated sign-in is not a proven remedy for per-agent consumption
-access. In [Power CAT's upstream issue](https://github.com/microsoft/Power-CAT-Copilot-Studio-Kit/issues/855),
-the Microsoft maintainer reports that resource-consumption endpoints are restricted to internal
-Microsoft clients such as PPAC, including Power Platform API operations and Admins V2 actions.
-PPAC success with a signed-in administrator does not establish that a customer-owned application
-can make the same request. Capacity or per-user success does not prove per-agent access either.
-The connection below deliberately refuses publication if the per-agent probe is denied; it does not
-save a partially working connection or bypass Microsoft's client restrictions. Until Microsoft supplies
-a supported replacement, use PPAC's manual export for per-agent credits. No manual-export ingestion
-is provided by this feature.
+**How it works.** Microsoft restricted the tenant-wide per-agent consumption route to its own clients
+([Power CAT issue](https://github.com/microsoft/Power-CAT-Copilot-Studio-Kit/issues/855)), and it refuses the
+runtime app's app-only identity on every consumption route. So:
 
-In builds containing **Administration → Copilot Studio billing connection**, connect an administrator
-only where Microsoft permits that application's delegated consumption access:
+- **Consumption needs a connected billing administrator** (this section). The importer reads each day's
+  per-person consumption, then each active person's per-agent consumption, and adds those up per agent.
+  The per-agent "people" figure is the number of distinct people contributing.
+- **Capacity works app-only** and is imported with or without a connection. With no connection the
+  importer makes no consumption calls and the portal shows an informational "connection required" message,
+  not an error.
+- **Caveat:** per-agent figures cover only consumption Microsoft attributes to a person. Anything it does not
+  attribute to a user is not visible through any permitted API; the capacity tile's tenant total remains authoritative.
+- **API volume:** about *window days (default 7) × daily active Copilot Studio users* calls per daily cycle
+  (10,000 daily users is roughly 70,000 calls), at bounded concurrency with automatic throttle retry.
+- Per-agent figures are tenant-wide; per-person rows follow your user-group filter.
 
+Connecting requires **Administration → Copilot Studio billing connection**:
 1. Open **Microsoft Entra ID → App registrations → your runtime app → Authentication → Add a platform → Web**
    (or add a URI to its existing Web platform). Register `https://<portal-host>/signin-agent-costs`.
    The callback is the configured **WebAppURL**, without its trailing slash, plus `/signin-agent-costs`.
@@ -109,11 +112,10 @@ no browser-only connection and no in-memory credential fallback when Storage is 
 **Reconnect required** means renewal or delegated billing access was refused: check account access,
 consent, refresh expiry/revocation and Conditional Access, then reconnect. Transient token/Storage
 failures preserve the connection. Changing the runtime encryption credential can require reconnection.
-An endpoint-specific refusal of the best-effort per-user read is reported separately: it does not disable
-an independently working aggregate consumption connection.
+An endpoint-specific refusal is reported on the Agent Costs page and asks for a reconnect.
 The flow does not bypass policies that require another interactive sign-in.
 
-**Disconnect** changes future consumption imports back to app-only access where supported; it does not
+**Disconnect** stops consumption imports (the portal shows "connection required"); it does not
 revoke Entra consent, remove imported figures or cancel an already-running import. Azure Cost Management
 and the Copilot Studio **capacity** read remain app-only throughout.
 
@@ -137,7 +139,7 @@ successful connection and subsequent importer run.
 | **AADSTS50011: redirect URI does not match** | The callback sent by this instance is not registered on the runtime app. A hosted callback does not configure a local development callback. | Add the exact URI shown in the error under **Authentication → Web**. Check scheme, host, local port, path and configured `WebAppURL`; retain the other callbacks. If a hosted instance sends localhost, correct that instance's `WebAppURL` instead of authorizing localhost for it. Retry Connect. |
 | Consent required / administrator approval required | The API permissions exist but the required consent has not been granted. | Have an authorized Entra administrator grant consent; reconnect after the change. |
 | Account mismatch / access refused | The selected billing account differs from the portal administrator, lacks portal Administration or cannot read consumption. | Sign in and connect with the same authorized account; check its Power Platform billing access. |
-| **Microsoft refused the administrator's consumption read** after valid sign-in and consent | The per-agent verification request returned 401/403. The resource route may be restricted to Microsoft's internal clients, even when the account can read it in PPAC and capacity/per-user routes work in the custom app. | Do not repeatedly add permissions or grant write/admin roles. Ask Microsoft for a supported customer-accessible per-agent consumption API; use PPAC manual export meanwhile. The previous connection is preserved. |
+| **Microsoft refused the administrator's consumption read** after valid sign-in and consent | The verification request (the per-person `/users` read) returned 401/403. | Check consent on the delegated permissions, the account's Power Platform billing access and Conditional Access; do not grant write/admin roles. The previous connection is preserved. |
 | Storage unavailable / reconnect required | Durable credential storage or token renewal failed. | Check the shared Storage/Table access, runtime encryption credential, consent and Conditional Access. Do not paste tokens into app settings or bypass policy. |
 
 After connecting, refresh the connection status and confirm the next credit import succeeds on the
@@ -327,13 +329,9 @@ The **Agent costs** page surfaces the same information in plain English, and the
 
 The runtime service principal has a valid token but has not been authorised inside Power Platform. See [Configuring Power Platform access](#configuring-power-platform-access). This is by far the most common cause of an empty Copilot Studio credit report.
 
-### The per-agent figures import, but there are no per-person figures
+### Consumption is not importing / no per-person figures
 
-The per-user routes are newer than the rest of the licensing API. If your tenant cannot serve them, the import records the failure against `CopilotStudioUserCredits` and **carries on** — the per-agent figures are unaffected and are still recorded as up to date.
-
-This is intentional. In testing against a live tenant, an unusable per-user route returned a persistent HTTP 500 rather than a clean "not found", so the import treats that read as best-effort rather than letting it block everything else.
-
-Check the `CopilotStudioUserCredits` row in `agent_cost_import_log` for the reason.
+Per-agent and per-person figures both come from the delegated per-person reads, so both need a connected billing administrator. With none connected the portal shows "connection required" and the capacity figures still import. If a connection exists, check the `CopilotStudioCredits` and `CopilotStudioUserCredits` rows in `agent_cost_import_log` for the reason; a refusal means reconnecting (see above).
 
 ### The Azure import is enabled but nothing appears
 
