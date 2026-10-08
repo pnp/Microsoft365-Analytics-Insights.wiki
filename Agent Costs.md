@@ -99,17 +99,19 @@ Connecting requires **Administration → Copilot Studio billing connection**:
 3. Configure the existing `Storage` connection string and Table service access for both portal and
    importer. The runtime identity needs **Storage Table Data Contributor** when using Entra authentication.
 4. Sign in to the portal with **Portal.Administration** and Power Platform Administrator or equivalent
-   billing access. Connect the **same account**. The server verifies renewal and a consumption read before storing
-   the connection. A failed attempt leaves the previous connection unchanged.
-5. Enable the Copilot Studio credit import toggle. The next importer cycle can retry immediately instead
-   of waiting behind the previous daily authorization-failure stamp.
+   billing access. Open **Administration > Copilot Studio billing connection** and click **Connect or
+   reconnect an administrator**, signing in with the **same account**. Before saving, the portal checks
+   that Microsoft lets the account read Copilot Studio usage. A failed attempt leaves any previous
+   connection in place.
+5. Make sure **Copilot Studio credits** is switched on in the installer. After a new connection, usage is
+   imported at the next scheduled importer run - you don't have to wait until the next day.
 
 The deployment shares one connection, not one per reader. Its MSAL token cache is encrypted and
 authenticated in **AnalyticsState / AgentCostDelegatedAuth**, using the runtime secret or certificate.
 Tokens never appear on the status page or in its API responses. There is no SQL/config-schema change,
 no browser-only connection and no in-memory credential fallback when Storage is absent or unavailable.
 
-**Reconnect required** means renewal or delegated billing access was refused: check account access,
+**Reconnect needed** means renewal or delegated billing access was refused: check account access,
 consent, refresh expiry/revocation and Conditional Access, then reconnect. Transient token/Storage
 failures preserve the connection. Changing the runtime encryption credential can require reconnection.
 An endpoint-specific refusal is reported on the Agent Costs page and asks for a reconnect.
@@ -139,8 +141,8 @@ successful connection and subsequent importer run.
 | **AADSTS50011: redirect URI does not match** | The callback sent by this instance is not registered on the runtime app. A hosted callback does not configure a local development callback. | Add the exact URI shown in the error under **Authentication → Web**. Check scheme, host, local port, path and configured `WebAppURL`; retain the other callbacks. If a hosted instance sends localhost, correct that instance's `WebAppURL` instead of authorizing localhost for it. Retry Connect. |
 | Consent required / administrator approval required | The API permissions exist but the required consent has not been granted. | Have an authorized Entra administrator grant consent; reconnect after the change. |
 | Account mismatch / access refused | The selected billing account differs from the portal administrator, lacks portal Administration or cannot read consumption. | Sign in and connect with the same authorized account; check its Power Platform billing access. |
-| **Microsoft refused the administrator's consumption read** after valid sign-in and consent | The verification request (the per-person `/users` read) returned 401/403. | Check consent on the delegated permissions, the account's Power Platform billing access and Conditional Access; do not grant write/admin roles. The previous connection is preserved. |
-| Storage unavailable / reconnect required | Durable credential storage or token renewal failed. | Check the shared Storage/Table access, runtime encryption credential, consent and Conditional Access. Do not paste tokens into app settings or bypass policy. |
+| **The account signed in, but Microsoft wouldn't let it read Copilot Studio usage** | The verification request (the per-person `/users` read) returned 401/403. | Check consent on the delegated permissions, the account's Power Platform billing access and Conditional Access; do not grant write/admin roles. The previous connection is preserved. |
+| Storage unavailable / reconnect needed | Durable credential storage or token renewal failed. | Check the shared Storage/Table access, runtime encryption credential, consent and Conditional Access. Do not paste tokens into app settings or bypass policy. |
 
 After connecting, refresh the connection status and confirm the next credit import succeeds on the
 Health / Agent Costs pages. A successful Entra sign-in alone does not prove billing API access or a
