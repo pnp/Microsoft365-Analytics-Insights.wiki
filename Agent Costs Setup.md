@@ -158,7 +158,22 @@ Only the **Verified** message confirms that the enterprise application has the r
 
 **If the POST returns HTTP 409 / `Conflict`:** an existing assignment is one possible explanation, but the generic message does not establish the cause. The script rechecks the assignment. If it verifies the matching reader assignment at tenant scope, continue to the import check in step 5. Otherwise keep the response and any request/correlation ID privately and raise a persistent conflict with Microsoft support. Do not delete existing assignments or grant a broader role just to bypass the error.
 
-> **A 401 or 403 does not always mean a missing role.** Microsoft has not confirmed that the licensing endpoints this import reads accept an application-only token, and its authentication guidance says the Power Platform API uses delegated permissions only for users. If the role is assigned and the import still fails, the API may currently require a signed-in administrator. In that case switch the import off. No other import is affected.
+### Role verified, but the import still returns 401 or 403
+
+**A verified role assignment is not a successful licensing API test.** The script above verifies the assignment through the Authorization API, using the signed-in administrator. The importer reads different endpoints under `/licensing/entitlements/MCSMessages`, using the runtime app's own identity.
+
+[Microsoft's authentication guidance](https://learn.microsoft.com/en-us/power-platform/admin/programmability-authentication-v2) explicitly supports service-principal authentication through Power Platform RBAC. Its statement that Entra API permissions are delegated-only does **not** mean that the whole API requires a signed-in user. However, assigning a role does not establish that these specific licensing endpoints will accept the runtime app's request.
+
+| Import response | What it establishes | Next check |
+|-|-|-|
+| **401 Unauthorized** | The API did not accept authentication; the status alone does not identify why. | Check the runtime app's tenant and token audience (`https://api.powerplatform.com`). |
+| **403 Forbidden** | The request was refused; it does not establish a missing role or an application-only restriction. | Verify reader at tenant scope for the **same enterprise application and tenant the deployed importer uses**. If already verified, do not repeat the assignment or grant a broader role blindly. |
+
+If the verified assignment matches the deployed identity and requests still fail, test the **failing licensing endpoint using that runtime app's token**, not just the role-assignment endpoint with an administrator's token. Retain the API response and any request/correlation ID privately for Microsoft support. This distinguishes an identity/configuration mismatch from an endpoint-specific access restriction or API defect; neither can be inferred from the HTTP status alone. Never share tokens or authorization headers, and do not paste tenant-specific responses into public issues.
+
+Older builds emit the same "assign the reader role" advice for every 401/403 and suggest the API may require a signed-in administrator. Those are generic suggestions, **not a diagnosis based on an inspected assignment or Microsoft's response body**. Updated builds distinguish 401 from 403 and explain what remains unverified.
+
+To stop repeated failures while investigating, set `CopilotStudioCredits=False` in `ImportJobSettings`, keeping the other flags, and restart the App Service. This disables only the Copilot Studio credit import; audit/activity imports and the separate Azure cost import are unaffected. It does not fix the underlying refusal.
 
 Optional App Service application settings:
 
@@ -221,7 +236,7 @@ After one import cycle, open **Insights → Agent costs**. If the page is empty 
 | Message | What to do |
 |-|-|
 | Neither agent cost import is switched on | Do step 1. |
-| Copilot Studio credit import is failing | Check the role in step 2, or whether Microsoft is refusing application-only access. |
+| Copilot Studio credit import is failing | Read the recorded error and follow the 401/403 checks in step 2. A verified role alone does not prove licensing endpoint access. |
 | Import ran but found no billed agent usage | Normal for a tenant with no Copilot Studio agents, or none that have used credits yet. |
 | Azure cost import is failing, or has not stored anything yet | Check the role in step 3b and `AzureCostScopes` in step 3c. |
 | Query matched no spend | The meter filter matches nothing. Compare it with a cost export from the same scope. |
