@@ -57,8 +57,19 @@ For app-only access, **Option A** below is the least-privilege starting point. A
 
 ### Connect a billing administrator
 
+**Known service restriction:** delegated sign-in is not a proven remedy for per-agent consumption
+access. In [Power CAT's upstream issue](https://github.com/microsoft/Power-CAT-Copilot-Studio-Kit/issues/855),
+the Microsoft maintainer reports that resource-consumption endpoints are restricted to internal
+Microsoft clients such as PPAC, including Power Platform API operations and Admins V2 actions.
+PPAC success with a signed-in administrator does not establish that a customer-owned application
+can make the same request. Capacity or per-user success does not prove per-agent access either.
+The connection below deliberately refuses publication if the per-agent probe is denied; it does not
+save a partially working connection or bypass Microsoft's client restrictions. Until Microsoft supplies
+a supported replacement, use PPAC's manual export for per-agent credits. No manual-export ingestion
+is provided by this feature.
+
 In builds containing **Administration → Copilot Studio billing connection**, connect an administrator
-when the consumption routes refuse app-only access:
+only where Microsoft permits that application's delegated consumption access:
 
 1. Open **Microsoft Entra ID → App registrations → your runtime app → Authentication → Add a platform → Web**
    (or add a URI to its existing Web platform). Register `https://<portal-host>/signin-agent-costs`.
@@ -126,6 +137,7 @@ successful connection and subsequent importer run.
 | **AADSTS50011: redirect URI does not match** | The callback sent by this instance is not registered on the runtime app. A hosted callback does not configure a local development callback. | Add the exact URI shown in the error under **Authentication → Web**. Check scheme, host, local port, path and configured `WebAppURL`; retain the other callbacks. If a hosted instance sends localhost, correct that instance's `WebAppURL` instead of authorizing localhost for it. Retry Connect. |
 | Consent required / administrator approval required | The API permissions exist but the required consent has not been granted. | Have an authorized Entra administrator grant consent; reconnect after the change. |
 | Account mismatch / access refused | The selected billing account differs from the portal administrator, lacks portal Administration or cannot read consumption. | Sign in and connect with the same authorized account; check its Power Platform billing access. |
+| **Microsoft refused the administrator's consumption read** after valid sign-in and consent | The per-agent verification request returned 401/403. The resource route may be restricted to Microsoft's internal clients, even when the account can read it in PPAC and capacity/per-user routes work in the custom app. | Do not repeatedly add permissions or grant write/admin roles. Ask Microsoft for a supported customer-accessible per-agent consumption API; use PPAC manual export meanwhile. The previous connection is preserved. |
 | Storage unavailable / reconnect required | Durable credential storage or token renewal failed. | Check the shared Storage/Table access, runtime encryption credential, consent and Conditional Access. Do not paste tokens into app settings or bypass policy. |
 
 After connecting, refresh the connection status and confirm the next credit import succeeds on the
