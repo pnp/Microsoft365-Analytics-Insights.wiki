@@ -21,6 +21,7 @@ How to use the **Copilot Adoption** area of the admin site to decide who should 
 - [Three things people actually use it for](#three-things-people-actually-use-it-for)
 - [Reading the charts](#reading-the-charts)
 - [The Excel report](#the-excel-report)
+- [Changing the score weights and adoption levels](#changing-the-score-weights-and-adoption-levels)
 - [Glossary](#glossary)
 - [Warnings you might see](#warnings-you-might-see)
 - [FAQ](#faq)
@@ -262,6 +263,29 @@ The **Excel report** button exports the whole thing: twelve sheets with **live, 
 
 ---
 
+## Changing the score weights and adoption levels
+
+An administrator can tune two things for the whole tenant from **Administration → Manage → Copilot Adoption settings**. The page needs the **Administration** permission (the `Portal.Administration` app role — see [Portal permissions](Portal%20Permissions)); readers of the report do not need it.
+
+| Setting | Default | Rule |
+|---|---|---|
+| **Frequency / depth / breadth weights** | 50% / 30% / 20% | Whole percentages from 0 to 100 that must add up to exactly 100 |
+| **Developing / Established / Champion thresholds** | 25 / 50 / 75 | Whole scores with 1 ≤ Developing < Established < Champion ≤ 100. Trialling is everything below Developing |
+
+Nothing else is configurable here. The Established threshold is also the "habitual users" line, so moving it moves the habit rate. Cowork tiers keep their own fixed thresholds, but because they are applied to the engagement score, changing the weights can still move someone between Cowork tiers.
+
+**When a change applies.** On the **next** report or export requested on **any** web server — there is no propagation delay, and no restart. A report already open in a browser keeps the settings it was calculated with until it is refreshed. **Reset to defaults** puts all six values back to 50/30/20 and 25/50/75.
+
+**How readers can tell.** While any value differs from its default, every tab of the report shows a banner with the values in use and the defaults; the **How this is calculated** tab always says which settings it documents; and the Excel export's *Settings* sheet notes each customised value with its default. The report never names who made the change.
+
+**History.** The page lists the last 50 changes: when, who (the administrator's sign-in name), and the old and new value of each field. Two administrators saving at the same moment cannot overwrite each other: one save wins and the other is told *"Another administrator changed these settings while you were editing. Reload to see their changes, then try again."* — so every history entry's old values are exactly what was in force before it.
+
+**Where they are stored.** In the `CopilotAdoptionSettings` partition of the solution's `AnalyticsState` Azure table (the `Storage` connection string). There is no database change. Without a Storage connection string the page shows the defaults read-only and refuses to save. If the settings exist but cannot be read (Storage unreachable, access refused), the report **refuses** with *"The Copilot Adoption score settings couldn't be read, so this report isn't available right now."* (HTTP 503, code `copilotAdoptionSettingsUnavailable`) rather than quietly scoring with the defaults — fix Storage access and refresh. Deleting the `CopilotAdoptionSettings` row is equivalent to a reset, but loses the history.
+
+**Anonymous usage statistics are not affected.** If usage statistics are enabled, the weekly anonymised adoption figures are always calculated with the default weights and thresholds so that they mean the same thing for every tenant; on a tenant with customised settings they can differ from what the report shows.
+
+---
+
 ## Glossary
 
 | Term | Meaning |
@@ -269,12 +293,12 @@ The **Excel report** button exports the whole thing: twelve sheets with **live, 
 | **Licensed users** | People holding at least one SKU classified as a Microsoft 365 Copilot licence. The true licence count |
 | **Analysed / scored users** | The licensed users this run actually scored. The same as above unless a very large tenant hit the analysis row cap — every rate is of *this* number, and the page says so when they differ |
 | **Active** | At least one Copilot interaction in the period. A deliberately low bar |
-| **Habitual** | Engagement of 50+ — Copilot is part of the working week. **This is the figure that tracks value.** Note it is the *weighted* score, not simply "opens it often" |
+| **Habitual** | Engagement at or above the Established threshold (50 by default) — Copilot is part of the working week. **This is the figure that tracks value.** Note it is the *weighted* score, not simply "opens it often" |
 | **Dormant** | Used Copilot before this period, but not once inside it. Needs a conversation |
 | **Never used** | No Copilot activity at all in the history window. Needs onboarding, or the licence back |
 | **Reclaimable licences** | Dormant + never used |
-| **Engagement score** | 0–100 from frequency (50%), depth (30%) and breadth (20%), each capped |
-| **Bands** | Champion 75+, Established 50+, Developing 25+, Trialling below that |
+| **Engagement score** | 0–100 from frequency (50%), depth (30%) and breadth (20%) by default, each capped. An administrator can change the weights |
+| **Bands** | By default Champion 75+, Established 50+, Developing 25+, Trialling below that. An administrator can change the three thresholds |
 | **How often people open Copilot** | Infrequent 1–5, Moderate 6–10, Frequent 11–19, Daily 20+ **active days a month**. Unweighted — deliberately a different measure from "habitual", so the two can be compared |
 | **Breadth** | How many different Copilot surfaces (Teams, Word, Outlook, Chat…) someone uses |
 | **Business case score** | 0–100 for an unlicensed user. Already using Copilot Chat is worth the most, because it is evidence rather than inference |
@@ -310,7 +334,7 @@ Microsoft ships Copilot-branded products that are not a Microsoft 365 Copilot li
 Check the audit import in **Health**, and whether they hold a licence at all — heavy Copilot *Chat* use without a licence appears under **Unlicensed usage**, not in the licensed list.
 
 **Can I change the thresholds?**
-They are defined in the analysis options rather than hard-coded, and every screen quotes the values actually used. Changing them is a code change today — but if you do, remember that two Excel snapshots are only comparable when both used the same values, which is why each file records them.
+The engagement-score weights and the Developing / Established / Champion thresholds, yes — an administrator can change them for the whole tenant; see [Changing the score weights and adoption levels](#changing-the-score-weights-and-adoption-levels). Everything else (active-day targets, the *how often* buckets, reclaim rules, Cowork tiers) is fixed in the analysis options. Every screen quotes the values actually used, and two Excel snapshots are only comparable when both used the same values, which is why each file records them.
 
 **Why does the agent list not show an agent I know exists?**
 Agents appear only once they have been *used*. An agent built but never run is invisible here — and to everyone else.

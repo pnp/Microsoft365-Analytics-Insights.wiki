@@ -88,6 +88,9 @@ Enter a user's UPN to see **everything the solution holds about that person** in
 
 This is the page to use for a data-subject access request, or to answer "why is this person missing from a report?".
 
+#### Copilot Adoption settings
+Change the Copilot Adoption engagement-score weights (default 50/30/20) and the Developing / Established / Champion thresholds (default 25/50/75) for the whole tenant, see who changed them and when, or reset to defaults. A change applies to the next report on every web server. Needs a Storage connection string to save. See [Changing the score weights and adoption levels](Copilot%20Adoption%20User%20Guide#changing-the-score-weights-and-adoption-levels).
+
 #### Service configuration
 What this deployment is actually pointed at, in one place:
 

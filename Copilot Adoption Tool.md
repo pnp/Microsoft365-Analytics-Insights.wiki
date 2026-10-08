@@ -139,6 +139,7 @@ Design decisions worth preserving:
 - **Working days, not calendar days.** Against calendar days, someone using Copilot every single working day caps out at ~71% and looks like a partial adopter.
 - **Depth is per *active* day.** Otherwise an intermittent-but-intensive user is penalised twice for the same low frequency.
 - **Every component is capped at 1 before weighting.** Nothing above target buys extra credit, and no single component can carry a user on its own.
+- **The weights are tenant-configurable** (issue #683): an administrator sets whole percentages totalling 100 on **Administration → Copilot Adoption settings**, stored in the CopilotAdoptionSettings partition of the AnalyticsState table. The defaults above are unchanged unless someone saves different values. See [the user guide](Copilot%20Adoption%20User%20Guide#changing-the-score-weights-and-adoption-levels).
 - **The weighted sum is divided by the total of the weights.** That is what keeps the result on a 0–100 scale whatever the weights are tuned to — and it is why the UI must quote each weight's *share* of the total rather than the raw weight. Quoting the raw weight is only correct while they happen to add up to 1.
 - **"Last *N* days" means exactly *N* distinct calendar dates**, ending today. The window starts at midnight *N−1* days ago, not *N* — starting *N* days back spans *N+1* dates, so a user active every single day would record 29 active days in a "28-day" window while `expectedActiveDays` is derived from 28. The numerator and the denominator have to measure the same window, or the score is inflated for precisely the most engaged users and the dates shown on screen are a day wider than their own label. One definition, `CopilotAdoptionScoring.WindowStartUtc`, sits beside `TargetActiveDays` so the two cannot drift apart.
 
@@ -152,6 +153,8 @@ Design decisions worth preserving:
 | Trialling | score < 25, some activity | Occasional use only |
 | **Dormant** | *no* activity this period, but some in the last 365 days | Tried it and stopped |
 | **Never used** | no activity at all in the history window | Never started |
+
+The Champion, Established and Developing thresholds (default 75 / 50 / 25) are tenant-configurable by an administrator, with 1 ≤ Developing < Established < Champion ≤ 100 (issue #684). The report, the method text and the Excel export always quote the thresholds actually used.
 
 Users with no activity in the period are **never scored**, because a zero score would put two completely different problems in the same bucket. Dormant + Never used = **reclaimable licences**.
 
