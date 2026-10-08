@@ -1,0 +1,102 @@
+# Optional Foundry prompt categorisation
+
+> This page documents the feature branch implementing #686 and #652. It is not a statement that the feature has reached a stable release.
+
+## Governance: a separate, explicit prompt data flow
+
+Categorisation is **off by default**. A configured model alone does not enable it. An administrator must explicitly opt in under **Administration → Prompt categories** after confirming their organisation permits this data flow.
+
+The approved product decision for #686/#652 is an optional prompt-only, bring-your-own-deployment enrichment, with aggregate-only reporting and an administrator-defined taxonomy. It does **not** approve response analysis, per-person intent profiles, automatic resource provisioning, or the complete four-mode model proposed in #651.
+
+The existing opt-in [interaction-history import](Copilot#copilot-ai-interaction-history-prompt-history) reads Microsoft Graph user prompts and responses. Categorisation sends **user prompts only** to the administrator's existing Azure AI Foundry model deployment while those prompts are in importer memory. **Copilot responses are never sent.** The audit feed cannot supply prompt text; it cannot provide categorisation coverage.
+
+Categorisation stores a single allowlisted category id, the immutable taxonomy version and an optional administrator-assigned human-mode annotation. It stores **no prompt, response, rationale or model response** in SQL, Azure Tables or logs; the existing statistical/AI Language enrichments remain unchanged. Prompt contents can still contain names and sensitive information: this is **not** a PII-redaction service. The Azure service receives that prompt: assess the deployment's service-side content filtering, abuse monitoring, retention and applicable Microsoft data-processing terms separately. The categorisation no-text-retention rule is not a claim about the model service's own policies.
+
+Global deployment types may process requests across Azure regions. Data Zone deployment types use their advertised EU or US boundary; regional deployment types use their advertised regional processing boundary. Choose and verify the actual deployment type and data boundary with your Azure administrator. A hostname, storage location or private endpoint does **not** prove the model's processing region.
+
+This feature does not provision a Foundry resource, model, private endpoint, DNS zone or role assignment. All tenant/resource values in any example below are synthetic.
+
+## Prerequisites and configuration
+
+1. Upgrade the analytics database. The additive migration is `202610080900001_AddPromptCategories`; its prerequisite is `202610021200001_LicenceHistory`. For a manual upgrade, run the published `.manual.sql` scripts in migration-id order. The script can be re-run and copies its predecessor's model snapshot into `__MigrationHistory`.
+2. Enable the existing interaction-history import and grant its separate Graph application permission `AiEnterpriseInteraction.Read.All`. Configure `UserGroupsFilter` if a pilot is appropriate; user rotation and the existing per-cycle user cap still apply.
+3. Configure these **runtime importer App Service settings**, not the installer's saved configuration:
+
+   | Setting | Meaning |
+   |---|---|
+   | `FoundryPromptEndpoint` | Azure OpenAI-compatible resource origin, for example `https://contoso.openai.azure.com/`. HTTPS port 443 only; no path, credentials, query or fragment. Azure `*.cognitiveservices.azure.com` resource origins are also supported when their deployments expose the compatible API. |
+   | `FoundryPromptDeployment` | Existing model deployment name, for example `synthetic-category-model`. The model must support strict JSON-schema structured output and `temperature: 0` on API version `2024-10-21`. Models that reject those parameters fail enrichment, not import. |
+   | `FoundryPromptKey` | Optional resource key, stored only as a protected runtime setting. Never put it in a taxonomy, source file or screenshot. |
+
+   The importer uses the solution's existing runtime service principal through `ClientSecretCredential`, not managed identity or `DefaultAzureCredential`. Give it **Cognitive Services OpenAI User** on the model resource. A configured key is tried first; **any 401/403** switches that backend instance to Entra RBAC. DNS, timeout and service failures are not retried as authentication failures. Redirects are refused so credentials cannot be forwarded to another host.
+4. Configure the corresponding endpoint/deployment settings on the web application to allow the editor's initial opt-in. **No key is sent to or returned by the portal.** Portal readiness describes configuration, not a live connectivity or model-accuracy test; an existing opt-in can still be disabled if those settings are later removed.
+5. Configure the solution's existing `Storage` connection string and give its runtime identity **Storage Table Data Contributor**. Configuration lives in the `AnalyticsState` Azure Table, partition `PromptCategories`, current row `current` and historical `taxonomy-<version>` rows. A missing storage connection has a process-wide memory fallback, but that fallback **cannot authorise categorisation or save an opt-in**. An unreadable or invalid configuration fails closed: no prompts are sent.
+6. Open the administration editor, review the taxonomy and spending cap, then explicitly enable and save. Unsaved edits are not active. Saved changes take effect at the next import cycle: the current cycle keeps its captured opt-in, taxonomy and cap. **Stop the Office365ActivityImporter WebJob to halt a current cycle immediately.** Administration app-role checks and the same-origin XHR requirement protect writes under the normal portal role-enforcement policy; leave `EnforcePortalRoles` enabled for governance. Administration does not imply See PII; this feature creates no per-person category API.
+
+No installer property is added, so this feature does not change `CONFIG_VERSION` or the saved installer config schema. On the separate `net10` branch, runtime setting reads must be ported to its `AnalyticsConfig.AppSettings` adapter when this feature eventually reaches a stable release.
+
+## Categories and versioning
+
+The default synthetic preset contains meeting summaries, document editing, information lookup, content drafting, analysis and **Other**. Names and descriptions for that built-in preset are translated in English and Spanish. Customer-edited names and descriptions remain exactly as entered, including Unicode.
+
+An administrator can define 2–20 categories, including the reserved stable id `other` and product label **Other**. Each id is a short lowercase ASCII identifier; each Unicode name is at most 100 characters and its goal description at most 500. Define goals, not named people or personal profiles. The optional human-mode metadata is **directing**, **supervising**, or unassigned. The model never infers that metadata: the importer copies the administrator's category annotation.
+
+**These labels are not the Work Trend Index's four modes.** There is no agent-intensity model, conversation-level human-intensity calculation or Asking/Delegation/Exploration/Collaboration score. This is the deliberately limited relationship to #651. The preset is also not a claim of implementing O*NET or reproducing Microsoft's WTI methodology.
+
+Changing an id, label, description or human annotation produces a content-addressed taxonomy version. Changing the opt-in or spending cap alone does not. Labels used by old facts are immutable; reports require one version at a time and never silently mix them. Simultaneous editor saves are last-completed-save-wins, but cannot rewrite an old version's meaning. Reload before editing if another administrator may be working on it.
+
+**Historical prompts cannot be recategorised.** Their text was discarded. A failed or capped classification is not retried automatically from stored text, and the ordinary watermark overlap de-duplicates an already-imported interaction before enrichment. Do not interpret a taxonomy edit as a backfill.
+
+## Safety, cost and throughput controls
+
+Each model request contains at most ten prompts, truncated to at most 5,000 UTF-16 code units without splitting a surrogate pair. Input is explicitly treated as untrusted data. The model receives **no tools**, no separately attached user identity, and no requested rationale. Strict JSON schema limits output to an allowlisted category-id array; the importer independently checks the exact input length and allowlist and never stores an unrecognised string. The schema follows [Azure's supported structured-output subset](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs#json-schema-support-and-limitations), which does not support array-length keywords.
+
+* **Other** means no goal matched, or the returned category/JSON failed the allowlist validation.
+* **Not classified** is operational: missing text, the per-cycle cap, service refusal/content filtering, timeout, rate limiting or backend failure. It is not a goal category and has no human-mode annotation.
+* Disabling the feature preserves the existing interaction import and creates no classification facts.
+* The cycle defaults to at most **1,000 prompts**, configurable from 1–10,000. This cap spans user chunks; it does not reset for every user.
+* At most **two model batches** execute concurrently. Work is scheduled in bounded waves rather than creating one task per tenant user or prompt.
+* A model request has a **20-second timeout**. A 429 stops new model batches for the rest of that cycle; at most the other in-flight batch may complete. There are no rate-limit retry loops. New interaction statistics still import; unsent prompts are marked Not classified and their text is discarded.
+* A timeout, access denial or service failure also opens a per-cycle circuit breaker. A dead backend therefore delays an import by at most the already in-flight requests, rather than repeatedly spending the timeout on every batch. Content-filter refusals remain batch-specific.
+* A key-authentication refusal can cause one additional HTTP attempt for the same prompt batch. `Sent` counts unique submitted documents; HTTP-attempt counts and reported input/output tokens are separate counters. Failed service calls do not always return token usage, so reported tokens are a lower bound, not a billing ledger.
+* SQL fact writes are batched through a JSON parameter in slices of 500, not per-prompt EF queries or `Add` calls. Configuration is read once per cycle.
+* Health's classified/token counts describe model processing, not SQL commit confirmation. A `storage-failure` means interaction statistics remain but some category facts were not saved; those prompts are not replayed.
+
+At the 200,000-user design point the existing Graph user cap remains the first boundary, and the prompt cap is independent of directory size. The sample is neither a census nor a statistically random sample: first eligible new prompts within a cycle consume the category budget.
+
+### Synthetic measurements, not model performance claims
+
+The checked-in fixture evaluates the pipeline at 200,000 synthetic candidate prompts while allowing only 1,000 documents through, in batches of at most ten and concurrency at most two. Its token counts are mocked: 10,000 input and 1,000 output tokens. The test emits elapsed time for that local run. **Those figures do not measure a real Foundry deployment's latency, tokenizer, throughput or semantic accuracy.**
+
+A separate six-prompt, hand-labelled synthetic canned-response fixture intentionally misclassifies one analysis prompt as information lookup: **5/6 correct (83.3%)**. This proves the evaluation detects a known mistake; it is **not** a measured model accuracy claim. No configured test backend was available for a real-model accuracy evaluation. The report states that limitation beside the figures.
+
+An opt-in LocalDB fixture also measures the actual scoped-report SQL against **200,000 synthetic people and 1,000,000 facts**, using the production column types and existing interaction date/user index shapes. Medians of three warm runs, with `OPTION (RECOMPILE)` and actual plan capture, were:
+
+| Window | Query | Elapsed | Logical reads |
+|---|---|---|---|
+| 30 days | Category mix | 351 ms | 24,929 |
+| 30 days | Weekly trend | 424 ms | 24,929 |
+| 180 days | Category mix | 930 ms | 24,931 |
+| 180 days | Weekly trend | 1,580 ms | 24,931 |
+
+Plans used clustered index scans with merge joins and hash aggregation. The additive empty-table DDL took **39 ms** in this fixture, with no existing index rebuild; the categorisation tables used **170.5 MiB** at one million synthetic facts with unassigned human annotations. These are synthetic **baseline** measurements, not before/after claims or Azure SQL capacity guarantees. Re-run with representative retained volume and concurrency before expanding the pilot: the minimum-person privacy calculation deliberately scans qualifying facts, and costs grow with retained history. Each measured mix/trend read roughly **195 MiB** of logical pages; the API also separately discovers eligible versions. No performance-motivated schema change is included.
+
+Before using category shares for decisions, run a governance-approved synthetic, hand-labelled evaluation against **your actual deployment**, including supported languages, ambiguous goals, injection attempts, long inputs, content-filter refusals and Other. Keep real prompt text out of this public repository. Record model/deployment settings, per-category precision/recall, confusion pairs, refusal rate and truncation effects out of band. Changing the model can change predictions even when the taxonomy version stays the same.
+
+For cost planning, use the deployment's actual input/output token prices. A purely synthetic example of 1,000 prompts averaging 500 input tokens and five output tokens means 500,000 input and 5,000 output tokens, **plus the repeated taxonomy/system instructions**. Multiply those totals by the applicable per-million-token prices; do not mistake the small mocked fixture counts above for a production estimate. Global/Data Zone/regional deployment costs and quotas differ.
+
+## Reports, health and retained data
+
+**Reports → Copilot** shows category mix and weekly trend for the selected immutable version. The portal's global report scope is applied on the server. Every category mix and weekly group needs **at least ten distinct people**; smaller groups are omitted, never zeroed. No department or per-person category breakdown is offered. Suppressed groups, failed enrichments and capped coverage mean displayed counts must not be presented as tenant-wide totals.
+
+**Health → Prompt categories** and the administration editor show the latest ten import runs: documents sent/classified, Other, Not classified, capped/failed documents, reported input/output tokens and a translated operational reason. No prompt, model output, exception message, key or endpoint is included in those counter records.
+
+The additive SQL tables are:
+
+* `copilot_prompt_taxonomies`: immutable taxonomy version and administrator category definitions, not prompt content.
+* `copilot_prompt_classifications`: one fact per interaction, stable category id, version and nullable administrator human-mode annotation.
+* `copilot_prompt_classification_runs`: operational counters linked to the existing interaction import log.
+
+Retention deletes classification facts before their interactions, with a cascading FK as a second guard. User-scope purge explicitly deletes the classification facts before interactions. Run counters cascade when their import log ages out. Taxonomies contain only administrator configuration; they are not individual usage records and remain available to interpret historical versions.
+
+The migration creates **empty tables only**. No large table is rewritten or indexed, so upgrade time is expected to be seconds at 1M, 10M or 100M existing interaction rows, with short metadata locks rather than an online/offline index build. Fresh installations get these tables through the migration chain: the legacy `Create DB.sql` does not define their parent interaction-history tables either.
