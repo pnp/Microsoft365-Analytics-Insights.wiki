@@ -34,28 +34,77 @@ Read this before promising anyone a chargeback report.
 
 ## Prerequisites
 
-Both imports use the **runtime** app registration you already created ([App registrations setup](App%20Registrations%20Setup)). Neither works with only that registration's existing permissions — each needs one extra grant that the installer deliberately does **not** make for you, because both are tenant-wide privilege grants:
+Both imports use the **runtime** app registration you already created ([App registrations setup](App%20Registrations%20Setup)). Azure costs use its application identity. Copilot Studio consumption can use either that identity, where the tenant supports it, or a connected billing administrator. These extra grants are not made automatically by the installer:
 
 | Import | Extra grant needed | Who can grant it |
 |---|---|---|
-| Copilot Studio credits | A Power Platform role for the runtime service principal | Power Platform Administrator |
+| Copilot Studio credits | App-only: Power Platform Reader for the runtime service principal. Delegated: runtime app's Power Platform API consent and an administrator with billing access | Power Platform / Entra administrator |
 | Azure costs | `Cost Management Reader` on each scope you want to read | Owner / User Access Administrator on that scope (or a billing admin for EA/MCA) |
 
 ---
 
 ## Configuring Power Platform access
 
-This is the step people get stuck on. A valid token is **not** enough: Entra ID will happily issue your runtime app a token for the Power Platform API, and Power Platform will then refuse every request because the service principal has not been authorised inside Power Platform.
+An Entra token is not proof of permission to a licensing endpoint. Power Platform has its own role checks, and the capacity, per-agent consumption and per-user consumption routes can accept different identity types.
 
-The symptom is unmistakable:
+A refusal can include:
 
 ```json
 {"code":"ForbiddenAccess","message":"Caller is not an authorized app. Tenant '<your-tenant-id>'."}
 ```
 
-There are two ways to authorise the service principal. Start with **Option A** — it is the modern path and grants far less. Fall back to Option B if the error persists; needing it is not a sign you did Option A wrong.
+For app-only access, **Option A** below is the least-privilege starting point. A verified Reader assignment or legacy registration does not establish that the consumption routes accept that identity. Do not repeatedly recreate assignments or grant broader roles just because a request returns 403.
 
-> **Tested:** assigning `Power Platform reader` succeeds and is accepted at tenant scope. With an administrator token, the **entitlement** and **per-user** routes then return data. The **per-agent `/resources`** route was still refused in that test — including to a Global Administrator — so if your per-agent figures stay empty while per-user figures arrive, that is a known gap rather than a mistake in your setup.
+### Connect a billing administrator
+
+In builds containing **Administration → Copilot Studio billing connection**, connect an administrator
+when the consumption routes refuse app-only access:
+
+1. Register `https://<portal-host>/signin-agent-costs` as a **Web** redirect URI on the runtime app
+   registration. Keep the portal's existing sign-in URI.
+2. Configure and grant admin consent to the delegated permissions exposed by **Power Platform API**
+   (public application ID `8578e004-a5c6-46e7-913e-12f58912df43`). Use the publisher's permissions for your
+   tenant, not a similarly named legacy API. The flow requests
+   `https://api.powerplatform.com/.default` and OpenID/offline scopes.
+   The entitlement API reference documents `.default`, not a `Licensing.Read` permission; there is no
+   invented licensing scope or guarantee that an allocation permission alone permits consumption.
+   See [Microsoft's authentication setup](https://learn.microsoft.com/power-platform/admin/programmability-authentication-v2)
+   and [the endpoint reference](https://learn.microsoft.com/rest/api/power-platform/licensing/entitlement-insight/get-tenant-resources-across-environments).
+3. Configure the existing `Storage` connection string and Table service access for both portal and
+   importer. The runtime identity needs **Storage Table Data Contributor** when using Entra authentication.
+4. Sign in to the portal with **Portal.Administration** and Power Platform Administrator or equivalent
+   billing access. Connect the **same account**. The server verifies renewal and a consumption read before storing
+   the connection. A failed attempt leaves the previous connection unchanged.
+5. Enable the Copilot Studio credit import toggle. The next importer cycle can retry immediately instead
+   of waiting behind the previous daily authorization-failure stamp.
+
+The deployment shares one connection, not one per reader. Its MSAL token cache is encrypted and
+authenticated in **AnalyticsState / AgentCostDelegatedAuth**, using the runtime secret or certificate.
+Tokens never appear on the status page or in its API responses. There is no SQL/config-schema change,
+no browser-only connection and no in-memory credential fallback when Storage is absent or unavailable.
+
+**Reconnect required** means renewal or delegated billing access was refused: check account access,
+consent, refresh expiry/revocation and Conditional Access, then reconnect. Transient token/Storage
+failures preserve the connection. Changing the runtime encryption credential can require reconnection.
+An endpoint-specific refusal of the best-effort per-user read is reported separately: it does not disable
+an independently working aggregate consumption connection.
+The flow does not bypass policies that require another interactive sign-in.
+
+**Disconnect** changes future consumption imports back to app-only access where supported; it does not
+revoke Entra consent, remove imported figures or cancel an already-running import. Azure Cost Management
+and the Copilot Studio **capacity** read remain app-only throughout.
+
+State addresses are stable: `Connection` holds the current generation; `Cache_<generation>` and
+`Error_<generation>` belong to it and expire 90 days after their last write. An old refresh cannot
+replace the active generation after disconnect/reconnect. Restrict the partition and its backups as
+credentials. In **ImportSchedule**, connected/previously-connected deployments use
+`CopilotStudioCreditsLastImported_<generation>`; the original `CopilotStudioCreditsLastImported` key
+remains for deployments with no connection history. `AzureCostLastImported` is unchanged. Clear the
+matching current credit stamp to force a retry.
+
+This requires upgrading to a build with the connection page and configuring/authorizing it afterwards.
+Synthetic tests validate the flow; access for a particular deployment still needs its own administrator's
+successful connection and subsequent importer run.
 
 ### Option A — assign a Power Platform role (least privilege, try first)
 
@@ -124,13 +173,20 @@ New-PowerAppManagementApp -ApplicationId "<runtime app's APPLICATION (CLIENT) ID
 
 Note this one takes the **Application (client) ID**, not the Enterprise Application Object ID — the opposite of Option A.
 
-This grants the service principal tenant-wide Power Platform administrative access, which is considerably broader than `Power Platform reader` — so use it only if Option A did not clear the error.
+This grants the service principal tenant-wide Power Platform administrative access, which is considerably
+broader than `Power Platform reader`. It is historical context, not a recommended remedy for an already
+verified Reader assignment whose consumption requests are refused. Prefer the delegated connection above
+where an administrator can read those same routes.
 
-Historically, *"Caller is not an authorized app"* is the message this registration mechanism produces when it is missing, which is why it is worth trying even after a role assignment appears to have succeeded.
+Historically, *"Caller is not an authorized app"* is the message this registration mechanism produces
+when it is missing. The text alone cannot distinguish that from endpoint-specific access refusal:
+keep request/correlation evidence privately for Microsoft support rather than broadening privileges blindly.
 
 ### Then
 
-Restart the `Office365ActivityImporter` web-job (or wait for the next cycle) and check `dbo.agent_cost_import_log`.
+Check `dbo.agent_cost_import_log` after the next due `Office365ActivityImporter` run. A successful
+connection/disconnect permits a retry on the next cycle. App-only role changes alone do not clear a
+previous daily refusal stamp; clear the matching `ImportSchedule` key described above to force a retry.
 
 ---
 
