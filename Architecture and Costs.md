@@ -2,9 +2,11 @@
 
 The solution uses various components in Azure to operate, but not every component is required for every workload. For the data it can collect, see [What data is collected](Data%20Collection).
 
-**For a small, short-lived, all-Azure proof of concept, budget approximately €55-60/month before tax**, using one Windows B1 App Service plan, a Basic SQL database and low-volume Application Insights, without Redis, Automation, AI Language or Service Bus. **This assumes telemetry fits within the unused shared Azure Monitor free ingestion allowance.** It is a **manual, reduced-footprint installation**, not the default installer bill. The assumptions, limitations and cost breakdown are below.
+**For a small, short-lived, all-Azure proof of concept, budget approximately €55-60/month before tax**, using one Windows B1 App Service plan, a Basic SQL database and low-volume Application Insights, without Automation, AI Language or Service Bus. **This assumes telemetry fits within the unused shared Azure Monitor free ingestion allowance.** It is a **reduced-footprint installation**; the standard installer no longer adds a cache service. The assumptions, limitations and cost breakdown are below.
 
 ## Azure components
+
+Runtime state that used to require a cache now lives in the solution storage account, in an Azure Table named `AnalyticsState`. The table is created automatically on first use and is normally a few MB. It is covered by the storage account row below; no separate cache resource is provisioned.
 
 | Element | Role and whether it is needed | Starting tier / cost model |
 |---|---|---|
@@ -14,24 +16,22 @@ The solution uses various components in Azure to operate, but not every componen
 | Storage account | **Required.** Used by the WebJobs and for blob/table storage, including logs and optional PowerShell SQL extensions. | Standard, locally redundant storage (**LRS**) for a PoC. Capacity and transactions are metered even without detailed logging; usually a small cost at low volume. [Storage pricing](https://azure.microsoft.com/en-us/pricing/details/storage/blobs/). |
 | Key Vault | **Required by the standard deployment.** Holds the runtime credential used to access Microsoft 365. | **Standard**. Secret operations are usage-priced, **not inherently free**; approximately **€0.0258 per 10,000 operations** under the pricing assumptions below. [Key Vault pricing](https://azure.microsoft.com/en-us/pricing/details/key-vault/). |
 | Application Insights + Log Analytics workspace | Used for solution diagnostics and **required for SharePoint web-traffic tracking**. Include these in the PoC, but keep telemetry volume low. | Pay-as-you-go ingestion and retention; a small PoC may fit within the available free ingestion allowance. Extra diagnostics and web tracking can increase this bill. [Azure Monitor pricing](https://azure.microsoft.com/en-us/pricing/details/monitor/). |
-| Redis | **Optional for core imports and reporting.** Provides shared caches, delta tokens and import last-run state. **Teams deep analytics needs Redis** for its delegated token store. | Omit for the minimum PoC. New installer deployments use **Azure Managed Redis**; existing classic Azure Cache for Redis instances can be reused. Do not assume an old C0 price applies to a new Managed Redis deployment. [Redis pricing](https://azure.microsoft.com/en-us/pricing/details/managed-redis/). |
 | Automation Account | **Optional.** Runs the enhanced usage-profile aggregation and scheduled SQL maintenance described in [Activity & Usage Analytics](Analytics). The ordinary imports run in WebJobs, not in Automation. | No standing charge for an idle account. The first **500 job-runtime minutes per subscription per month** are free; additional runtime is metered. The SQL work performed by runbooks still consumes database capacity. [Automation pricing](https://azure.microsoft.com/en-us/pricing/details/automation/). |
 | Azure AI Language / Cognitive Services | **Optional.** Language, keyword and sentiment detection. | Omit unless testing those features; usage-priced when enabled. [Language pricing](https://azure.microsoft.com/en-us/pricing/details/cognitive-services/language-service/). |
 | Service Bus | **Optional; required only for Teams Calls imports.** Queues call notifications asynchronously using Entra ID RBAC. | Omit with `Calls=False`. Basic is sufficient for the public-endpoint scenario; private endpoints require Premium. [Service Bus pricing](https://azure.microsoft.com/en-us/pricing/details/service-bus/). |
 
 ### What "optional" means
 
-The runtime's [connection-string configuration](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/AnalyticsEngine/Common/Entities/Config/AppConnectionStrings.cs) accepts a missing `Redis` connection string. Core importers use in-process alternatives where needed. Without Redis, cached delta tokens and import pacing/completion state do not survive process restarts, so some work may be repeated. The reporting data remains in SQL. Teams deep analytics and its Redis-backed token flow are not part of this no-Redis PoC.
+The required runtime state is kept in the existing `Storage` account, not in a separate cache. The `AnalyticsState` table holds import last-run stamps, Graph delta checkpoints, Teams authorisation tokens, sent-email mailbox cursors and short-lived Azure AI Language result cache entries. The installer always configures the `Storage` connection string. Without one (normally only a development setup), this state is kept in memory instead, just as it was when no Redis connection string was configured: it resets whenever the process restarts, and Teams deep analytics cannot be enabled.
 
 Automation is not needed simply to collect Microsoft 365 usage reports. Leave the enhanced aggregation/maintenance runbooks unscheduled, or omit the account when installing manually, if those additional reports are not being evaluated.
 
-> **Installer caveat:** Runtime optionality is not the same as an installer opt-out. The current [installer](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/AnalyticsEngine/App.ControlPanel.Engine/InstallerTasks/AzurePaaSInstallJob.cs) still provisions Redis, and provisions Automation when `GraphUsageReports` is selected; its configuration validation still asks for both resource names. The minimum estimate below therefore assumes a [manual installation](Installation-%E2%80%93-Manual-Setup) without Redis. For an installer-led deployment, add the price of the Redis resource it creates and review the actual resource list. A later installer run can provision its configured resources again.
 
 ## Estimated running costs
 
 ### Pricing assumptions
 
-Prices checked **21 September 2026**, in **euros**, for **West Europe**, pay-as-you-go consumption, **730 hours/month**, one App Service instance and one database. They exclude VAT/taxes, negotiated discounts, reservations, free-trial credits, Microsoft 365/Copilot and Power BI licences, and implementation/support labour.
+Prices checked **30 September 2026**, in **euros**, for **West Europe**, pay-as-you-go consumption, **730 hours/month**, one App Service instance and one database. They exclude VAT/taxes, negotiated discounts, reservations, free-trial credits, Microsoft 365/Copilot and Power BI licences, and implementation/support labour.
 
 The estimate uses public PaaS endpoints with the required authentication, TLS and network access controls. Private endpoints, private DNS, a Hybrid Runbook Worker VM, extra security products, paid alerts, additional backup/retention and chargeable data transfer are **not included**. Check existing **subscription-level Microsoft Defender for Cloud plans and diagnostic policies**: they can automatically apply to new resources and add charges without any installer opt-in. If organisational policy requires these, price them separately rather than weakening the policy to match this estimate.
 
@@ -49,7 +49,7 @@ This is a **low-volume functional evaluation**, not a production or performance 
 | **Fixed hosting + database subtotal** | Before the usage-based services below | **€51.22** |
 | Storage + Key Vault | Small capacity/transaction/secret-operation allowance, not a fixed tariff | Allow **€1-5** |
 | Application Insights / Log Analytics | **€0 only if** ingestion fits within the unused free allowance and retention stays within the included period | **€0**, otherwise extra |
-| Redis, Automation, AI Language and Service Bus | Not provisioned for this minimum scenario | **€0** |
+| Automation, AI Language and Service Bus | Not provisioned for this minimum scenario | **€0** |
 
 **Practical budget: approximately €55-60/month before tax.** This rounds up the fixed subtotal and small usage allowance; it is **not a spending cap**. The Azure Monitor pay-as-you-go free ingestion allowance is **5 GB/month per billing account**, shared with other workloads, not a fresh allowance for every Application Insights resource. If that allowance is already used, Analytics Logs ingestion is approximately **€2.5674/GB** at the rates checked here. For example, 5 GB of additional billable ingestion adds about **€12.84**.
 
@@ -60,7 +60,7 @@ For a **seven-day test**, the B1 + Basic SQL portion is approximately **€11.79
 ### Keeping the PoC within that budget
 
 1. Use **Windows B1 with Always On**, not the cheaper Linux B1 rate. This solution uses ASP.NET/.NET Framework 4.8. Free/Shared App Service plans do not provide Always On and are not a reliable substitute for continuous imports; see [WebJobs requirements](https://learn.microsoft.com/en-us/azure/app-service/webjobs-create#continuous-vs-triggered-webjobs).
-2. Follow the [manual installation](Installation-%E2%80%93-Manual-Setup), skipping Redis and other unneeded optional resources. Omit or clear the effective named **`Redis` connection string** for the website and WebJobs; do not leave a sample/placeholder endpoint configured or simply delete a cache that clients still reference. Keep the required SQL, Storage and credential configuration.
+2. Follow the [manual installation](Installation-%E2%80%93-Manual-Setup), creating only the optional resources you are evaluating. Keep the required SQL, Storage and credential configuration; the state table uses the existing storage account.
 3. Leave **Teams Calls**, **Teams deep analytics**, **Cognitive Services** and **enhanced usage-profile aggregation** off unless they are the feature being tested. `Calls=False` avoids the Service Bus dependency. Disable SharePoint web tracking (`WebTraffic=False`) if it is outside the evaluation; Application Insights can still collect solution diagnostics.
 4. Start with **`ImportAggressiveness=Gentle`**, following the [configuration reference](Configuration%20Reference#reducing-importer-cpu-usage-aggressiveness). This reduces concurrent work, not the Azure hourly price, and imports take longer. Monitor for throttling, timeouts and memory pressure; scale up when needed. Basic SQL's **2 GB** includes the database's data and indexes, so it is only suitable for a small dataset and short retention. [SQL tier limits](https://learn.microsoft.com/en-us/azure/azure-sql/database/resource-limits-dtu-single-databases).
 5. Use low-volume telemetry and included retention, check **Cost Management**, and set a budget alert. Alerts are **not a hard cap**. A telemetry daily cap can discard events, including SharePoint tracking data, so do not treat it as a lossless cost control.
@@ -70,9 +70,15 @@ Existing appropriately sized Windows hosting, SQL capacity or Azure credits can 
 
 ### Production sizing example
 
-At the same rates, a **Windows B2** plan is approximately **€94.02/month** and **SQL S2 (50 DTUs)** is approximately **€63.21/month**: **€157.23/month before usage-based and optional services**. Around **€160-170/month** is therefore a starting budget only where telemetry/storage usage remains low and Redis and other optional services are omitted. An installer-created Redis resource increases this.
+At the same rates, a **Windows B2** plan is approximately **€94.02/month** and **SQL S2 (50 DTUs)** is approximately **€63.21/month**: **€157.23/month before usage-based and optional services**. Around **€160-170/month** is therefore a starting budget only where telemetry/storage usage remains low and optional services are omitted. The removed cache line item previously added about **€23.80/month** for the installer default Azure Managed Redis Balanced B0 high-availability deployment, or about **€47.60/month** for Balanced B1 in private-endpoint deployments. Those charges are gone; the replacement Table storage is normally well under **€1/month**, and only a few euros a month even on a ~200,000-user tenant with the sent-email import enabled.
 
 The previous medium-environment illustration was up to **20,000 users**, **1,000 teams**, around **10,000 hits/audit events daily**, and **one year of collected data**. Those are illustrative workload assumptions, **not a capacity guarantee**. Import choices, event volume, retention and concurrent reporting matter more than user count alone; enhanced usage profiling and larger workloads can require substantially higher SQL tiers. See [Activity & Usage Analytics](Analytics#how-much-extra-resources-are-needed).
+
+### Cost impact of the cache removal
+
+The installer no longer provisions Azure Managed Redis or Azure Cache for Redis. At the West Europe pay-as-you-go rates checked on **30 September 2026**, Azure Managed Redis **Balanced B0** is **€0.0163 per instance-hour** (about **€11.90/month** per instance, or **€23.80/month** with the default high-availability pair). **Balanced B1** is **€0.0326 per instance-hour** (about **€23.80/month** per instance, or **€47.60/month** with high availability). A legacy classic Basic C0 cache is **€0.0189/hour** (about **€13.80/month**).
+
+For upgrade cleanup and one-off import effects, see [Upgrading from a release that used Redis](Updating%20the%20solution#upgrading-from-a-release-that-used-redis). Runtime state now uses Azure Table storage in the existing storage account: **€0.0003 per 10,000 transactions** and **€0.0386 per GB-month** for LRS under the same pricing assumptions. The `AnalyticsState` table is small — last-run stamps, delta tokens and delegated Teams tokens — so the practical cost is usually negligible compared with App Service and SQL.
 
 ## Architecture diagram
 

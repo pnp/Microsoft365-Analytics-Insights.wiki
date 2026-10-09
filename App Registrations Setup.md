@@ -35,9 +35,7 @@ Click "add" and the secret will be generated. Copy & store the key that is shown
 
 ![Add button](media/deployment-guidance-add-button.png)
 
-Remember to save the secret `value` – we will need this later. Do NOT copy the `Key ID`.
-
-![Copy the secret value](media/deployment-guidance-copy-the-secret-value.png)
+Store the secret **Value** privately before leaving the page; it cannot be retrieved afterwards. Do **not** copy the Secret ID instead, and do not capture the value in a screenshot or share it in an issue.
 
 Go to application overview. Copy & store application registration ID and the directory ID:
 
@@ -156,4 +154,3 @@ This time add `reader` role:
 Great! The installer should now be able to create all the resources needed.
 
 Finally, register the web app's URL as a reply URL on the runtime app registration so users can sign in to the website — see **[Runtime app reply URLs](Runtime%20App%20Reply%20URLs)** (we recommend doing this once the app service exists, as you'll need its URL) — and assign the portal's app roles to the people who will use it — see **[Portal permissions](Portal%20Permissions)**.
-

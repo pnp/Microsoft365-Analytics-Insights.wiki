@@ -16,7 +16,7 @@ See [Prerequisites → Solution service principals](Prerequisites#solution-servi
 Two distinct kinds of access, both held by the runtime service principal:
 
 1. **Microsoft Graph & Microsoft 365 API permissions** (application permissions, admin-consented) — read-only access to the workloads you enable. Full list and per-permission reasons: [Prerequisites → Permissions](Prerequisites#permissions).
-2. **Azure RBAC roles** — data-plane access to the solution's own Azure resources (Storage, Redis, Service Bus, Cognitive). Assigned automatically by the installer on the resource group. Full list: [Prerequisites → Azure RBAC roles](Prerequisites#azure-rbac-roles-data-plane).
+2. **Azure RBAC roles** — data-plane access to the solution's own Azure resources (Storage, Service Bus, Cognitive). Assigned automatically by the installer on the resource group. Full list: [Prerequisites → Azure RBAC roles](Prerequisites#azure-rbac-roles-data-plane).
 3. **Optional agent-cost grants — deliberately NOT made by the installer.** Both of the agent-cost imports need a tenant-wide grant that would be inappropriate to make on your behalf, so both remain inert until an administrator grants them explicitly:
    - **Copilot Studio credits** — a **Power Platform** role for the runtime service principal (`Power Platform reader` is sufficient and is the least-privilege option). Without it Power Platform issues a token and then refuses every request with *"Caller is not an authorized app"*.
    - **Azure costs** — **`Cost Management Reader`** on each Cost Management scope you want to read. For EA/MCA billing-account scopes this is granted in the billing portal rather than through Azure RBAC.
@@ -30,10 +30,12 @@ All Microsoft 365 access is **read-only** — the solution never writes back to 
 Access to the [web portal](Web%20Portal) has three layers, all set in Entra ID on the **runtime** app registration. [Portal permissions](Portal%20Permissions) has the steps.
 
 1. **Sign-in.** Anyone who can sign in sees the aggregate insights. By default that is every account in your directory, guests included; set **Assignment required?** on the enterprise application to limit it to people you assign.
-2. **Administration** — the `Portal.Administration` app role. Unlocks the Administration area: service health, configuration, Teams authorisation, user organisations, user import and user scope.
+2. **Administration** — the `Portal.Administration` app role. Unlocks the Administration area: service health, configuration, Teams authorisation, user organisations, user import, user scope, the report filter and the Copilot audit backfill. Editing the report filter needs See PII as well.
 3. **See PII** — the `Portal.SeePII` app role. Unlocks data about identifiable people: per-person lists, named rankings and their exports, plus the user filter that can narrow figures to a few people.
 
-The two roles are independent: Administration does not imply See PII, so the service can be run by someone who never sees data about an individual. The web app enforces both on every request, from Stable build 1846, unless the `EnforcePortalRoles` app setting is `false`; hiding a control in the browser is not the boundary.
+The two roles are independent: Administration does not imply See PII, so the service can be run by someone who never sees data about an individual. The web app enforces both on every request, from Stable build 1846, unless the `EnforcePortalRoles` app setting is `false`; hiding a control in the browser is not the boundary. The roles control the **portal**, not the database: anyone with direct SQL access can read everything. See [Portal permissions → What this does and does not protect](Portal%20Permissions#what-this-does-and-does-not-protect).
+
+A portal administrator can also set a [report filter](Report%20Filter) that every Insights report applies for everyone, so that, for example, each manager sees only their own organisation. The server enforces it on every report request, and it fails closed. It is not a security boundary while `EnforcePortalRoles` is `false`, because everyone can then switch it off for their own view.
 
 The portal acts on Microsoft Graph as the signed-in person only for the optional Teams deep analytics connection, which asks for the delegated `Team.ReadBasic.All` and `ChannelMessage.Read.All` permissions. Signing in asks only for `openid email profile`.
 
@@ -43,6 +45,12 @@ The portal acts on Microsoft Graph as the signed-in person only for the optional
 - Prefer **certificate authentication** for the runtime account where possible — the certificate's private key lives in Key Vault and no client secret is needed. See [Certificate authentication](Certificate%20Authentication).
 - The runtime account is granted **Get/List secrets** on the vault via a Key Vault **access policy** (not an Azure RBAC role).
 
+## Where delegated Teams tokens are stored
+
+Teams deep analytics stores one delegated refresh token per authorised Team in the solution storage account, in the `AnalyticsState` table under `PartitionKey = TeamsAuth` with the Team id as the row key. These are secrets: anyone who can read that table through storage account keys or Storage Table Data Reader/Contributor can read the stored tokens. Restrict storage account key access and RBAC accordingly.
+
+The signed-in administrator's own portal token is not stored in `AnalyticsState`; it only lives in the encrypted authentication cookie for the web app session.
+
 ## Authenticating to Azure services (RBAC-first)
 
 The solution prefers **Entra ID (RBAC) authentication over keys** wherever the service supports it:
@@ -50,8 +58,7 @@ The solution prefers **Entra ID (RBAC) authentication over keys** wherever the s
 | Service | How the runtime authenticates |
 |---|---|
 | Service Bus | Entra ID RBAC (*Azure Service Bus Data Owner*). **No SAS keys** — works with namespaces that have local/SAS auth disabled. |
-| Redis | Entra ID (AAD) token auth when access keys are disabled (*Data Owner* access-policy assignment). |
-| Storage | Entra ID RBAC (*Storage Blob Data Contributor*). |
+| Storage | Connection-string account key when available and shared-key access is allowed; otherwise Entra ID RBAC. The runtime state table (`AnalyticsState`) and the audit-import checkpoint table need *Storage Table Data Contributor*; blob containers (logs, PowerShell SQL extensions and, when it's on, [message tracing](Troubleshooting#message-tracing)) need *Storage Blob Data Contributor*. |
 | Cognitive Services | Key, with automatic fallback to Entra ID RBAC (*Cognitive Services User*) when key auth is disabled. |
 | Key Vault | Entra ID token + a vault access policy (Get/List secrets). |
 | SQL Database | **Microsoft Entra ID token auth** when the connection string carries no SQL login — works with servers that have SQL authentication disabled. Falls back to SQL authentication via the `SPOInsightsEntities` connection string. See below. |
@@ -132,8 +139,10 @@ ALTER ROLE db_owner ADD MEMBER [someone@contoso.com];
 
 - **All collected data is stored in your own tenant and Azure subscription** — in the analytics SQL database. The one exception is Azure AI Language (Cognitive Services), which is optional and off unless you configure it: see [Copilot prompt content](#copilot-prompt-content) below and the bullet on content & sentiment.
 - **De-identified (anonymised) usage reports must be turned _off_** in the Microsoft 365 admin center, otherwise activity can't be matched to real users. See [Prerequisites → Tenant & subscription configuration](Prerequisites#tenant--subscription-configuration).
+- **Whose data is collected:** `UserGroupsFilter` limits every import to the direct members of named Entra groups; people outside them are left out, or stored as the anonymous Unknown User on calls they share with a member. It is not retroactive, but the web portal's **Administration → User scope** page can purge what was imported earlier about people outside the groups - see [Purging people outside the scope](Web%20Portal#purging-people-outside-the-scope). See [Configuration Reference → Restricting imports to Entra groups](Configuration%20Reference#restricting-imports-to-entra-groups-usergroupsfilter).
 - **Content & sentiment:** when Azure AI Language (Cognitive Services) is enabled, Teams chat, page comments, (optional) sent-email bodies **and (optional) Copilot prompts** are scored for sentiment/keywords. This is optional and off unless configured.
 - **Anonymous usage telemetry is opt-in and contains _no tenant data_** — only build version and which imports are enabled. Source is public and the receiver is documented: [Telemetry Service](Telemetry%20Service).
+- **Message tracing**, an optional diagnostic that is off by default, saves verbatim API responses, which can contain personal data, to a blob container in the solution's storage account for as long as it's switched on. See [Troubleshooting → Message tracing and privacy](Troubleshooting#message-tracing-and-privacy).
 - What is (and isn't) collected per workload: [What data is collected](Data%20Collection).
 
 ### Copilot prompt content

@@ -88,7 +88,12 @@ From Stable build 1846, the web portal's **Administration** area needs the `Port
 
 All SharePoint data for any import is ignored if it’s outside the scope of the `org_urls` table in the SQL database.
 
-![Graphical user interface, text, application Description automatically generated](media/manual-setup-configure-filtered-urls.png)
+For this synthetic example, configure these two rows:
+
+| `url_base` | `exact_match` |
+|---|---|
+| `https://contoso.sharepoint.com/` | `True` |
+| `https://contoso.sharepoint.com/sites/Comms/` | `False` |
 
 In this table the only important fields are `url_base` and `exact_match`.
 

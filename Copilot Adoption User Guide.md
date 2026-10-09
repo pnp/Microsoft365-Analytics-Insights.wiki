@@ -2,7 +2,7 @@
 
 How to use the **Copilot Adoption** area of the admin site to decide who should keep a Microsoft 365 Copilot licence, who should get one, and where to spend your enablement effort.
 
-> This is the practical guide. If you want to know *why* the tool is designed the way it is, or you are adding a feature to it, read [Copilot Adoption Tool](Copilot-Adoption-Tool) instead — that page is the specification.
+> This is the practical guide. If you want to know *why* the tool is designed the way it is, or you are adding a feature to it, read [Copilot Adoption Tool](Copilot%20Adoption%20Tool) instead — that page is the specification.
 
 > **About the screenshots.** Every screenshot on this page comes from a demo deployment populated with generated data. The user names, agent names and figures are fictional (Contoso, Fabrikam, Tailspin Toys and similar) — they illustrate the layout, not a real tenant.
 
@@ -17,6 +17,7 @@ How to use the **Copilot Adoption** area of the admin site to decide who should 
 - [What this tool is for](#what-this-tool-is-for)
 - [Before you start](#before-you-start)
 - [Your first fifteen minutes](#your-first-fifteen-minutes)
+- [Choosing the reporting period](#choosing-the-reporting-period)
 - [The tabs](#the-tabs)
 - [Three things people actually use it for](#three-things-people-actually-use-it-for)
 - [Reading the charts](#reading-the-charts)
@@ -81,6 +82,63 @@ Anywhere a number surprises you, click the small **ⓘ** next to it. It tells yo
 
 ---
 
+## Choosing the reporting period
+
+*From the next stable release after build 1846.* Earlier builds offer only the rolling periods.
+
+The period controls sit at the top of the page. There are two kinds of period, and they behave differently:
+
+| | **Rolling period** | **Past date range** |
+|---|---|---|
+| **How to choose it** | The **Period** list: *Last 7 days*, *Last 28 days*, *Last 90 days* or *Last 180 days* | **Last calendar month**, **Last calendar quarter**, one of the settled presets (*Last settled week*, *Last 4 fully settled weeks*, *Last 90 settled days*, *Last 180 settled days*), or **Custom range** |
+| **Dates covered** | Up to now | Whole UTC calendar days, ending yesterday at the latest |
+| **Seat holders** | People who hold a Copilot licence today | People who held one at any point in the range, from the recorded licence history |
+| **Named lists and their exports** | Shown, with **See PII** | Hidden for everyone; the counts stay |
+
+- **Last calendar month** and **Last calendar quarter** are the previous full UTC calendar month and quarter: on 4 October, September and July to September.
+- **The settled presets** end on the latest Sunday that is at least three days old, the same presets as [Licence activity](Licence%20Activity#reporting-dates-and-coverage). They are past ranges, so *Last 4 fully settled weeks* is not the same as *Last 28 days*.
+- **Custom range:** enter **From** and **To**, then select **Apply**. The range must be 7 to 180 days long, counting both ends, and end no later than yesterday (UTC).
+- While a past range is active, the **Period** list says **Custom range**. Choose one of its rolling periods to go back.
+
+Each period is analysed and cached on its own, so the first load of a new range is slow, like the first load of a new rolling period.
+
+### What a past range shows
+
+- **Everyone who held a seat during the range.** Someone who held one for only part of the range is expected to be active only for that part: their expected active days are scaled to the days they held a seat, counting overlapping or back-to-back Copilot licences once.
+- **One population throughout.** The same seat holders are the licensed population everywhere: in usage by app, licence opportunities, Cowork readiness and time saved by seat holders. Everyone else counts as unlicensed.
+- **Today's details.** Department, manager, country, office, company, account status and reclaim exclusions are today's values, not the ones that applied during the range.
+- **Reclaim applies only to seats that still exist.** Idle seat holders who no longer hold a seat are left out of the reclaimable figure, and the reconciliation in its **ⓘ** lists them as *"… no longer hold a seat"*.
+- **The agent inventory is today's.** It covers the same number of days, ending today.
+- **No named lists.** The person lists are hidden, even for readers with See PII: the Licensed users list, **Candidates** on the **Licence opportunities** tab, **People to enable** on the **Cowork** tab, and the manager roll-up. Everything else on those tabs stays: the time-saved section on Licensed users, the licence time-saved estimate on Licence opportunities, and Cowork's time saved, readiness and rollout plan. Where a list would be, a reader with See PII sees a note saying the period hides it; a reader without See PII sees the usual See PII note, and the page's warnings give the period as the reason. The lists' CSV exports are refused, and the Excel report leaves out its per-person sheets. The counts on the Executive and Analyst views stay. Named lists would show people and managers as they are today against activity from the past, so choose a rolling period to act on named people.
+
+The page shows these warnings for a past range:
+
+| Warning | What it means |
+|---|---|
+| *"This period does not end today, so named reclaim and recommendation lists and their exports are hidden. Counts remain visible; named action lists are only shown for periods ending today."* | Always shown for a past range |
+| *"Department, manager, country, office, company, account status and reclaim exclusions are today's values, not historical values for the selected period."* | Always shown for a past range |
+| *"The agent inventory remains an as-of-now view even when the reporting period is historical."* | Always shown for a past range |
+| *"Licence assignment history is not available yet, so this date range is scored against today's Copilot seat holders. People who held a seat during the range but no longer hold one are missing, and people licensed only after the range may be included."* | No licence history has been recorded yet. The seat holders are today's, which errs both ways |
+| *"Licence assignment history starts on {date}. Seat holders before that date are reconstructed from seeded rows held at the first history refresh, so people whose seat was removed earlier are missing, and people first licensed after the selected period may be included from the range start."* | The range starts before the recorded history does. The seat holders are approximate, in both directions |
+
+### Right after upgrading
+
+Licence history starts at the first licence refresh that the user import completes after the upgrade (see [Database schema → Licence history](Database%20Schema#licence-history)):
+
+- **Until that refresh completes**, every past range is scored against today's seat holders, with the *"not available yet"* warning.
+- **After it**, a past range that starts before that date gets the *"history starts on"* warning. Everyone who held a seat at the first refresh is treated as having held it from the start of the range, so for the time before the upgrade the seat holders are close to those on the day of the upgrade. Anyone whose seat was removed before the upgrade is missing, and anyone first licensed after the range but before the upgrade is included. Someone licensed part-way through the range is expected to be active from its start, so they look less engaged than they were.
+- **A range that starts on or after that date** is based entirely on recorded history, with no warning. Each change is dated by the licence refresh that noticed it, so it is accurate to within one user import.
+
+In practice, a period before the upgrade shows adoption among roughly the seat holders on the day of the upgrade, not the licence changes that happened during it. Periods after the upgrade follow the recorded history.
+
+### Exports and printing
+
+- The Excel report's file name carries the range and then the date it was produced, for example `copilot-adoption-2026-07-01-to-2026-09-30-2026-10-04.xlsx`, and its method sheet states the UTC dates it covers.
+- A printed page's header labels the period **Custom range** and gives its dates, for example *Custom range (1 Sep 2026 to 30 Sep 2026)*.
+- Scripts can ask for a past range too; see [Copilot Adoption Tool → The reporting period](Copilot%20Adoption%20Tool#37-the-reporting-period-rolling-windows-and-past-date-ranges).
+
+---
+
 ## The tabs
 
 ### Overview
@@ -89,6 +147,7 @@ The executive view, in four numbered sections. They follow the order the questio
 
 **1. Where you stand**
 - **Headline cards** — licences, adoption, habit, reclaimable licences, engagement, unlicensed use, recommended candidates.
+- **Time already saved by seat holders** — a headline card with a modelled range of hours a month. **Review on Licensed users** opens the detail: see [Time already saved by seat holders](#time-already-saved-by-seat-holders).
 - **Where you stand** — the adoption and habit rates as gauges against a judgement scale. The *gap between them* is the finding: adoption near 100% with a habit rate near zero means everyone opened it once.
 - **Adoption funnel** — licensed → ever used → active → habitual → champion. The narrowing is the point.
 
@@ -147,6 +206,38 @@ Filter by band, **recommended action**, department, Cowork use, or **Disabled ac
 Arriving here by clicking a row of the enablement plan pre-sets the action filter. It is a normal filter in the toolbar, so you can widen it, narrow it further, or clear it.
 
 ![The Licensed users tab: filters, engagement score, band and recommended action per user](media/copilot-adoption-tab-licensed.png)
+
+#### Time already saved by seat holders
+
+*From the next stable release after build 1846.* The section **Seat holders' time saved (modelled)**, above the list, answers the question a budget owner asks about the seats already bought: *how much time are they giving back?*
+
+It counts the Copilot actions that seat holders took in the period, from the Copilot audit log, restates them as a 28-day month, and multiplies each by a time credit:
+
+| Copilot action | Default credit |
+|---|---|
+| Outlook | 6 minutes per action |
+| Word, PowerPoint and Excel | 6 minutes per action |
+| Teams meetings | 30 minutes per **meeting** per person, however many prompts |
+| Copilot Chat and other surfaces | 0 minutes: Microsoft has published no per-prompt credit, so these are counted and shown as uncredited actions |
+
+The Outlook and document credits are Microsoft's own Copilot assisted-hours credits. Microsoft credits a meeting summary by the meeting's length, which the import doesn't reliably carry, so meetings get a fixed 30 minutes instead. Agent and Cowork activity is left out altogether; Cowork has its own estimate.
+
+**What you see:**
+
+- **Modelled hours a month**, as a range. The high end applies every credit in full. The low end applies the conservative share, 50% by default. You can change that share in the time-saved models on the **Licence opportunities** and **Cowork** tabs, and this range follows.
+- **Excluded users**: seat holders known only from Microsoft's Copilot usage report. That report has prompt counts but no per-action detail, so they can't be modelled.
+- The **observed actions a month** of each kind, with the credit applied to each.
+- **Departments**: up to ten, those with the most hours at the default credits. A department with fewer than five seat holders isn't shown, and there is no per-person figure.
+
+**Change a credit for your own session.** Type your own minutes into any of the four boxes, and the hours, each department's hours and the headline card follow. Your figures stay in this browser tab: they are never saved, and nobody else sees them. An Excel report you download afterwards uses them too, and its **Seat holders time saved** sheet says the assumptions were entered in the portal.
+
+**When there is no estimate.** The card and this section are left out when the Copilot audit import has no data for the period, and when the estimate's query fails or times out. In that second case the page's *"These figures are incomplete and should not be relied on."* banner lists *seat-holder Copilot time-saved inputs* among what could not be loaded, and the Excel report has no **Seat holders time saved** sheet. If the query ran and the seat holders took no credited actions, the card shows 0 hours: that is a result, not a gap.
+
+**Read it as hours, and on its own.** It is never converted into money, and never added to the licence or Cowork estimates: each answers a different question.
+
+> **Without See PII** you see the headline card, without its **Review on Licensed users** link, but not this section: the Licensed users tab lists people, so it isn't shown to you. The Excel report's **Seat holders time saved** sheet has the same figures.
+
+> **On a large tenant, the first load of a long period is slower.** This estimate adds a query to every analysis. On a synthetic tenant with 60,000 seat holders it took about 8 seconds for 28 days and about 43 seconds for 180 days.
 
 ### Unlicensed usage
 
@@ -227,6 +318,8 @@ Each method is its own expandable section. Below, *How the engagement score is c
 
 > **Check the thresholds match.** The tuning is adjustable. If someone changed a band boundary between the two runs, "adoption went up" might just mean the bar moved. Both files record what they used.
 
+> **Forgot the "before" file?** A past date range can recreate it afterwards, for example the calendar quarter before the programme against the one after. It is only as good as the licence history behind it, though: a period before licence history began is approximate, and a past range has no named lists. See [Choosing the reporting period](#choosing-the-reporting-period).
+
 ---
 
 ## Reading the charts
@@ -247,7 +340,7 @@ Each method is its own expandable section. Below, *How the engagement score is c
 
 ## The Excel report
 
-The **Excel report** button exports the whole thing: twelve sheets with **live, editable Excel charts** bound to the cells — not pictures. You can re-plot, re-theme, and paste them into a board deck.
+The **Excel report** button exports the whole thing: a sheet for each part of the report, with **live, editable Excel charts** bound to the cells — not pictures. You can re-plot, re-theme, and paste them into a board deck. For a past date range, the file has no per-person sheets, and its name and method sheet carry the dates; see [Exports and printing](#exports-and-printing).
 
 | Sheet | Use |
 |---|---|
@@ -258,6 +351,7 @@ The **Excel report** button exports the whole thing: twelve sheets with **live, 
 | Agents, Unlicensed usage | The two populations Microsoft cannot show you |
 | Enablement plan | The size of each job |
 | Licensed users, Licence opportunities | The full lists, auto-filtered |
+| Seat holders time saved | The modelled hours seat holders' Copilot actions may be saving, with the credits used and the band and department breakdowns |
 | How this is calculated | Every formula, and the SKU classification |
 
 ---
@@ -278,7 +372,8 @@ The **Excel report** button exports the whole thing: twelve sheets with **live, 
 | **How often people open Copilot** | Infrequent 1–5, Moderate 6–10, Frequent 11–19, Daily 20+ **active days a month**. Unweighted — deliberately a different measure from "habitual", so the two can be compared |
 | **Breadth** | How many different Copilot surfaces (Teams, Word, Outlook, Chat…) someone uses |
 | **Business case score** | 0–100 for an unlicensed user. Already using Copilot Chat is worth the most, because it is evidence rather than inference |
-| **Cowork** | Microsoft 365 Copilot Cowork. Only shown if actually detected |
+| **Time already saved by seat holders** | Modelled hours a month that the Copilot actions of people who already hold a licence may be saving. A range, in hours only, and never added to the licence or Cowork estimates |
+| **Cowork** | Microsoft 365 Copilot Cowork. Only shown if actually detected. Counted as **interactions** from the Copilot audit log, never as tasks: Microsoft's per-user Cowork usage report has no API, so the tool doesn't import it |
 
 ---
 
@@ -292,6 +387,8 @@ The **Excel report** button exports the whole thing: twelve sheets with **live, 
 | *"This tenant has 'concealed user information' enabled"* | Microsoft's per-user report returns hashed identities | Audit-derived figures are unaffected — this is why the audit import matters |
 | *"only N users could be analysed"* | A very large tenant hit the row cap | Rates describe those N users, **not** the whole tenant. Do not quote them as tenant-wide |
 | *"Could not load …"* | One query failed; the rest of the report is fine | The named chart is missing. Check Health, then retry |
+| *"Licence assignment history is not available yet …"* or *"Licence assignment history starts on …"* | A past date range is scored against today's seat holders, or partly reconstructed from the first licence refresh | Read its seat holders as approximate. See [Choosing the reporting period](#choosing-the-reporting-period) |
+| *"This period does not end today …"*, *"… are today's values …"* or *"The agent inventory remains an as-of-now view …"* | Shown for every past date range | Expected. Choose a rolling period to see named lists |
 
 ---
 
@@ -315,6 +412,9 @@ They are defined in the analysis options rather than hard-coded, and every scree
 **Why does the agent list not show an agent I know exists?**
 Agents appear only once they have been *used*. An agent built but never run is invisible here — and to everyone else.
 
+**Can I put a money value on the time saved?**
+Not in the tool. Every modelled figure on the page is in hours, because pricing a modelled saving needs an hourly rate the product can't evidence. The estimates are also never added together: time already saved by seat holders, the licence estimate and the Cowork estimate each answer a different question.
+
 ---
 
 ## Related pages
@@ -322,7 +422,7 @@ Agents appear only once they have been *used*. An agent built but never run is i
 **The Copilot section**
 
 - [Copilot analytics](Copilot) — what Copilot data is collected, and when
-- [Copilot Adoption Tool](Copilot-Adoption-Tool) — the specification and design principles
+- [Copilot Adoption Tool](Copilot%20Adoption%20Tool) — the specification and design principles
 - [Agent costs](Agent%20Costs) — what your Copilot Studio agents cost, and what they were charged for
 
 **Elsewhere**

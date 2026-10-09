@@ -1,4 +1,4 @@
-Certificate authentication lets the **runtime** service principal authenticate to Microsoft Graph and the Office 365 Management APIs with an X.509 certificate held in Key Vault, instead of a client secret. It is the **recommended** option for the runtime account — there is no secret to leak or to rotate in app settings, and the private key never leaves Key Vault. See the [Security & permissions model](Security%20Model) for how the runtime account authenticates overall.
+Certificate authentication lets the **runtime** service principal authenticate to Microsoft Graph and the Office 365 Management APIs with an X.509 certificate held in Key Vault, instead of a client secret. The runtime downloads the certificate **including its private key** into the process for authentication; this is not a non-exportable Key Vault signing service. Protect certificate/secret access and the host accordingly. See the [Security & permissions model](Security%20Model) for the overall authentication model.
 
 ## How it works
 
@@ -98,4 +98,6 @@ Here we see that the operation has failed because there’s no certificate in th
 
 ## Certificate Rotation
 
-There is no automatic certificate rotation support. When the certificate is renewed in Key Vault, you must overwrite the certificate in Entra ID with the new one too and restart the web-jobs.
+There is no automatic certificate rotation support. When renewing the certificate in Key Vault, upload the matching **new public key** to the runtime app registration, verify its thumbprint, and restart the website and WebJobs so their cached certificate is refreshed. Keep the previous public key during a planned overlap if needed; remove it only after the new credential works.
+
+In the **upcoming release**, a delegated [Copilot Studio billing connection](Agent%20Costs#connect-a-billing-administrator) is encrypted using the runtime credential. Changing that encryption credential can require reconnecting the billing administrator; successful Microsoft 365 application authentication alone does not prove that saved delegated tokens can still be read.

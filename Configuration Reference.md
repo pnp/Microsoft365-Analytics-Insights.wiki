@@ -4,7 +4,7 @@ All of these settings are written for you by the **installer**. This page docume
 
 On a deployed solution the settings live on the **App Service → Configuration**:
 - **Application settings** — the `appSettings` keys below.
-- **Connection strings** — the SQL / Redis / Service Bus / Storage entries below.
+- **Connection strings** — the SQL / Service Bus / Storage entries below.
 
 When running locally they come from the project's `App.config` / `Web.config`. See also [Security & permissions model](Security%20Model) for how the secrets are protected, and [What data is collected](Data%20Collection) for what each import produces.
 
@@ -15,9 +15,46 @@ When running locally they come from the project's `App.config` / `Web.config`. S
 | Name | Purpose |
 |---|---|
 | `SPOInsightsEntities` | The analytics **SQL database** (Entity Framework). The single source of reporting data. Authenticates with **Microsoft Entra ID** when the string carries no `User ID` / `Integrated Security` / `Authentication=` keyword and the server is `*.database.windows.net` — otherwise a SQL login is used. See [Security Model → Microsoft Entra ID for Azure SQL](Security%20Model#microsoft-entra-id-for-azure-sql). |
-| `Redis` | **Optional for core imports/reporting.** Omit or leave empty to run without Redis; in-process import state resets on restart, and Teams deep analytics is unavailable. When configured, the Redis token/lookup cache authenticates with Entra ID RBAC if access keys are disabled (no password in the string). See [Architecture & costs](Architecture%20and%20Costs#what-optional-means) for the installer caveat. |
 | `ServiceBus` | Service Bus namespace (Teams **Calls** queue). Only present when the Calls import is enabled. Authenticated with Entra ID RBAC — the SAS key in the string is ignored. |
-| `Storage`, `AzureWebJobsStorage`, `AzureWebJobsDashboard` | The storage account (WebJobs host + blob storage for logs and PowerShell SQL extensions). |
+| `Storage`, `AzureWebJobsStorage`, `AzureWebJobsDashboard` | The storage account (WebJobs host, blob storage for logs and PowerShell SQL extensions, and the `AnalyticsState` Azure Table used for runtime state). [Message tracing](#message-tracing-optional-diagnostics), when it's on, saves its captures to a blob container here too. |
+
+
+## Runtime state in Azure Table storage
+
+Runtime state is stored in the existing storage account named by the `Storage` connection string. If you are upgrading from an older cache-backed release, see [Upgrading from a release that used Redis](Updating%20the%20solution#upgrading-from-a-release-that-used-redis). The table is **`AnalyticsState`** and is created automatically on first use. It is reached the same way as the audit-import blob checkpoint table, and as Redis was. The credentials in the `Storage` connection string (the storage account key the installer writes, or a SAS) are used as they are. If the storage account denies them, for example because shared-key access is disabled or the key has been rotated, the runtime service principal is used instead (RBAC). If the connection string has no credentials, the service principal is used directly. The runtime principal needs **Storage Table Data Contributor** on the storage account for that; the installer grants it, and **Storage Blob Data Contributor** does not grant table access.
+
+On private-endpoint deployments, this uses the storage account's `table` private endpoint and the `privatelink.table.core.windows.net` DNS zone. The installer has created both since **Stable build 1716**; a private deployment last installed with an earlier build gets them when the installer is run again (see [Manual or binaries-only deployments](Updating%20the%20solution#manual-or-binaries-only-deployments) if you upgrade without it). No separate cache, role assignment, firewall rule or private DNS zone is required.
+
+The table uses one partition per state type and one entity per value:
+
+| PartitionKey | What it contains | Row keys / examples |
+|---|---|---|
+| `ImportSchedule` | Last-run and retry stamps for interval-gated imports. | `GraphUsersMetadataLastImported`, `GraphTeamsLastImported`, `GraphCopilotUsageReportsLastImported`, `GraphCopilotUsageReportsLastImported:UserCountTrend`, `GraphCopilotUsageReportsLastImported:UserCountSummary`, `GraphCopilotUsageReportsLastImported:UsageUserDetail`, `CopilotInteractionHistoryLastImported`, `CopilotStudioCreditsLastImported`, `AzureCostLastImported`, `UserActivityLastImported`, `UserActivityReportLastImported:<ReportLoaderName>`, `UserActivityReportNextAttemptUtc:<ReportLoaderName>`, `statsLastUploaded`, `telemetryAdoptionStatsLastRun`. From the next stable release after build 1846, `GraphCopilotUsageReportsLastImported:CoworkUsageUserDetail` is no longer used, and you can delete it: see [Known issues](Known%20Issues#daily-graphhttp-400-exceptions-for-getmicrosoft365copilotcoworkusageuserdetail). |
+| `UserImport` | Microsoft Graph `/users/delta` checkpoint, plus the `UserGroupsFilter` and group membership it was taken under, so that a change to either makes the next import read the whole directory. | `UserDeltaCode-<tenant-id>-v2`, `UserDeltaCodeScope-<tenant-id>-v2`, `UserDeltaCodeScopeMembers-<tenant-id>-v2`, each with a suffix when Entra ID organisation types are configured. **Administration → User import** shows the checkpoint's exact row key. |
+| `SentEmails` | One delta token per mailbox, plus the list of users with no mailbox: a header row (when the list was last rebuilt and how many pages hold it) and pages of up to 10,000 UPNs each. | `SentEmails-<UPN>`; `SentEmailNoMailboxUsers` (header), `SentEmailNoMailboxUsers:0`, `SentEmailNoMailboxUsers:1`, … (pages). |
+| `TeamsChannels` | Per-channel Teams message delta tokens. | `<teamId>\|<channelId>`. |
+| `TeamsAuth` | Delegated refresh token for each Team authorised for Teams deep analytics. These are secrets protected by the storage account's access control. | Team id. |
+| `CognitiveCache` | Azure AI Language results for Teams messages. Entries live for 24 hours; expired rows are ignored and purged. | SHA-256 hash of the analysed text. |
+| `UserScopePurge` | The record of each **Administration → User scope** purge: its progress, counts and who started it. A finished purge's record is kept for 90 days. | `LatestJob`, `Job:<number>`, `Job:<number>:Cancel`. |
+| `CopilotAuditBackfill` | The record of each **Administration → [Copilot audit backfill](Copilot#backfilling-older-copilot-history-preview)**: its window, progress, gaps and who started it, kept for 180 days after it last changed (the page shows only the latest). Plus one shared submission ledger, the backfills' Audit Search submissions in the last 24 hours and any pause, which every backfill counts against; it expires two days after its last update. | `LatestJob`, `Job:<number>`, `Job:<number>:Cancel`, `SubmissionLedger`. |
+
+Each row stores the logical key in `Key` and the value in `Value` as plain text; timestamps use round-trip ISO 8601. Values longer than 32,000 characters, such as a page of the no-mailbox list, are gzip-compressed into `ValueGzipChunks` plus `ValueGzip0`, `ValueGzip1` and so on, still in one row. A row holds at most about 1 MB, which is why the no-mailbox list, the one value that can grow with the size of the tenant, is split into pages rather than kept in one row. Cached rows can have `ExpiresUtc`. Row keys are normally the same as the logical key, except Azure Tables' forbidden characters (`/`, `\`, `#`, `?`, control characters) and `%` are escaped as `%XX` — for example a guest UPN containing `#EXT#` becomes `%23EXT%23`. Keys over 255 characters are stored as `%%` plus the SHA-256 hash.
+
+The installer always configures the `Storage` connection string. Without one (missing or empty; normally only a development setup), the web app and WebJobs still start, and keep this state in memory instead, just as they did when no Redis connection string was configured. In-memory state resets whenever the process restarts, so every restart brings a full user read and re-runs the interval-gated imports. The audit-import blob checkpoint is also held in memory, Teams deep analytics cannot be enabled (the Teams permissions page reports that Azure Storage is not configured), and a Copilot audit backfill can't be started. The WebJob log says so at startup: `No Storage connection string configured - using in-memory import cadence gating (resets when the WebJob restarts).`
+
+### Forcing a re-import or retry by clearing state
+
+Open the storage account in **Azure Storage Explorer** or the Azure portal's **Storage browser**, then go to **Tables → `AnalyticsState`**, filter by `PartitionKey`, and delete the row you want the importer to rebuild. Restarting the WebJob does **not** clear these rows; it only clears the in-memory developer fallback.
+
+| Goal | Delete this row | Safer portal option |
+|---|---|---|
+| Run the Graph user metadata import on the next cycle | `PartitionKey = ImportSchedule`, `RowKey = GraphUsersMetadataLastImported` | None needed. |
+| Force a full read of all users | `PartitionKey = UserImport`, `RowKey = UserDeltaCode-<tenant-id>-v2` | **Administration → User import → Clear checkpoint**. |
+| Retry Copilot Studio credits sooner | `PartitionKey = ImportSchedule`, `RowKey = CopilotStudioCreditsLastImported` | None. |
+| Retry Azure cost import sooner | `PartitionKey = ImportSchedule`, `RowKey = AzureCostLastImported` | None. |
+| Re-run one usage-report loader | `PartitionKey = ImportSchedule`, rows `UserActivityReportLastImported:<ReportLoaderName>` and, if present, `UserActivityReportNextAttemptUtc:<ReportLoaderName>` | None. |
+
+The User import page now shows the table, partition and row key it clears, so administrators can audit or perform the same action manually.
 
 ## What to import — `ImportJobSettings`
 
@@ -111,10 +148,49 @@ These are rarely changed. Most are set by the installer or left at their default
 | `ContentTypesListAsString` | `Audit.SharePoint` | Which Office 365 Management Activity API content types to subscribe to. |
 | `ResolveCopilotResourceMetadata` | `True` | Resolve Copilot **file/meeting** metadata (file name/site, meeting name/date) from the Graph. Set `False` to keep only Copilot **agent** metadata (agent id/name/type, cost, messages, accessed resources) and skip the per-event Graph resolution — this removes serial, network-bound calls from the save path when only Copilot **agent-level** reporting is needed. Optional; not written by the installer. |
 | `AUDIT_PERBATCH_DEDUP_CACHE` | off | **Safety valve.** The audit importer builds its "already-processed" dedup cache **once per cycle** by default. Set `true` to revert to the older **per-batch** rebuild (much slower and higher memory on large tenants). Optional; not written by the installer. |
-| `UserGroupsFilter` | (unset) | Restrict imports to members of specific Entra ID groups. |
+| `UserGroupsFilter` | (unset) | Restrict every import to the direct members of named Entra ID groups. See [Restricting imports to Entra groups](#restricting-imports-to-entra-groups-usergroupsfilter). |
 | `WebAppURL` | (set by installer) | Public URL of the admin/website app service. |
 | `AppInsightsConnectionString` | (set by installer) | Application Insights connection string used for the solution's own logging/telemetry. |
 | `AppInsightsContainerName` | (set by installer) | The Application Insights resource the AITracker web-traffic data is read from. |
+
+### Restricting imports to Entra groups (`UserGroupsFilter`)
+
+Set `UserGroupsFilter` to import data only about the members of particular Entra ID groups - a Copilot pilot, a region, a business unit. Leave it unset, or set it to `*`, to import everyone.
+
+**Value.** One or more group names or group object IDs, separated by `;`. A `*` inside a name is a wildcard, and names match case-insensitively.
+
+| Example | Selects |
+|---|---|
+| `Copilot pilot` | Members of the group whose display name is exactly `Copilot pilot`. |
+| `00000000-0000-0000-0000-000000000000` | Members of the group with that object ID. |
+| `Pilot*;Contoso Sales` | Members of every group whose name starts with `Pilot`, and of `Contoso Sales`. |
+
+**Who counts as a member.** Direct user members of the matched groups only. Members of a nested group are **not** included, and neither are devices, service principals or other non-user members.
+
+**What it applies to.** Every import that records something about a person:
+
+| Import | Under a filter |
+|---|---|
+| User directory (user details and licences) | Only members are added to or updated in the users table. A manager who is not a member is not recorded. |
+| Audit log (SharePoint, Copilot, Power Platform, DLP) | Events by anyone else are skipped. |
+| Microsoft 365 usage reports, and the Copilot per-user usage report | Rows for anyone else are skipped. Concealed (de-identified) rows can't be matched to anyone, so they are skipped too. |
+| Copilot AI interaction history | Only members are read. |
+| Sent emails | Only members' mailboxes are read. |
+| Teams calls | A call is kept when anyone on it is a member. Everyone else on it is stored as the anonymous **Unknown User**, and none of their feedback is kept. A call with no members on it is not stored. |
+| Teams crawl | Only members are recorded as team owners and members. Channel messages and reactions by anyone else are left out of the channel statistics. |
+| Web traffic (Application Insights) | Page views, clicks, searches and page exits by anyone else are not stored, and neither are their page comments and likes. The page itself is still recorded. |
+| Copilot Studio per-user credits | Rows for anyone else are not stored. The per-agent and capacity totals stay tenant-wide. |
+
+Tenant-wide reports with no per-person rows - the Copilot summary and trend reports, Yammer group activity, SharePoint site usage - are not affected.
+
+**How the groups are resolved.** Each web job reads the groups' members from Microsoft Graph, which needs `Group.Read.All` (see [Prerequisites](Prerequisites#microsoft-graph--microsoft-365-api-permissions-application)). It does so when it starts and then about once an hour, and every import in that web job uses the same list. Each cycle logs how many people are in scope.
+
+- **A filter that matches no group** means **nobody is in scope**: no per-person data is imported, and a warning is logged every cycle. Check the group names.
+- **If the groups can't be read** - a missing permission, or a failed or throttled request - the imports carry on with the last list that did resolve. If none has resolved since the web job started, they import **everyone** and log an error every cycle until the groups can be read: a failure never stops the imports. The **Copilot AI interaction history** import is the exception, and imports **nobody** instead.
+
+**Changing the filter.** Changing the setting restarts the web jobs and the web app. The next user-directory import then reads the whole directory, so the people the new filter lets in are added. People who join a group later are added by a full re-read of the directory, at most once a day. The restart also stops a [purge](Web%20Portal#purging-people-outside-the-scope) that is running; start it again to purge against the new filter.
+
+**Not retroactive.** Data imported before the filter was set, or about people who have since left its groups, stays in the database: setting the filter doesn't delete it. To remove it, use **Administration → User scope** in the web portal - see [The web portal → Purging people outside the scope](Web%20Portal#purging-people-outside-the-scope).
 
 ## Reducing importer CPU usage (aggressiveness)
 
@@ -150,7 +226,7 @@ Any of these override the value the preset would otherwise supply:
 | `ImportStartStaggerMinutes` | `0` (disabled) | One-off delay before the hits WebJob's first cycle, so the two WebJobs don't peak on the shared plan at the same time. A good starting point is **half the cycle pause**. |
 | `MaxSqlCommitConcurrency` | preset (High 20 / Balanced 8 / Gentle 3) | Max parallel SQL commit operations. Lower this first if the **database** is the bottleneck rather than the App Service. |
 
-> The gate's "last run" timestamps are stored in **Redis** when it's configured (so the gate survives WebJob restarts), otherwise in an **in-memory fallback** (the gate still works but resets whenever the WebJob restarts). Redis read/write failures are **fail-open** — a cache blip never skips an import.
+> The gate's "last run" timestamps are stored in `AnalyticsState` (`PartitionKey = ImportSchedule`), so the gate survives WebJob restarts. Storage read/write failures are **fail-open** — a storage blip never skips an import.
 
 ### Copilot import pacing
 
@@ -176,17 +252,12 @@ Two further controls are read from the **environment** rather than from the sett
 
 ### Forcing a re-import (clearing the last-run flags)
 
-The non-fresh Graph imports run only once per their interval. To force them to run again **now**:
+The non-fresh Graph imports run only once per their interval. To force them to run again **now**, use one of these options:
 
-1. **Config flag (recommended).** Set `ForceGraphMetadataImport=true` on **App Service → Configuration**, let one import cycle run, then set it back to `false` (or remove it). While `true` it bypasses the gate every cycle.
-2. **Restart the WebJob** — only when Redis is **not** configured (the in-memory gate is cleared on restart).
-3. **Clear the Redis flags** — when Redis **is** configured. The keys are stored unprefixed in Redis **database 0**; delete the ones you want to re-run:
-   ```
-   DEL GraphUsersMetadataLastImported
-   DEL GraphTeamsLastImported
-   DEL UserActivityLastImported     # daily usage reports (use ForceUsageReportsImport instead if you prefer)
-   ```
-   Use `redis-cli`, the Azure Portal cache **Console** blade, or any Redis client. The next cycle re-runs the cleared sections.
+1. **Config flag (recommended for user metadata and Teams).** Set `ForceGraphMetadataImport=true` on **App Service → Configuration**, let one import cycle run, then set it back to `false` (or remove it). While `true` it bypasses the gate every cycle.
+2. **Delete the relevant `AnalyticsState` row.** Open the solution storage account in Azure Storage Explorer or the Azure portal Storage browser, go to **Tables → `AnalyticsState`**, filter for `PartitionKey = ImportSchedule`, and delete the row you want to re-run, such as `GraphUsersMetadataLastImported`, `GraphTeamsLastImported` or `UserActivityLastImported`. See [Runtime state in Azure Table storage](#runtime-state-in-azure-table-storage) for the full row list.
+
+Restarting the WebJob does **not** clear persisted table state.
 
 If CPU is still a concern at `Gentle`, the other lever is to **scale the App Service plan up** (e.g. B2/B3 or a Standard tier with more vCPUs) — see [Architecture and costs](Architecture%20and%20Costs).
 
@@ -206,4 +277,21 @@ Settings for the two agent-cost imports. Only meaningful when `CopilotStudioCred
 | `AzureCostTrailingWindowDays` | `5` | Minimum days re-read each run. The import automatically reaches further back while an older billing period is still open, so figures stop being marked "estimate" once Azure closes the period. |
 | `AzureCostIntervalHours` | `24` | Minimum hours between Azure cost imports. |
 
-> Their last-run flags are Redis keys `CopilotStudioCreditsLastImported` and `AzureCostLastImported` — delete them to force a re-run (see [Forcing a re-import](#forcing-a-re-import-clearing-the-last-run-flags)). Restarting the WebJob does **not** clear them when Redis is configured.
+> Their last-run flags are `AnalyticsState` rows: `ImportSchedule` / `CopilotStudioCreditsLastImported` and `ImportSchedule` / `AzureCostLastImported`. Delete the relevant row to force a re-run (see [Forcing a re-import](#forcing-a-re-import-clearing-the-last-run-flags)). Restarting the WebJob does **not** clear persisted table state.
+
+## Message tracing (optional diagnostics)
+
+Settings for [message tracing](Troubleshooting#message-tracing), which saves the API responses that match a pattern to Azure Blob storage so you can see exactly what Microsoft returned. It is off unless `MessageTraceMatch` is set.
+
+Only the **Office365ActivityImporter** web job reads these settings, once, when it starts; the web app and the AppInsightsImporter web job ignore them. Set them on the solution's App Service, like the rest of this page. Saving app settings restarts the web jobs, so a change takes effect straight away.
+
+The installer doesn't write these settings, and it keeps them when you re-run it: it preserves every app setting it doesn't manage, and its log names them (*"Preserved … existing app setting(s) the installer does not manage: …"*). An upgrade therefore doesn't switch tracing off; remove `MessageTraceMatch` yourself.
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `MessageTraceMatch` | *(none)*: off | Turns message tracing on. One or more patterns separated by `;`, each matched against the **whole** JSON response body, ignoring case. `*` matches any run of characters and `?` one character, so put `*` at both ends to find text anywhere, such as `*00000000-0000-0000-0000-000000000000*`. Each pattern needs at least four characters that aren't `*` or `?`; if one doesn't, tracing stays off. Empty or missing turns tracing off. |
+| `MessageTraceContainer` | `message-traces` | The private blob container that receives the captures, in the storage account named by the `Storage` connection string. It must be a valid container name: 3–63 lowercase letters, digits and hyphens, starting and ending with a letter or digit, with no two hyphens together. If it isn't, tracing stays off. |
+| `MessageTraceMaxBodyBytes` | `33554432` (32 MB) | Responses larger than this are skipped. The most it can be is `268435456` (256 MB); a higher value is treated as 256 MB. |
+| `MessageTraceMaxPerHour` | `500` | The most captures saved in a clock hour (UTC) by each running importer; later matches are dropped until the next hour. |
+
+A value for either of the last two that isn't a whole number greater than zero leaves the default.

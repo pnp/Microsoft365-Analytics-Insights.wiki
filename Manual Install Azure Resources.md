@@ -2,11 +2,13 @@
 
 ## Create Azure PaaS Resources
 
-A key pillar of Microsoft 365 Advanced Analytics Engine is Azure Application Insights and the data raised by that platform. In addition to storing the data in Application Insights, we need to export it outside of Application Insights before the 3-month retention limit, so more services in Azure are required.
+The engine stores reporting data in SQL and runtime state in Azure Table storage. Application Insights supplies diagnostics and, when web tracking is enabled, the client telemetry the importer reads. Its retention is configured separately from SQL retention; do not assume a fixed three-month limit.
 
 ### Create Storage Account
 
-Create storage account to use for web-jobs storage.
+Create a storage account for the WebJobs host, blobs and the **`AnalyticsState`** runtime-state table. Configure **`Storage`**, **`AzureWebJobsStorage`** and **`AzureWebJobsDashboard`** later; the host settings do not replace the solution's `Storage` setting.
+
+For Entra-authenticated Table access, grant the runtime service principal **Storage Table Data Contributor**. Grant **Storage Blob Data Contributor** for blobs. Neither role substitutes for the other. In a private-only deployment create and test both **blob and table** private endpoints; see [Private endpoints](Private%20Endpoints#storage-account).
 
 >Locally Redundant Storage (LRS) is fine for this scenario, and the most economical.
 
@@ -26,7 +28,7 @@ Create Application Insights app to receive telemetry data from SharePoint. Use t
 
 ![A screenshot of a computer Description automatically generated](media/manual-setup-create-configure-application-insights.png)
 
->**Recommended**: create a workspace-based instance, which will also create a log analytics instance too. Classic-based Application Insights will be deprecated in the coming years.
+Create a **workspace-based** Application Insights resource and select its Log Analytics workspace. See [Application Insights overview](https://learn.microsoft.com/en-us/azure/azure-monitor/app/app-insights-overview).
 
 1. Take note of the Application Insights **instrumentation key**, from properties blade.
 
@@ -51,13 +53,14 @@ Create Application Insights app to receive telemetry data from SharePoint. Use t
 
 An Azure App Service is needed to host the web-jobs that perform the data processing in Microsoft 365 Advanced Analytics Engine: both to import the data from Application Insights, and to import activity data from Microsoft 365.
 
-No website content is needed; it’s purely for the continuously running web-job functionality we need an App Service.
+The same App Service hosts the **website and both continuous WebJobs**. Deploy `Website.zip` as well as the importer packages: the website supplies portal sign-in, administration and the Teams calls webhook.
 
 >**Note**: It is also possible to just run these web-jobs as normal console applications on any Windows PC if App Services is not viable.
 
 1. Create web-app (app service) to host the import web-jobs.
     1. Create service-plan if needed. Requirements.
-        1. App-plan scale: **Basic (B1)** – **important:** remember to scale-up later if this is for production!
+        1. App-plan scale: **Basic (B1)** for a small PoC; use the [production starting point and sizing caveats](Architecture%20and%20Costs#azure-components) for production.
+        2. Enable **Always On** so the continuous WebJobs do not stop when the website is idle.
         2. Location: **same location as storage account**.
         3. Operating system: **Windows**.
 1. New App Service details:
@@ -102,61 +105,36 @@ Microsoft 365 Advanced Analytics Engine data is held within a SQL Server databas
 
 2. ..or select existing server in same region as App Service + storage account.
 3. Create new database on the SQL server you created/selected:
-    1. Basic tier should be fine initially for testing, but production databases should be on a minimum of S0.
+    1. Basic is suitable only for a tiny, short-lived test (2 GB limit). The installer's production starting point is S2, not a capacity guarantee; see [Architecture & costs](Architecture%20and%20Costs#production-sizing-example).
     2. No elastic pool.
     3. Default collation for the database (SQL_Latin1_General_CP1_CI_AS).
 
 Your database should now be ready!
 
-The full connection-string we’ll formulate & configure later, when you [deploy the binaries](Manual%20Install%20Deploy%20Binaries).
+The full connection string is configured when you [deploy the binaries](Manual%20Install%20Deploy%20Binaries). For Entra-only SQL, follow [Microsoft Entra ID for Azure SQL](Security%20Model#microsoft-entra-id-for-azure-sql), including contained database users for the runtime identities.
 
-### Create Azure Cache for Redis
+### Create Key Vault and configure credential access
 
-**Optional for core imports and reporting.** Skip this section for the [minimum-cost PoC](Architecture%20and%20Costs#minimum-small-poc), and omit or clear the `Redis` connection string. Without Redis, in-process import state resets on restart and Teams deep analytics is unavailable.
+Create a Standard Key Vault and configure the documented access policy for the runtime service principal and App Service identity. The standard installer stores the runtime client secret as **`appsecret`**; a manual deployment must also supply the effective **`ClientSecret`** App Service setting for secret authentication and **`KeyVaultUrl`**.
 
-The following screenshots describe the **legacy classic Azure Cache for Redis** setup. New installer deployments use Azure Managed Redis instead; do not use the legacy C0 tier below to estimate their cost.
-
-1. Search for "Azure Cache for Redis" and create an instance.
-    1. Cache type: can be basic C0, as we do not make heavy use of Redis.
-
-![A screenshot of a computer Description automatically generated](media/manual-setup-create-azure-cache-for-redis.png)
-
-1. Leave the defaults and let it create.
-2. Once created, copy the primary connection string, and **save the value for later**:
-
-![A screenshot of a computer Description automatically generated](media/manual-setup-create-azure-cache-for-redis-2.png)
+Grant the required **Get/List secrets** access. If using a certificate, follow [Certificate authentication](Certificate%20Authentication): the named certificate and its managed secret must be readable, and the matching public key must be on the runtime app registration. Confirm private connectivity before disabling the vault's public access.
 
 ### Create Service Bus Namespace + Queue
 
 **Optional; required only for Teams Calls imports.** Skip this section when `Calls=False`. When enabled, Service Bus queues incoming call notifications for background processing.
 
-1. Search for "Service Bus" and create a new namespace.
+1. Create a namespace. Basic is sufficient for a public-endpoint PoC; **Premium** is required for a private endpoint.
+2. Create a queue named **`graphcalls`**.
+3. Under **Access control (IAM)**, assign the runtime service principal **Azure Service Bus Data Owner**. The importer and webhook use Entra RBAC; creating a Listen/Send SAS policy alone does not grant their required access.
+4. Configure the named **`ServiceBus`** connection string:
 
-![A screenshot of a computer Description automatically generated](media/manual-setup-create-azure-cache-for-redis-3.png)
+   ```text
+   Endpoint=sb://contosoanalytics.servicebus.windows.net/;EntityPath=graphcalls
+   ```
 
-Basic tier is enough for our needs for this solution, for now.
+5. Enable `Calls=True` only after the queue and the public Graph notification endpoint are reachable. A private Service Bus queue is supported, but Graph must still be able to reach the website's webhook. See [Private endpoints → Limitations](Private%20Endpoints#limitations).
 
-1. Once the namespace is created, we need to add a queue with name "graphcalls".
-
-    ![A screenshot of a computer Description automatically generated](media/manual-setup-create-azure-cache-for-redis-4.png)
-
-    The default values are fine.
-
-2. Add access policy to the namespace root.
-
-![A screenshot of a computer Description automatically generated](media/manual-setup-create-azure-cache-for-redis-5.png)
-
-1. Name "ListenAndSendPolicy", permissions "listen" and "send".
-    1. Once created, click on the policy to copy the connection string:
-
-        ![A screenshot of a computer Description automatically generated](media/manual-setup-create-azure-cache-for-redis-6.png)
-
-    2. At the end of this copied value, add to the end ";EntityPath=graphcalls" (no quotes).
-    3. Your connection-string should look like something this:
-
-        Endpoint=sb://contosoanalytics.servicebus.windows.net/;SharedAccessKeyName=ListenAndSendPolicy;SharedAccessKey=XYZ=;EntityPath=graphcalls
-
-    4. **Save Service-Bus connection-string value & store for later**:
+Do not copy keys from screenshots or publish connection strings. A namespace that disables local authentication is supported with the documented RBAC grant.
 
 ### Optional: Cognitive Services
 

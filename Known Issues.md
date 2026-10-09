@@ -43,7 +43,14 @@ code `AADSTS65001`. Signing in to the portal now asks only for `openid email pro
 of the portal keeps working; only Teams deep analytics is affected.
 * **Before build 1846:** when signing in to the portal. Every sign-in requested the delegated Teams
 permissions, so a tenant that hadn't consented to them couldn't use the portal at all — sign-in ended with
-this error, `consent_required` or an HTTP 500.
+this error, `consent_required` or an HTTP 500. A typical server error page:
+
+  ```text
+  [ApplicationException: Got error 'Response status code does not indicate success: 400 (Bad Request).' trying to get OAuth token from Azure AD.
+  Response body: '{"error":"invalid_grant","error_description":"AADSTS65001: The user or administrator has not consented to use the application with ID '...' named '...'. Send an interactive authorization request for this user and resource. ...","error_codes":[65001],...,"suberror":"consent_required",...}']
+  ```
+
+  Upgrade to fix it. Until you can, granting admin consent for the two delegated permissions (below) lets people sign in again.
 
 Either way, the delegated Teams permissions are missing from the runtime app registration, are the wrong
 type, or haven't been consented.
@@ -67,8 +74,8 @@ user account:
     Consent for all the organization too is possible. Ensure you can at least consent
     for yourself.
 
-* Try accessing the app-service again with a browser "private/incognito" mode. Each
-test should be done this way.
+* Then select **Connect to Microsoft Teams** again. Test in a browser "private/incognito"
+window each time, so an older session doesn't get in the way.
 * Failing all these, try revoking the Graph permissions of the runtime application and
 consenting again either from Azure AD portal or the URL above.
 
@@ -133,25 +140,15 @@ this, you will see unexpected SQL login failures during web-job execution.
 
 ## User Data Won’t Refresh Correctly
 
-Users are read from Graph and updated when needed thanks to the Graph delta
-functionality. If for some reason user updates aren’t being applied correctly, you can
-force a full read of users again by deleting the delta token in Redis. First get your
-delta code key:
+Users are read from Microsoft Graph and then updated by Graph delta queries. If this is the first run after upgrading from a release that used Redis, see [Upgrading from a release that used Redis](Updating%20the%20solution#upgrading-from-a-release-that-used-redis) before treating the full read as a fault. If updates are not being applied correctly, force a full read of users by clearing the user import checkpoint.
 
-You need your tenant ID to form the cache key used to store the value in this format:
+Preferred method: open the portal and go to **Administration → User import**, then use **Clear checkpoint**. The page shows the `AnalyticsState` table, partition and row key it will clear.
 
-`UserDeltaCode-$tenantGuid`
+Manual method: open the solution storage account in Azure Storage Explorer or the Azure portal's Storage browser, go to **Tables → `AnalyticsState`**, filter for `PartitionKey = UserImport`, and delete the row the User import page names. It is `UserDeltaCode-<tenant-id>-v2`, with a suffix added when Entra ID organisation types are configured; `<tenant-id>` is your Entra tenant ID in lower case with hyphens.
 
-For a synthetic example, `UserDeltaCode-00000000-0000-0000-0000-000000000000`.
+The next user import performs a full read and then writes a fresh delta checkpoint. This can take a few hours on a very large tenant, but existing users are updated rather than duplicated. Restarting the WebJob does not clear the persisted checkpoint.
 
-![Graphical user interface, application Description automatically generated](media/known-issues-user-data-wont-refresh-correctly.png)
-
-In Azure portal you can connect to the Redis console (or use your own connection).
-
-Run `del $key` with the key name generated above.
-
-Verify this worked by executing `keys *`.
-
+If no new users or user changes have arrived for weeks and the logs show a `Request_UnsupportedQuery` error for `/users/delta` on every run, the stored token has expired: see [Troubleshooting → New users and user changes stop arriving](Troubleshooting#new-users-and-user-changes-stop-arriving-expired-user-delta-token).
 ## Unexpected Error Installing App Service Contents
 
 App Service content is deployed through the SCM/Kudu endpoint over HTTPS. If this stage fails, check outbound HTTPS/proxy access to `https://<app-name>.scm.azurewebsites.net` and any App Service SCM access restrictions.
@@ -166,6 +163,8 @@ the information that is stored in the database does not get updated with it. In 
 to update them the database information regarding licenses must be cleared and a
 full sync of the users needs to be completed.
 
+> ⚠️ **From the next stable release after build 1846, let a user import complete before you clear anything.** That release records licence history, and it moves a renamed licence type's assignments, and their history, to the new name by itself, matched by SKU part number. Clearing the tables as below breaks that history: the next refresh records every assignment as ending and a new one starting, as if everyone had lost and regained every licence. See [Database schema → Licence history](Database%20Schema#licence-history).
+
 1. Clear the licenses information.
     Run the following statement in the database.
 
@@ -176,12 +175,28 @@ full sync of the users needs to be completed.
 
 1. Force a full sync of the users.
 
-    1. Open the redis console in the Azure portal.
-    1. Run the following to get the delta token key: `keys *`
-    1. The key will have the following format: UserDeltaCode-{tenant-id}
-    1. Delete the key with: `del UserDeltaCode-{tenant-id}`
-
-        ![Redis operations](media/issues-redis-clear.png)
+    Use **Administration → User import → Clear checkpoint**, or delete `UserImport` / `UserDeltaCode-<tenant-id>-v2` from the `AnalyticsState` table in the solution storage account.
 
 The next time the web job runs, all the licensing information will be downloaded again
 and it should be updated in the database.
+
+## Daily `GraphHttp 400` exceptions for `getMicrosoft365CopilotCoworkUsageUserDetail`
+
+**Affects** Stable builds 1833 to 1846 with the Copilot usage-report import (`GraphCopilotUsageReports`) switched on. **Fixed** in the next stable release after build 1846.
+
+**Symptom.** Every daily Copilot usage-report run logs four exceptions in Application Insights, one for each URL the import tries:
+
+```text
+GraphHttp 400 GET …/getMicrosoft365CopilotCoworkUsageUserDetail(...)
+Resource not found for the segment 'getMicrosoft365CopilotCoworkUsageUserDetail'.
+```
+
+The Copilot usage-report import log records the failure against the Cowork report (from Stable build 1843 as `Report not available: …`), so the Health page's Data section can show an error for it.
+
+**Cause.** The function doesn't exist in Microsoft Graph. Microsoft's per-user Cowork usage report is only a page in the Microsoft 365 admin centre (**Copilot → Cowork → Usage**), with a CSV export, and has no API. `Resource not found for the segment` means Graph couldn't parse the address; it gives the same answer for any made-up function name. So despite the wording, `Report not available` never meant that the report hadn't reached your tenant yet.
+
+**Impact.** None on your data. No Cowork usage-report row was ever imported on any tenant, so every Cowork figure in Copilot Adoption already came from the Copilot audit log. The `dbo.cowork_usage_user_activity_log` table is empty, and stays.
+
+**Fix.** Upgrade. The release removes the Cowork import: the Copilot usage-report import runs only the three reports Graph provides, an unknown-function error from Graph is now reported as a failure rather than as "not available", and the Health page ignores the retired Cowork row in the import log. Copilot Adoption's Cowork figures are audit-only; see [Copilot Adoption Tool → Cowork comes from the Copilot audit log only](Copilot%20Adoption%20Tool#cowork-comes-from-the-copilot-audit-log-only).
+
+**Optional clean-up after upgrading.** One runtime-state row is no longer read or written. In the solution storage account's `AnalyticsState` table, you can delete the row with PartitionKey `ImportSchedule` and RowKey `GraphCopilotUsageReportsLastImported:CoworkUsageUserDetail`. Leaving it does no harm.

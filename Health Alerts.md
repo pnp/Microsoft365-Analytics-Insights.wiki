@@ -22,7 +22,6 @@ We're going to monitor the following metrics & problems:
 
 * App Service Plan
 * SQL Database
-* Azure Cache for Redis
 * Service Bus (only relevant if the Teams calls import is enabled)
 
 ## Permissions
@@ -165,9 +164,6 @@ Create the alert on the database & select **DTU percentage** for the signal (not
 
 DTUs explained — [Service tiers - DTU-based purchase model - Azure SQL Database | Microsoft Docs](https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tiers-dtu).
 
-* **Azure Cache for Redis**
-
-Redis is unlikely to need scaling as its usage is fairly limited, but just in case, measure **Server Load** and alert when it stays above 80% for an extended period.
 
 * **Service Bus** (only if the Teams calls import is enabled)
 
@@ -185,7 +181,7 @@ This catches the standard AAD/MSAL error (AADSTS7000215) raised when the configu
 
 ### Health-telemetry alerts (component health, heartbeat, credential expiry, exception spike)
 
-These rules build on the uniform health telemetry and the cycle/section custom events (see the [Monitoring](Monitoring#confirm-import-cycles--sections-are-finishing-custom-events) page); they are also what the in-app **Health** tab surfaces. The `HealthCheck` probes these rules look for and the `ImporterHeartbeat` event are emitted by a later runtime phase (today only the blob checkpoint reports a `HealthCheck`, and never as `Unhealthy`) — you can create these rules now, they simply won't fire until that telemetry starts flowing. Until then, the **Activity import cycle has stalled** data-flow rule above is the interim liveness signal.
+These rules build on the uniform health telemetry and the cycle/section custom events (see the [Monitoring](Monitoring#confirm-import-cycles--sections-are-finishing-custom-events) page); they are also what the in-app **Health** tab surfaces. The `HealthCheck` probes these rules look for and the `ImporterHeartbeat` event are emitted by a later runtime phase (not every component reports a `HealthCheck` yet, and none reports one as `Unhealthy`) — you can create these rules now, they simply won't fire until that telemetry starts flowing. Until then, the **Activity import cycle has stalled** data-flow rule above is the interim liveness signal.
 
 * **Any component reported unhealthy**
 
@@ -193,7 +189,9 @@ App Insights Query | Time Period | Trigger count
 -|-|-
 `customEvents \| where name == "HealthCheck" and tostring(customDimensions.Status) == "Unhealthy"` | 15 minutes | > 0
 
-One generic rule covers SQL, Activity API, Graph, Key Vault, Redis, Service Bus, the runtime credential and DNS — the `Component` dimension tells you which one failed. Append `and tostring(customDimensions.Component) == "Sql"` to alert on a single component only.
+One generic rule covers SQL, Activity API, Graph, Key Vault, Service Bus, the runtime credential, DNS and the audit-import blob checkpoint (`BlobCheckpoint`, which also reflects whether the storage account's Table service is reachable) — the `Component` dimension tells you which one failed. Append `and tostring(customDimensions.Component) == "Sql"` to alert on a single component only. The [Copilot audit backfill](Copilot#when-a-backfill-finishes) reports as `CopilotAuditBackfill` too, but only ever as `Healthy` or `Degraded`, so this rule never fires for it; follow a backfill on its own page instead.
+
+Message tracing reports as `MessageTracing`: `Degraded` for as long as it's switched on, as a reminder, or when it was requested but can't run or can't save to storage, and `Healthy` once it's off. It's never `Unhealthy`, so this rule doesn't fire for it. See [Troubleshooting → Message tracing](Troubleshooting#message-tracing).
 
 * **Web-jobs not heartbeating** (alert when the result is 0)
 

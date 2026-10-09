@@ -57,7 +57,6 @@ App service & app service plan names | Names of App Service to create + plan. Ap
 Azure cognitive services app (optional) | Endpoint + key
 Automation Account name | Name of automation account to create.
 Blob storage account name | Name of storage account to create. Must be unique.
-Azure Cache for Redis | Connection string
 Azure Service Bus | Connection string
 SQL Server name, admin username and password | Configuration for the database server to create. Must be a unique name.
 SQL Database name | Name of the database to create on the SQL Server.
@@ -171,7 +170,6 @@ The following resources need unique names in Azure as they will by default have 
 - Key vault
 - Storage
 - SQL Server
-- Redis
 - App Service name (the plan can be shared)
 - Cognitive Services
 
@@ -284,6 +282,12 @@ In order to do this though, a user has to give analytics access to each Team pro
 
 See [Portal permissions → Teams deep analytics](Portal%20Permissions#teams-deep-analytics-delegated-graph-permissions). After upgrading from a build before 1846, authorise each Team again: authorisations were kept in Redis, which is no longer used, and were not carried over.
 
+1. Open **Administration > Teams permissions** in the web portal.
+2. If the page asks, select **Connect to Microsoft Teams**. The portal takes you to Microsoft Entra ID for the delegated `Team.ReadBasic.All` and `ChannelMessage.Read.All` permissions and straight back to the page — without a prompt, once an administrator has granted consent. Signing in to the portal doesn't ask for these, so only this page needs them.
+3. Select the Teams to authorise, then **Save Changes**.
+
+If the page says **Microsoft Teams isn't connected**, it says why, and shows Entra ID's error code. Most often an administrator hasn't yet granted admin consent for the delegated permissions on the runtime app registration — see [Known Issues → AADSTS65001](Known%20Issues#aadsts65001-the-user-or-administrator-has-not-consented-to-use-the-application-with-id) and [Prerequisites → Delegated permissions](Prerequisites#delegated-permissions-optional).
+
 ![](media/deployment-guidance-teams-analytics-access.png)
 
 Note: the page can take a few seconds to load the 1st time.
@@ -300,7 +304,7 @@ Open the administration website and navigate to "/yammerauth" page.
 
 You'll be asked to login and authorise the application.
 
-Once successful, Yammer will redirect back to the analytics site with a code that'll be converted into an access key & stored in Redis for yammer crawling.
+Once successful, Yammer will redirect back to the analytics site with a code that the solution exchanges for an access key used by the Yammer crawl.
 
 ![Yammer code got got](media/deployment-guidance-yammer-code-got-got.png)
 

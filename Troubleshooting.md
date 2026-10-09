@@ -4,7 +4,9 @@ Contents:
 
 * [General Troubleshooting](#general-troubleshooting)
 * [Getting Problem Logs](#getting-problem-logs)
+* [Message tracing](#message-tracing): capturing exactly what the APIs returned
 * [Teams, Calls, Events Data Issues](#teams-calls-events-data-issues)
+* [User Data Issues](#user-data-issues)
 * [Network Restrictions for App Service HTTPS Deployment and SQL](#network-restrictions-for-app-service-https-deployment-and-sql)
 * [Power BI Refresh Troubleshooting](#power-bi-refresh-troubleshooting)
 * [Unexpected SharePoint Page Properties](#unexpected-sharepoint-page-properties)
@@ -72,6 +74,103 @@ If you suspect a problem with a particular flow the method to troubleshoot is th
 5. Check on the app-service-plan free memory especially. If there is a lot of data the import processes can crash from running out of memory. It can also be worth increasing the scale of the app-service-plan to a much higher SKU temporarily to verify the problem isn’t around performance.
 
 If you find a fatal exception and it isn’t obvious what the cause is, please [open a GitHub issue](https://github.com/pnp/Microsoft365-Analytics-Insights/issues) with the details. We may need your configuration to reproduce the error with a debugger — **redact any secrets and real user data before sharing logs or configuration**.
+
+If the imports finish but the data looks wrong, [message tracing](#message-tracing) shows you exactly what the APIs returned.
+
+## Message tracing
+
+*An optional diagnostic, off by default. Only the **Office365ActivityImporter** web job uses it.*
+
+Message tracing saves the API responses the importer receives that match a pattern you set, such as every response that contains a particular app ID, byte for byte, to a blob container in the solution's storage account. Use it when you need to see exactly what Microsoft returned, for example: *does any audit record mention our app, and what exactly does it say?*
+
+It's for short investigations. The captures are verbatim and can contain personal data, so switch it on, capture what you need, then switch it off and delete them. See [Message tracing and privacy](#message-tracing-and-privacy).
+
+### Turning message tracing on and off
+
+1. On the solution's **App Service → Environment variables → App settings**, add `MessageTraceMatch` with your pattern, for example `*00000000-0000-0000-0000-000000000000*` to capture every response that contains that app ID. The other settings are optional: see [Configuration reference → Message tracing](Configuration%20Reference#message-tracing-optional-diagnostics).
+2. Save. Saving app settings restarts the web app and its web jobs, and the importer reads the settings as it starts. It then logs a warning that tracing is on: see [How you can tell message tracing is on](#how-you-can-tell-message-tracing-is-on).
+3. Let the importer run until the responses you want have come through. Captures appear in the container as they're saved.
+4. To turn it off, delete `MessageTraceMatch` (or empty it) and save. Re-running the installer doesn't turn it off, because the installer keeps app settings it doesn't manage.
+
+### Writing message tracing patterns
+
+- A pattern is matched against the **whole response body**, as raw JSON text. To find text anywhere in a response, put `*` at both ends, as in `*contoso-app*`. Without them, a pattern only matches a response that is exactly that text.
+- `*` matches any run of characters, including none, and `?` matches exactly one character. Matching ignores case.
+- Separate several patterns with `;`. A response is saved if any of them matches.
+- Every pattern needs at least **four characters that aren't `*` or `?`**, so a mistyped pattern can't capture everything. If any pattern breaks this rule, tracing stays off: the importer logs a warning, Service health shows it, and the imports carry on as normal.
+- Match on something that appears as it is in the JSON, such as an ID, a user principal name or a distinctive name. JSON can escape some characters, such as quotes and backslashes, so a pattern that contains them may not match.
+
+### What message tracing captures, and what it never does
+
+It inspects the JSON responses the **Office365ActivityImporter** web job receives from:
+
+- the **Office 365 Management Activity API**: the audit records it imports;
+- **Microsoft Graph**: users, groups, Teams, calls, Copilot file and meeting details, the Microsoft 365 usage reports and the other Graph calls the importer makes;
+- the other Microsoft APIs it calls the same way, such as the Power Platform licensing API and Azure Cost Management for [agent costs](Agent%20Costs).
+
+It never captures:
+
+- anything from the **AppInsightsImporter** web job or the web app;
+- responses that aren't JSON, such as the Copilot usage reports, which Microsoft Graph normally returns as CSV files;
+- sign-in (token) responses, Azure Key Vault responses, or any response that contains an access or refresh token;
+- **Copilot AI interaction history.** Prompt and response text is never stored, by this or anything else in the solution.
+
+A capture is the **whole response**, not just the part that matched. One Activity API response can hold thousands of audit records about many people.
+
+### Where the captures are saved
+
+- **Container:** `message-traces` (change it with `MessageTraceContainer`), in the storage account named by the `Storage` connection string. It's private, and it's created the first time something is saved.
+- **Blob name:** the UTC capture time, the source and a unique ID, in date folders, such as `2026/10/04/134502123-graph-<id>.json`. The source is `activity-api` for the Management Activity API, `graph` for Microsoft Graph and `azure-management` for Azure Cost Management; for any other API it's the API's host name, with dots turned into hyphens.
+- **Content:** the response body exactly as received, with its content type.
+- **Metadata** (URL-encoded): `capturedUtc`, `method`, `requestUrl`, `statusCode`, `contentType` and `matchedPattern`. Query parameters that look secret, such as `sig`, `code`, `token` or `key`, are removed from the URL. The request's own body and headers aren't saved.
+
+The importer reaches the storage account as it does for its runtime state: with the key or SAS in the `Storage` connection string, or as the runtime service principal if the account refuses that or the connection string has none. The service principal then needs **Storage Blob Data Contributor**, which the installer already assigns on the solution's resource group (see [Prerequisites → Azure RBAC roles](Prerequisites#azure-rbac-roles-data-plane)).
+
+### Message tracing limits
+
+| Limit | Default | What happens |
+|---|---|---|
+| Response size: `MessageTraceMaxBodyBytes` | 32 MB | A larger response is skipped. You can raise it to at most 256 MB; a higher value is treated as 256 MB. |
+| Captures per hour: `MessageTraceMaxPerHour` | 500 | Once this many have been saved in a clock hour (UTC), further matches are dropped until the next hour. The count is per running importer. The importer logs a warning the first time this happens in each hour. |
+| Upload queue (fixed) | 100 captures or 256 MB waiting | If uploads can't keep up, further matches are dropped. |
+
+Tracing never makes an import fail because of a limit, a full queue or a failed upload. Captures are uploaded by a background worker. Skipped or dropped captures and failed uploads are counted, the import carries on, and the importer logs a warning about failed uploads at most every five minutes. If storage can't be used, [Service health says so](#how-you-can-tell-message-tracing-is-on) and the importer stops collecting new matches for 10 minutes. That covers a container that can't be opened, and storage refusing or failing a save after it opened: for example access is refused or shared-key access was turned off, the service principal lacks or lost *Storage Blob Data Contributor*, the container was deleted while tracing was on, a firewall, private endpoint or DNS problem blocks the storage account, or the service keeps failing. Matches during the pause count as *dropped*. After it, the next match opens the container again, which re-creates it if it was deleted and falls back to the runtime service principal (RBAC) if the key is refused. A save rejected only for itself (a `400`) just counts as *failed* and changes nothing else. The one failure tracing can pass on isn't new: if the connection drops while a response is being read, that request fails with the same kind of error the import would have hit without tracing, and the importer's usual retry applies.
+
+**What it costs while it's on.** Every JSON response is held in memory and checked against your patterns, so the importer uses somewhat more memory and CPU. When `MessageTraceMatch` isn't set, nothing is inspected.
+
+### How you can tell message tracing is on
+
+- At start-up the importer logs a warning: *"MESSAGE TRACING IS ENABLED: every API response that matches '…' is saved in full to blob container '…' in the solution's storage account. These responses can contain personal data. Remove the MessageTraceMatch app setting to turn it off."*
+- After every import cycle it logs *"Message tracing summary: saved=…, dropped=…, failed=…, queued=…"*. The first three are totals since the importer started; *queued* is what's still waiting to upload.
+- **Administration → Service health** shows a **Message tracing** component (*Seguimiento de mensajes* in Spanish):
+
+  | Status | When |
+  |---|---|
+  | **Degraded**: tracing is enabled | For as long as tracing is on and saving works; the importer reports it again every cycle. It also makes the overall status Degraded. That's a deliberate reminder, not a fault. |
+  | **Degraded**: configuration is invalid | `MessageTraceMatch` is set, but a pattern was refused, so tracing is off. |
+  | **Degraded**: can't save to Azure Blob storage | At start-up: `MessageTraceMatch` is set, but there's no `Storage` connection string or the container name isn't valid, so tracing is off. While running: the container couldn't be opened, or storage refused or failed a save, so nothing is being saved; this replaces the *enabled* state until the container opens again. |
+  | No row | Tracing is off. The importer reports *"Message tracing is off."* as Healthy, which replaces any earlier Degraded status, and Service health doesn't list it. An install that never uses tracing has no Message tracing row. |
+
+  In each Degraded case the importer's warning in the log says what's wrong. When storage is the problem, at start-up or later, Service health says: *"Message tracing is requested but can't save to Azure Blob storage, so no responses are being saved; imports continue normally. Check the Storage connection string, the blob container name, network access to the storage account and the Storage Blob Data Contributor role."*
+
+To find these lines in Application Insights:
+
+```kql
+traces
+| where message contains "message tracing" or message contains "MessageTrace"
+| project timestamp, severityLevel, message
+| order by timestamp desc
+```
+
+### Message tracing and privacy
+
+- Captures are **verbatim API responses**, so they can contain personal data: names, email addresses and IP addresses in audit records and user profiles and, if those imports are on, Teams channel messages and sent-email subjects, recipients and bodies. A request URL in the metadata can include a person's sign-in name. Treat the container like the analytics database.
+- Keep it short and narrow: switch tracing on for as little time as you can, with patterns as specific as you can make them.
+- Consider a [lifecycle management rule](https://learn.microsoft.com/en-us/azure/storage/blobs/lifecycle-management-overview) that deletes the container's blobs after a few days.
+- When you've finished, remove `MessageTraceMatch` **and** delete the container. Removing the setting doesn't delete what was saved.
+- Anyone who can read the storage account's blobs, with its keys or a role such as *Storage Blob Data Reader*, can read the captures.
+- Your patterns aren't secret: the start-up warning names them, so they appear in the web job log and Application Insights, and each capture's metadata records the one that matched. Don't use a pattern that is itself sensitive, such as a person's email address, unless that's acceptable there. The response bodies themselves never go to Application Insights.
+- Remove personal data before you attach a capture to a GitHub issue.
 
 ## Teams, Calls, Events Data Issues
 
@@ -158,6 +257,54 @@ You need to check the app-service logs to figure out why.
 ![A screenshot of a computer Description automatically generated](media/troubleshooting-no-logging-in-application-insights-2.png)
 
 In this case, we’ve updated the system without migrating the database correctly to the new schema, so the data-layer (entity framework) can’t initialise the database correctly & crashes.
+
+## User Data Issues
+
+### New users and user changes stop arriving (expired user delta token)
+
+**Affects:** builds without the fix for [#664](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/664), which is every stable build up to and including 1843, when the user import's checkpoint was kept in **Azure Cache for Redis**. Without Redis, those builds held the token in memory, so every user import read the full user list and the token could never get old. The fix shipped in Stable build 1846, which keeps the checkpoint in the solution's `AnalyticsState` Azure table instead.
+
+**Symptoms**
+
+* New Entra users are not imported. A user can still appear as a basic row created from their activity, but with no department, job title, office, manager or Entra object ID.
+* Changes to existing users stop arriving: department, job title, office, manager, company, country, state, postal code, usage location and mail. Every breakdown by department or organisation freezes on the day the token stopped working.
+* Nothing looks wrong: every run still records a `FinishedSectionImport` event for **User metadata refresh**.
+
+**Log signature.** Every user import writes this error (the token, date and IDs vary):
+
+```text
+Got HTTP exception calling https://graph.microsoft.com:443/v1.0/users/delta?$select=...&$expand=manager&$deltatoken=<token>: ... 400 ... Response body: {"error":{"code":"Request_UnsupportedQuery","message":"DeltaLink older than 30 days is not supported.", ...}}
+```
+
+followed by `User import - read 0 updated users from Graph API, using last delta.` That second line on its own is normal: it also appears when nothing changed in the tenant between two runs. What identifies this problem is **the same `/users/delta` error on every run**. To check, run this query against the deployment's Application Insights:
+
+```kusto
+traces
+| where timestamp > ago(30d)
+| where severityLevel == 3
+| where message contains "/users/delta" and message contains "Request_UnsupportedQuery"
+| summarize runs = count(), first_seen = min(timestamp), last_seen = max(timestamp)
+```
+
+On a build with the fix, expect at most one hit each time a token expires, immediately followed by the recovery warning shown below. A hit on every run means the build does not have the fix.
+
+**Cause.** The user import keeps a Microsoft Graph delta token, so each run reads only what changed since the last one. Graph stops accepting a token once it is too old. In practice `/users/delta` answers `400` with error code `Request_UnsupportedQuery`; the documented forms are `410 Gone` and the error code `syncStateNotFound`. A token only gets that old when the user import has not completed for weeks: the import was switched off (`GraphUsersMetadata`), the web-job was stopped, or runs kept failing. Builds without the fix never discarded a refused token, and the stored token had no expiry, so the stall carried on indefinitely — even after whatever stopped the imports had been fixed.
+
+**Fix: upgrade.** Builds with the fix recover without any admin action, in the same run: they discard the refused token and read the full user list again, which also catches up on everything that was missed. Expect this sequence:
+
+```text
+User import - Microsoft Graph rejected the stored /users/delta token (HTTP 400 (BadRequest), Graph error code 'Request_UnsupportedQuery'): it has expired, or Graph has reset synchronisation. Discarding the token and reading the full user list again in this run, which also catches up on every change made while it was unusable.
+Cleared persisted user delta token.
+User import - read 12,345 users (all) from Graph API
+```
+
+That run reads every user, like a first install, so on a large tenant it takes longer than a normal run.
+
+On builds with the fix you can also force a full read yourself, with **Administration → User import → Clear checkpoint**. The page also shows whether a checkpoint is stored and when the user import last completed. See [Web portal → User import](Web%20Portal#user-import).
+
+Any other failure — `401`, `403`, `429`, `5xx` or a timeout — keeps the token, because it says nothing about the token's age. Instead the run is reported as not finished: it logs `User import - the /users/delta read stopped on page ...`, then `User import - NOT moving the user checkpoint forward: ...` and `User metadata refresh did not complete successfully; it will be retried on the next cycle.`, records no `FinishedSectionImport` event, and is tried again on the next cycle.
+
+**On a build without the fix, upgrade.** Until you can, delete the stored token: the next run then reads the full user list, exactly as a first install does, and catches up. Those builds kept it in Azure Cache for Redis, database 0, under the key `UserDeltaCode-<tenant-id>-v2` (`UserDeltaCode-<tenant-id>` on Stable 1830 and earlier), where `<tenant-id>` is the Entra tenant GUID in lower case with hyphens. The first user import after upgrading from such a build reads every user once anyway, because the checkpoint moves to Azure Table storage and its old value isn't carried over.
 
 ## Misc Errors
 

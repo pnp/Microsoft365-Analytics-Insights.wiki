@@ -2,12 +2,14 @@
 * [Home](Home)
 * [What data is collected](Data%20Collection)
 * [The web portal](Web%20Portal)
+  * [Report filter](Report%20Filter)
 * [Licence activity](Licence%20Activity)
 * [Agent costs setup](Agent%20Costs%20Setup)
 * [Architecture & costs](Architecture%20and%20Costs)
 
 ### Copilot
 * [Copilot analytics](Copilot)
+  * [Backfilling older history (Preview)](Copilot#backfilling-older-copilot-history-preview)
   * [What is tracked](Copilot#what-is-tracked)
   * [Credit estimation](Copilot#credit-estimation)
   * [Usage reports](Copilot#copilot-usage-reports)

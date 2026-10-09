@@ -4,6 +4,8 @@ This solution can store analytics data for the following metrics for Microsoft 3
 
 > **Note**: depending on your requirements, not all areas of the solution need to be fully enabled. For all the data to be recorded for each area various permissions are needed, but if only a specific subset of statistics is required, the solution can work on a subset of permissions where appropriate. See [Prerequisites → Permissions](Prerequisites#permissions).
 
+> **Collecting data about some people only**: set `UserGroupsFilter` to limit every import below to the members of named Entra groups. See [Configuration Reference → Restricting imports to Entra groups](Configuration%20Reference#restricting-imports-to-entra-groups-usergroupsfilter) for exactly what each import does under a filter.
+
 ## SharePoint Online (Web and Audit Log)
 
 Usage focused on web-traffic & file usage activity.
@@ -112,6 +114,10 @@ For all users seen by the system & active in Azure AD, this information is read 
 |-|-|
 | Users | Email. UPN. Office location. Usage location. Company name. Department. Job title. Manager. Azure AD identifier. |
 | User SKUs | Assigned SKU for each user. |
+| Licence history | When each user held each licence type: one record per continuous period, opened when the assignment appears and closed when it goes. Every licence type, not only Copilot. From the next stable release after build 1846, starting at the first licence refresh after the upgrade. |
+| Licence seat counts | Each licence type's consumed and prepaid (enabled, warning and suspended) seat counts, at every licence refresh. Needs `Organization.Read.All`, which the user import already uses to read the tenant's licences. |
+
+Licence history is kept indefinitely. Copilot Adoption reads it to find who held a Copilot seat during a past date range ([user guide](Copilot%20Adoption%20User%20Guide#choosing-the-reporting-period)). See [Database schema → Licence history](Database%20Schema#licence-history).
 
 The SQL database table schema is explained in [Database schema](Database%20Schema).
 
@@ -128,7 +134,7 @@ The SQL database table schema is explained in [Database schema](Database%20Schem
 | AI models used | Model name (e.g. deep reasoning models). |
 | Response messages | Message ID per copilot interaction. |
 
-Stable build 1807 additionally persists several fields the importer previously parsed and discarded: every interaction context (not just the first file or meeting), AI system plugins, accessed-resource actions, prompt messages and message sizes, thread ID, client region, Copilot log version, and AI model provider/version. **There is no backfill** — Management Activity API content is only retrievable for 7 days, so these are populated for newly imported interactions only and existing rows keep `NULL`. See [Copilot → Fuller audit-field capture](Copilot#fuller-audit-field-capture).
+Stable build 1807 additionally persists several fields the importer previously parsed and discarded: every interaction context (not just the first file or meeting), AI system plugins, accessed-resource actions, prompt messages and message sizes, thread ID, client region, Copilot log version, and AI model provider/version. **Rows imported earlier are not filled in** — Management Activity API content is only retrievable for 7 days, so these are populated for newly imported interactions only and existing rows keep `NULL`. See [Copilot → Fuller audit-field capture](Copilot#fuller-audit-field-capture). The optional [Copilot audit backfill](Copilot#backfilling-older-copilot-history-preview) (Preview) doesn't change that: it imports Copilot interactions that are missing, from up to 180 days back, and skips those already in the database with their Copilot details, so it doesn't fill these fields in.
 
 ## Copilot usage reports (optional)
 
@@ -184,7 +190,7 @@ Two separate imports from two different Microsoft APIs. See [Agent costs](Agent%
 
 > **Azure costs have no user attribution, and never can.** Azure bills by resource — no Azure billing report, including the full cost export, records who caused a charge.
 >
-> **Microsoft Cowork is not billed through an Azure meter** and has no public API, so it cannot be imported here.
+> **Microsoft Cowork's usage has no API**, so it can't be imported here; Copilot Adoption counts Cowork interactions from the Copilot audit log instead. Its pay-as-you-go spend does reach Azure, under the same `Microsoft Copilot Studio` service as Copilot Studio and Work IQ API, so the Azure costs import includes it, and can show it on its own once you separate it. See [Agent costs → Microsoft Cowork](Agent%20Costs#microsoft-cowork).
 
 ## Power Platform Adoption Events
 

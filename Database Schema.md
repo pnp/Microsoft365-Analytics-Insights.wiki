@@ -45,7 +45,55 @@ All these tables relate to the users table mentioned above. All are populated fr
 | user_state_or_province    | Lookup table.                                                   |
 | user_usage_locations      | Lookup table.                                                   |
 
-User data is populated for all users on 1st execution, then only updated users from thereon (assuming the delta key is found in Redis).
+User data is populated for all users on first execution, then only updated users from there onwards when the Graph delta checkpoint is present in the `AnalyticsState` table (`UserImport` / `UserDeltaCode-<tenant-id>-v2`).
+
+### Licence history
+
+The user import also keeps a record of **who held which licence, and when**, and of each licence type's seat counts, every time it completes a licence refresh. Every licence type is recorded, not only Copilot. Copilot Adoption reads `user_license_history` and `license_refresh_runs` to find who held a Copilot seat during a past date range; see [Copilot Adoption Tool → The reporting period](Copilot%20Adoption%20Tool#37-the-reporting-period-rolling-windows-and-past-date-ranges). Nothing else in the portal reads these tables yet, and nothing reads `license_seat_count_history`.
+
+> **Availability:** from the next stable release after build 1846 (migration `202610021200001_LicenceHistory`). History starts at the first licence refresh that completes after the upgrade. Nothing earlier is backfilled.
+
+| Table Name                 | Comments                                                        |
+| -| -|
+| license_refresh_runs       | One row per licence refresh the user import completes: `completed_utc`, and the refresh before it (`previous_completed_utc`). A refresh that fails part-way records no row. |
+| user_license_history       | One row per continuous period in which a user held a licence type (`user_id`, `license_type_id`). `valid_from_utc` is when the import first saw the assignment, and `valid_to_utc` when it saw it gone; `valid_to_utc` is `NULL` while the licence is still held. There is at most one open row per user and licence type. |
+| license_seat_count_history | Each licence type's seat counts at every completed refresh, linked to it by `refresh_run_id`: `consumed_units`, and the prepaid `prepaid_enabled_units`, `prepaid_warning_units` and `prepaid_suspended_units`. Not recorded when the import has to read licences user by user (see below). |
+
+**Reading the dates.** The import sees licences only when it refreshes them, so each change is dated by the refresh that noticed it:
+
+- `from_source = 1`: the assignment appeared between two refreshes. It began after `valid_from_previous_refresh_utc` and no later than `valid_from_utc`.
+- `from_source = 0`: held **since at least** `valid_from_utc`; the real start isn't known. The first completed refresh after the upgrade records every existing assignment this way, at that refresh's `completed_utc`. Rows opened by drift repair (below) are recorded this way too.
+- A closed row ended after `valid_to_previous_refresh_utc` and no later than `valid_to_utc`.
+
+**How the import keeps it consistent:**
+
+- **Drift repair.** Each completed refresh closes any open row whose assignment has gone, and opens a `from_source = 0` row for any current assignment without one. After a completed refresh, the open rows therefore match `user_license_type_lookups`.
+- **Renames.** When a licence type's display name changes, its current assignments and their open history move to the renamed licence type, matched by SKU part number. A rename doesn't look like everyone losing one licence and gaining another.
+- **The per-user fallback.** When the import can't read the tenant's subscribed SKUs (that needs `Organization.Read.All`), it reads each user's licences one by one. A user whose licence details Graph can't read is skipped for that cycle, rather than having their licences closed. These cycles record no seat counts.
+- **Before the database upgrade,** the import skips the history, keeps the current-assignment tables up to date as before, and logs *"User import - licence history tables are not present yet; …"*.
+
+**Retention.** History is kept indefinitely: no retention job purges it. Removing people with the **User scope** purge removes their history too.
+
+**Storage.** The first completed refresh writes one row per current assignment: about 600,000 rows for 200,000 users who hold three licences each. After that, each refresh writes one row per assignment change, plus one seat-count row per licence type.
+
+**Check that it is working** once a user import has completed:
+
+```sql
+-- One row per completed licence refresh
+SELECT TOP 5 * FROM dbo.license_refresh_runs ORDER BY id DESC;
+
+-- After a completed refresh, the open history rows should match the current assignments
+SELECT
+    (SELECT COUNT(*) FROM dbo.user_license_history WHERE valid_to_utc IS NULL) AS open_history_rows,
+    (SELECT COUNT(*) FROM (SELECT DISTINCT user_id, license_type_id
+                           FROM dbo.user_license_type_lookups) AS l) AS current_assignments;
+
+-- Seat counts recorded by the latest refresh
+SELECT * FROM dbo.license_seat_count_history
+WHERE refresh_run_id = (SELECT MAX(id) FROM dbo.license_refresh_runs);
+```
+
+To watch it record a change, remove a licence from a test user in the Microsoft 365 admin centre. After the next user import completes, that user's history row has a `valid_to_utc`. Assign the licence again, and the following import opens a new row.
 
 ## Web Sessions
 
@@ -290,6 +338,7 @@ Microsoft's **own** official Copilot usage figures, from the Graph reporting API
 | copilot_user_count_log         | Copilot user-count summary **and** trend reports.                                                             |
 | copilot_usage_user_activity_log | Per-user Copilot usage detail.                                                                               |
 | copilot_usage_report_import_log | One row per import run, so the Health page can show whether the last run succeeded.                          |
+| cowork_usage_user_activity_log | **Always empty.** Created for a per-user Cowork usage report that Microsoft Graph doesn't provide, so nothing ever wrote to it. The next stable release after build 1846 removes the import that tried; the table is kept so that the schema doesn't change. See [Known issues](Known%20Issues#daily-graphhttp-400-exceptions-for-getmicrosoft365copilotcoworkusageuserdetail). |
 
 > **Retention:** these tables had no age bound before and grew forever. `Clean Old Data Data.sql` now purges them in 10,000-row batches. That script is **not** deployed by the installer — see [Updating the solution](Updating%20the%20solution).
 
@@ -371,6 +420,14 @@ These live in the **`profiling`** schema, not `dbo`. They are created by the SQL
 | profiling.ActivitiesWeeklyColumns     | **Wide.** The same data as `ActivitiesWeekly`, pivoted: one row per `(user_id, date)` with ~70 `BIGINT` metric columns (OneDrive / Email / SharePoint / Teams / Viva Engage / **Copilot**, including per-Copilot-app). |
 | profiling.UsageWeekly                 | **Wide, boolean.** One row per `(user_id, date)` with ~50 `BIT` "did this user use platform X this week" flags (Teams device, Office app × OS, Viva Engage device). |
 | profiling.TraceLogs                   | Operational log for the profiling compile pipeline.                            |
+
+## Portal settings
+
+Settings that portal administrators make in the web portal, kept in the analytics database so they share its backups and point-in-time restore.
+
+| Table Name            | Comments                                                                                                  |
+| -| -|
+| portal_global_filters | The administrator's [report filter](Report%20Filter): at most one row, holding the filter definition (`filter_json`), a `revision` that makes concurrent saves fail rather than overwrite each other, and when and by whom it was last saved (`modified_utc`, `modified_by`). Created empty by the `202610011330001_PortalGlobalFilter` migration, from the next stable release after build 1846. No row, or an empty `filter_json`, means no filter. |
 
 ## Miscellaneous Tables
 These tables are for any other use.

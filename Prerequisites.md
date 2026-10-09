@@ -56,12 +56,13 @@ API | Permission | Reason
 Graph | AppCatalog.Read.All | Reading apps in the Teams app catalog.
 Graph | CallRecords.Read.All | Reading call-record data after calls are made.
 Graph | CopilotPackages.Read.All | **(Optional.)** Reading the Microsoft Agent 365 Package Management API catalog. Required only when `Agent365PackageCatalog` is enabled. Requires a Microsoft Agent 365 license, admin consent, and the global cloud. See [Agent 365 package catalog](Agent%20365%20Package%20Catalog).
-Graph | Group.Read.All | Enumerating Teams data, **and** resolving the groups named in `UserGroupsFilter` when scoping the Copilot AI interaction history import to a pilot group.
+Graph | Group.Read.All | Enumerating Teams data, **and** reading the members of the groups named in `UserGroupsFilter`. When that setting is used, every import applies it - including the web-traffic import - so both web jobs need this permission. See [Configuration Reference → Restricting imports to Entra groups](Configuration%20Reference#restricting-imports-to-entra-groups-usergroupsfilter).
 Graph | OnlineMeetings.Read.All | Reading Copilot event meeting context. **Also needs a Teams application access policy** — see [Copilot → Meeting enrichment also needs a Teams application access policy](https://github.com/pnp/Microsoft365-Analytics-Insights/wiki/Copilot#meeting-enrichment-also-needs-a-teams-application-access-policy).
 Graph | Organization.Read.All | Reading SKUs for users at an org level.
 Graph | Reports.Read.All | Reading user and device usage reports, **and the three Microsoft 365 Copilot usage reports** when `GraphCopilotUsageReports` is enabled. Global cloud only. A missing or unconsented grant now **fails** the report import rather than recording an empty day — see [Copilot → Copilot usage reports](https://github.com/pnp/Microsoft365-Analytics-Insights/wiki/Copilot#copilot-usage-reports).
 Graph | Sites.Read.All | Reading SharePoint file metadata for Copilot file events (via `/sites/{id}/lists/{listId}/items`).
 Graph | AiEnterpriseInteraction.Read.All | **(Optional, and not granted by the installer.)** Reading Microsoft 365 Copilot AI interaction history, i.e. prompt history. Required **only** when `CopilotInteractionHistory` is enabled. This one needs **explicit admin consent** — see [Copilot AI interaction history needs its own consent](#copilot-ai-interaction-history-needs-its-own-consent) below.
+Graph | AuditLogsQuery.Read.All | **(Optional, and not granted by the installer.)** Searching the Microsoft 365 unified audit log for Copilot interactions older than the live import can reach. Required **only** to run a [Copilot audit backfill](Copilot#backfilling-older-copilot-history-preview) (Preview). Needs **explicit admin consent**. It can read the whole audit log, so you can remove it again once you no longer need the backfill.
 Graph | Mail.Read | (Optional) Reading mailbox sent items for the Sent Email Import feature. Required only when `SentEmails` is enabled in `ImportJobSettings`. See [Sent Email Import](https://github.com/pnp/Microsoft365-Analytics-Insights/tree/main/src/AnalyticsEngine/WebJob.Office365ActivityImporter.Engine/Graph/Email).
 Graph | User.Read.All | Resolving user IDs to email addresses. Required for various processes.
 Office 365 Management | ActivityFeed.Read | Reading audit data for SharePoint Online events, **and for Power Platform adoption events** (Power Apps, Power Automate, Power BI, Copilot Studio — read from both the legacy `PowerApps`/`MicrosoftFlow` workloads and the unified `PowerPlatform` admin activity feed). See [Power Platform auditing prerequisites](#power-platform-auditing-must-be-turned-on) below — the events will not flow unless Power Platform auditing is enabled per environment.
@@ -125,6 +126,8 @@ If reports show empty Power Platform tables after deploy, the most likely cause 
 
 Only needed if you use Teams deep analytics. From Stable build 1846 they are requested when an administrator selects **Connect to Microsoft Teams** on the portal's **Administration → Teams permissions** page, never at sign-in, so a deployment without them works normally. Add them as **Delegated** permissions — both names also exist as application permissions, which don't help here — and grant admin consent. See [Portal permissions → Teams deep analytics](Portal%20Permissions#teams-deep-analytics-delegated-graph-permissions).
 
+> **Older builds asked for these at every sign-in.** Before Stable build 1846, a runtime app registration without consent for them stopped *anyone* signing in, with `AADSTS65001`. See [Known Issues](Known%20Issues#aadsts65001-the-user-or-administrator-has-not-consented-to-use-the-application-with-id).
+
 API | Permission | Reason
 -|-|-
 Graph | ChannelMessage.Read.All | Reading channel messages in the Teams an administrator authorises for deep analytics (see [Enable Deep Analytics for Teams](Deployment%20Guidance#enable-deep-analytics-for-teams)). Always needs admin consent.
@@ -132,19 +135,18 @@ Graph | Team.ReadBasic.All | Listing the administrator's own Teams on the Teams 
 
 #### Azure RBAC roles (data-plane)
 
-Beyond the API permissions above, the runtime service principal needs **data-plane access to the Azure resources** the solution deploys (so it can read/write storage, use the cache, call Azure AI Language, and send/receive Teams-call messages). The installer **assigns these Azure RBAC roles automatically** — on the solution **resource group** — when you install or re-run it. They are listed here so you can pre-grant, audit, or assign them manually (for example for a binaries-only redeploy, or where policy restricts who may create role assignments).
+Beyond the API permissions above, the runtime service principal needs **data-plane access to the Azure resources** the solution deploys (so it can read/write storage, call Azure AI Language, and send/receive Teams-call messages). The installer **assigns these Azure RBAC roles automatically** — on the solution **resource group** — when you install or re-run it. They are listed here so you can pre-grant, audit, or assign them manually (for example for a binaries-only redeploy, or where policy restricts who may create role assignments).
 
 | Azure RBAC role | Scope | Why | When |
 |---|---|---|---|
 | **Reader** | Resource group | Read resource metadata, including Application Insights. | Always |
 | **Storage Blob Data Contributor** | Resource group | Create containers and read/write blobs. | Always |
-| **Redis Cache Contributor** | Resource group | Manage the cache (control-plane). Data-plane access is granted separately — see the note below. | Always |
+| **Storage Table Data Contributor** | Resource group | Read/write the `AnalyticsState` table for runtime state and table-based checkpoints when shared-key storage access is disabled. | Always |
 | **Cognitive Services User** | Resource group | Data-plane calls to Azure AI Language (sentiment / key-phrase) when key auth is disabled. | If Cognitive Services is enabled |
 | **Azure Service Bus Data Owner** | Resource group | Send (calls webhook) and receive (importer) on the Teams-calls queue via Entra ID RBAC instead of a SAS key. | If Service Bus (Teams calls) is enabled |
 
 > **Service Bus:** if your namespace has **local (SAS) authentication disabled**, the importer authenticates with Entra ID RBAC and **requires** the *Azure Service Bus Data Owner* role above. Re-running the installer assigns it; for a binaries-only redeploy, assign it once manually or the calls processor will return `401 Unauthorized`.
 
-> **Redis data-plane:** the *Redis Cache Contributor* role is **control-plane only** and does **not** grant data access. For Entra ID (RBAC) cache access the installer also creates a **Redis access-policy assignment** (`Data Owner`) for the runtime service principal on the cache. Both are required when the cache has access keys disabled.
 
 > **Key Vault:** the runtime service principal is granted **secret Get/List** via a Key Vault **access policy** (not an Azure RBAC role) so it can read the runtime secret. The installer adds this automatically.
 

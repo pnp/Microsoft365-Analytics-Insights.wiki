@@ -20,6 +20,7 @@ The `Weekly_Update` runbook adds each finished week to the profiling tables once
 |-|-|-|
 | An upgrade added new metrics, for example Copilot | The new metrics are zero for every week compiled before the upgrade | [Option 1](#option-1-recompile-a-range-of-weeks) for the weeks you want them in |
 | The system was down, or an import fell behind, and the data arrived after the week was compiled | Weeks around the outage are low or missing | [Option 1](#option-1-recompile-a-range-of-weeks) for those weeks |
+| You ran a [Copilot audit backfill](Copilot#backfilling-older-copilot-history-preview) | Copilot figures are low or zero for the weeks it filled in | [Option 1](#option-1-recompile-a-range-of-weeks) for those weeks |
 | A long outage left a gap you'd rather not report on | A hole in every trend chart | [Option 3](#option-3-start-fresh-from-a-chosen-week), from the first full week after the outage |
 | A release changed how a metric is calculated | A step change in the trend at the upgrade date | [Option 2](#option-2-rebuild-everything) |
 | You increased `WeeksToKeep` | The extra, older weeks never appear | [Option 1](#option-1-recompile-a-range-of-weeks), step 2 only, with the new value |
