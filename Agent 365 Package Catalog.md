@@ -34,6 +34,8 @@ The usage distinctions are intentional:
 - A missing `lastUsedDateTime` field, or a package without that metric, is shown as **Usage not reported** and is not counted as never used.
 - Active-user and session metrics remain unknown when the API does not return them; missing values are not treated as zero.
 
+**Dates:** package modification/last-use dates and import attempt/completion/success dates are read as UTC and returned by the API with a `Z` UTC marker; the browser can display them in its local time zone. Existing SQL `datetime2` values keep their UTC ticks rather than being reinterpreted as server-local time. Null dates stay unknown (or explicitly never used as described above), and an unfinished attempt need not have a completion date. This is a read/serialization correction, **not a stored-data repair or migration**.
+
 Microsoft's package catalog schema does not provide a verified owner field. The report therefore does not claim who owns a package or join package identities to audit events by name or an unverified identifier.
 
 The importer stores package metadata and documented aggregate usage metrics, but not arbitrary package-definition JSON. This import does not collect per-user usage, prompts, or package contents.

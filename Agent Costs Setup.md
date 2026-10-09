@@ -52,6 +52,8 @@ The encrypted MSAL cache is in **`AnalyticsState` / `AgentCostDelegatedAuth`**. 
 | **Reconnect needed** | Review consent/account access, renewal and encryption credential, then reconnect |
 | **Connection required** | No usable connection is configured; capacity can still import. This is not measured zero consumption |
 
+**Upcoming import-outcome checks:** a user-phase success flag means the user write actually completed, including a successful phase with no eligible rows. A failed user write records an error and does not publish the derived agent phase; check SQL connectivity/permissions and the import error, not only rows read. If the user phase completed but a later agent/resource phase failed, its success remains valid while the agent error needs attention. These flags do not prove tenant-wide zero consumption, and this correction changes neither retry cadence nor billing authorisation.
+
 **Scale:** seven days × daily active Copilot Studio users, plus paging/retries. Synthetic examples: 10,000 active users/day means about 70,000 resource calls; 200,000 means about 1.4 million. Concurrency is six, paging is bounded, and the normal cadence is daily—not a small fixed tenant call budget. `UserGroupsFilter` restricts stored person rows but does not reduce these tenant-wide billing reads. See [full connection/volume guidance](Agent%20Costs#connect-a-billing-administrator).
 
 ### Capacity: grant the runtime enterprise application Reader

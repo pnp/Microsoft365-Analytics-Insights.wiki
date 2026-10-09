@@ -27,7 +27,7 @@ An in-app version of the Power BI reports, with a sub-area per workload. Workloa
 
 Each area charts usage over a configurable window (the last 3 months by default).
 
-**Upcoming prompt-category reports:** **Reports → Copilot** also serves the immutable-version category mix/trend when interaction history/category processing is enabled; the audit import is not a prerequisite. Reported groups need **ten distinct people** and are aggregate-only. See [Prompt categories](Prompt%20Categories), including caps, refusals and coverage limits.
+**Upcoming prompt-category reports:** enabling the interaction-history import makes **Reports → Copilot** reachable even with the audit import off; history-only mode does not fetch the audit or agent-chart reports. Category mix/trend still needs the separate durable categorisation opt-in and an immutable taxonomy; opening the tab grants no processing consent. Reported groups need **ten distinct people** and are aggregate-only. See [Prompt categories](Prompt%20Categories), including caps, refusals and coverage limits.
 
 ### Copilot Adoption
 Answers the two questions that decide Copilot spend:

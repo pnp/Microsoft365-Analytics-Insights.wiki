@@ -38,6 +38,8 @@ For a DBA upgrade, use each exact matching **`<migration-id>.manual.sql`** file,
 
 `Create DB.sql` is unchanged: these objects are **migration-owned**, not additions to that legacy bootstrap file. Do not recreate the database or rerun a create script over an existing installation.
 
+The release-review fixes to settings timeouts, report availability, billing outcomes, catalog dates and counted-turn governance use the updated binaries/SQL extensions. They add **no fourth migration, installer-schema version or app setting**: the chain above and schema **3.2.0** remain the target. Stored echo DLP copies are repaired only when affected turns are revisited by import batches, not by a whole-history migration; see [turn counting and bounded repair](Copilot#how-a-copilot-studio-agents-turns-are-counted).
+
 ### Additive DDL timing, not whole-upgrade timing
 
 Planning estimates for an otherwise healthy, quiet database, **excluding lock waits**, downloads, deployment and any separate data repair:

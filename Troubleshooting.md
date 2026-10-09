@@ -561,11 +561,14 @@ If the expected metadata request is absent, first confirm the tracker is loaded,
 
 | Symptom | Check/remedy |
 |---|---|
-| Copilot Adoption returns `copilotAdoptionSettingsUnavailable` / 503 | Check `Storage`, Table DNS/network and runtime permissions. The report refuses unreadable settings; do not bypass it with different/default scores |
+| Copilot Adoption returns `copilotAdoptionSettingsUnavailable` / 503 | Check `Storage`, Table DNS/network and runtime permissions. The ten-second storage deadline includes opening/reads/writes; unreadable settings refuse even a cached report. Do not bypass it with different/default scores |
+| Score-settings save times out | Restore Table access, then **read current settings/history before retrying**; the write may have completed. Reload the current version, not the old form |
 | Admin cannot switch a global filter off | Both **Administration and See PII** are now required; an old bypass cookie does not grant either |
 | Entire licence workload is **Unknown** | Use [coverage diagnostics](Licence%20Activity#diagnosing-an-entire-service-shown-as-unknown), not a zero-usage interpretation |
 | Billing says connection required/reconnect needed | Follow [delegated connection setup](Agent%20Costs%20Setup#consumption-connect-the-billing-administrator), exact callback/consent/account/Table checks |
+| Billing user rows were read but the user phase failed | Check its SQL write error. Rows read are not successful persistence; a completed empty phase can legitimately succeed. A later agent/resource failure does not reverse a completed user phase |
 | Prompt-category report is empty | Verify history import, durable opt-in/backend, immutable selected version, caps/failures and **ten distinct people per group**. Audit is not the text source; old discarded prompts are not automatically recategorised |
+| Copilot Reports tab is missing in a history-only deployment | Deploy the matching updated portal/API and verify the interaction-history import is enabled. Audit need not be enabled; this navigation fix does not grant categorisation consent |
 | Leadership is pending/stale/suppressed | Keep the importer running, check cached status, current direct membership and the small cohort/complement floor; See PII does not waive suppression |
 | Catalog reports failed / usage not reported | Check Agent 365 licence, `CopilotPackages.Read.All` consent/global cloud and last completed snapshot; missing metrics are not zero/billing |
 

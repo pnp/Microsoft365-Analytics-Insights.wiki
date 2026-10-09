@@ -120,6 +120,8 @@ For cost planning, use the deployment's actual input/output token prices. A pure
 
 **Reports → Copilot** shows category mix and weekly trend for the selected immutable version. The portal's global report scope is applied on the server. Every category mix and weekly group needs **at least ten distinct people**; smaller groups are omitted, never zeroed. No department or per-person category breakdown is offered. Suppressed groups, failed enrichments and capped coverage mean displayed counts must not be presented as tenant-wide totals.
 
+The **Copilot tab is available when the interaction-history import is enabled even if the Copilot audit import is off**. In that history-only configuration it does not load the audit or agent-chart reports. This only makes the existing aggregate report reachable: it does not enable history import, categorisation or raw-prompt processing consent. Classification still needs the separate durable opt-in and backend described above. If both history and audit imports are off, the tab is absent.
+
 **Health → Prompt categories** and the administration editor show the latest ten import runs: documents sent/classified, Other, Not classified, capped/failed documents, reported input/output tokens and a translated operational reason. No prompt, model output, exception message, key or endpoint is included in those counter records.
 
 The additive SQL tables are:

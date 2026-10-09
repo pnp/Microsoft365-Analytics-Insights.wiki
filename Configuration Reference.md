@@ -172,6 +172,8 @@ Former `FoundryPromptEndpoint` / `FoundryPromptDeployment` / `FoundryPromptKey` 
 
 Only **50/30/20 weights** and **25/50/75 band thresholds** are editable, with validation and durable conditional saves. Active-day targets, habit buckets, reclaim rules, Cowork tiers, agent/row caps are not this editor's controls. See [Changing the score weights and adoption levels](Copilot%20Adoption%20User%20Guide#changing-the-score-weights-and-adoption-levels).
 
+Configured storage has a **ten-second linked deadline** for each settings read/save/reset, covering lazy Table opening, reads and the conditional write, including SDK retries. It is not a ten-second budget for the whole analysis. Unavailable settings still refuse the request with **503**, even when an analysis is cached; neither cached nor default scores bypass that check. This is one point read per report request, not per person or analysis step. Caller cancellation stays cancellation and does not cancel shared analysis another caller is using. After a timed-out save, **read the current settings and history before retrying**: a lost acknowledgement is not proof that nothing was saved. No new app setting controls this deadline.
+
 ## Anonymous usage telemetry (optional, opt-in)
 
 | Setting | Purpose |
