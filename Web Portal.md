@@ -164,6 +164,8 @@ Conditions that every Insights report applies for everyone, on top of any filter
 
 #### Copilot audit backfill
 **Preview.** A one-off import of Copilot interactions from up to 180 days ago that the normal audit import could never reach: after a new install, after switching the `Copilot` import on, or after an importer outage of more than about a week. Start a backfill here, follow it day by day, and cancel it if you need to. It works a few minutes at a time during the importer's cycles, and needs the optional Microsoft Graph permission `AuditLogsQuery.Read.All`, which the installer doesn't grant. Administration on its own is enough. See [Copilot → Backfilling older Copilot history](Copilot#backfilling-older-copilot-history-preview).
+#### Copilot Adoption settings
+**Upcoming release.** Change only the three engagement-score weights (default 50/30/20) and Developing / Established / Champion thresholds (25/50/75). See the last 50 changes or reset those six values. Administration is required; See PII is independent. Each next report request reads the setting, on every web server. Storage/Table access is required to save; an unreadable stored setting refuses the report instead of substituting defaults. See [Changing the score weights and adoption levels](Copilot%20Adoption%20User%20Guide#changing-the-score-weights-and-adoption-levels).
 
 #### Service configuration
 What this deployment is actually pointed at, in one place:
