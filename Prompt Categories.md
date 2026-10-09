@@ -6,21 +6,31 @@
 
 Categorisation is **off by default**. A configured model alone does not enable it. An administrator must explicitly opt in under **Administration → Prompt categories** after confirming their organisation permits this data flow.
 
-The approved product decision for #686/#652 is an optional prompt-only, bring-your-own-deployment enrichment, with aggregate-only reporting and an administrator-defined taxonomy. It does **not** approve response analysis, per-person intent profiles, automatic resource provisioning, or the complete four-mode model proposed in #651.
+The feature is an optional prompt-only enrichment, with aggregate-only reporting and an administrator-defined taxonomy. You can use an existing deployment or explicitly enable the optional service in the installer. It does **not** perform response analysis, create per-person intent profiles, or implement the complete four-mode model proposed in #651.
 
-The existing opt-in [interaction-history import](Copilot#copilot-ai-interaction-history-prompt-history) reads Microsoft Graph user prompts and responses. Categorisation sends **user prompts only** to the administrator's existing Azure AI Foundry model deployment while those prompts are in importer memory. **Copilot responses are never sent.** The audit feed cannot supply prompt text; it cannot provide categorisation coverage.
+The existing opt-in [interaction-history import](Copilot#copilot-ai-interaction-history-prompt-history) reads Microsoft Graph user prompts and responses. Categorisation sends **user prompts only** to the administrator's Azure AI Foundry model deployment while those prompts are in importer memory. **Copilot responses are never sent.** The audit feed cannot supply prompt text; it cannot provide categorisation coverage.
 
 Categorisation stores a single allowlisted category id, the immutable taxonomy version and an optional administrator-assigned human-mode annotation. It stores **no prompt, response, rationale or model response** in SQL, Azure Tables or logs; the existing statistical/AI Language enrichments remain unchanged. Prompt contents can still contain names and sensitive information: this is **not** a PII-redaction service. The Azure service receives that prompt: assess the deployment's service-side content filtering, abuse monitoring, retention and applicable Microsoft data-processing terms separately. The categorisation no-text-retention rule is not a claim about the model service's own policies.
 
 Global deployment types may process requests across Azure regions. Data Zone deployment types use their advertised EU or US boundary; regional deployment types use their advertised regional processing boundary. Choose and verify the actual deployment type and data boundary with your Azure administrator. A hostname, storage location or private endpoint does **not** prove the model's processing region.
 
-This feature does not provision a Foundry resource, model, private endpoint, DNS zone or role assignment. All tenant/resource values in any example below are synthetic.
+The installer can provision an optional Azure OpenAI account and model deployment through the **Azure PaaS** tab, below **Automation Account**. This is an Azure AI Foundry model service, not a full Foundry hub/project or agent platform. It also grants inference access and, when private networking is selected, creates the account private endpoint and the optional `privatelink.openai.azure.com` DNS zone. All tenant/resource values in any example below are synthetic.
+
+### Optional installer-managed service
+
+The installer option is **off by default**. Enable Azure AI Foundry, supply a unique resource name, and review the deployment settings. The default deployment is `prompt-categories`, using `gpt-4o-mini`, the Azure default model version, regional `Standard` deployment SKU and capacity 1. Capacity units and throughput depend on the model; this is not a provisioned-throughput/PTU deployment. Regional availability, model availability, subscription access and quota can prevent deployment; the installer surfaces the Azure failure rather than substituting a different model or data boundary.
+
+Provisioning creates or updates the configured account/deployment, grants the existing runtime service principal **Cognitive Services OpenAI User**, and sets `FoundryPromptEndpoint` and `FoundryPromptDeployment` on the web app (which also hosts the importer WebJob). It clears `FoundryPromptKey` so authentication uses the runtime Entra credential. Existing accounts with the configured name must be OpenAI accounts.
+
+Disabling this installer option and applying an upgrade clears the three installer-managed Foundry runtime settings; it does **not** delete the account, deployment or historical taxonomy/classification data. This also clears manually supplied values for those settings, so reapply bring-your-own settings after an installer upgrade if that is your chosen configuration.
+
+**Provisioning is not consent to send prompts.** The portal opt-in remains off on first use. Review governance, the taxonomy, sampling and costs, then enable it separately in Administration. Disabling/removing backend settings stops future model calls but does not rewrite a previously saved opt-in.
 
 ## Prerequisites and configuration
 
 1. Upgrade the analytics database. The additive migration is `202610080900001_AddPromptCategories`; its prerequisite is `202610021200001_LicenceHistory`. For a manual upgrade, run the published `.manual.sql` scripts in migration-id order. The script can be re-run and copies its predecessor's model snapshot into `__MigrationHistory`.
 2. Enable the existing interaction-history import and grant its separate Graph application permission `AiEnterpriseInteraction.Read.All`. Configure `UserGroupsFilter` if a pilot is appropriate; user rotation and the existing per-cycle user cap still apply.
-3. Configure these **runtime importer App Service settings**, not the installer's saved configuration:
+3. Either use the optional installer service above, or configure these **runtime importer App Service settings** for an existing compatible deployment:
 
    | Setting | Meaning |
    |---|---|
@@ -33,11 +43,21 @@ This feature does not provision a Foundry resource, model, private endpoint, DNS
 5. Configure the solution's existing `Storage` connection string and give its runtime identity **Storage Table Data Contributor**. Configuration lives in the `AnalyticsState` Azure Table, partition `PromptCategories`, current row `current` and historical `taxonomy-<version>` rows. A missing storage connection has a process-wide memory fallback, but that fallback **cannot authorise categorisation or save an opt-in**. An unreadable or invalid configuration fails closed: no prompts are sent.
 6. Open the administration editor, review the taxonomy and spending cap, then explicitly enable and save. Unsaved edits are not active. Saved changes take effect at the next import cycle: the current cycle keeps its captured opt-in, taxonomy and cap. **Stop the Office365ActivityImporter WebJob to halt a current cycle immediately.** Requests already submitted to the model service may still complete there. Administration app-role checks and the same-origin XHR requirement protect writes under the normal portal role-enforcement policy; leave `EnforcePortalRoles` enabled for governance. Administration does not imply See PII; this feature creates no per-person category API.
 
-No installer property is added, so this feature does not change `CONFIG_VERSION` or the saved installer config schema. On the separate `net10` branch, runtime setting reads must be ported to its `AnalyticsConfig.AppSettings` adapter when this feature eventually reaches a stable release.
+The optional service adds persisted installer settings for enablement, resource name, deployment name, model name/version and capacity. The saved installer config schema is **3.1.0**, an additive update from 3.0.0; older configs load with the service disabled. On the separate `net10` branch, runtime setting reads must be ported to its `AnalyticsConfig.AppSettings` adapter when this feature eventually reaches a stable release.
 
 ## Categories and versioning
 
-The default synthetic preset contains meeting summaries, document editing, information lookup, content drafting, analysis and **Other**. Names and descriptions for that built-in preset are translated in English and Spanish. Customer-edited names and descriptions remain exactly as entered, including Unicode.
+The default synthetic preset includes examples of both human-mode annotations:
+
+| Default categories | Illustrative human mode |
+|---|---|
+| Meeting summaries, document editing, information lookup, content drafting, analysis | Directing |
+| Delegated research, delegated problem solving | Supervising |
+| Other | Unassigned |
+
+**Directing** means specifying a task and steering the output, such as drafting an email and revising its tone. **Supervising** means delegating work with more autonomy and reviewing the result, such as asking for an investigation, a checked fix and results for approval. The delegated categories explicitly describe this intent; broad task categories can still occur in either workflow.
+
+These are illustrative category-wide administrator labels, not evidence that the user actually worked in that mode. A single prompt may not establish the distinction. The Human mode info tooltip explains both modes and their limitations; choose Unassigned where unsure. Names and descriptions for the built-in preset are translated in English and Spanish. Customer-edited names and descriptions remain exactly as entered, including Unicode. Existing saved taxonomies are not overwritten: the new preset appears on first use or after **Reset defaults and disable**, which also turns categorisation off.
 
 An administrator can define 2–20 categories, including the reserved stable id `other` and product label **Other**. Each id is a short lowercase ASCII identifier; each Unicode name is at most 100 characters and its goal description at most 500. Define goals, not named people or personal profiles. The optional human-mode metadata is **directing**, **supervising**, or unassigned. The model never infers that metadata: the importer copies the administrator's category annotation.
 
@@ -95,8 +115,9 @@ The additive SQL tables are:
 
 * `copilot_prompt_taxonomies`: immutable taxonomy version and administrator category definitions, not prompt content.
 * `copilot_prompt_classifications`: one fact per interaction, stable category id, version and nullable administrator human-mode annotation.
-* `copilot_prompt_classification_runs`: operational counters linked to the existing interaction import log.
 
-Retention deletes classification facts before their interactions, with a cascading FK as a second guard. User-scope purge explicitly deletes the classification facts before interactions. Run counters cascade when their import log ages out. Taxonomies contain only administrator configuration; they are not individual usage records and remain available to interpret historical versions.
+Operational run counters live separately in the `PromptCategories` partition of `AnalyticsState` Azure Table storage, in a bounded `runs` entity containing the newest ten cycles. They are not joined to SQL or deleted with import logs. Counter writes fail open so a Table-storage outage does not fail an otherwise successful import; without durable storage, importer counters are process-local and the portal does not offer durable run history.
+
+Retention deletes classification facts before their interactions, with a cascading FK as a second guard. User-scope purge explicitly deletes the classification facts before interactions. Taxonomies contain only administrator configuration; they are not individual usage records and remain available to interpret historical versions.
 
 The migration creates **empty tables only**. No large table is rewritten or indexed, so upgrade time is expected to be seconds at 1M, 10M or 100M existing interaction rows, with short metadata locks rather than an online/offline index build. Fresh installations get these tables through the migration chain: the legacy `Create DB.sql` does not define their parent interaction-history tables either.
