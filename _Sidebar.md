@@ -14,6 +14,7 @@
   * [Credit estimation](Copilot#credit-estimation)
   * [Usage reports](Copilot#copilot-usage-reports)
   * [Prompt history](Copilot#copilot-ai-interaction-history-prompt-history)
+  * [Optional prompt categories](Prompt%20Categories)
   * [DLP impact on Copilot](Copilot#dlp-impact-on-copilot)
 * [Copilot Adoption Tool](Copilot%20Adoption%20Tool)
   * [User guide](Copilot%20Adoption%20User%20Guide)

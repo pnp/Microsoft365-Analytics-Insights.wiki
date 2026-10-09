@@ -12,6 +12,7 @@ Microsoft 365 Copilot is the area this solution goes deepest on. This page is th
 | **[Copilot Adoption Tool](Copilot%20Adoption%20Tool)** | The specification for the Copilot Adoption area of the portal — what every figure means and the rules a new feature has to satisfy. |
 | **[Copilot Adoption – User Guide](Copilot%20Adoption%20User%20Guide)** | The practical walkthrough: deciding who keeps a licence, who should get one, and where to spend enablement effort. |
 | **[Agent costs](Agent%20Costs)** | Copilot Studio credits and Azure spend per agent — what Microsoft charges you, and for what. |
+| **[Optional prompt categories](Prompt%20Categories)** | Explicit opt-in Foundry prompt categorisation: governance, customer taxonomies, cost caps, immutable versions and aggregate-only reporting (feature branch, not yet stable). |
 
 Copilot data also shows up elsewhere: [what data is collected](Data%20Collection#copilot-events) lists the Copilot feeds alongside every other workload, and the [database schema](Database%20Schema#copilot) documents the tables in full.
 
