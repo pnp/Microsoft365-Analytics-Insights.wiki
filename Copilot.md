@@ -545,7 +545,9 @@ The model shares do not add up to 100%: Microsoft does not name the model for mo
 
 #### Cost on a large tenant
 
-No index carries the jailbreak or XPIA flag, so each load scans `copilot_event_messages` and `copilot_event_accessed_resources` and joins them to the period's interactions. Measured on a synthetic tenant of 200,000 users (4 million interactions over 180 days, 8.4 million messages, 7 million accessed resources) on SQL Server Express LocalDB, which runs every query on a single core, the whole section took about **6 seconds for a 28-day period and about 11 seconds for 90 days**. Editions that run queries in parallel, such as Azure SQL Database, may be faster; either way, plan for seconds rather than milliseconds. The cost grows with how much Copilot history the database keeps, not only with the period, so it is highest on tenants that never prune it.
+No index carries the jailbreak or XPIA flag. Loading this section reads `copilot_event_messages` and `copilot_event_accessed_resources` and joins them to the period's interactions. The upcoming release's turn-aware queries also retain the evidence from each constituent record while counting a paired turn once.
+
+**Historical benchmark, not a timing guarantee for the upcoming queries:** before turn pairing, a synthetic tenant of 200,000 users (4 million interactions over 180 days, 8.4 million messages and 7 million accessed resources) took about **6 seconds for a 28-day period and 11 seconds for 90 days** on single-core SQL Server Express LocalDB. Those measurements do not establish the performance of the new canonical-turn queries or of your deployment. Query plans, hardware and retained history affect the result; measure the released version on a synthetic or approved test copy before setting timeouts or capacity expectations. Retaining more Copilot history can increase the cost even when the selected period stays the same.
 
 To keep that off the rest of the page:
 
