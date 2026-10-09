@@ -400,7 +400,7 @@ Both web-jobs should be in the "running" state, without restarts.
 
 ### Redis
 
-Redis doesn't require a connection string change as a CNAME record is added so, in my example, "advanalyticsdev.redis.cache.windows.net" points to "advanalyticsdev.privatelink.redis.cache.windows.net", which is pointed at the local VNet IP address.
+Redis doesn't require a connection string change as a CNAME record is added so, in this synthetic example, `contoso.redis.cache.windows.net` points to `contoso.privatelink.redis.cache.windows.net`, which is pointed at the local VNet IP address.
 
 This means that no changes should be needed for the app-service to work with the old, public DNS.
 
@@ -411,4 +411,3 @@ Equally the service-bus DNS should still work for the same reasons.
 ## Power BI Service (Optional)
 
 The Power BI service will need to access the private endpoint for SQL if you're using PBI reports - <https://learn.microsoft.com/en-us/power-bi/enterprise/service-security-private-links>
-

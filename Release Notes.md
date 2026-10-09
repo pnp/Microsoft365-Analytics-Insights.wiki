@@ -259,8 +259,8 @@ No SQL schema changes.
 
   ```json
   {
-    "AnonClientId": "62FEBDCE7A104437AFAEB68F8954FBF818243C8649F7A8775B39FCDA2F1E4B6C",
-    "id": "62FEBDCE7A104437AFAEB68F8954FBF818243C8649F7A8775B39FCDA2F1E4B6C",
+    "AnonClientId": "<synthetic-anonymous-client-id>",
+    "id": "<synthetic-anonymous-client-id>",
     "DataPointsFromAITotal": 10,
     "ConfiguredSolutionsEnabledDescription": "CustomOrInsights",
     "ConfiguredImportsEnabledDescription": "Calls=True;GraphUsersMetadata=True;GraphUserApps=True;GraphUsageReports=True;GraphTeams=True;ActivityLog=True;WebTraffic=True",

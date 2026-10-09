@@ -142,7 +142,7 @@ You need your tenant ID to form the cache key used to store the value in this fo
 
 `UserDeltaCode-$tenantGuid`
 
-For example, "UserDeltaCode-ffcdb539-892e-4eef-94f6-0d9851c479ba".
+For a synthetic example, `UserDeltaCode-00000000-0000-0000-0000-000000000000`.
 
 ![Graphical user interface, application Description automatically generated](media/known-issues-user-data-wont-refresh-correctly.png)
 

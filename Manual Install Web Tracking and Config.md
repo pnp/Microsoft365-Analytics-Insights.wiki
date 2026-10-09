@@ -96,14 +96,14 @@ In this table the only important fields are `url_base` and `exact_match`.
 
 With the above table contents, valid & imported URLs would be:
 
-* <https://m365x72460609.sharepoint.com/sites/Comms/SitePages/Home.aspx>
-* <https://m365x72460609.sharepoint.com/sites/Comms/subsite1/SitePages/MyInfo.aspx>
-* <https://m365x72460609.sharepoint.com/SitePages/Intranet.aspx>
-* <https://m365x72460609.sharepoint.com/Documents/Welcome.docx>
+* <https://contoso.sharepoint.com/sites/Comms/SitePages/Home.aspx>
+* <https://contoso.sharepoint.com/sites/Comms/subsite1/SitePages/MyInfo.aspx>
+* <https://contoso.sharepoint.com/SitePages/Intranet.aspx>
+* <https://contoso.sharepoint.com/Documents/Welcome.docx>
 
 Ignored URLs would be:
 
-* <https://m365x72460609.sharepoint.com/sites/HR/Intranet.aspx> (root site demands exact match).
+* <https://contoso.sharepoint.com/sites/HR/Intranet.aspx> (root site demands exact match).
 
 If you’re not seeing data from any given site, ensure that there’s an entry in this table for that root site-collection URL.
 
