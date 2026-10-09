@@ -314,7 +314,7 @@ Requires the **`Copilot`** flag in `ImportJobSettings` (off by default), which s
 | copilot_event_meetings                    | Copilot events related to online meetings – links to online_meetings table. First meeting context only.           |
 | copilot_event_contexts                    | **Every** context on the interaction, unresolved and verbatim — not just the first file or meeting.                |
 | copilot_event_context_types               | Lookup for context types (`docx`, `TeamsMeeting`, …).                                                             |
-| copilot_agents                            | Copilot agent definitions – name, agent ID, and whether it is a custom agent.                                     |
+| copilot_agents                            | Copilot agent definitions – name, agent ID, and `is_custom_agent`: `1` customer-built, `0` Microsoft's own, `NULL` not known. See [Copilot – Agent type](Copilot#agent-type-who-made-it-and-what-kind-it-is). |
 | copilot_event_accessed_resources          | Junction table linking copilot events to accessed resources with type, action, list item ID, name, URL, and sensitivity label. |
 | copilot_event_accessed_resource_actions   | Lookup for the action performed against a resource (`Read`, …). A resource both read and written in one interaction is now two rows rather than one collapsed row. |
 | copilot_event_accessed_resource_ids       | Lookup table for accessed resource IDs.                                                                           |

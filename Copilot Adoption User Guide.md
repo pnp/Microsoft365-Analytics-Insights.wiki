@@ -2,6 +2,8 @@
 
 How to use the **Copilot Adoption** area of the admin site to decide who should keep a Microsoft 365 Copilot licence, who should get one, and where to spend your enablement effort.
 
+> **Release status:** this guide covers Stable build 1850 and identifies additions planned for the **upcoming .NET Framework release**. That release is not published yet. Screenshots show synthetic data and an earlier layout; use the written labels and release notes for your installed build.
+
 > This is the practical guide. If you want to know *why* the tool is designed the way it is, or you are adding a feature to it, read [Copilot Adoption Tool](Copilot%20Adoption%20Tool) instead — that page is the specification.
 
 > **About the screenshots.** Every screenshot on this page comes from a demo deployment populated with generated data. The user names, agent names and figures are fictional (Contoso, Fabrikam, Tailspin Toys and similar) — they illustrate the layout, not a real tenant.
@@ -265,9 +267,13 @@ Three cards frame the estate before you get to the list. **Inventory health** is
 
 ![Agent usage by department](media/copilot-adoption-agents-01-agent-usage-by-department.png)
 
-The inventory lists every agent seen in the last 120 days, busiest first, and can be searched by agent name or ID, filtered by verdict, or narrowed to custom agents only. The search filters the list you already have, so it responds as you type rather than reloading the page. Long machine-generated agent IDs are shortened with an ellipsis — hover one to read it in full:
+The inventory lists every agent seen in the last 120 days, busiest first, and can be searched by agent name or ID, filtered by verdict, or narrowed to customer-built agents only. The search filters the list you already have, so it responds as you type rather than reloading the page. Long machine-generated agent IDs are shortened with an ellipsis — hover one to read it in full:
 
 ![The agent inventory, with a Keep / Review / Retire / New verdict per agent](media/copilot-adoption-agents-02-agent-inventory.png)
+
+The **Type** column says who made each agent: **Customer-built** (your organisation, in Copilot Studio for example), **Microsoft** (one Microsoft ships, such as Cowork), or **Unknown** when the audit log does not say — SharePoint agents, for example. Unknown agents are counted, not guessed: the *Active agents* card shows how many there are, and *Customer-built agents only* leaves them out. See [Agent type](Copilot#agent-type-who-made-it-and-what-kind-it-is) for how each agent is classified.
+
+**Upcoming release: one turn, one interaction.** A Copilot Studio turn in Microsoft 365 Copilot can be audited by both runtimes. Both records are kept, but agent figures count the paired turn once. **Maker testing** in the Copilot Studio test pane is excluded from agent figures and verdicts; a test-only agent is not listed. This also applies to the new breadth/reach and growth figures. See [turn-counting rules](Copilot#how-a-copilot-studio-agents-turns-are-counted), including the historical-data limitation.
 
 ### Licence opportunities
 
@@ -410,7 +416,10 @@ Check the audit import in **Health**, and whether they hold a licence at all —
 They are defined in the analysis options rather than hard-coded, and every screen quotes the values actually used. Changing them is a code change today — but if you do, remember that two Excel snapshots are only comparable when both used the same values, which is why each file records them.
 
 **Why does the agent list not show an agent I know exists?**
-Agents appear only once they have been *used*. An agent built but never run is invisible here — and to everyone else.
+Agents appear only once they have been *used*. An agent built but never run is invisible here — and to everyone else. An agent that has only been tried in the Copilot Studio test pane is not listed either: that is its maker testing it, not anyone using it.
+
+**Why did an agent's interaction count drop after upgrading?**
+A turn with a Copilot Studio agent in Microsoft 365 Copilot used to count twice, because it is audited twice. It now counts once, for interactions imported after the upgrade (and the few days before it that the importer re-reads). See [how a Copilot Studio agent's turns are counted](Copilot#how-a-copilot-studio-agents-turns-are-counted).
 
 **Can I put a money value on the time saved?**
 Not in the tool. Every modelled figure on the page is in hours, because pricing a modelled saving needs an hourly rate the product can't evidence. The estimates are also never added together: time already saved by seat holders, the licence estimate and the Cowork estimate each answer a different question.

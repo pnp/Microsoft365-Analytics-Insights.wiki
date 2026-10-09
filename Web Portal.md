@@ -48,6 +48,8 @@ Blocked and **audited-only** are always separate columns, because a policy still
 
 **This needs no extra API permission** — it reads the Copilot audit records the `Copilot` import already collects, which are the only place a DLP block can be attributed to a specific agent. A second, **optional** section shows tenant-wide DLP activity (Exchange, SharePoint/OneDrive, endpoints) and needs the `ImportDlp` toggle plus `ActivityFeed.ReadDlp` consent; it is kept separate because those records carry no agent identity.
 
+Between the two, a **Copilot governance signals** section shows jailbreak and cross-prompt injection (XPIA) attempts per 10,000 interactions — always with the counts they are a rate of — the share of the content Copilot used that carried a sensitivity label, the AI models and plugins Copilot used, and the agents DLP blocked, with a link to their Retire / Review verdicts in Copilot Adoption. It loads separately, so the DLP figures never wait for it. See [Copilot → Copilot governance signals](Copilot#copilot-governance-signals).
+
 See [Copilot → DLP impact on Copilot](Copilot#dlp-impact-on-copilot).
 
 ### Agent costs

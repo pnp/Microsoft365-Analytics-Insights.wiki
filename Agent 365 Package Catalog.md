@@ -1,5 +1,7 @@
 # Agent 365 package catalog
 
+> **Availability:** optional in the **upcoming .NET Framework release after Stable build 1850**. Code `main` has not yet been merged and no new stable build is published. Apply the [release migrations](Updating%20the%20solution) before enabling it.
+
 The Agent 365 package catalog report lists the agent packages returned by Microsoft's Package Management API and identifies packages that Microsoft explicitly reports as never used. It is a catalog and aggregate-usage view, not an audit of individual people.
 
 ## Requirements
@@ -35,3 +37,5 @@ The usage distinctions are intentional:
 Microsoft's package catalog schema does not provide a verified owner field. The report therefore does not claim who owns a package or join package identities to audit events by name or an unverified identifier.
 
 The importer stores package metadata and documented aggregate usage metrics, but not arbitrary package-definition JSON. This import does not collect per-user usage, prompts, or package contents.
+
+**Catalog metadata is not billed usage.** Do not add active-user/session counts to [agent cost](Agent%20Costs) figures, infer Copilot Credits from them, or treat an unverified catalog/audit identifier match as an agent owner or billing link.

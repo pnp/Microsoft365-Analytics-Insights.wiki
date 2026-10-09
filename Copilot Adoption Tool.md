@@ -2,9 +2,21 @@
 
 This page is the **specification** for the Copilot Adoption area of the admin site (`/copilot-adoption`). It is not a how-to — it describes what the tool is *for*, what every figure on it means, and the rules any new feature has to satisfy.
 
+> **Release status:** this reference covers Stable build 1850 plus the **upcoming .NET Framework release**, whose code has not yet reached `main` or a published stable build. Manager modelling, agent breadth/depth/reach and year-on-year growth, Microsoft's tenant prompt line, recursive Snapshot facts and configurable score settings are upcoming features. Existing historical-period and time-saved features are already present in 1850. No new build number is implied.
+
 > **Looking for how to use it?** See the [Copilot Adoption User Guide](Copilot%20Adoption%20User%20Guide) — walkthroughs, worked scenarios, a glossary, and what each warning means.
 
 > **Use this page whenever the tool is changed.** Every pull request that adds or alters a figure, chart, list or export in this area should be reviewed against the [feature review checklist](#6-feature-review-checklist) at the bottom, and this page should be updated in the same change. If a proposed feature does not fit the purpose below, that is a finding worth raising rather than a reason to quietly widen the scope.
+
+### Contents
+
+- [Purpose](#1-purpose) and [design principles](#2-design-principles)
+- [Measures and scoring](#3-what-the-tool-measures), including [historical ranges](#37-the-reporting-period-rolling-windows-and-past-date-ranges)
+- Upcoming [manager modelling](#38-do-managers-use-copilot-themselves-manager-modelling) and [agent breadth, depth, builders and reach](#39-agent-breadth-and-depth-builders-and-reach)
+- [Data sources](#4-data-sources-and-their-caveats) and upcoming [Microsoft tenant prompt figures](#41-microsofts-tenant-prompt-figures)
+- [Screens](#5-the-screens), including upcoming [agent growth](#agent-growth-year-on-year)
+- [Workbook](#5b-excel-export--the-point-in-time-snapshot) and [comparison procedure](#5d-taking-a-baseline-and-comparing-two-exports)
+- [Feature review checklist](#6-feature-review-checklist), [known gaps](#7-known-gaps-and-possible-next-steps), [demo data](#8-demo-and-test-data) and [monitoring](#9-monitoring-and-telemetry)
 
 ---
 
@@ -305,6 +317,90 @@ The portal's controls produce both kinds: the **Period** list is rolling; **Last
 Counts stay.
 
 **Exports.** The workbook is named `copilot-adoption-<from>-to-<to>…-<generated>.xlsx` rather than `copilot-adoption-<N>d…-<generated>.xlsx`, and its method sheet gains a *Reporting period* row stating the UTC dates. A printed page's header labels the period *Custom range* and gives its dates.
+### 3.8 Do managers use Copilot themselves? (manager modelling)
+
+**Upcoming release.** The 2026 Work Trend Index discusses manager support for AI use. This tool asks a related, telemetry-based question: **do the people who manage Copilot users use it themselves, and how do their teams compare?** It measures an association in imported usage, not Microsoft's survey score or a causal effect.
+
+**Who counts**
+
+- A **direct report** is a licensed user the analysis scored whose account is enabled and whose recorded manager (`users.manager_id`, the *direct* manager only, never the wider hierarchy) is **someone else** with an enabled account.
+- A **people manager** is anyone who directly manages at least one such report, **with or without a Copilot seat**. Someone who manages only unlicensed users, or nobody, is not counted, however much they use Copilot.
+- **Disabled accounts are left out on both sides**, as in the issue's prototype. A disabled manager's reports are left out too: a departed manager whose team has not been re-parented yet is not a manager who chose not to use Copilot.
+- A user recorded as **their own manager** is not their own report. Because only the direct manager is ever read, a management **cycle** (A manages B, B manages A) is just two report lines; nothing recurses.
+
+**A manager's own status**
+
+| Status | Rule |
+|---|---|
+| **Active** | Any Copilot use in the period. That means either a seat holder whose band is above Dormant (the same rule as the adoption rate), or someone without a seat who appears in the unlicensed Copilot Chat usage |
+| **Not active** | The data shows no use: a seat holder at Dormant or Never used, or someone without a seat who is absent from a **complete** unlicensed list |
+| **Unknown** | The data cannot say. This covers three cases: a seat holder beyond `maxLicensedUsersScored`; someone without a seat when the unlicensed usage stopped at `maxUnlicensedUsersScored`, failed, or could not run (it needs the Copilot audit import); or an external guest, because the unlicensed usage leaves guests out |
+
+**Unknown is never counted as not active.** Those managers are counted in `managersStatusUnknown`, and their reports in `reportsManagerUnknown`. Both are left out of every rate. Absence from a truncated list proves nothing; presence on one still proves use.
+
+**The figures**
+
+| Snapshot facts key | Meaning |
+|---|---|
+| `managersActivePct` | Active people managers ÷ people managers whose own use is known (`managersStatusKnown`), × 100. `managersActive` is the numerator |
+| `managersStatusUnknown` | People managers whose own use could not be determined |
+| `reportsActiveRatePctManagerActive` / `reportsActiveRatePctManagerInactive` | Share of direct reports active in the period, by whether their manager used Copilot. The denominators are `reportsManagerActive` / `reportsManagerInactive` |
+| `reportsHabitRatePctManagerActive` / `reportsHabitRatePctManagerInactive` | The same split for the habit rate: reports in the Established band or above, the existing "habit formed" definition |
+| `reports…RatePctManager{Active,Inactive}{Licensed,Unlicensed}` | The same comparison within managers who hold a Copilot seat, and within managers who do not. Denominators are `reportsManager{Active,Inactive}{Licensed,Unlicensed}` |
+| `reportsWithManager` | All direct reports, including those whose manager is unknown |
+
+The **split by seat** exists because a manager with a seat is more likely both to use Copilot and to lead a team that was given seats. On its own, that would widen the gap. Compare like with like (managers with a seat against managers with a seat) before reading anything into the headline gap.
+
+**Per department**, the same figures are shown for each department in *Adoption by department*, in the same order, so the seat minimum and the top-N cap are inherited. The department is the **report's** own; a manager who leads people in two departments counts in both.
+
+**Aggregates only.** No manager is named anywhere, and the accountability roll-up by direct manager deliberately carries none of this: one row per manager with that manager's own status would disclose one person's use. Small groups are withheld at both levels:
+
+- A figure that depends on managers' own use (including the split counts) needs at least `minSeatsPerSegment` people managers whose use is known.
+- Every rate needs at least `minSeatsPerSegment` reports behind it.
+
+A withheld figure is blank, never 0%. The figures are open to every signed-in reader, like every other aggregate on the page.
+
+> **An association, not a cause.** Teams whose manager uses Copilot may differ in function, seniority or seat coverage. The report says the same of its own drivers. This caveat is printed next to the figure on screen and on the workbook's method sheet.
+
+**Where it appears:**
+
+- **Executive view:** one line, with an "i" tip.
+- **Analyst view:** the same line plus the seat split, above *Adoption by department*, whose rows gain five columns: managers using Copilot, plus the active and habit rates of reports whose manager does and does not use Copilot.
+- **Workbook:** two tables on *Departments and apps*, each headed by the whole population, plus the definitions on *How this is calculated*.
+- **Snapshot facts:** the tenant-level keys above. The department list appears there only as `managerModellingByDepartment.count`, because a department name is tenant data and never a key.
+
+**Cost.** None of this adds a query. The licensed-user query carries `u.manager_id` and the manager's `account_enabled` from the manager join it already makes. Measured on a synthetic 200,000-user tenant, logical reads and plan operators were identical with and without the two columns, at both 50,000 and 2,000 seats. The unlicensed usage already carries each user's id. The computation is one dictionary build and one O(n) pass: about 15 ms at the 50,000 + 50,000 row caps, once per analysis and once per filtered view. A filtered view resolves managers against the whole tenant's rows, so a report inside the filter whose manager is outside it is still resolved.
+
+### 3.9 Agent breadth and depth, builders and reach
+
+**Upcoming release.** Paired audit records count as one turn, and Copilot Studio maker testing is excluded from the agent-use grain. This applies to breadth, depth, reach and the growth series, not just the agent inventory.
+
+Agent adoption grows in two different shapes: **breadth** (agents used in many departments) and **depth** (people relying on many agents in a few). The two call for different programmes — breadth needs reach, depth needs more agents on the workflows people already use — so the tool reports both, tenant-wide and per department, beside who builds agents and how far each agent has spread. Figures, not charts: they are columns of the existing department and agent tables, and tenant-level values on *Snapshot facts*.
+
+**Which agents count.** **Customer-built agents only** — the agents the organisation built itself, which is what the 2026 Work Trend Index counts. Microsoft's own agents are left out by design. Each agent's origin comes from its stored id through the same classifier as the Agents tab's *Type* column (#639), so an agent past the inventory's row cap, or one that has gone quiet since a past period, is still placed. An agent of **unknown origin** is not counted either — the classifier never guesses — and the page and workbook say how many were left out (`agentUnknownOriginAgents`, `agentsInThreeOrMoreDepartmentsUnknownOrigin`), so a reader knows the figures are a floor. The scope is named next to every figure (*Agents counted: customer-built agents only…*) and carried in `agentFiguresScope`. Per-agent reach is shown for every agent in the inventory; only the tenant counts are scoped. If the origins cannot be read, breadth and depth are left blank rather than counted over no agents.
+
+**The population.** Every per-person figure is over the **active Copilot users the audit log can see**: seat holders whose Copilot activity comes from the audit log, plus every unlicensed Copilot Chat user. Seat holders scored from Microsoft's usage report are left out of *both* sides of every ratio, because that report does not say which agents anyone used — counting them would read as "active, and never used an agent".
+
+| Figure | Definition | Where it appears (*Snapshot facts* key) |
+|---|---|---|
+| **Departments with an agent user** | Departments with at least one person who used an agent in the period ÷ departments counted. A department is counted when it has at least `minSeatsPerSegment` Copilot seat holders or that many active unlicensed users — the rule that gives it a row in the department table. People with no department are not a department | Department card, workbook (`agentBreadthDepartmentsWithAgentUsers` ÷ `agentBreadthDepartments` = `agentBreadthDepartmentPct`) |
+| **Active users who used an agent** | People who used at least one customer-built agent ÷ active users, as defined above | Department card and the table's *Using customer-built agents* column (`agentBreadthAgentUsers` ÷ `agentActiveUsers` = `agentBreadthUserPct`) |
+| **Distinct agents per 100 active users** | Distinct customer-built agents those people used × 100 ÷ active users | Department card and table (`agentDepthDistinctAgents`, `agentDepthAgentsPer100ActiveUsers`) |
+| **Interactions per active agent** | Their interactions with those agents ÷ distinct agents | Department card and table (`agentDepthInteractions`, `agentDepthInteractionsPerActiveAgent`) |
+| **Agent builders** | People who created, published or shared a Copilot Studio agent in the period — Microsoft's authoring operations `BotCreate`, `BotUpdateOperation-BotPublish` and `BotUpdateOperation-BotShare` from the Power Platform audit feed. Editing a topic, component or setting does not count | Department card and table's *Agent builders* column (`agentBuilders`) |
+| **Reach** (per agent) | Departments with at least one of its users in the period; its **home department** — the one most of its users are in (ties go to more interactions, then alphabetical order); and its **home share** — the share of its users in that department. A low home share means a local win that has spread | Agents tab inventory, workbook *Agents* sheet |
+| **Agents used in 3 or more departments** | Customer-built inventory agents with reach of three departments or more; agents of unknown origin with that reach are counted separately | Department card, workbook (`agentsInThreeOrMoreDepartments`, `agentsInThreeOrMoreDepartmentsUnknownOrigin`) |
+
+**Privacy.** Department rows below `minSeatsPerSegment` are suppressed as everywhere else, but their people still count in the tenant totals. An agent's home department is **named only when at least `minSeatsPerSegment` of its users are in it**; below that the share is still shown, because a share names nobody. Builders are only ever a count — no endpoint, export or telemetry event names one. Department names are tenant data: shown as stored, never translated, never a *Snapshot facts* key.
+
+**Builders are not matched to the agents they built.** Copilot Studio identifies an agent by its bot id; the Copilot interaction log identifies it differently, and nothing proves the two identifiers equal (the same reason the agent-cost import keeps the licensing API's agent id unjoined). So builders are shown **beside** agent use, and the report does not say who built which agent.
+
+**"Not measured" is not zero.** Each figure is blank when it could not be measured: the query failed, the agents' origins could not be read, the period has more than 1,000,000 agent–person combinations (a warning says the figures were withheld rather than computed from part of the data), or — for builders — no Copilot Studio authoring event has ever been imported, so a tenant without the Power Platform audit feed does not read as "nobody builds agents".
+
+**Filtered views and past periods.** Breadth, depth and builders are narrowed to the people a filtered view selects, like every other per-person figure. Reach belongs to the agent inventory, so — like the inventory — it stays tenant-wide in a filtered view and, for a past period, describes the latest period.
+
+**Cost.** One grouped pass over the period's Copilot interactions (`IX_copilot_chats_time_stamp_user_id` range seek, one row per agent–person pair, department ids from `users`), plus the Copilot Studio authoring events for builders; no new index. Measured on a synthetic 200,000-user tenant: 28 days, 10,896 logical reads and ~0.4 s including reading 250,000 pairs; 90 days, 32,637 reads and ~1.1 s for 683,000 pairs — the same reads as the existing *agent use by department* query. The builders query read 1,572 / 3,971 pages (28 / 90 days) on 3 million audit events.
+
 
 ---
 
@@ -314,6 +410,7 @@ Counts stay.
 |---|---|---|
 | **Copilot audit log** (`copilot_chats`, from `Audit.General`) | Every user, licensed or not; per-app; matches the selected period exactly | Needs the Copilot audit import. Activity API events arrive 2–3 days in arrears |
 | **Microsoft Copilot usage report** | Licensed users only | Unusable when the tenant conceals user information. Its window is Microsoft's, not the one selected |
+| **Microsoft Copilot usage report — tenant summary** (`copilot_user_count_log`) | Microsoft's own tenant totals: prompts submitted and average prompts per active user | Licensed users only, Copilot as a whole rather than agents alone, Microsoft's own report period and date. Never added to audit figures. See [4.1](#41-microsofts-tenant-prompt-figures) |
 | **Microsoft 365 usage reports** (Teams / Outlook / SharePoint / OneDrive) | Workload activity, used to find heavy users without a licence | A dated snapshot, not a period total. Published a few days in arrears |
 | **User metadata** (licences, department, manager, account status) | The licensed population and all segmentation | Without it there is no denominator and no segmentation. For a past date range the licensed population comes from licence history, but every attribute is today's (§3.7) |
 
@@ -337,6 +434,39 @@ Cowork readiness is audit-only too. A person has used Cowork when the audit log 
 `coworkAutomationRatioPct`, `coworkCreditsPerTask`, `coworkMinutesSavedPerTask`, `coworkReportActiveDays`, `coworkReportLastActivityDate`, `coworkReportRetainedUser`, `coworkReportRetainedUsers`, `coworkReportRetentionPct`, `coworkReportScheduledTasks`, `coworkReportTotalTasks`, `coworkReportUserInitiatedTasks`, `coworkReportUsers`, `coworkTasks`, `coworkTasksPerActiveUser`, `coworkTaskUsers`, `coworkUsageReportAvailable`, `coworkUsageReportDate`, `coworkUsageReportPeriodDays`, `observedCoworkTasks`, `observedTaskRateUsers`, `observedTasksPerPersonPerMonth` and `projectedCoworkUsers`.
 
 `coworkAuditUsers` stays, and always equals `coworkUsers`. An old workbook link that still carries a `coworkMinutesSavedPerTask` parameter has it ignored.
+### 4.1 Microsoft's tenant prompt figures
+
+**Upcoming release.** These are Microsoft's published figures in their own unit and period, not a replacement denominator for audit-derived adoption.
+
+Since Stable build 1833 the usage-report import has stored the tenant summary of Microsoft's Copilot usage report (`getMicrosoft365CopilotUserCountSummary`, version 2) in `copilot_user_count_log`. The page now reads it (#642) and shows Microsoft's **own** figures, exactly as the report states them, in Microsoft's own unit:
+
+| Figure | Summary / *Snapshot facts* key | Microsoft's definition |
+|---|---|---|
+| Prompts submitted | `microsoftReportPromptsSubmitted` | "Total prompts submitted": the prompts users sent to Copilot Chat in the period |
+| Prompts per active user | `microsoftReportAveragePromptsPerActiveUser` | "Average prompts submitted": the mean per active user, with Microsoft's definition of active |
+| Report date | `microsoftReportDate` | The last day of the report period (Microsoft's refresh date) |
+| Report period | `microsoftReportPeriodDays` | The period's real length in days |
+| Report version | `microsoftReportVersion` | `v1` or `v2`, as the import recorded it |
+
+**Which report.** The importer requests the 28-day summary in version 2 and falls back to the 30-day summary when a tenant only serves version 1 (Graph accepts D28 only in version 2, and D30 only in version 1). The page reads the stored period closest to 28 days, then the most recent report date for it whose row set is complete — its *Any App* row, where the tenant figures live, exists. It is Microsoft's latest report, as the admin centre shows it, so its period ends on Microsoft's date rather than on the page's. A past date range never reads a report dated after the range.
+
+**Where it appears.** One line under the headline figures on the Executive and Analyst views, naming Microsoft's report as the source and stating its period and report date (for example *28-day period to 5 Oct 2026*). In the workbook: the *Headline figures* sheet (its own block, after the audit-derived totals), the *Report* sheet's data sources, *Snapshot facts* (the keys above) and a paragraph on *How this is calculated*.
+
+**Caveats the surface states:**
+
+- **Scope differs.** Microsoft counts Copilot as its report covers it, not agents alone, so these are **not** the agent measure charted in Microsoft's 2026 Work Trend Index. No Work Trend Index figure, or any other external benchmark, is shown beside them (#547).
+- **Population differs.** Microsoft's report covers licensed users only; the audit-derived figures on the page also include unlicensed Copilot Chat.
+- **Never added to audit interaction counts** (#534). A prompt and an audit-log interaction are different units, so *Total interactions* contains no Microsoft prompt count, and nothing on the page sums or averages the two.
+
+**Blank, never zero.** A figure Microsoft did not report — version 1 of the report has no prompt counts — is a dash on the page with the reason beside it, and blank on *Snapshot facts*. With no summary imported at all, the line is not shown and every key is blank. A zero that Microsoft actually reported is shown as zero.
+
+**Concealed user information does not affect these figures.** The import records concealment only against the per-user report (`copilot_usage_report_import_log.is_upn_obfuscated`); the tenant summary carries no identities, so a concealed per-user run neither blanks nor zeroes it.
+
+**No agent figures from this report.** Microsoft's published version 2 schema for the tenant summary ([Learn](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/reports/copilotreportroot-getmicrosoft365copilotusercountsummary)) lists Any App, the Office apps, Copilot Chat, Edge, Microsoft 365 Copilot and Copilot Chat (work/web) — no agents surface. The only agent signal in Microsoft's usage reports is the per-user *Copilot Agent Last Activity Date*. Agent figures on this page come from the audit log.
+
+**Filtered views.** These are tenant totals with no per-person detail, so a view narrowed to an email domain or a user filter keeps them whole, badges the line *Tenant-wide*, and names them in the filter banner among the sections that stayed tenant-wide.
+
+**Cost.** One query in its own analysis step (`MicrosoftReportFigures`, step and query alike), seeking the table's unique index `(report_type, report_period_days, report_date, app_name)`. The table holds one row per Copilot surface per refresh date and is cleaned with the other usage reports, so the cost does not grow with tenant size. The SQL is on the Analyst view's line.
 
 ---
 
@@ -351,6 +481,7 @@ The Overview is ordered by **the questions a budget owner asks, in the order the
 | Element | Answers |
 |---|---|
 | Headline figures | Licences, adoption rate, habitual users, reclaimable licences, average/median engagement, unlicensed use, recommended candidates |
+| Microsoft's usage report line | Microsoft's own tenant prompts submitted and prompts per active user, with the report's period and date — beside the audit figures, never added to them (§4.1) |
 | Gauges | Adoption rate and habit rate against the judgement scale, side by side — the *gap between them* is the finding |
 | **Adoption funnel** | Where in *licensed → ever used → active → habitual → champion* the biggest drop is |
 
@@ -383,7 +514,7 @@ The Overview is ordered by **the questions a budget owner asks, in the order the
 |---|---|
 | **Weekly active users** trend | Whether an enablement programme is working, across all three populations |
 | **Weekly Copilot volume** trend | Interaction volume, licensed against unlicensed — headcount can flatten while volume climbs |
-| **Licensed and unlicensed side by side** | Departments with idle licences *and* heavy unlicensed use — a reallocation, not a purchase |
+| **Licensed and unlicensed side by side** | Departments with idle licences *and* heavy unlicensed use — a reallocation, not a purchase. In the upcoming release it also carries each department's agent breadth, depth and builders, with the tenant-wide figures above the table (§3.9) |
 | Adoption by country | The same measures for organisations that run enablement regionally |
 
 **First-run state.** When the analysis completes and finds zero Copilot licences, the Overview is replaced by a designed empty state rather than seventeen cards each saying "no data" — which reads as a broken page rather than an unfinished import. It names the three usual causes in the order they are worth checking (licence import not run yet; a Copilot SKU this build does not recognise; the tenant genuinely holds no licences) and, when unlicensed Copilot activity *was* found, says so, because that combination almost always means the licence import is incomplete.
@@ -400,7 +531,42 @@ Unlicensed Copilot Chat as a population in its own right — headline users/inte
 
 ### Agents
 
-The Copilot agent estate: active/known/custom counts, most-used and most-versatile agent, an inventory-health donut, a treemap of interactions per agent, agent usage by department, and the full inventory table with a **Keep / Review / Retire / New** verdict and a stated reason for each agent.
+The Copilot agent estate: active/known/custom counts, most-used and most-versatile agent, an inventory-health donut, a treemap of interactions per agent, agent usage by department, and the full inventory table with a **Keep / Review / Retire / New** verdict and a stated reason for each agent. The upcoming release adds **reach**: departments reached and the home department's share of users (§3.9).
+
+#### Agent growth, year on year
+
+**Upcoming release.** One line under the agent headline figures compares use in the most recent closed 28-day window with the window 364 days earlier, with a sparkline of the windows between. This compares the organisation **with itself**, not with a Microsoft growth target.
+
+Coverage is not identical to the Work Trend Index: this tool counts recognised customer-built agents in its audit evidence, leaves unknown origins out, and keeps billed-agent evidence separate. Microsoft's telemetry includes platforms and autonomous runs this importer cannot fully observe.
+
+| | |
+|---|---|
+| **Windows** | 14 consecutive, closed windows of 28 whole UTC days, most recent first. They end on the **last settled day**: today less `usageReportLagDays` (default 3), the margin the report already gives Microsoft's usage reports, because Copilot audit events arrive 2–3 days in arrears and Copilot Studio billing is re-read by the importer for a week. Window 13 starts exactly 364 days before window 0, so the two cover the same weekdays a year apart, and window 0 against window 13 is the year-on-year change. The series always ends at the last settled day before the analysis ran, whatever reporting period is selected, like the agent inventory |
+| **Per window** | *Active agents*: agents with at least one day of user-initiated use in the window, the report's definition. *Agent users*: distinct people. *Agent interactions*. *Interactions per agent user*. Beside them, *agents of unknown origin, not counted* (see below) |
+| **Which agents** | **Customer-built agents only**, the report's scope, as the agent-origin classifier (#639) decides it: the same classifier behind the *Type* column of the agent inventory. Agents Microsoft ships, such as Cowork, are left out. Agents whose origin the audit log does not reveal (SharePoint agents, `BuiltIn_*` ids and other shapes the classifier will not guess at) are left out too, and **counted separately** in each window as *agents of unknown origin, not counted*, so the gap is visible: the figures are a floor by that much. An interaction counts when the Copilot audit log attributes it to a counted agent and to a person, licensed and unlicensed users alike. The page, the workbook and *Snapshot facts* (`agentGrowthScope`) all name the scope |
+| **Not measured is not zero** | A window is measured only when the Copilot audit log holds an interaction inside it **and** its history reaches back to the window's first day. Otherwise every figure is blank: a dash on screen, an empty cell in Excel. A window the import did not cover would otherwise read as "nobody used an agent", and in the year-ago window that is the denominator of any growth ratio. On a tenant whose Copilot audit history is younger than 392 days, the year-ago window stays blank until the history is long enough |
+| **Autonomous runs** | A **separate, labelled** figure that is never added to active agents: *agents billed in Copilot Studio*, the Copilot Studio agents with billed consumption in the window, from the agent-cost billing import (`copilot_studio_credit_daily`; see [Agent costs](Agent%20Costs)). The audit log records user-initiated use only, so an agent that runs on its own shows up in billing and not in the audit log. Billing also covers conversations, so this is evidence that agents ran, not a count of autonomous runs, and its agent ids are the licensing API's, so the two figures cannot be matched agent for agent. A window the billing import holds no rows for is blank |
+| **Cowork scheduled tasks** | **Not counted.** They would be the other evidence of autonomous runs, but the table meant to hold them (`cowork_usage_user_activity_log`) has never been written: Microsoft reports Cowork tasks only in its Cowork usage report in the Microsoft 365 admin centre (Copilot > Cowork > Usage), which this product does not import (#692) |
+| **The caveat, on screen** | This compares the organisation with itself. The report's **15x** is year-on-year growth in active agents across Microsoft's whole customer base. It is not a target, and not a benchmark for one organisation (#547) |
+
+**Where it lands.** The Agents tab (one line, with the SQL behind both figures); an **Agent growth** sheet in the Excel export (all fourteen windows, oldest first, with a live line chart, the sources and the caveat); the definitions on *How this is calculated*; and fixed keys for windows 0 and 13 on *Snapshot facts*: `agentGrowthActiveAgentsWindow0` and `agentGrowthActiveAgentsWindow13`, the same pair for `UnknownOriginAgents`, `AgentUsers`, `Interactions`, `InteractionsPerAgentUser` and `CopilotStudioBilledAgents`, plus `agentGrowthScope` and `agentGrowthSettledThroughUtc`. Each is blank, never zero, when its window was not measured.
+
+> **⚠️ Keep a year of Copilot interactions, or the series goes blank.** Nothing about the series is stored (#605). Every run recomputes it from the raw Copilot interactions (`dbo.copilot_chats`) and Copilot Studio billing rows (`dbo.copilot_studio_credit_daily`), so it reaches back only as far as the database keeps those rows. [`Clean Old Data Data.sql`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/Clean%20Old%20Data%20Data.sql) keeps **one month**: applied to Copilot interactions, it destroys the series, leaving windows 1–13 blank and year-on-year comparison impossible until a year of data has built up again. As shipped, the script cleans the audit *metadata* tables (`event_meta_*`) and the usage-report tables, but **not** `copilot_chats` or `copilot_studio_credit_daily`, so it leaves this series intact. Keep it that way. If you extend the script, or shorten retention of Copilot data any other way, keep at least **392 days** (14 × 28) of both tables, and export the workbook first: its *Snapshot facts* sheet is the only baseline that survives.
+
+**Cost at 200,000 users.** Measured on a synthetic 200k-user tenant (9.6M Copilot interactions over 400 days, 3.1M of them with an agent, 90,000 Copilot users, 2,000 agents of mixed origin) against the real query, nine warm runs, cold run discarded, `OPTION (RECOMPILE)`. The series is one range seek on `IX_copilot_chats_time_stamp_user_id`, collapsed once to (window, agent, person) in a temp table. Which agents count is decided in C# by the agent-origin classifier and sent to SQL Server as two JSON lists of agent ids, so the query text never changes with the size of the agent table. The issue's prototype asked for two `COUNT(DISTINCT ...)` in one grouping, which spools:
+
+| Query | Span | Logical reads | Elapsed (median) |
+|---|---|---|---|
+| As shipped, customer-built agents | 28 days | 10,156 | 0.75 s |
+| | 364 days | 75,382 | 3.9 s |
+| | **392 days (the series)** | **77,953** | **4.0 s** |
+| As shipped, every agent counted | 392 days | 79,028 | 4.8 s |
+| Prototype in #645 (every agent) | 28 days | 1,236,303 | 0.6 s |
+| | 364 days | 9,114,809 | 5.3 s |
+| | 392 days | 9,297,683 | 5.3 s |
+| Billing evidence | 392 days | 14,836 | 0.1 s |
+
+Counting every agent, the shipped query and the prototype return the same figures for every window. At the span that ships, the shipped shape reads about 118 times less and is faster. At 28 days the prototype is about 0.15 s faster, because the temp table is a fixed cost, but it reads over 100 times more. A 50,000-agent list of agents of unknown origin adds about 0.15 s. The step runs beside the inventory rather than after it, and it is far inside the 90-second per-query budget. No schema change.
 
 ### Licence opportunities
 
@@ -408,7 +574,7 @@ Ranked unlicensed candidates with their four component scores and a per-user jus
 
 ### How this is calculated
 
-The full methodology: engagement score with a worked example, bands and habit buckets, action selection, the opportunity score, agent verdicts and usage concentration, data sources with their snapshot dates, and the complete SKU classification table.
+The full methodology: engagement score with a worked example, bands and habit buckets, action selection, the opportunity score, agent verdicts, agent breadth, depth, builders and reach, and usage concentration, data sources with their snapshot dates, and the complete SKU classification table.
 
 ---
 
@@ -425,8 +591,9 @@ This is not "download the data" — the CSV exports already do that per list. It
 | Adoption funnel | Each stage with its conversion from the stage above |
 | Engagement | Band mix (doughnut), habit buckets (column), score profile, usage concentration (pie) |
 | Weekly trend | Six months of weekly data, with an active-users line chart and a stacked-area volume chart |
-| Departments and apps | Adoption by department and country, frequency/intensity, licensed vs unlicensed, usage by app, resource types |
-| Agents | Estate figures, health doughnut, and the full inventory with verdict and reason |
+| Departments and apps | Adoption by department and country, frequency/intensity, licensed vs unlicensed with agent breadth, depth and builders per department, usage by app, resource types |
+| Agents | Estate figures, health doughnut, and the full inventory with verdict, reason and reach across departments |
+| Agent growth | The 14 closed 28-day windows of the year-on-year agent growth series, oldest first, with the agents of unknown origin it leaves out, a live chart, the separate Copilot Studio billing evidence, the sources and the caveat. Written only when the series was computed |
 | Unlicensed usage | Headline figures, habit buckets, usage by app and department |
 | Enablement plan | Each action with how many people need it |
 | Licensed users | Per-user list, auto-filtered and frozen |
@@ -486,6 +653,117 @@ Two of those have no AI-in-One equivalent at all — the **radar profile** and t
 - **A per-user "top users" leaderboard.** Ranking named individuals against each other is a non-goal (§1). Every per-user list here exists to decide whether a *licence* is well placed, which is why the default sort is least-engaged-first.
 
 **Where this tool goes further:** the graded engagement score and bands (AI-in-One uses raw active-day buckets only), the adoption funnel, per-user recommended actions and the aggregated enablement plan, per-user licence justifications, the SKU classification table, SQL popovers on every query, the methodology tab, and CSV export of both user lists.
+
+---
+
+## 5d. Taking a baseline and comparing two exports
+
+The portal does not save a baseline or a previous analysis. It does keep imported history, so a retained past range can be analysed again; that is not a saved point-in-time result. Keep an exported workbook as the baseline.
+
+**Upcoming release:** recursive **Snapshot facts** and [`Compare-CopilotAdoptionWorkbooks.ps1`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/dev/scripts/CopilotAdoption/Compare-CopilotAdoptionWorkbooks.ps1) support a mechanical comparison after checking comparability. The script is currently on `dev`; after publication, use the script and exports from the matching released build.
+
+### The procedure
+
+1. **Use a 28-day period.** Choose **28 days** on the Copilot Adoption page, and use the same length for every export you will compare. It matches Microsoft's own D28 usage reports, and many figures are totals over the period, so files with different period lengths can't be compared.
+2. **Export at the start.** Select **Excel report** before the programme starts, and keep the file. That file *is* the baseline: nothing in the product remembers it.
+3. **Export again later**, for example after 90 days, for the same population (the same email domain and people filters, or none) and without changing any setting in between.
+4. **Run the script on the two files.** It runs in Windows PowerShell 5.1 or PowerShell 7 and needs no modules and no Excel:
+
+   ```powershell
+   .\Compare-CopilotAdoptionWorkbooks.ps1 -Before .\copilot-adoption-28d-2026-01-05.xlsx -After .\copilot-adoption-28d-2026-04-05.xlsx
+   ```
+
+   For a board pack, write a CSV instead. It is UTF-8 with a byte-order mark, so Excel opens non-Latin text correctly:
+
+   ```powershell
+   .\Compare-CopilotAdoptionWorkbooks.ps1 -Before .\copilot-adoption-28d-2026-01-05.xlsx -After .\copilot-adoption-28d-2026-04-05.xlsx -Format Csv -OutFile .\copilot-adoption-change.csv
+   ```
+
+   Windows blocks a script downloaded from the internet under the `RemoteSigned` execution policy. Read it, then run `Unblock-File .\Compare-CopilotAdoptionWorkbooks.ps1`.
+5. **Don't run `Clean Old Data Data.sql` if you want history for a year-long comparison.** The script is run by hand and keeps only one month: it deletes older Microsoft 365 usage reports, Microsoft's Copilot usage report and the Copilot interaction history, all of which this tool reads. Once it has run, an earlier period can't be exported again. You need to do exactly that when the product has been upgraded between your two exports (see below), so your exported files become the only record.
+
+Sample output, from synthetic data:
+
+```text
+Copilot Adoption workbook comparison
+====================================
+Before: C:\Baselines\copilot-adoption-28d-2026-01-05.xlsx
+        generated 2026-01-05, period 2025-12-09 to 2026-01-05 (28 days), build <same-release-build>
+After:  C:\Baselines\copilot-adoption-28d-2026-04-05.xlsx
+        generated 2026-04-05, period 2026-03-09 to 2026-04-05 (28 days), build <same-release-build>
+
+Comparability
+  OK        Product build             <same-release-build>
+  OK        Settings                  79 options identical (fromUtc, toUtc and toExclusiveUtc place the period in time and are not compared)
+  OK        Reporting period length   28 days
+  OK        Population scope          Whole tenant
+
+Snapshot facts: 8 changed, 0 added in a later build, 0 removed in the later build, 1 blank in one file, 218 unchanged.
+A blank value is unknown, never zero, so no change is calculated for it.
+
+Key                     Before                  After                   Change          Note
+---                     ------                  -----                   ------          ----
+activeUsers             1200                    1275                    +75
+adoptionRatePct         48                      51                      +3
+agents.activeAgents     12                      18                      +6
+agents.agentUsers       340                     410                     +70
+coworkAdoptionPct       12.5                                                            blank in the later file - unknown now, so no change is calculated
+fromUtc                 2025-12-09              2026-03-09              +90 days
+generatedUtc            2026-01-05              2026-04-05              +90 days
+toUtc                   2026-01-05              2026-04-05              +90 days
+unlicensed.activeUsers  900                     820                     -80
+```
+
+Read a rate together with its count. `adoptionRatePct` rising while `activeUsers` stays flat means the number of licences fell, not that more people used Copilot.
+
+### What the script checks before it compares
+
+| Check | Where it reads it | Why it must match |
+|---|---|---|
+| **Product build** | *Report* sheet, "Product build" | A figure moves when adoption moves, *or* when the product changes how it counts it |
+| **Every setting** | *Settings* sheet: every key except `fromUtc`, `toUtc` and `toExclusiveUtc`, which place the period in time | A threshold that moved changes the figures without adoption changing |
+| **Reporting period length** | *Report* sheet, "Period covered" | Many figures are totals over the period |
+| **Population scope** | *Report* sheet: the title, the banner lines above the table and "Population". These show an email-domain narrowing, the reader's people filter, an administrator's filter, and attributes a filter names that no longer exist | A narrowed file compared with a wider one reads as a collapse in every headcount |
+
+If any check fails, the script names each failed check, shows both values, and exits with code **1** without comparing anything. If the product was upgraded between your two exports, the fair fix is to export the earlier period again under the current build: choose an explicit date range on the Copilot Adoption page. `-Force` compares anyway and prints the failed checks at the top of the report and on the error stream. Some of the change it shows may then come from the product rather than from adoption.
+
+It also prints **cautions** that don't stop the comparison: one file exported with the See PII permission and the other without it (the row counts of lists that name people differ for that reason alone), a file whose figures are incomplete because a query failed, and two files given the wrong way round.
+
+### What the script reports
+
+Every *Snapshot facts* key whose value changed, with the value before, the value after and the change: a difference for numbers, and a number of days for dates. `-IncludeUnchanged` lists every key. A note marks a key that is:
+
+- **added in a later build**: only the later file has it, so the earlier export has no value for it. This is a product change, not a failure;
+- **removed in the later build**: only the earlier file has it;
+- **blank in one file**: the figure was unknown when that file was produced. A blank is never read as zero, so no change is calculated.
+
+The script reads only the *Report* sheet's header, *Snapshot facts* and *Settings*. It never reads *Run diagnostics*, whose keys depend on which steps of the run reported. Exit codes: **0** the comparison was produced, **1** the files aren't comparable, **2** a file couldn't be read or isn't a Copilot Adoption workbook. `Get-Help .\Compare-CopilotAdoptionWorkbooks.ps1 -Full` describes every parameter.
+
+### Snapshot facts keys
+
+*Snapshot facts* carries every scalar figure of the analysis as one `key | value` row, sorted ordinally by key. The keys are the API's serialised property names, generated by reflection over `CopilotAdoptionSummary`, so a figure added to the analysis reaches the sheet without anyone listing it.
+
+- **A figure inside a section is keyed by the section and the figure, joined by a dot**, at any depth: `agents.activeAgents`, `seatHolderTimeSavedEstimate.credits.outlookMinutesPerAction`. Before [#640](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/640) nested sections were skipped, so no agent figure could be compared between two exports.
+- **A list is written as its row count**, for example `warnings.count` or `agents.usageByAgent.count`. Its rows are on their own sheets.
+- **A breakdown with a fixed set of values has a row per value, keyed by the value's stable name**: `bandBreakdown.NeverUsed` to `bandBreakdown.Champion`, `agents.healthBreakdown.Retire` to `agents.healthBreakdown.Keep`, and `coworkValueEstimate.activities.sendEmail`. A key is never a display label, and never tenant data such as a department or agent name.
+- **The keys come from the product, not the data.** A section that wasn't measured still writes all of its keys, blank, so two exports line up row for row.
+- **A key added in a later build has no value in an earlier export.** That is a change in the product, not in adoption.
+- `options`, `diagnostics` and `leadershipComparison` are deliberately excluded. Options are on *Settings*, timings on *Run diagnostics*, and the independently refreshed leadership comparison has its own *Leadership comparison* sheet. The comparison script does not compare that sheet.
+
+| Key family | What it holds |
+|---|---|
+| *(no prefix)* | The headline figures, Cowork use and readiness, the reclaim tiers, and the period itself (`generatedUtc`, `fromUtc`, `toUtc`, `windowDays`) |
+| `agents.` | The agent estate: `activeAgents`, `knownAgents`, `customAgents`, `agentUsers`, `licensedAgentUsers`, `agentInteractions`, `interactionsPerAgentUser`, `historyDays`, `mostPopularAgent`, `mostVersatileAgent`, a row per health verdict, and the row counts of its lists. These are the baselines for the 2026 Work Trend Index's agent measures |
+| `bandBreakdown.` | Licensed users in each engagement band |
+| `dataSources.` | Which imports supplied data, the dates and period of Microsoft's usage reports, and whether the tenant conceals user information |
+| `unlicensed.` | Unlicensed Copilot Chat: `activeUsers`, `interactions`, `interactionsPerUserPerMonth`, `agentUsers`, `truncated` |
+| `coworkCreditPosition.` | **Copilot Studio capacity snapshot**, not Cowork usage or credits available to Cowork. The legacy key family remains unchanged: `available`, `entitled`, `consumed`, `available_credits`, `payAsYouGoConsumed`, `status`, `snapshotUtc` |
+| `coworkValueEstimate.`, `coworkFullRolloutEstimate.`, `coworkWithoutLicenceEstimate.` | The modelled Cowork estimates: `cohortUsers`, `projectedCoworkTasks`, `hoursPerMonthLow`, `hoursPerMonthHigh`, and the observed work they rest on, a row per kind of work under `activities.` |
+| `licenceOpportunityEstimate.`, `licenceChatUsersEstimate.`, `licenceAllCandidatesEstimate.` | The modelled licence estimates and their observed inputs: `addressableMeetings`, `addressableMailThreads`, `addressableDocuments`, `hoursPerMonthLow`, `hoursPerMonthHigh`, `candidatesCapped` |
+| `seatHolderTimeSavedEstimate.` | Modelled hours for seat holders, their observed inputs (`observedOutlookActions` and the other `observed*` counts), and under `credits.` the minutes credited per action |
+| `userFilter.`, `globalFilter.` | The people filters applied: `matchedPeople`, `directoryPeople`, and the row counts of their conditions |
+
+A change in an observed input is real even when the hours built on it are modelled, and the modelled hours are only comparable when the *Settings* sheets match.
 
 ---
 
@@ -550,6 +828,8 @@ Run through this for **every** change to the Copilot Adoption area.
 ---
 
 ## 7. Known gaps and possible next steps
+
+**Release scope, not issue-title scope.** The behavioural **Transformation Paradox** view (#649) is **deferred**, not shipped: it awaits a decision after the agent-origin and manager-use work, and a prototype only if it adds a distinct insight. The optional [prompt taxonomy](Prompt%20Categories) does not implement #652's O*NET-specific mapping or establish model accuracy. The upcoming settings editor changes only the three score weights and three band thresholds; it does not implement every setting proposed in #683/#684.
 
 Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot dashboard, the Copilot Control System measurement pillar, Viva Insights' Business Impact Report, and Microsoft's free [Analytics Hub](https://microsoft.github.io/Analytics-Hub/) template library) and the commercial tools in this space.
 
@@ -705,7 +985,7 @@ Every completed analysis also emits one **`CopilotAdoptionAnalysis`** event, wit
 | Where | What |
 |---|---|
 | `customDimensions` | `WindowDays`, `WarningCount`, `Outcome` (`Complete` / `Degraded`), `TimedOut`, `SlowestStep`; from the next release also `FiguresIncomplete` and `FailedSteps` |
-| `customMeasurements` | `TotalMs`, plus `<Step>Ms` for every step: `LicenceTypesMs`, `DataSourceProbesMs`, `LicensedUsersMs`, `UsageByAppMs`, `WeeklyTrendMs`, `CoworkReadinessMs`, `LicenceOpportunitiesMs`, `AgentEstateMs`, `UnlicensedPopulationMs`, `ResourceTypesMs`, `ScoringMs`; from the next release also `FailedQueryCount`, `TimedOutQueryCount`, `IncompleteReasonCount`; and from the next stable release after build 1846, `SeatHolderTimeSavedMs` (§3.6) |
+| `customMeasurements` | `TotalMs`, plus `<Step>Ms` for every completed step, including `SeatHolderTimeSavedMs` (§3.6). Failure counters include `FailedQueryCount`, `TimedOutQueryCount` and `IncompleteReasonCount`; the upcoming tenant-prompt step adds `MicrosoftReportFiguresMs`. Use the emitted step names rather than assuming a fixed list of measurements. |
 
 > ⚠️ **Do not alert on `Outcome == "Degraded"` on builds up to and including 1838.** There it means `WarningCount > 0`, and almost every real tenant has at least one caveat that is not a failure — the Cowork eligibility note is added on every run that sees any Cowork use. From the next release `Outcome` is `Degraded` only when the figures are known to be incomplete (`FiguresIncomplete`: a query failed, or data is still being backfilled) or a query or step failed. `TimedOut` changes the same way: from meaning "some step took 90 s or more" to meaning "a query was classified as a timeout". On older builds, use the `QueryFailed` query below instead.
 
