@@ -16,6 +16,7 @@ This page is the **specification** for the Copilot Adoption area of the admin si
 - [Data sources](#4-data-sources-and-their-caveats) and upcoming [Microsoft tenant prompt figures](#41-microsofts-tenant-prompt-figures)
 - [Screens](#5-the-screens), including upcoming [agent growth](#agent-growth-year-on-year)
 - [Workbook](#5b-excel-export--the-point-in-time-snapshot) and [comparison procedure](#5d-taking-a-baseline-and-comparing-two-exports)
+- [Reference capability comparison](#5a-capability-coverage-vs-the-ai-in-one-dashboard)
 - [Feature review checklist](#6-feature-review-checklist), [known gaps](#7-known-gaps-and-possible-next-steps), [demo data](#8-demo-and-test-data) and [monitoring](#9-monitoring-and-telemetry)
 
 ---
@@ -49,7 +50,7 @@ Two readers, in this order:
 ### Non-goals
 
 - **Not** a general Copilot usage report. Prompt content, sentiment, key phrases, agents and credit estimates belong in the **Reports → Copilot** area, not here. If a proposed chart does not change a licence decision or an enablement decision, it does not belong on this page.
-- **Not** a per-user surveillance tool. Every figure is there to decide whether a licence is well placed, not to rank individuals against each other. There is deliberately no "top users" leaderboard.
+- **Not** an employee-performance score. Named lists support licence/enablement decisions. The **Agents** tab's See-PII-gated **Heaviest agent users** ranking is a targeted licence/advocate view, not a claim about productivity or a general fluency leaderboard.
 - **Not** a replacement for Microsoft's compliance/audit reporting.
 
 ---
@@ -643,7 +644,7 @@ Because the writer is hand-rolled, `CopilotAdoptionWorkbookTests` generates a re
 | Agents — habit formation | 🟡 Partial — agent users are counted, not bucketed separately |
 | Agents — creator, description, Agent 365 metadata | ❌ Not in our Copilot audit import |
 | Agents — AI-generated "use cases" narrative | ❌ Deliberately not copied |
-| Per-user leaderboard naming individual heavy users | ❌ Deliberately not copied |
+| General named-user fluency leaderboard | ❌ Not implemented; the targeted See-PII-gated agent-use ranking is a separate licence/advocate view |
 | Export to Excel with charts | ✅ **Not in AI-in-One** — it *is* Power BI, so its equivalent is a `.pbix` needing Power BI Desktop and the PAX pipeline |
 
 **Visual vocabulary.** AI-in-One is a Power BI report and gets its chart library free. This tool draws everything as dependency-free SVG, so each visual is a deliberate choice rather than a drag-and-drop. The set is: **arc gauges** (headline rates), a **tapering funnel** (not bars), **doughnuts** (engagement mix, agent health, habit split), a **squarified treemap** (usage by app and by agent), a **radar** (the frequency/depth/breadth profile, tenant vs its own Champions), a **bubble scatter with median quadrant lines** (frequency vs intensity), a **stacked area** (population composition over time), **lines** (weekly trends), **gradient bars** (categorical breakdowns), **conditional-shaded matrices** (leaderboards), and **stacked share bars** (usage concentration).
@@ -653,7 +654,7 @@ Two of those have no AI-in-One equivalent at all — the **radar profile** and t
 **What we deliberately do not copy**
 
 - **The AI-generated narrative page.** It needs an LLM call over tenant data and produces prose that reads authoritatively while being unverifiable — the exact opposite of design principle 2.1. Every assertion here has a stated formula behind it.
-- **A per-user "top users" leaderboard.** Ranking named individuals against each other is a non-goal (§1). Every per-user list here exists to decide whether a *licence* is well placed, which is why the default sort is least-engaged-first.
+- **A general employee/fluency leaderboard.** Do not confuse that with the Agents tab's authorised named usage ranking; its purpose is licence/advocate review, not performance measurement.
 
 **Where this tool goes further:** the graded engagement score and bands (AI-in-One uses raw active-day buckets only), the adoption funnel, per-user recommended actions and the aggregated enablement plan, per-user licence justifications, the SKU classification table, SQL popovers on every query, the methodology tab, and CSV export of both user lists.
 
@@ -856,7 +857,7 @@ Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot das
 ### Tier 2 — valuable, heavier or needs a new import
 
 - **Actual credit consumption:** available separately through [Agent costs](Agent%20Costs), with delegated consumption in the upcoming release. A billed agent's identifier is not automatically matched to its audit identifier, so this is not an implemented estimate-versus-bill reconciliation.
-- **Deterministic "hours saved"** — an admin-configurable, action-weighted model (meeting summary = meeting length, drafting = *n* minutes) where every number traces to a count times a shown rate. Deliberately formula-based, which is a selling point against black-box narrative tooling. *Largely delivered* for people who already hold a licence, as time already saved by seat holders (§3.6). Still open: crediting a meeting by its real length, which needs meeting duration in the import.
+- **Deterministic hours models:** the current seat-holder/licence/Cowork models expose inputs and **per-reader assumptions**, not extra tenant settings in the six-control editor. Crediting meetings by reliably imported actual duration remains a separate idea; the current fixed credit is visibly modelled.
 - **Before/after adopters vs matched non-adopters** — a difference-in-differences view of workload behaviour, like Viva's Business Impact Report but from data we already hold. Needs licence-assignment dates, which the user import records from the next stable release after build 1846 ([Database schema → Licence history](Database%20Schema#licence-history)), so it can only cover people licensed after that.
 - **Time-to-first-value and time-to-habit by onboarding cohort.**
 - **Agent depth:** the upcoming usage-based breadth, depth, builders, reach and growth measures are described in §3.9 and the Agents section. Do not interpret them as billed credits or a proven billed/audit identity join.

@@ -18,6 +18,7 @@ Runtime state that used to require a cache now lives in the solution storage acc
 | Application Insights + Log Analytics workspace | Used for solution diagnostics and **required for SharePoint web-traffic tracking**. Include these in the PoC, but keep telemetry volume low. | Pay-as-you-go ingestion and retention; a small PoC may fit within the available free ingestion allowance. Extra diagnostics and web tracking can increase this bill. [Azure Monitor pricing](https://azure.microsoft.com/en-us/pricing/details/monitor/). |
 | Automation Account | **Optional.** Runs the enhanced usage-profile aggregation and scheduled SQL maintenance described in [Activity & Usage Analytics](Analytics). The ordinary imports run in WebJobs, not in Automation. | No standing charge for an idle account. The first **500 job-runtime minutes per subscription per month** are free; additional runtime is metered. The SQL work performed by runbooks still consumes database capacity. [Automation pricing](https://azure.microsoft.com/en-us/pricing/details/automation/). |
 | Azure AI Language / Cognitive Services | **Optional.** Language, keyword and sentiment detection. | Omit unless testing those features; usage-priced when enabled. [Language pricing](https://azure.microsoft.com/en-us/pricing/details/cognitive-services/language-service/). |
+| Azure OpenAI prompt-categorisation deployment *(upcoming)* | **Optional; defaults off.** Existing compatible backend or separately opted-in installer provisioning. Durable portal processing opt-in is an independent step. | Token-priced usage, model/quota/processing-boundary dependent; not included in the minimum PoC budget. See [Prompt categories](Prompt%20Categories). |
 | Service Bus | **Optional; required only for Teams Calls imports.** Queues call notifications asynchronously using Entra ID RBAC. | Omit with `Calls=False`. Basic is sufficient for the public-endpoint scenario; private endpoints require Premium. [Service Bus pricing](https://azure.microsoft.com/en-us/pricing/details/service-bus/). |
 
 ### What "optional" means
@@ -82,6 +83,6 @@ For upgrade cleanup and one-off import effects, see [Upgrading from a release th
 
 ## Architecture diagram
 
-The diagram shows the broader architecture, including optional components; it is not the minimum PoC shopping list.
+The older diagram illustrates the original SharePoint/audit data path. It predates current runtime-state/Copilot/optional AI features; its **Continuous Export/blob-retention** depiction is not the current importer's direct query path or a shopping list. Use the component table and current [data-collection map](Data%20Collection) as the operating reference. A replacement diagram is a separate documentation decision.
 
 ![Architecture diagram](media/architecture.jpg)

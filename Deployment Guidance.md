@@ -6,6 +6,10 @@ The deployment can be done automatically or manually - but installation is highl
 
 First, go ahead and read the [prerequisites page](Prerequisites). Then come back here once you have understood them.
 
+**Contents:** [Installer](#getting-the-installer) · [Configure components](#configure-solution-components) · [Automatic setup](#solution-installation--automatic-setup) · [Additional solutions](#additional-solutions) · [Further reading](#further-reading)
+
+> **Upcoming Framework release:** follow the [1850-to-next upgrade checklist](Updating%20the%20solution#upcoming-framework-release-after-stable-build-1850). Hosting remains Windows/.NET Framework 4.8; new services default off and the target installer saves schema 3.2.0.
+
 > **Useful references while you configure:** the [Configuration reference](Configuration%20Reference) (every app setting and connection string) and the [Security & permissions model](Security%20Model) (how the runtime account authenticates and what it can access).
 
 ## Getting the installer
@@ -97,7 +101,6 @@ Before installing, please check the following is verified:
 4.  Microsoft 365 reports anonymisation is **disabled** - <https://learn.microsoft.com/en-us/microsoft-365/troubleshoot/miscellaneous/reports-show-anonymous-user-name>
 5.  **Recommended**: run a "test configuration" from installer before attempting any installation:
 
-![Test Configuration button highlighted](media/screenshots/installer-test-configuration.png)
 
 When no errors are seen here, there's a good chance the installer will work. Any errors should be reviewed before installing.
 
@@ -127,7 +130,6 @@ Click "more info" and then "run anyway". If you don't have that option, you need
 
 All the Azure resources will be created in a single resource group. We recommend pre-creating this resource group and assigning `owner` rights to the installer account for this group only.
 
-![Resource group IAM](media/deployment-guidance-resource-group-iam-2.png)
 
 The installer can also create the resource group if the installer account has the right permissions on the subscription.
 
@@ -135,7 +137,7 @@ The installer can also create the resource group if the installer account has th
 
 Next, we need to fill out the remaining configuration. Trying to save the configuration will tell you if there's any validation errors/missing data.
 
->**Note**: the screenshots in this documentation may not reflect the exact experience of the installer you see. The same information will be there however, just maybe differently presented.
+> Screenshots illustrate older generic layouts, not the exact current form. **Redis/per-user Teams app tracking are removed**, and upcoming AI controls have their own Azure AI tab. Follow written current settings and your build's release notes, not every old field pictured.
 
 #### Targets
 
@@ -182,6 +184,12 @@ Change these to something that's unlikely to exist already.
 On this page, Azure PaaS storage related resources related can be configured. Again, names must be unique. You can use the default SQL server username if you'd like.
 
 ![Azure Storage tab](media/screenshots/installer-tab-azure-storage.png)
+
+Do not provision the old screenshot's Redis block: runtime state uses the existing **Storage/Table** account. Table permissions and a private `table` endpoint matter independently of blob access.
+
+#### Azure AI (upcoming)
+
+Azure AI Language and optional OpenAI provisioning are on the **Azure AI** tab. **Enable prompt categorisation service** defaults off; choose/review its model, version, capacity/quota and actual processing boundary. It writes task-specific endpoint/deployment settings and grants inference access, but **does not authorise sending prompts**. Enable the separate interaction-history import/consent and explicit durable portal opt-in only after governance approval. See [Prompt categories](Prompt%20Categories).
 
 #### Networking (optional)
 
@@ -254,7 +262,6 @@ In order so you don't have to fill out everything again, you can save the config
 
 Once you are ready to go, click "install/upgrade" to apply your chosen configuration.
 
-![Installation running](media/screenshots/installer-deploy-in-progress.png)
 
 You'll see the installer will create any resources that do not exist yet and will also run any actions specified above. If you're upgrading an existing solution, it's highly recommended you allow schema upgrades.
 
@@ -288,7 +295,6 @@ See [Portal permissions → Teams deep analytics](Portal%20Permissions#teams-dee
 
 If the page says **Microsoft Teams isn't connected**, it says why, and shows Entra ID's error code. Most often an administrator hasn't yet granted admin consent for the delegated permissions on the runtime app registration — see [Known Issues → AADSTS65001](Known%20Issues#aadsts65001-the-user-or-administrator-has-not-consented-to-use-the-application-with-id) and [Prerequisites → Delegated permissions](Prerequisites#delegated-permissions-optional).
 
-![](media/deployment-guidance-teams-analytics-access.png)
 
 Note: the page can take a few seconds to load the 1st time.
 
@@ -296,19 +302,7 @@ Teams that have access given will be crawled next import cycle; usually 3-4 of h
 
 ### Enable Access to Yammer
 
-If you're running Yammer analytics, you need to grant access to Yammer data as an administrator so the importer can read anything.
-
-Open the administration website and navigate to "/yammerauth" page.
-
-![Yammer auth page](media/deployment-guidance-yammer-auth-page.png)
-
-You'll be asked to login and authorise the application.
-
-Once successful, Yammer will redirect back to the analytics site with a code that the solution exchanges for an access key used by the Yammer crawl.
-
-![Yammer code got got](media/deployment-guidance-yammer-code-got-got.png)
-
-The Yammer export uses the [export](https://developer.yammer.com/docs/data-export-api) endpoint to retrieve data.
+The legacy per-message Yammer crawl and `/yammerauth` workflow are **retired** in current builds. Do not add obsolete grants or try to store a legacy export token. Viva Engage usage reports use the normal Graph **`GraphUsageReports` / `Reports.Read.All`** path and are unaffected; see [collected data](Data%20Collection#viva-engage-yammer-usage).
 
 ### Enable Activity and Usage Analytics extensions
 
@@ -318,7 +312,6 @@ This gives the ability to split the data by demographic and see which workloads 
 
 Enabling this extension will provision additional tables in the SQL database. There are two Power BI reports that use these extra tables to give you these statistics.
 
-![Activity Analytics report screenshot](media/activity-analytics-report.png)
 
 Review the instructions here to setup the analytics extensions: [Set up analytics](Analytics)
 

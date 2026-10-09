@@ -49,6 +49,8 @@ Current builds never ask for a password. The installer opens your browser, you s
 
 On older builds, if the SharePoint account used to install the tracking JavaScript had MFA enabled, the install stage failed with the error above, and the standalone PowerShell usually failed for the same reason.
 
+The historical workarounds below are for recognition, **not permission to weaken authentication**. Prefer the current browser/OAuth installer or supported PnP script; do not disable MFA/Conditional Access to make an old build work.
+
 Workarounds that applied to those builds:
 
 * Use the SharePoint add-in to deploy to each site collection.
@@ -91,11 +93,10 @@ Run one of the scripts to deploy, depending on target needs, passing config file
 
 2. The first time it runs, it’ll need to save credentials in a secure-string file. A login box will appear; use the same username as configured in **AdminUsername**, set the password and click "OK".
 
-    ![Graphical user interface, text, application Description automatically generated](media/manual-setup-example.png)
 
     The script will test if the user has site-collection admin rights. If it does it’ll save the credentials in a secure string.
 
-    ```PowerShell
+    ```text
     ERROR: Problem reading password cipher from SecureString.txt. Please enter the password for <admin@contoso.onmicrosoft.com> in a sec...
 
     Refreshing secure-string file - please enter credentials
@@ -111,7 +112,7 @@ Run one of the scripts to deploy, depending on target needs, passing config file
 
 AITracker uploads results to Application Insights to track "page views" and "custom events", containing the time the users spent on the previous page. Accurate time-tracking for users on pages is not standard Application Insights functionality.
 
-```PowerShell
+```text
 Read configuration for environment name 'Contoso Development'...
 
 Read encrypted password from .\\SecureString.txt. Installing AITracker.js...

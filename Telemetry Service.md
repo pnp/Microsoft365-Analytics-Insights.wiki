@@ -29,6 +29,11 @@ Each deployed analytics engine can optionally post an [`AnonUsageStatsModel`](ht
 | `TableStats[]` | Per-SQL-table row count and size in MB. No row content, only table-level totals. |
 | `DataPointsFromAITotal` | Total records enriched by Azure AI Language calls (sentiment / language / keyphrase). |
 | `Generated` | UTC timestamp the snapshot was produced. |
+| `Adoption` (when reported) | Bounded privacy-protected adoption/licence-activity aggregates; counts/bands/coverage, not identities or prompt content |
+
+Current reporters create a **random opaque ID**, carry it forward from `sys_telemetry_reports`, and retire the old unsalted tenant-derived ID once. That can split the receiver's history; clearing stored reports rotates the ID again. Older telemetry should not be assumed anonymous merely because its ID looked hashed.
+
+This flow still sends **aggregate operational metadata** (including table sizes/counts), not “only a version.” Review opt-in and retention accordingly. It is separate from Azure AI prompt processing.
 
 Payloads are signed with a shared `TelemetrySecret` (verified server-side via `AnonUsageStatsModel.IsValidSecretForThisObject`) so unauthenticated traffic is rejected. **Wire format compatibility with already-deployed importers must be preserved** when the model evolves.
 

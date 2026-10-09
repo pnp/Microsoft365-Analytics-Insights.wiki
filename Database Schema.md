@@ -1,8 +1,12 @@
 The result of the analytics imports is a single SQL Server database, which forms the basis for all the insights that can be extracted from the customers’ Microsoft 365 usage.
 
-The tables are created by Entity Framework when either web-job encounters a blank database.
+Use the matching installer's schema upgrade to initialise/update reporting tables and SQL extensions before running new binaries. Some newer objects are raw-SQL **migration-owned**, not EF entities or additions to the legacy `Create DB.sql`.
 
 These are what each table is used for & the data each one contains. No other storage facility is used to store analytics data.
+
+Runtime configuration/checkpoints and delegated credentials are separate from these reporting facts: they live in **`AnalyticsState` Azure Table storage**, not Redis. See [Configuration reference](Configuration%20Reference#runtime-state-in-azure-table-storage). Portal app roles do not restrict direct SQL/Storage access.
+
+> **Upcoming release after Stable build 1850:** catalog, turn-pairing and prompt-taxonomy objects below require the [three additive migration chain](Updating%20the%20solution#exact-migration-and-manual-script-order). No existing-table index build, migration backfill or rewrite is part of that chain.
 
 >**Important**: please only use the direct tables in the database schema, and not any of the views as some of the reports do.
 
@@ -309,7 +313,8 @@ Requires the **`Copilot`** flag in `ImportJobSettings` (off by default), which s
 
 | Table Name                                | Comments                                                                                                          |
 | -| -|
-| copilot_chats                             | Copilot interaction events – app host, agent reference, thread ID, client region, log version and credit estimates. Links back to a common audit event. Also carries **denormalised `user_id` and `time_stamp`** columns (backfilled from `audit_events`) so Copilot reports never have to join `audit_events` for a date or a user. |
+| copilot_chats                             | Raw Copilot audit records: app host, agent, thread ID, client region, log version and credit estimates. Existing denormalised `user_id`/`time_stamp` support reports. The upcoming nullable **`conversation_id`** is a separate metadata-only add, not another historical backfill. |
+| copilot_chat_duplicates *(upcoming)*       | Additional records belonging to a counted turn: extra `event_id`, timestamp, `counted_event_id` and reason (`1` runtime twin, `2` runtime echo). Raw records remain; turn-aware queries exclude extra records while retaining constituent evidence where needed. |
 | copilot_event_files                       | Copilot events related to files – file extension, file name, URL, and site lookups. First file context only.      |
 | copilot_event_meetings                    | Copilot events related to online meetings – links to online_meetings table. First meeting context only.           |
 | copilot_event_contexts                    | **Every** context on the interaction, unresolved and verbatim — not just the first file or meeting.                |
@@ -361,6 +366,25 @@ Derived statistics about prompts. Config flag `CopilotInteractionHistory`, off b
 
 > **Privacy:** enabling cognitive enrichment sends prompt text to Azure AI Language for analysis. The extracted keywords that come back **are** stored, and a keyword can amount to a whole short prompt. See [Security Model → Copilot prompt content](Security%20Model#copilot-prompt-content).
 
+### Prompt categories (upcoming, optional)
+
+| Table | Stored facts |
+|---|---|
+| `copilot_prompt_taxonomies` | Immutable content-addressed version and administrator category definitions; no prompt content |
+| `copilot_prompt_classifications` | One interaction-linked fact: stable category ID, taxonomy version and nullable administrator-authored human-mode annotation |
+
+Processing opt-in/configuration and the latest ten run counters are in `AnalyticsState` / **`PromptCategories`**, not a SQL run-log table. Prompt text, model rationale and arbitrary model output are not persisted. The fact FK cascades with interaction erasure; current retention/user-purge SQL also removes facts first. Taxonomy definitions are retained to interpret historical versions. See [Prompt categories](Prompt%20Categories).
+
+### Agent 365 package catalog (upcoming, optional)
+
+| Table | Purpose |
+|---|---|
+| `copilot_agent_catalog_import_log` | Catalog run status, start/completion time, counts and bounded error |
+| `copilot_agent_packages` | Per-completed-snapshot documented package metadata/aggregate metrics; presence flag distinguishes explicit null last-use from missing usage |
+| `copilot_agent_package_elements` | Documented package element type/ID relationships within that snapshot |
+
+An incomplete run does not replace the last completed snapshot. Catalog counts are **not per-person analytics or billed usage**, and unverified package/audit IDs are not owner/billing joins. See [Agent 365 package catalog](Agent%20365%20Package%20Catalog).
+
 ## Data Loss Prevention (DLP)
 
 Two different sources, deliberately kept apart because only one of them can attribute a block to an agent. See [DLP impact on Copilot](Copilot#dlp-impact-on-copilot).
@@ -383,13 +407,13 @@ What Microsoft charges you for **Copilot Studio agents**, and what agent workloa
 
 | Table Name                       | Comments                                                                                                                  |
 | -| -|
-| copilot_studio_credit_daily      | **Per agent, per environment, per day**: billed and non-billed Copilot Credits, plus what they were charged for — billing feature, AI model, tool invoked, knowledge sources, channel and harness. `distinct_users` is Microsoft's distinct-user *count* for that billed line and **cannot be summed across rows** (the same person appears under every agent they used). Deduplicated on `dimension_hash`. |
+| copilot_studio_credit_daily      | Agent/environment/day/billing-slice credits. In the upcoming import these are derived from delegated user/resource reads; `distinct_users` counts contributing people per slice and must **not** be summed across slices/days. Model/tool/knowledge/channel columns are not a claim that the current API reports them; the displayed feature/harness reflects returned billing evidence. |
 | copilot_studio_credit_user_daily | **Per person, per agent, per day**: billed credits, identified by Entra object ID and resolved to `user_id` where the directory match succeeds. Unresolved people still have their credits counted, and are retried on later import cycles. |
 | copilot_studio_credit_capacity   | Tenant credit capacity snapshots – entitled, consumed, allocated, available, pay-as-you-go consumed, and status.           |
 | azure_cost_daily                 | Daily Azure spend for the subscriptions and meters you point it at – scope, subscription, resource, resource group, service, meter category/sub-category/name, cost, currency, quantity and whether the figure is still an estimate. Deduplicated on `row_hash`. |
 | agent_cost_import_log            | One row per import run – name, window, rows read/saved and any error, for the Health page.                                 |
 
-> **The per-agent and per-person figures come from different Microsoft endpoints.** One is not a breakdown of the other, so their totals will not always match exactly. **No Azure billing report records *who* caused a charge** — Azure bills by resource — so `azure_cost_daily` has no user attribution and never will.
+> **Upcoming consumption is delegated; capacity stays app-only.** Derived agent/person rows cover only consumption Microsoft attributes to people; a capacity total can include more. Copilot Studio capacity is not Cowork funding. Azure is resource-scoped, so `azure_cost_daily` cannot attribute a charge to an individual.
 
 ## Email
 

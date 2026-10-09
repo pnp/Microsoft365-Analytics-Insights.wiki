@@ -2,6 +2,8 @@
 
 This release converts `dbo.urls.full_url` to **`nvarchar(850)`** and adds a non-clustered index `IX_urls_full_url`, plus snapshot-refresh migrations. They run automatically as part of the normal solution upgrade and are designed to be safe on customer databases with very large `urls` tables (tens of millions of rows), but on large tables the upgrade can take a long time. **Read this page before you run the upgrade.**
 
+> **Historical upgrade note**, not a new size-of-data change in the Framework release after 1850. Use this when these older migrations are still pending. The [upcoming additive chain](Updating%20the%20solution#exact-migration-and-manual-script-order) does not rebuild this URL index.
+
 > **Why `nvarchar`, not `varchar`?** An earlier build shipped this column as `varchar(1700)`, which stores only a single code page and silently corrupted non-Latin (e.g. **Greek**) SharePoint URLs to `?` — for example `…/Καλημέρα κόσμε.pdf` became `…/?a??µ??a ??sµe.pdf`. The column is now **`nvarchar(850)`**: `nvarchar` holds the full Unicode range, and 850 Unicode characters = 1700 bytes = the SQL Server non-clustered index-key limit, so the column stays index-seekable. Both supported upgrade-from states reach `nvarchar(850)` **losslessly** and preserve Greek URLs (see §1).
 
 The same information is intended for operators / admins with some technical background but who aren't SQL specialists.
@@ -21,7 +23,7 @@ EF migrations against the `urls` table. **Which ones run depends on the build yo
 **Two supported upgrade-from states, both lossless — Greek/Unicode URLs are preserved:**
 
 - **From a pre-shrink build** (`full_url` = `(n)varchar(max)`): `ShrinkUrlsFullUrlColumn` widens straight to `nvarchar(850)`. A pure Unicode-preserving change.
-- **From the `varchar(1700)` build**: `UrlFullUrlNvarchar` converts `varchar(1700) → nvarchar(850)` — a lossless widen. (Anything that reached that build had already passed the old build's representability check, so its `varchar` data is fully representable and converts faithfully.)
+- **From the `varchar(1700)` build**: `UrlFullUrlNvarchar` converts retained values to Unicode after the same length preflight. It does **not** recover characters already lost by an older import, and values longer than 850 characters still require review rather than silent truncation.
 
 `urls.full_url` is the join / de-duplication key for every staging-table merge in the importers (`Migrate Hits Import into Hits.sql`, `Insert Activity from Staging Table.sql`, the Copilot SharePoint variant, and the App Insights clicks variant). As an `(n)varchar(max)` LOB column it **cannot be a B-tree index key**, so every one of those joins is forced into a full scan of the (largest dimension) `urls` table with LOB string comparisons. 1700 bytes is the SQL Server single-column non-clustered index-key limit, and the column must be `nvarchar` (not `varchar`) so it can hold any Unicode URL (e.g. Greek) without corruption — `nvarchar` is 2 bytes/char, so `nvarchar(850)` (= 1700 bytes) is the widest indexable Unicode URL column.
 

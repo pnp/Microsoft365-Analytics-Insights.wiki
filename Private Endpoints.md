@@ -99,21 +99,15 @@ The following sections describe how to configure private endpoints manually, eit
 
 For these steps to work, we need a virtual network (VNet) pre-configured with x2 subnets - a default one and then one for app services.
 
-![A screenshot of a phone Description automatically generated](media/private-endpoints-vnet-configuration.png)
 
 All the dependencies will use the default subnet, and the app service will integrate with a second one.
 
 Private endpoints are created on the VNet and add DNS zones for each resource as needed, so that each service has a private, internal IP address.
 
-**Example**: for App Insights, when we create the endpoint, we get a new network interface card for it with a private IP address (10.0.0.X) + a DNS "westeurope-5.in.ai.privatelink.monitor.azure.com" (same as the public address).
+A private endpoint provides a private address and DNS mapping. **Resolution is not connectivity or authorisation**: test name resolution and HTTPS from every intended client. A failed ICMP ping does not establish that an Azure PaaS endpoint is unreachable.
 
-![A blue screen with white text Description automatically generated](media/private-endpoints-a-blue-screen-with-white-text-description-automatically-gene.png)
+For example, from a permitted machine test `Test-NetConnection contosoanalytics.scm.azurewebsites.net -Port 443` (synthetic hostname), then confirm the required authenticated operation. A private DNS answer with no network path still fails; a network connection with no data-plane role still fails.
 
-In this case, the browser will now route requests to the private address, will pass internally to the App Insights instance and therefore be accepted.
-
-In our example we're using Azure DNS, so resource name registration happens automatically.
-
-![A screenshot of a computer Description automatically generated](media/private-endpoints-vnet-configuration-2.png)
 
 Your own infrastructure may have different requirements.
 
@@ -129,15 +123,12 @@ In this guide, we assume that you have a working system created by either the in
 
 Add a private endpoint so access to it is restricted. In the "networking" blade of the app service:
 
-![A screenshot of a computer Description automatically generated](media/private-endpoints-app-service.png)
 
 <https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview>
 
 Next, we need to integrate the app service into our VNet so the web-jobs can access private resources. Back in the networking blade click "VNet integration"
 
-![A screenshot of a computer Description automatically generated](media/private-endpoints-app-service-2.png)
 
-![A screenshot of a computer Description automatically generated](media/private-endpoints-app-service-3.png)
 
 > **Note**: When using the installer with VNet enabled, this outbound VNet integration is configured automatically against a dedicated `app-integration` subnet (delegated to `Microsoft.Web/serverFarms`). The `WEBSITE_VNET_ROUTE_ALL` and `WEBSITE_DNS_SERVER` app settings are also set automatically. The steps below only apply when configuring an existing environment manually.
 
@@ -150,7 +141,7 @@ az network vnet subnet create \
   --resource-group <your-rg> \
   --vnet-name <your-vnet> \
   --name app-integration \
-  --address-prefixes 10.0.1.0/24 \
+  --address-prefixes 10.0.2.0/24 \
   --delegations Microsoft.Web/serverFarms
 ```
 
@@ -169,23 +160,18 @@ Now, any HTTP calls from outside the private network will not arrive at the app 
 
 Restrict public access and enable a private endpoint.
 
-![A screenshot of a computer Description automatically generated](media/private-endpoints-sql-server.png)
 
-![A screenshot of a computer Description automatically generated](media/private-endpoints-sql-server-2.png)
 
 This will create a network interface for the private endpoint:
 
-![A screenshot of a computer Description automatically generated](media/private-endpoints-sql-server-3.png)
 
 Select the same VNet.
 
-![A screenshot of a computer Description automatically generated](media/private-endpoints-sql-server-4.png)
 
 You may wish to create a specific IP address. We're going for automatic configuration.
 
-![A screenshot of a computer Description automatically generated](media/private-endpoints-sql-server-5.png)
 
-Now, apps need to use this internal address to connect to any database on this server.
+Keep the SQL connection's **normal `<server>.database.windows.net` FQDN** and make it resolve privately. Do not substitute a private IP or `<server>.privatelink.database.windows.net`; [Azure SQL requires the normal FQDN](https://learn.microsoft.com/en-us/azure/azure-sql/database/private-endpoint-overview).
 
 ### Service Bus
 
@@ -208,35 +194,16 @@ That's a **network-layer rejection** — the connection is blocked before the to
 
 | Option | What to do | Result |
 |-|-|-|
-| **(a) Premium + private endpoint** (recommended) | [Migrate the namespace to Premium](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-migrate-standard-premium) and re-run the installer | Fully private, Teams calls import works |
-| **(b) Keep Service Bus public** | Leave public network access enabled on the namespace only | Teams calls import works; the namespace is the one resource still reachable publicly |
+| **(a) Premium + private queue** | Migrate/recreate the namespace, create the endpoint/DNS and re-run setup | The **queue** is private; calls still require a Graph-reachable public webhook |
+| **(b) Keep Service Bus public** | Use an approved public-namespace configuration with RBAC | Calls work only if the webhook is also reachable; the namespace is not necessarily the only public resource |
 | **(c) Turn the feature off** | Untick Service Bus in the installer (`ServiceBusEnabled`) and disable the Teams calls import | No Service Bus at all, no calls data |
 
 **What the installer does about it:** if you choose a private deployment while the Teams calls import is on, the installer shows a **warning dialog before the install starts**. If it then finds the existing namespace is not Premium, it **deliberately leaves public network access enabled** on that namespace (option b) rather than disabling it and leaving the queue unreachable, logs a prominent warning, and repeats it in the install summary with a suggested next step. It also **skips** creating the Service Bus private endpoint and its `privatelink.servicebus.windows.net` DNS zone, since a VNet-linked zone with no endpoint behind it would break resolution of the public endpoint too.
 
 The web portal's **Administration → Service health** page also flags this: if the Teams calls queue can't be read and the error looks like an IP/VNet block, the Service Bus component shows a warning that names the Premium requirement.
 
-![A screenshot of a computer Description automatically generated](media/private-endpoints-service-bus.png)
 
-The service bus created by default (without VNet) is a basic tier one, so we need to migrate through the standard tier too:
-
-![Screens screenshot of a screenshot of a screenshot Description automatically generated](media/private-endpoints-screens-screenshot-of-a-screenshot-of-a-screenshot-descripti.png)
-
-...meaning we need to create a standard tier namespace, and also a premium one.
-
-![A yellow and purple text Description automatically generated](media/private-endpoints-a-yellow-and-purple-text-description-automatically-generated.png)
-
-![A screenshot of a computer Description automatically generated](media/private-endpoints-service-bus-2.png)
-
-Once your options are configured, you can start the migration from basic to premium.
-
-![A screenshot of a computer screen Description automatically generated](media/private-endpoints-service-bus-3.png)
-
-Once done we can create private endpoints as before:
-
-![A screenshot of a computer Description automatically generated](media/private-endpoints-service-bus-4.png)
-
-As before this will create a network interface in the selected VNet + register with DNS if managed by Azure.
+Do not assume a non-Premium namespace becomes Premium simply by re-running the installer. Plan a supported [Standard-to-Premium migration](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-migrate-standard-premium), or recreate the required queue/configuration on Premium as appropriate. Confirm endpoint resolution and data-plane access before disabling public access. A deployment with **every endpoint private cannot receive Graph notifications**.
 
 ### Storage Account
 
@@ -244,21 +211,8 @@ For storage, we need to configure private endpoints for table + blob services.
 
 > **Note**: The installer creates private endpoints for both **blob** and **table** storage when VNet support is enabled. The table endpoint carries `AnalyticsState`, including import checkpoints and Teams delegated tokens.
 
-![A screenshot of a computer Description automatically generated](media/private-endpoints-storage-account.png)
 
-Enable private endpoints for blob & table storage.
-
-![A screenshot of a computer Description automatically generated](media/private-endpoints-storage-account-2.png)
-
-Ensure the right sub-resource is selected.
-
-![A screenshot of a computer Description automatically generated](media/private-endpoints-storage-account-3.png)
-
-DNS configuration is done if managed by Azure. Manual configuration will be needed if DNS is handled by your own infrastructure.
-
-![A screenshot of a computer Description automatically generated](media/private-endpoints-storage-account-4.png)
-
-Repeat the same for blob storage.
+Create **two** endpoint sub-resources, `blob` and `table`, with the corresponding `privatelink.blob.core.windows.net` and `privatelink.table.core.windows.net` zones linked to the integration/client VNet. A blob endpoint alone cannot carry `AnalyticsState` or Table checkpoints. Verify both services with their documented identities; a firewall rejection can resemble a permissions failure.
 
 ### Key Vault
 
@@ -274,21 +228,14 @@ Language service is optionally used for Teams channel sentiment analysis and oth
 
 Disable public access and save changes.
 
-![A screenshot of a computer Description automatically generated](media/private-endpoints-optional-language-service-2.png)
 
-There's only one sub-resource:
+Use the `account` sub-resource and its supported Cognitive Services private DNS zone. Keep the configured service endpoint; test private resolution and the actual enrichment call. A CNAME is not an inference-role grant.
 
-![A screenshot of a computer Description automatically generated](media/private-endpoints-optional-language-service-3.png)
+### Optional: prompt-categorisation backend (upcoming)
 
-Configure how you want the endpoint to appear on the VNet:
+The opted-in installer service creates an OpenAI `account` endpoint and optional **`privatelink.openai.azure.com`** zone. Test the configured resource origin from the importer and grant **Cognitive Services OpenAI User** to its runtime client-secret identity. Provisioning/network access does not enable the separate durable processing opt-in.
 
-![A screenshot of a computer Description automatically generated](media/private-endpoints-optional-language-service-4.png)
-
-Specify DNS
-
-![A screenshot of a computer Description automatically generated](media/private-endpoints-optional-language-service-5.png)
-
-No changes should be needed for configuration thanks to the CNAME above mapping the public DNS to the private DNS.
+Bring-your-own deployments need equivalent approved routing/DNS. A private endpoint or hostname does **not** prove the model's regional/data-zone processing boundary; verify the actual deployment type and [governance terms](Prompt%20Categories).
 
 ### Application Insights
 
@@ -296,39 +243,15 @@ No changes should be needed for configuration thanks to the CNAME above mapping 
 
 Access to App Insights ingestion and tracking is limited via "Azure Monitor Private Link Scopes" on the "Network Isolation" blade.
 
-![A screenshot of a web page Description automatically generated](media/private-endpoints-application-insights.png)
 
-Create new:
+Create the Azure Monitor Private Link Scope, add both the Application Insights component and its workspace, then create/link the required private endpoint/DNS. Review Microsoft's [Azure Monitor Private Link guidance](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/private-link-security).
 
-![A screenshot of a computer Description automatically generated](media/private-endpoints-application-insights-2.png)
-
-Add a network interface for private endpoint scope: ![A screenshot of a computer Description automatically generated](media/private-endpoints-application-insights-3.png)
-
-![A screenshot of a computer Description automatically generated](media/private-endpoints-application-insights-4.png)
-
-Configure DNS. There are a few services that App Insights need to have DNS for:
-
-![A screenshot of a computer Description automatically generated](media/private-endpoints-application-insights-5.png)
-
-One the scope & endpoint are added, you can configure Application Insights to use them.
-
-![A screenshot of a computer Description automatically generated](media/private-endpoints-application-insights-6.png)
-
-With public-network ingestion disabled, any attempts to log data will be denied. Here's an example response:
-
-![A computer screen shot of a program code Description automatically generated](media/private-endpoints-application-insights-7.png)
-
-Equally with reading the data:
-
-![A close-up of a document Description automatically generated](media/private-endpoints-application-insights-8.png)
-
-You can only now read/write telemetry data from a device on the same VNet.
+With public ingestion/query access disabled, **SharePoint client browsers must also have approved private connectivity** to send web tracking—not just the importer. Network-denied ingestion can report HTTP 403 with `publicNetworkAccessForIngestion=Disabled`; a SQL or Entra role change does not fix that path.
 
 ### Log Analytics
 
 Configure the workspace in the same way as Application Insights.
 
-![A screenshot of a computer Description automatically generated](media/private-endpoints-log-analytics.png)
 
 Important: if you don't configure log analytics with the same Azure Monitor Private Link Scope, no telemetry data will be readable.
 
@@ -342,7 +265,7 @@ Once components have been configured, the app service configuration will need to
 
 As public endpoints are needed for webhooks and this is precisely what we've disabled, we should stop the solution from even trying to setup the webhook as it will fail and generate errors.
 
-In the app-services configuration, disable the calls import:
+Set **`Calls=False`** in `ImportJobSettings`, preserving the other flags. This disables webhook/call collection, not the separate Teams usage-report import:
 
 ![A screenshot of a computer Description automatically generated](media/private-endpoints-disable-call-imports.png)
 
@@ -367,19 +290,9 @@ The following applies only when converting an existing (non-VNet) deployment to 
 
 SqlException: Reason: An instance-specific error occurred while establishing a connection to SQL Server. Connection was denied since Deny Public Network Access is set to Yes. To connect to this server, use the Private Endpoint from inside your virtual network.
 
-In the app services configuration, change the SQL connection DNS:
+Do **not** change the server to its private-link FQDN or IP. Keep, for example, `contosoanalytics.database.windows.net` (synthetic), and fix VNet integration, DNS links/resolution and routing. Validate from the App Service and the installer machine, not only a separate VM.
 
-![A screenshot of a computer Description automatically generated](media/private-endpoints-change-sql-connection.png)
-
-Check app-service web job logs from a virtual machine on same VNet:
-
-![A screenshot of a computer Description automatically generated](media/private-endpoints-change-sql-connection-2.png)
-
-Verify web-jobs are running:
-
-![A screenshot of a web jobs application Description automatically generated](media/private-endpoints-change-sql-connection-3.png)
-
-Both web-jobs should be in the "running" state, without restarts.
+Then verify both WebJobs complete enabled imports without connection errors. **Running** alone does not prove SQL writes or a complete cycle.
 
 ### Service Bus
 

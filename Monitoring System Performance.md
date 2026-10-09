@@ -47,7 +47,7 @@ If `avg(MinutesTaken)` is creeping up week-on-week without a corresponding rise 
 
 ### 2.2 Cycle-to-cycle frequency
 
-A healthy importer logs `Waiting 2 mins...` between cycles. If the gap between successive "Finished activity import" entries grows, the cycle itself is taking longer:
+The default pause is **10 minutes**, or **20 at Gentle**, and `ImportCyclePauseMinutes` can override it. The gap between completion entries includes **work plus pause**, not just the pause:
 
 ```kql
 traces
@@ -91,62 +91,54 @@ If `Page-views SQL save` or `Hits batch imported and merged` is the stage that i
 Run this query against the analytics database to get a per-table breakdown of row count and disk space. The output is sorted largest-first so the tables eating the most space - and most likely to be slowing imports down - are at the top:
 
 ```sql
-SELECT
-    t.NAME as TableName,
-    p.rows as [Rows],
-    CAST(ROUND(((SUM(a.total_pages) * 8) / 1024.00), 2) AS NUMERIC(36, 2)) AS TotalSpaceMB
-FROM
-    sys.tables t
-INNER JOIN
-    sys.indexes i ON t.OBJECT_ID = i.object_id
-INNER JOIN
-    sys.partitions p ON i.object_id = p.OBJECT_ID AND i.index_id = p.index_id
-INNER JOIN
-    sys.allocation_units a ON p.partition_id = a.container_id
-LEFT OUTER JOIN
-    sys.schemas s ON t.schema_id = s.schema_id
-WHERE
-    t.is_ms_shipped = 0
-GROUP BY
-    t.Name, s.Name, p.Rows
-ORDER BY
-    TotalSpaceMB DESC, t.Name
+SELECT s.name AS SchemaName, t.name AS TableName,
+       SUM(CASE WHEN p.index_id IN (0, 1) THEN p.row_count ELSE 0 END) AS [Rows],
+       CAST(SUM(p.reserved_page_count) * 8.0 / 1024 AS decimal(18, 2)) AS ReservedMB
+FROM sys.tables AS t
+JOIN sys.schemas AS s ON s.schema_id = t.schema_id
+JOIN sys.dm_db_partition_stats AS p ON p.object_id = t.object_id
+WHERE t.is_ms_shipped = 0
+GROUP BY s.name, t.name
+ORDER BY ReservedMB DESC, SchemaName, TableName;
 ```
+
+Run with the documented database administration access. Counts are metadata estimates: count heap/clustered rows once, while space includes every index. A permission refusal is not a zero-sized table.
 
 Use this to answer two different questions:
 
 * **"What needs attention right now?"** - The top of the list tells you exactly which table the [`Clean Old Data Data.sql`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/Clean%20Old%20Data%20Data.sql) script (section 4) will benefit most.
-* **"Am I importing data I don't actually care about?"** - If, for example, `audit_event_exchange_props` or one of the `yammer_*_activity_log` tables is huge but nobody in the organisation uses those reports, you can turn that import area off in the control panel and free up substantial space and import time. The largest tables map directly to import areas:
+* **"Am I importing data I don't need?"** - Disable the actual workload flag only after reviewing its reporting purpose. Disabling stops future collection; it **does not delete existing rows or reclaim space**. There are not separate current Entra/Exchange/General-audit checkboxes for every metadata table.
 
 | If this table is huge ... | ... and you don't need that data, turn off |
 |-|-|
 | `hits`, `searches`, `sessions` | SharePoint web tracking (AITracker) |
-| `audit_events`, `event_meta_sharepoint` | SharePoint audit |
-| `event_meta_azure_ad`, `audit_event_azure_ad_props` | Azure AD audit import |
-| `event_meta_exchange`, `audit_event_exchange_props` | Exchange audit import |
-| `event_meta_general` | General audit import |
-| `teams_channel_stats_log*`, `teams_channel_tabs_log`, `team_membership_log`, `teams_addons_log` | Teams Graph import |
-| `onedrive_*_activity_log` | OneDrive usage |
-| `outlook_user_activity_log` | Outlook usage |
-| `sharepoint_user_activity_log` | SharePoint usage reports |
-| `teams_user_activity_log` | Teams usage reports |
-| `yammer_*_activity_log` | Yammer usage reports |
+| `event_meta_sharepoint` | `ActivityLog` / SharePoint audit; review `org_urls` scope |
+| `audit_events`, other `event_meta_*` | Shared audit facts; review the enabled feed/workload flags, not a fictional per-table switch |
+| `teams_channel_stats_log*`, tabs/membership | `GraphTeams` and explicit Team authorisation |
+| Microsoft 365 `*_activity_log` tables | `GraphUsageReports` supplies the workload reports |
+| `copilot_chats` / agent/resource facts | `Copilot`; retain enough history for the analysis you need |
+| Copilot usage-report snapshots | `GraphCopilotUsageReports` |
+| Prompt-history/classification facts | `CopilotInteractionHistory` plus independently governed enrichment settings |
+
+Retired extended-properties/Teams add-on tables may be absent or retained read-only. Use the current [flag reference](Configuration%20Reference#what-to-import--importjobsettings) rather than trying to re-enable a retired import.
 
 ### 3.2 Track the trend over time
 
-Snapshot the result of the query above periodically (e.g. weekly into a CSV, a separate `perf_table_sizes_history` table, or a Log Analytics custom table) and diff successive runs. Tables with the largest `MB / week` growth, combined with the App Insights duration trend from section 2.1, tell you whether to **clean up** (section 4), **disable an unused import area**, or **scale up SQL** (see [Monitoring](Monitoring) section 2.4.4).
+Keep approved private snapshots of table sizes and cycle durations, then compare trends. Growth helps decide whether to change retention, disable an unnecessary import or scale SQL; it is not itself permission to delete the history.
 
-When the database is clearly growing *and* the `Finished activity import` chart is trending upwards, you are at the point where the cleanup script in section 4 should be run (or your SQL tier increased - see [Monitoring](Monitoring) section 2.4.4).
+Check Query Store, CPU/data/log pressure and concurrent reports before concluding that deletion or an index rebuild will solve a slow cycle. See [Monitoring](Monitoring) for infrastructure symptoms.
 
 ## 4. Clean-up script for growing data
 
-The repository ships with a maintenance script that archives data older than one month from the hits/audit/usage tables. As the dataset grows this is what you run to keep the importer fast.
+The maintenance script **permanently deletes** eligible old rows. It does **not archive** them elsewhere and is not a guaranteed performance repair. The installer does not schedule this retention script for you.
+
+**Choose retention before running it.** The shipped cutoff is one month. That can erase usage-report/prompt evidence needed to recreate past reports or profiling weeks. The upcoming 14-window agent-growth series needs **392 days of raw Copilot turns and billed-agent evidence**; an exported workbook is the only point-in-time baseline the portal preserves outside those raw facts.
 
 **Script:** [`src/Clean Old Data Data.sql`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/Clean%20Old%20Data%20Data.sql)
 
 ### 4.1 What it does
 
-It computes a single cut-off date - one month before "now" - and deletes everything older than that from:
+It applies a cutoff to the statements it contains; it is **not a complete “delete all analytics” operation**:
 
 | Area | Tables affected |
 |-|-|
@@ -157,6 +149,9 @@ It computes a single cut-off date - one month before "now" - and deletes everyth
 | General audit | `event_meta_general` |
 | Teams | `teams_addons_log`, `teams_channel_stats_log`, `teams_channel_stats_log_keywords`, `teams_channel_stats_log_langs`, `teams_channel_tabs_log`, `team_membership_log` |
 | Usage activity | `onedrive_usage_activity_log`, `onedrive_user_activity_log`, `outlook_user_activity_log`, `sharepoint_user_activity_log`, `teams_user_activity_log`, `yammer_device_activity_log`, `yammer_group_activity_log`, `yammer_user_activity_log` |
+| Copilot usage reports | User-detail and tenant-count snapshots and their import logs, in bounded 10,000-row loops |
+| Prompt history | Interactions, empty sessions, extracted keyword links/orphaned phrases and import logs; upcoming classifications are deleted before their interactions |
+| Deliberately retained | Per-user watermarks/checkpoints, immutable taxonomy definitions, raw `copilot_chats` and Copilot Studio billing rows are not a general retention target of this script |
 
 The cut-off is set at the top of the script:
 
@@ -165,44 +160,22 @@ declare @archiveDateMax datetime
 set @archiveDateMax = dateadd(month, -1, GETDATE())
 ```
 
-Edit that line if you want to keep more (or less) history. For example, to keep 6 months use `dateadd(month, -6, GETDATE())`.
+Review/change the cutoff in your approved copy if needed. On self-hosted SQL, `GETDATE()` follows that server's clock; keep the intended UTC retention boundary consistent with imported timestamps. A changed cutoff cannot recreate rows already deleted.
 
 ### 4.2 Recommended way to run it
 
-1. **Stop the web-jobs first** (or at least pause the importer) so that nothing is writing to the same rows while you delete.
-2. Open the script in SSMS / Azure Data Studio against the analytics database.
-3. **Test inside a transaction first** - the script ships with the transaction lines commented out for exactly this purpose:
-
-   ```sql
-   begin transaction archive
-   -- ... run the script body ...
-   rollback transaction archive   -- verify counts, then re-run with commit
-   ```
-
-4. Inspect the `session count before / after session clean:` `PRINT` output and run row counts against the affected tables.
-5. When happy, re-run with `commit transaction archive`.
-6. Restart the web-jobs.
+1. Confirm an approved retention policy, backup/restore plan and baseline exports. Inspect the **current script**, including guarded retired-table statements.
+2. Validate against a restored or synthetic test database first, using pre/post date/count checks. A small rollback experiment is useful, but not a production-scale acceptance test.
+3. Schedule a quiet window and pause both WebJobs plus overlapping report/profiling work.
+4. Have the DBA review log/headroom and locking. **Do not wrap the entire large cleanup in one transaction just to preserve batching**: an outer transaction accumulates locks/log until commit or rollback and defeats the transaction-size benefit of the Copilot loops. Older statements are still larger deletes.
+5. Run the approved copy in SSMS, inspect its messages and verify retained date ranges—not only rows removed.
+6. Resume imports/reports and compare cycle/SQL measurements. Keep results private; do not post actual dataset counts or query payloads publicly.
 
 ### 4.3 After the clean-up: reclaim space and refresh statistics
 
-`DELETE` does not shrink data files and leaves index fragmentation behind. For the importer to actually go faster again, follow the delete with:
+Deletion can free pages for reuse; it does not automatically shrink files or guarantee faster queries. Assess Query Store plans/waits, statistics and fragmentation, then use the configured **Database_Maintenance** runbook or a DBA-approved targeted maintenance plan.
 
-```sql
--- Rebuild indexes on the largest cleaned tables
-ALTER INDEX ALL ON hits                          REBUILD;
-ALTER INDEX ALL ON sessions                      REBUILD;
-ALTER INDEX ALL ON searches                      REBUILD;
-ALTER INDEX ALL ON audit_events                  REBUILD;
-ALTER INDEX ALL ON event_meta_sharepoint         REBUILD;
-ALTER INDEX ALL ON event_meta_azure_ad           REBUILD;
-ALTER INDEX ALL ON audit_event_azure_ad_props    REBUILD;
-ALTER INDEX ALL ON event_meta_exchange           REBUILD;
-ALTER INDEX ALL ON audit_event_exchange_props    REBUILD;
-ALTER INDEX ALL ON event_meta_general            REBUILD;
-
--- Refresh statistics so the query planner picks the right plans
-EXEC sp_updatestats;
-```
+Do not blindly rebuild every large table. A rebuild can need substantial log/tempdb/space and block writers, and the old example named retired tables that may no longer exist. Review [runbook schedules](Runbook%20Schedules) and the SQL edition/tier behavior for the actual operation.
 
 > On Azure SQL Database `DBCC SHRINKDATABASE` is generally **not** recommended - it increases fragmentation. Trust the index rebuild + autogrowth headroom instead.
 
@@ -210,7 +183,7 @@ EXEC sp_updatestats;
 
 Once you have run the script manually a couple of times and are confident in the retention window you want, schedule it. Options:
 
-* An Azure SQL **Elastic Job** or **SQL Agent job** (if your tier supports it).
+* Azure SQL **Elastic Jobs**, or **SQL Agent** on SQL Server/Managed Instance. Azure SQL Database does not gain SQL Agent by choosing a higher DTU tier.
 * A small **Azure Automation runbook** invoking `Invoke-Sqlcmd` against the database.
 * A **scheduled Azure Function** with a timer trigger.
 
@@ -228,8 +201,8 @@ For the rarer one-off cases, the repo also ships:
 | Symptom | First check | Action |
 |-|-|-|
 | Import cycle taking longer over time | KQL `Finished activity import` trend (2.1) | Run table-size query (3.1); run [Clean Old Data Data.sql](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/Clean%20Old%20Data%20Data.sql) (4) |
-| `Page-views SQL save` / `Hits batch ... merged` slow | Per-stage timings (2.3) | DB-bound - cleanup + index rebuild (4.3) |
+| `Page-views SQL save` / `Hits batch ... merged` slow | Per-stage timings / Query Store (2.3) | Investigate database waits/plans; retention or targeted maintenance only after evidence |
 | `API fetch` slow | Per-stage timings (2.3) | Not a DB issue - check Microsoft 365 / App Insights API throttling |
 | App Service CPU spiking to 100% during imports | Azure Portal App Service metrics | Ease up the importers via [`ImportAggressiveness`](Configuration%20Reference#reducing-importer-cpu-usage-aggressiveness) (set `Gentle`) and/or scale the plan up |
-| DTU% pinned at 100% | Azure Portal SQL metrics | Upscale DB tier (see [Monitoring](Monitoring) 2.4.4) |
+| DTU% pinned at 100% | Azure Portal SQL metrics and concurrent workload | Tune contention/query load and size SQL appropriately; see [Monitoring](Monitoring) |
 | Cycle interval > 24h | KQL gap query (2.2) | Cleanup + upscale - data loss risk |

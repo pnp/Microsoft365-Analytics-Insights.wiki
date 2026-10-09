@@ -13,12 +13,13 @@ See [Prerequisites → Solution service principals](Prerequisites#solution-servi
 
 ## What the runtime account can access
 
-Two distinct kinds of access, both held by the runtime service principal:
+Application access and optional delegated connections are separate:
 
 1. **Microsoft Graph & Microsoft 365 API permissions** (application permissions, admin-consented) — read-only access to the workloads you enable. Full list and per-permission reasons: [Prerequisites → Permissions](Prerequisites#permissions).
 2. **Azure RBAC roles** — data-plane access to the solution's own Azure resources (Storage, Service Bus, Cognitive). Assigned automatically by the installer on the resource group. Full list: [Prerequisites → Azure RBAC roles](Prerequisites#azure-rbac-roles-data-plane).
 3. **Optional agent-cost grants — deliberately NOT made by the installer.** Both of the agent-cost imports need a tenant-wide grant that would be inappropriate to make on your behalf, so both remain inert until an administrator grants them explicitly:
-   - **Copilot Studio credits** — a **Power Platform** role for the runtime service principal (`Power Platform reader` is sufficient and is the least-privilege option). Without it Power Platform issues a token and then refuses every request with *"Caller is not an authorized app"*.
+   - **Copilot Studio capacity** — Power Platform Reader at tenant scope for the runtime enterprise application.
+   - **Upcoming Copilot Studio consumption** — delegated Power Platform consent and a **durably connected billing administrator**. The same account must hold portal Administration and billing access. There is no app-only consumption fallback; See PII separately gates readers' person-level analytics.
    - **Azure costs** — **`Cost Management Reader`** on each Cost Management scope you want to read. For EA/MCA billing-account scopes this is granted in the billing portal rather than through Azure RBAC.
 
    Both are read-only. See [Agent costs](Agent%20Costs) for how to grant them and why they are separated out.
@@ -37,12 +38,16 @@ The two roles are independent: Administration does not imply See PII, so the ser
 
 A portal administrator can also set a [report filter](Report%20Filter) that every Insights report applies for everyone, so that, for example, each manager sees only their own organisation. The server enforces it on every report request, and it fails closed. It is not a security boundary while `EnforcePortalRoles` is `false`, because everyone can then switch it off for their own view.
 
-The portal acts on Microsoft Graph as the signed-in person only for the optional Teams deep analytics connection, which asks for the delegated `Team.ReadBasic.All` and `ChannelMessage.Read.All` permissions. Signing in asks only for `openid email profile`.
+**Upcoming release:** editing **and bypassing** that filter require **Administration AND See PII**. Stable 1850 allows Administration alone to bypass it; the upgrade tightens the check without granting another role.
+
+Normal sign-in asks only for `openid email profile`. Optional Teams connection asks for delegated Graph permissions; the upcoming billing connection separately asks for Power Platform's configured delegated permissions and uses `/signin-agent-costs`. Neither optional consent is required simply to sign in.
+
+Operational administration records can identify the account that connected, changed settings or started a job. That is not a grant to see named individuals' activity: per-person analytics/exports still require See PII. Leadership and prompt-category aggregate suppression is not relaxed by See PII.
 
 ## Secrets & Key Vault
 
 - The runtime account's **client secret** is stored in **Key Vault** and read by the importer at run time; it is also present as the `ClientSecret` app setting created by the installer.
-- Prefer **certificate authentication** for the runtime account where possible — the certificate's private key lives in Key Vault and no client secret is needed. See [Certificate authentication](Certificate%20Authentication).
+- Certificate authentication protects the stored credential in Key Vault, but the runtime **downloads the private key** for use in its process. It is not non-exportable remote signing. Check each Azure adapter's credential requirements before removing `ClientSecret`; the optional prompt backend's RBAC path uses a client-secret credential. See [Certificate authentication](Certificate%20Authentication).
 - The runtime account is granted **Get/List secrets** on the vault via a Key Vault **access policy** (not an Azure RBAC role).
 
 ## Where delegated Teams tokens are stored
@@ -60,6 +65,7 @@ The solution prefers **Entra ID (RBAC) authentication over keys** wherever the s
 | Service Bus | Entra ID RBAC (*Azure Service Bus Data Owner*). **No SAS keys** — works with namespaces that have local/SAS auth disabled. |
 | Storage | Connection-string account key when available and shared-key access is allowed; otherwise Entra ID RBAC. The runtime state table (`AnalyticsState`) and the audit-import checkpoint table need *Storage Table Data Contributor*; blob containers (logs, PowerShell SQL extensions and, when it's on, [message tracing](Troubleshooting#message-tracing)) need *Storage Blob Data Contributor*. |
 | Cognitive Services | Key, with automatic fallback to Entra ID RBAC (*Cognitive Services User*) when key auth is disabled. |
+| Upcoming prompt-categorisation backend | Optional resource key, with 401/403 fallback to runtime client-secret Entra authentication (*Cognitive Services OpenAI User*). Redirects are refused; provisioning does not authorise processing. |
 | Key Vault | Entra ID token + a vault access policy (Get/List secrets). |
 | SQL Database | **Microsoft Entra ID token auth** when the connection string carries no SQL login — works with servers that have SQL authentication disabled. Falls back to SQL authentication via the `SPOInsightsEntities` connection string. See below. |
 
@@ -137,11 +143,11 @@ ALTER ROLE db_owner ADD MEMBER [someone@contoso.com];
 
 ## Data privacy
 
-- **All collected data is stored in your own tenant and Azure subscription** — in the analytics SQL database. The one exception is Azure AI Language (Cognitive Services), which is optional and off unless you configure it: see [Copilot prompt content](#copilot-prompt-content) below and the bullet on content & sentiment.
+- Reporting facts are stored in **your SQL database**; configuration/checkpoints/credentials are also kept in your Storage account. Optional AI enrichments send content to the configured Azure service for processing, and optional anonymous telemetry sends aggregate metadata to its receiver. Review each flow separately; storage location alone does not prove a processing boundary.
 - **De-identified (anonymised) usage reports must be turned _off_** in the Microsoft 365 admin center, otherwise activity can't be matched to real users. See [Prerequisites → Tenant & subscription configuration](Prerequisites#tenant--subscription-configuration).
 - **Whose data is collected:** `UserGroupsFilter` limits every import to the direct members of named Entra groups; people outside them are left out, or stored as the anonymous Unknown User on calls they share with a member. It is not retroactive, but the web portal's **Administration → User scope** page can purge what was imported earlier about people outside the groups - see [Purging people outside the scope](Web%20Portal#purging-people-outside-the-scope). See [Configuration Reference → Restricting imports to Entra groups](Configuration%20Reference#restricting-imports-to-entra-groups-usergroupsfilter).
 - **Content & sentiment:** when Azure AI Language (Cognitive Services) is enabled, Teams chat, page comments, (optional) sent-email bodies **and (optional) Copilot prompts** are scored for sentiment/keywords. This is optional and off unless configured.
-- **Anonymous usage telemetry is opt-in and contains _no tenant data_** — only build version and which imports are enabled. Source is public and the receiver is documented: [Telemetry Service](Telemetry%20Service).
+- **Anonymous usage telemetry is opt-in**: no tenant/user/content identifiers, but it includes build/import metadata, table sizes/counts and privacy-protected adoption aggregates where enabled. It is not “only the version.” Review [Telemetry Service](Telemetry%20Service).
 - **Message tracing**, an optional diagnostic that is off by default, saves verbatim API responses, which can contain personal data, to a blob container in the solution's storage account for as long as it's switched on. See [Troubleshooting → Message tracing and privacy](Troubleshooting#message-tracing-and-privacy).
 - What is (and isn't) collected per workload: [What data is collected](Data%20Collection).
 
@@ -149,10 +155,9 @@ ALTER ROLE db_owner ADD MEMBER [someone@contoso.com];
 
 *Applies to the `CopilotInteractionHistory` import, added in Stable build 1807. Off by default.*
 
-Worth stating plainly, because it is the one place where user-authored content can leave the tenant.
+There are two independent prompt-enrichment decisions: existing Azure AI Language and upcoming Foundry categorisation.
 
-**With `CopilotInteractionHistory` on and Cognitive Services _not_ configured:**
-prompt and response text are **never stored and never sent anywhere**. Only derived statistics are kept — word and character counts, attachment / link / mention counts, response latency, and similar.
+**With history on, Azure AI Language absent and Foundry categorisation disabled:** default analytics persistence keeps only derived statistics, not prompt/response text. The history endpoint itself returns that text in importer memory; leaving Language unconfigured alone is not sufficient if Foundry is independently opted in.
 
 **With `CopilotInteractionHistory` on and Cognitive Services _also_ configured:**
 prompt text is **sent to Azure AI Language** so that a language, a sentiment score and keywords can be extracted. The prompt text itself is still not stored — but the **extracted keywords are**, and a keyword can amount to a whole short prompt. So:
@@ -165,6 +170,16 @@ Three controls are worth knowing about:
 
 | Control | Effect |
 |---|---|
-| Leave Cognitive Services unconfigured | No prompt text leaves the tenant. Statistics still collected. The three prompt-insight charts are hidden and the Reports page says why. |
+| Leave Azure AI Language unconfigured **and** Foundry categorisation disabled | No prompt-analysis call to either enrichment service. History statistics remain; Language-only charts are hidden. |
 | `UserGroupsFilter` | Scopes the import to named groups. **Without it the import is tenant-wide**, so set it if you intend a pilot. |
 | `Clean Data By User StoredProc.sql` | Per-user erasure. It deletes that user's interactions, sessions, watermarks, extracted keywords and usage-report rows. **Re-run the `CREATE OR ALTER` after upgrading** — an older deployed copy predates these tables and will leave the data behind. |
+
+### Upcoming Foundry categorisation
+
+Read [Prompt categories](Prompt%20Categories) before enabling it. The model receives **user prompts only**, not responses, tools or a separate user identity. Prompts may themselves contain PII; this is **not a redaction service**. A configured/provisioned deployment alone is not permission to send them: a valid **durable administrator opt-in** is required, and unreadable/invalid/memory-only config fails closed.
+
+The pipeline stores category/version facts and optional **administrator-authored** Directing/Supervising annotations—no prompt text, model rationale or free-form output. Those annotations are not model-inferred human modes or a Work Trend Index score. The product does not implement O*NET mapping or establish accuracy from a mocked test.
+
+The default cap is 1,000 prompts/cycle (1–10,000 configurable), batches are at most ten with two concurrent requests, and inputs are bounded/truncated. Sampling, refusals, suppression and failed/capped coverage mean this is not a tenant census. Assess model-service processing region/deployment type, abuse-monitoring/retention terms, token costs and your own approved accuracy evaluation separately.
+
+Taxonomy versions are immutable. Discarded prior prompt text means failed/capped prompts are **not automatically retried or recategorised**. Saving disable applies to the next cycle's captured configuration; **pause the Office365ActivityImporter immediately** to halt a current cycle. Submitted requests can still finish at the service.

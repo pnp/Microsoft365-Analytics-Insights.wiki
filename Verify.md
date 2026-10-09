@@ -1,4 +1,4 @@
-Once deployed, these steps will ensure everything is correctly configured and healthy. There is a section on troubleshooting common problems at the end.
+Use this checklist after installation/upgrade. It proves basic operation for **enabled workloads**, not model accuracy, complete historical coverage or production-scale performance.
 
 ## Verify & Limit Access to Solution Website
 
@@ -8,7 +8,6 @@ Go to the root address of your app service (as seen from the portal):
 
 If the runtime authentication settings are correct, you’ll be able to login to your app-service & see the status website:
 
-![Graphical user interface, text, application, email Description automatically generated](media/verify-verify-limit-access-to-solution-website.png)
 
 Next, **give the right people the portal's permissions**. From Stable build 1846 the **Administration** area needs the `Portal.Administration` app role, and data about individual people needs `Portal.SeePII`. Nobody holds either until you assign them — including you — so assign them now. See [Portal permissions](Portal%20Permissions).
 
@@ -16,29 +15,22 @@ Then, **limit access to this website**.
 
 Depending on your company directory policies, this website may be accessible to anyone with a valid login on the same directory. We recommend you limit access to this site to just specific users that administer the analytics solution.
 
-![Graphical user interface, application Description automatically generated](media/verify-verify-limit-access-to-solution-website-2.png)
 
-Here you can set whether only specifically assigned users should have access to the web application or anyone in the organization. We recommend limiting the access to specific administrators. With **Assignment required?** set to **Yes**, everyone who uses the portal needs an assignment — including people who should only see aggregate insights. See [Portal permissions → Restrict who can sign in](Portal%20Permissions#restrict-who-can-sign-in).
+Set **Enterprise application → Properties → Assignment required? → Yes** if limiting sign-in. Assign authorised report readers as well as operators; aggregate-only readers can use the documented ignored `Portal.Reader` role. Administration and See PII are separate, not a substitute for sign-in assignment.
 
 ### Verify Import Jobs are Running
 
 We need to verify that data is being imported successfully into the SQL database from the two web-jobs.
 
-1. In the Azure Portal, under the App Service -> "web-jobs" blade you should see two web-jobs "AppInsightsImporter" and "Office365ActivityImport".
+1. In the App Service **WebJobs** blade, expect **AppInsightsImporter** and **Office365ActivityImporter** as continuous jobs.
     1. They should both say "running".
 
-        ![A screenshot of a computer Description automatically generated](media/verify-verify-import-jobs-are-running.png)
 
     2. You can click "logs" to open a new tab/window & see the web-job logs to determine any errors.
     3. Both web-jobs print their configured values at start-up, so verify these settings if there are any errors.
 
-The AppInsightsImporter should look something like this on a good start-up:
+Check startup configuration privately, then verify **FinishedImportCycle** for each job and **FinishedSectionImport** for the enabled sections. Disabled imports may legitimately do no data work; a running process is not a successful import.
 
-![A screenshot of a computer Description automatically generated](media/verify-verify-import-jobs-are-running-2.png)
-
-The Office365ActivityImporter job should report something like this if it is working fine:
-
-![A screenshot of a computer Description automatically generated](media/verify-verify-import-jobs-are-running-3.png)
 
 These logs are also available at `C:\home\data\jobs\continuous` on the app service if you want to look at the full log.
 
@@ -50,12 +42,21 @@ Your deployment is healthy when **all** of these are true:
 
 - [ ] You can sign in to the web portal, and **Administration → Service health** loads for someone holding `Portal.Administration`.
 - [ ] `Portal.Administration` and `Portal.SeePII` are assigned only to the people who need them, and the `EnforcePortalRoles` app setting is absent or `true`.
-- [ ] Access to the website is limited to named administrators (not the whole directory).
+- [ ] Sign-in assignments match the authorised report/operations audiences, including aggregate-only readers where intended.
 - [ ] Both web-jobs — **AppInsightsImporter** and **Office365ActivityImporter** — show **Running** in the App Service *web-jobs* blade.
 - [ ] Each web-job prints its configured values at start-up with no authentication or connection errors.
-- [ ] Data is appearing in the SQL database tables (see [Database schema](Database%20Schema)).
+- [ ] Enabled workloads produce expected SQL facts after their delivery lag; missing coverage/failed imports are not mistaken for zero activity.
 - [ ] A full import cycle completes at least once every 24 hours (see [Monitoring](Monitoring)).
 
 If any check fails, start with [Troubleshooting](Troubleshooting) and [Known issues](Known%20Issues).
 
-At this point, the data-processing part of Microsoft 365 Advanced Analytics Engine is setup!
+### Upcoming optional-feature verification
+
+- [ ] The three new migration IDs are stamped in order; configuration re-save is schema **3.2.0**, with new services still off unless deliberately enabled.
+- [ ] An Administration-only account cannot bypass a global filter; both independent roles are needed. Named lists/exports remain hidden without See PII.
+- [ ] Billing consumption shows a successful connected-administrator import, or an explicit **connection required/reconnect/failure** state; capacity is not a Cowork bill.
+- [ ] Prompt opt-in is durable and explicitly approved. Review classified/capped/failed counts and version; confirm the report is reachable with history enabled even if audit is off. Ten-person suppression and model-accuracy caveats are understood.
+- [ ] Leadership reads are completed by the importer, use current direct membership and suppress both small cohorts/complements for every reader.
+- [ ] Agent 365 shows a dated completed catalog or an explicit failed/not-reported state; missing metrics are not zero or billed usage.
+
+Keep deployment evidence private and synthetic examples in public reports. These checks are an operator acceptance checklist, **not a claim that this audit deployed or queried your services**.

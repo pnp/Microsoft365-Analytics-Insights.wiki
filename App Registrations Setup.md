@@ -39,7 +39,6 @@ Store the secret **Value** privately before leaving the page; it cannot be retri
 
 Go to application overview. Copy & store application registration ID and the directory ID:
 
-![App registration details](media/deployment-guidance-app-registration-details.png)
 
 The application should be now created. You need the client ID, secret value, and directory ID for **both** installer & runtime applications.
 
@@ -71,11 +70,9 @@ All Entra ID permissions should now be configured for the runtime application.
 
 Once the permissions above have been set, you can validate them in the installer application easily. Open the installer/control-panel, and just fill out these fields:
 
-![Credentials tab in the installer](media/installer-credentials-runtime.png)
 
 Then on the **Install** tab, click "Test Configuration"
 
-![Test results shown](media/installer-test-configuration-apis.png)
 
 When testing configuration, no changes are made in any way to anything. The installer just simulates similar reads the importer web-jobs will do and reports their success.
 
@@ -97,13 +94,12 @@ From Stable build 1846, the web portal decides who may use its **Administration*
 
 #### Create Installation application
 
-Follow the same process above to create a runtime service principal. For this account, no permissions are added, we just need an application registration & secret.
+Repeat registration/credential creation for the separate **installer** service principal, not a second runtime account. It does not need the runtime Microsoft 365 application-permission set; grant its documented **Azure resource-group Owner and subscription Reader** access below.
 
 #### Create Azure resource group
 
 For the installer we need to grant it permissions to an existing resource group in the Azure subscription. From the portal, create a new resource group:
 
-![Create a resource group](media/deployment-guidance-create-a-resource-group.png)
 
 Once created we can add the installer permissions to it.
 
@@ -111,15 +107,12 @@ Once created we can add the installer permissions to it.
 
 In the resource group, add the installer account to list of role assignments:
 
-![Resource group IAM](media/deployment-guidance-resource-group-iam.png)
 
 Next find the role `owner`.
 
-![Add role assignment](media/deployment-guidance-add-role-assignment.png)
 
 Next pick who we want to add as "owner" to this group.
 
-![Select the service principal as member](media/deployment-guidance-select-the-service-principal-as-member.png)
 
 Select members and search for the installer account. Selecting it will add it to the select list.
 
@@ -127,30 +120,26 @@ Select members and search for the installer account. Selecting it will add it to
 
 Confirm we have the right permissions:
 
-![Double check everything](media/deployment-guidance-double-check-everything.png)
 
 Click "review + assign" to verify one last time.
 
-![Triple check again](media/deployment-guidance-triple-check-again.png)
 
 When you click this a 2nd time, Azure will add the role:
 
-![Azure banner showing the status](media/deployment-guidance-azure-banner-showing-the-status.png)
 
 The installer account has been added to the resource group.
 
 Next, we need to do the same for the subscription, but with `reader` permissions. Go to the subscription that hosts the resource group:
 
-![Subscriptions list](media/deployment-guidance-subscriptions-list.png)
 
 In access control, add a new role:
 
-![Subscription IAM](media/deployment-guidance-subscription-iam.png)
 
 This time add `reader` role:
 
-![Assgn the role](media/deployment-guidance-assgn-the-role.png)
 
 Great! The installer should now be able to create all the resources needed.
 
 Finally, register the web app's URL as a reply URL on the runtime app registration so users can sign in to the website — see **[Runtime app reply URLs](Runtime%20App%20Reply%20URLs)** (we recommend doing this once the app service exists, as you'll need its URL) — and assign the portal's app roles to the people who will use it — see **[Portal permissions](Portal%20Permissions)**.
+
+**Upcoming optional billing setup:** the same runtime registration also needs the separate **Web `/signin-agent-costs` URI**, delegated Power Platform permissions/admin consent and a connected authorised account. Creating the two registrations or assigning Power Platform Reader for capacity is not this consumption connection. See [Agent costs setup](Agent%20Costs%20Setup#consumption-connect-the-billing-administrator).

@@ -1,6 +1,6 @@
 # Configuration reference
 
-All of these settings are written for you by the **installer**. This page documents them for tuning and troubleshooting.
+The **installer** writes core deployment settings. Some tuning/diagnostic settings are deliberately manual, and upcoming score/taxonomy controls are saved through the portal rather than as ordinary App Service flags. This page identifies those differences.
 
 On a deployed solution the settings live on the **App Service → Configuration**:
 - **Application settings** — the `appSettings` keys below.
@@ -37,6 +37,10 @@ The table uses one partition per state type and one entity per value:
 | `CognitiveCache` | Azure AI Language results for Teams messages. Entries live for 24 hours; expired rows are ignored and purged. | SHA-256 hash of the analysed text. |
 | `UserScopePurge` | The record of each **Administration → User scope** purge: its progress, counts and who started it. A finished purge's record is kept for 90 days. | `LatestJob`, `Job:<number>`, `Job:<number>:Cancel`. |
 | `CopilotAuditBackfill` | The record of each **Administration → [Copilot audit backfill](Copilot#backfilling-older-copilot-history-preview)**: its window, progress, gaps and who started it, kept for 180 days after it last changed (the page shows only the latest). Plus one shared submission ledger, the backfills' Audit Search submissions in the last 24 hours and any pause, which every backfill counts against; it expires two days after its last update. | `LatestJob`, `Job:<number>`, `Job:<number>:Cancel`, `SubmissionLedger`. |
+| `AgentCostDelegatedAuth` *(upcoming)* | The encrypted shared Copilot Studio billing connection/token cache. Treat the partition and backups as credentials. No in-memory credential fallback. | `Connection`, `Cache_<generation>`, `Error_<generation>`; see [billing connection](Agent%20Costs#connect-a-billing-administrator). |
+| `CopilotAdoptionSettings` *(upcoming)* | Three score weights and three band thresholds, version and up to 50 administrator changes. | **`Current`**. Use the portal reset rather than deleting history. |
+| `LeadershipCohort` *(upcoming)* | Settings, durable refresh request, latest outcome and bounded pages of internal SQL member IDs; no member UPN/name list. | `Settings`, `RefreshRequest`, `Snapshot`, `Members:a:000` / `Members:b:000`, … |
+| `PromptCategories` *(upcoming)* | Durable processing opt-in/taxonomy versions and the newest ten operational run counters. No prompt/model text. | `current`, `taxonomy-<version>`, `runs`. Category facts themselves are in SQL. |
 
 Each row stores the logical key in `Key` and the value in `Value` as plain text; timestamps use round-trip ISO 8601. Values longer than 32,000 characters, such as a page of the no-mailbox list, are gzip-compressed into `ValueGzipChunks` plus `ValueGzip0`, `ValueGzip1` and so on, still in one row. A row holds at most about 1 MB, which is why the no-mailbox list, the one value that can grow with the size of the tenant, is split into pages rather than kept in one row. Cached rows can have `ExpiresUtc`. Row keys are normally the same as the logical key, except Azure Tables' forbidden characters (`/`, `\`, `#`, `?`, control characters) and `%` are escaped as `%XX` — for example a guest UPN containing `#EXT#` becomes `%23EXT%23`. Keys over 255 characters are stored as `%%` plus the SHA-256 hash.
 
@@ -50,15 +54,40 @@ Open the storage account in **Azure Storage Explorer** or the Azure portal's **S
 |---|---|---|
 | Run the Graph user metadata import on the next cycle | `PartitionKey = ImportSchedule`, `RowKey = GraphUsersMetadataLastImported` | None needed. |
 | Force a full read of all users | `PartitionKey = UserImport`, `RowKey = UserDeltaCode-<tenant-id>-v2` | **Administration → User import → Clear checkpoint**. |
-| Retry Copilot Studio credits sooner | `PartitionKey = ImportSchedule`, `RowKey = CopilotStudioCreditsLastImported` | None. |
+| Retry Copilot Studio credits sooner | Upcoming connected/previously connected builds: `ImportSchedule` / `CopilotStudioCreditsLastImported_<current-generation>`. The unsuffixed key is for no connection history only. | Reconnect when indicated; a new connection permits a next-cycle retry. |
 | Retry Azure cost import sooner | `PartitionKey = ImportSchedule`, `RowKey = AzureCostLastImported` | None. |
 | Re-run one usage-report loader | `PartitionKey = ImportSchedule`, rows `UserActivityReportLastImported:<ReportLoaderName>` and, if present, `UserActivityReportNextAttemptUtc:<ReportLoaderName>` | None. |
 
 The User import page now shows the table, partition and row key it clears, so administrators can audit or perform the same action manually.
 
+### Fail-open and fail-closed are feature-specific
+
+A Table outage is **not** universally a harmless cache miss:
+
+| State/control | Behavior when unavailable |
+|---|---|
+| Ordinary cadence stamps | Fail open: an import can run again rather than being silently skipped |
+| User delta checkpoint | A process without its last committed checkpoint defers the user import instead of starting an uncontrolled full crawl; inspect the checkpoint error |
+| Delegated Teams/billing credentials | Do not substitute anonymous/app-only consumption credentials or pretend a durable connection exists |
+| Copilot Adoption score settings | Fail closed with `copilotAdoptionSettingsUnavailable` / 503, not changed/default scores |
+| Leadership state | Comparison unavailable/pending/failed, not a last-good or empty cohort presented as current |
+| Prompt processing opt-in | Fail closed: unreadable/invalid or memory-only config cannot authorise model calls |
+| Prompt run counters | Fail open for the main import; missing durable diagnostic history is not successful SQL fact confirmation |
+| Global report filter | Stored in **SQL**, not `AnalyticsState`; unreadable/evaluation failure refuses scoped reports, not an unfiltered fallback |
+
+The general no-Storage developer fallback is not a production governance substitute. In particular it cannot save prompt opt-in, tenant score settings, leadership configuration or billing credentials.
+
 ## What to import — `ImportJobSettings`
 
-The single `ImportJobSettings` app setting is a `;`-separated list of flags controlling **which importers run**. Every flag defaults to `False` (opt-in), so you only list the ones you want `True` and order doesn't matter. A complete value with **every** flag:
+`ImportJobSettings` is a `;`-separated list controlling **which importers run**. Omitted flags default to `False`; order does not matter. Enable only the imports whose consent/governance prerequisites are ready.
+
+For example, a Copilot/reporting deployment might choose:
+
+```text
+GraphUsersMetadata=True;Copilot=True;GraphCopilotUsageReports=True;GraphUsageReports=True
+```
+
+The following is a **full flag inventory, not a recommended value to copy blindly**:
 
 ```
 ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHistory=True;ImportPowerPlatform=True;ImportDlp=True;CopilotStudioCredits=True;AzureCostManagement=True;Agent365PackageCatalog=True;WebTraffic=True;GraphUsageReports=True;GraphTeams=True;GraphUsersMetadata=True;Calls=True;SentEmails=True
@@ -78,9 +107,9 @@ ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHi
 | `SentEmails` | Sent-email import from each user's `sentitems` folder. | `Mail.Read`. |
 | `ImportPowerPlatform` | **Power Platform** workload — PowerApps, Power Automate, Power BI and Copilot Studio (all delivered via the `Audit.General` feed). **Opt-in / default off** (newer workload); when off these events are dropped at ingest and their staging merges don't run. Enabling it also subscribes the importer to `Audit.General`. | `ActivityFeed.Read`. |
 | `ImportDlp` | **(Optional.)** Tenant-wide **Data Loss Prevention** policy activity from the separate `DLP.All` feed — Exchange Online, SharePoint/OneDrive and endpoint devices. **Not needed for Copilot DLP reporting**, which rides on the Copilot interaction records under `Copilot`. Safe to leave off. | `ActivityFeed.ReadDlp` — a **separate grant** from `ActivityFeed.Read`, with its own admin consent, **not granted by the installer**. |
-| `CopilotStudioCredits` | **Billed Copilot Studio consumption** (Copilot Credits) from the Power Platform licensing API — what Microsoft actually charged, per agent and, where the tenant's API supports it, per person. Distinct from `ImportPowerPlatform`, which imports Copilot Studio *activity* from the audit feed. | A **Power Platform role** for the runtime service principal (**not granted by the installer**). See [Agent costs → Configuring Power Platform access](Agent%20Costs#configuring-power-platform-access). |
+| `CopilotStudioCredits` | Copilot Studio consumption/capacity from the licensing API, separate from Power Platform authoring/activity audit. **Upcoming consumption is delegated only**, derived from attributed user/resource reads; capacity stays app-only. | [Billing administrator connection](Agent%20Costs%20Setup#consumption-connect-the-billing-administrator), delegated Power Platform consent and shared Storage/Table access; Power Platform Reader for app-only capacity. No app-only consumption fallback. |
 | `AzureCostManagement` | **Daily Azure spend** from Microsoft Cost Management, for the scopes and meters you configure. Resource-scoped, so it can never be attributed per user. | `Cost Management Reader` on each scope (**not granted by the installer**) plus the `AzureCostScopes` app setting. See [Agent costs](Agent%20Costs). |
-| `Agent365PackageCatalog` | Daily snapshot of the Microsoft Agent 365 package catalog and its documented aggregate usage metrics. Default off. The Administration report identifies packages explicitly reported as never used; missing usage fields remain unknown. | `CopilotPackages.Read.All` (application permission with admin consent) and a Microsoft Agent 365 license. Global cloud only. See [Agent 365 package catalog](Agent%20365%20Package%20Catalog). |
+| `Agent365PackageCatalog` | **Upcoming release; off by default.** Daily catalog/aggregate usage snapshot, not billed usage. Missing metrics remain unknown; explicit null last-used means Never used. | `CopilotPackages.Read.All` with application admin consent, Agent 365 licence and global cloud. See [Agent 365 package catalog](Agent%20365%20Package%20Catalog). |
 
 For a step-by-step permissions walkthrough and a rerunnable PowerShell script, see [Agent costs setup](Agent%20Costs%20Setup).
 
@@ -89,6 +118,8 @@ See [Prerequisites → Permissions](Prerequisites#permissions) for the full perm
 > **Removed in Stable build 1807: `GraphUserApps`.** Per-user Teams app-install tracking is gone — the flag is ignored if present, the import no longer exists, and `TeamsAppInstallation.ReadForUser.All` is no longer needed. Direct callers of `detail?category=app-installs` in User Data Lookup now receive **HTTP 400**. See [Data Collection → Per-user Teams apps tracking (removed)](Data%20Collection#per-user-teams-apps-tracking-removed).
 
 > **Before enabling `CopilotInteractionHistory`:** the importer stores prompt *statistics* only, never prompt or response text. But if [Cognitive Services](#cognitive-services-optional) is also configured, prompt text is sent to Azure AI Language to extract language, sentiment and keywords — and an extracted keyword can amount to a whole short prompt. Treat that as a new egress path for prompt content and scope the import with `UserGroupsFilter`; it is tenant-wide otherwise.
+
+> **Upcoming prompt categories are a second, independent prompt-egress decision.** They use interaction history, not audit text, and require a durable portal opt-in plus a compatible model. Leaving Azure AI Language unconfigured does **not** disable Foundry categorisation. See [Prompt categories](Prompt%20Categories) before provisioning/enabling either enrichment.
 
 > **`ImportDlp` is optional and safe to leave off.** It is **not** what powers the "DLP impact on Copilot" report — Copilot DLP blocks are carried on the Copilot interaction records themselves, so that report works with only the `Copilot` import and needs no DLP permission. `ImportDlp` adds the tenant-wide picture from the separate `DLP.All` feed, which can never be attributed to a Copilot agent. If you switch it on before an administrator has consented to `ActivityFeed.ReadDlp`, the importer logs a warning, skips that one feed and **every other workload keeps importing normally**. See [Prerequisites → Data Loss Prevention import is optional](Prerequisites#data-loss-prevention-import-is-optional-and-is-not-what-powers-copilot-dlp-reporting).
 
@@ -123,6 +154,24 @@ See [Security Model → Microsoft Entra ID for Azure SQL](Security%20Model#micro
 | `CognitiveEndpoint` | Azure AI Language endpoint (sentiment / key-phrase / language detection). |
 | `CognitiveKey` | Key for the above. Optional — when key auth is disabled the runtime falls back to Entra ID RBAC (`Cognitive Services User` role). |
 
+## Prompt categorisation model (upcoming, optional)
+
+These identify a task-specific Azure OpenAI/Foundry-compatible deployment; **they do not enable prompt processing**:
+
+| Runtime App Service setting | Purpose |
+|---|---|
+| `FoundryPromptCategorisationEndpoint` | Approved HTTPS resource origin, e.g. `https://contoso.openai.azure.com/`; no path/query/credentials |
+| `FoundryPromptCategorisationDeployment` | Model deployment, e.g. `prompt-categories` |
+| `FoundryPromptCategorisationKey` | Optional protected resource key; otherwise the backend uses the runtime **client-secret** Entra credential and **Cognitive Services OpenAI User** |
+
+The optional installer service writes endpoint/deployment and clears the key; disabling it clears **all three managed settings and the old aliases**, including manually supplied values. It does not delete the model resource or saved taxonomy/facts. Reapply a deliberate bring-your-own backend after such an upgrade, then verify readiness.
+
+Former `FoundryPromptEndpoint` / `FoundryPromptDeployment` / `FoundryPromptKey` values are read only if **all three** new names are absent; namespaces are never mixed. Saved installer JSON uses the separate `FoundryPrompt*` fields and schema **3.2.0**. See [Prompt categories](Prompt%20Categories#prerequisites-and-configuration) for durable consent, bounded costs, processing/retention and accuracy limits.
+
+## Copilot Adoption tenant settings (upcoming)
+
+Only **50/30/20 weights** and **25/50/75 band thresholds** are editable, with validation and durable conditional saves. Active-day targets, habit buckets, reclaim rules, Cowork tiers, agent/row caps are not this editor's controls. See [Changing the score weights and adoption levels](Copilot%20Adoption%20User%20Guide#changing-the-score-weights-and-adoption-levels).
+
 ## Anonymous usage telemetry (optional, opt-in)
 
 | Setting | Purpose |
@@ -138,7 +187,7 @@ These are rarely changed. Most are set by the installer or left at their default
 
 | Setting | Default | Purpose |
 |---|---|---|
-| `MetadataRefreshMinutes` | 24 hours | How often SharePoint page metadata is refreshed. See [Product notes](Product%20Notes#configuring-update-cadence). |
+| `MetadataRefreshMinutes` | `1440` minutes (24 hours) | SharePoint page-metadata refresh/cache cadence; the setting's unit is minutes. See [Product notes](Product%20Notes#configuring-update-cadence). |
 | `ChunkSize` | `1.00:00:00` (1 day) | Time window per Activity API download chunk. |
 | `DaysBeforeNowToDownload` | 6 | How many days back the activity importer downloads on each run. |
 | `ReadHitsDaysBeforeToday` | (unset) | How many days back to start reading web-traffic hits from Application Insights. Can also be passed via the `-readHitsDaysBeforeToday` command-line argument. |
@@ -277,7 +326,7 @@ Settings for the two agent-cost imports. Only meaningful when `CopilotStudioCred
 | `AzureCostTrailingWindowDays` | `5` | Minimum days re-read each run. The import automatically reaches further back while an older billing period is still open, so figures stop being marked "estimate" once Azure closes the period. |
 | `AzureCostIntervalHours` | `24` | Minimum hours between Azure cost imports. |
 
-> Their last-run flags are `AnalyticsState` rows: `ImportSchedule` / `CopilotStudioCreditsLastImported` and `ImportSchedule` / `AzureCostLastImported`. Delete the relevant row to force a re-run (see [Forcing a re-import](#forcing-a-re-import-clearing-the-last-run-flags)). Restarting the WebJob does **not** clear persisted table state.
+> Credit cadence uses the current connection-generation suffix in upcoming connected builds; Azure still uses `ImportSchedule` / `AzureCostLastImported`. Clear only the matching row if needed. Restarting does **not** clear Table state; see [Forcing a retry](#forcing-a-re-import-or-retry-by-clearing-state).
 
 ## Message tracing (optional diagnostics)
 

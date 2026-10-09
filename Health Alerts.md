@@ -6,7 +6,6 @@ Once everything is running, we highly recommend creating alerts for the system t
 
 > Prefer a single at-a-glance view first? The web portal has **Administration → Service health**, which answers "is it working?" without opening Azure — it shows import liveness, an exceptions overview, per-component health and data freshness, reading (via `api/Health`) the same App Insights signals these alerts use. Alerts are how you get *told* when something breaks; Service health is the pull/at-a-glance board. See [The web portal](Web%20Portal) for how the portal is laid out.
 
-![Graphical user interface, text, application, email Description automatically generated](media/monitoring-recommended-setup-health-alerts.png)
 
 If something like this happens, you need alerts to warn you before the imports stop working.
 
@@ -30,7 +29,6 @@ We're going to monitor the following metrics & problems:
 
 Most of these we can configure with Application Insights alerts.
 
-![Graphical user interface, text, application, email Description automatically generated](media/monitoring-permissions.png)
 
 Rules allow us to be notified when specific events occur.
 
@@ -52,23 +50,26 @@ For the alert logic, in this case, we want to know when no hits are arriving "fo
 
 If there's been no hits at all in 48 hours on any sites, then the chances are there's something wrong – you may have your own ideas what X may need to be, but in this example, our alert will look like this:
 
-![Graphical user interface, application Description automatically generated](media/monitoring-permissions-3.png)
 
-Here we can see that when page-views are equal to 0 over the last 48 hours (2880 minutes), the rule will trigger. In this case we've had 6 hits over the last 48 hours, which has been the case each 6 times it's been checked over the last 3 hours (the number of evaluations is shown to give you an idea of the evolution of the data over time, but in our case it's a demo environment hence the low traffic).
+Use **Number of results = 0** over your chosen window. For example:
+
+```kusto
+pageViews
+| where timestamp > ago(48h)
+```
+
+Choose a window long enough to allow normal weekends/low traffic. Absence of browser traffic is not by itself proof that an importer stopped; pair this with cycle-completion and infrastructure checks.
 
 Save the trigger.
 
 Next up: define an action when the trigger is hit, which we do with "action groups", which is basically a way of configuring a collection of things to happen when a trigger is hit. You pre-save an action group & associate it to an alert.
 
-![Graphical user interface, application Description automatically generated](media/monitoring-permissions-4.png)
 
 From an alert, this is now selectable.
 
-![Graphical user interface, text, application, email Description automatically generated](media/monitoring-permissions-5.png)
 
 Now add the alert details...
 
-![Graphical user interface, application Description automatically generated](media/monitoring-permissions-6.png)
 
 ...and create. It will now be active.
 
@@ -100,7 +101,7 @@ To create alerts for the other rules, here are the triggers you need to create. 
 
 ### Data-flow alerts
 
-These alerts cover the three main import phases driven by the **Office365ActivityImporter** web-job: the audit/activity import (Office 365 Management Activity API), and the Graph user-metadata refresh. Under normal operation an import cycle completes about every 10 minutes (see the `"Waiting 10 mins..."` trace), so the thresholds below are deliberately generous so they only fire on a real stall.
+These alerts cover enabled imports. A cycle's **pause** defaults to 10 minutes (20 at Gentle), but the work before it can take much longer; “10-minute pause” is not a promise of a completed cycle every ten minutes. Disable workload-specific rules when that import is intentionally off.
 
 * **Activity import cycle has stalled** (no end-of-cycle log)
 
@@ -152,7 +153,6 @@ The first query surfaces "database full" situations on Azure SQL (the server for
 
 For this, you need to add an alert to the App Service Plan that hosts the web app and web-jobs (not on an individual App Service).
 
-![Graphical user interface, text, application Description automatically generated](media/monitoring-infrastructure-load.png)
 
 It's normal to have high CPU during an import cycle, so set this trigger value high (e.g. > 90% average) for a fairly long period (e.g. 1 hour) to avoid noise.
 
@@ -160,7 +160,6 @@ It's normal to have high CPU during an import cycle, so set this trigger value h
 
 Create the alert on the database & select **DTU percentage** for the signal (not DTUs used). DTUs are a simplified measure of CPU, memory, and disk I/O all together. If the database is consistently at 100% then you need to scale up the number of DTUs available.
 
-![Graphical user interface Description automatically generated with low confidence](media/monitoring-infrastructure-load-2.png)
 
 DTUs explained — [Service tiers - DTU-based purchase model - Azure SQL Database | Microsoft Docs](https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tiers-dtu).
 
@@ -181,7 +180,7 @@ This catches the standard AAD/MSAL error (AADSTS7000215) raised when the configu
 
 ### Health-telemetry alerts (component health, heartbeat, credential expiry, exception spike)
 
-These rules build on the uniform health telemetry and the cycle/section custom events (see the [Monitoring](Monitoring#confirm-import-cycles--sections-are-finishing-custom-events) page); they are also what the in-app **Health** tab surfaces. The `HealthCheck` probes these rules look for and the `ImporterHeartbeat` event are emitted by a later runtime phase (not every component reports a `HealthCheck` yet, and none reports one as `Unhealthy`) — you can create these rules now, they simply won't fire until that telemetry starts flowing. Until then, the **Activity import cycle has stalled** data-flow rule above is the interim liveness signal.
+Verify which events/components your installed build actually emits before relying on these rules. A Service health HTTP check is not proof that a matching background `HealthCheck`/`ImporterHeartbeat` event exists. Until periodic heartbeats are present, use **FinishedImportCycle over a generous window**, such as 24 hours; a 30-minute no-cycle rule can false-alarm during legitimate long work.
 
 * **Any component reported unhealthy**
 
@@ -197,9 +196,11 @@ Message tracing reports as `MessageTracing`: `Degraded` for as long as it's swit
 
 App Insights Query | Time Period | Trigger count
 -|-|-
-`customEvents \| where name in ("ImporterHeartbeat", "FinishedImportCycle") \| summarize beats = count()` | 30 minutes | 0
+`customEvents \| where name in ("ImporterHeartbeat", "FinishedImportCycle") and operation_Name == "Office365ActivityImporter" \| summarize beats = count() \| where beats > 0` | 30 minutes **only when periodic heartbeats exist**; otherwise use 24h cycle liveness | 0
 
-Fires when neither importer has produced a heartbeat *or* completed a cycle in the window — i.e. the web-jobs are dead or crash-looping. `ImporterHeartbeat` is the target signal (it survives a job stuck mid-cycle, which `FinishedImportCycle` cannot); `FinishedImportCycle` is included so the rule already works today, before the heartbeat host ships.
+Create a second rule with `operation_Name == "AppInsightsImporter"`: combining both jobs can hide one stopped job behind the other's activity.
+
+The final **`where beats > 0` is required for a row-count alert**. `summarize count()` without grouping always returns one row—even when its value is zero—so the earlier query could never meet **Number of results = 0**. Do not remove that filter unless configuring the alert to measure the numeric `beats` column instead.
 
 * **Runtime credential expiring soon**
 
@@ -213,8 +214,14 @@ Proactively warns *before* the app secret / certificate expires and imports star
 
 App Insights Query | Time Period | Trigger count
 -|-|-
-`exceptions \| summarize errors = count()` | 1 hour | > *your baseline*
+`exceptions \| summarize errors = count() \| where errors > 10` | 1 hour | > 0
 
-A cheap catch-all: a rising total exception count flags failures that no specific rule anticipates (a brand-new error, an uncovered dependency, a code regression). Pick a threshold a little above your normal hourly volume — the **Exceptions** sub-section of **Administration → Service health** shows what that baseline looks like.
+A cheap catch-all. **10 is a synthetic example threshold**: replace it with a value above your own normal hourly baseline. This query returns a row only when that threshold is crossed, so the row-count trigger is **> 0**, not the exception total. Alternatively measure the numeric `errors` column explicitly. Test both a below-threshold and an above-threshold case before relying on the rule.
+
+### Upcoming optional-service checks
+
+For opted-in services, inspect **Service health**, the billing connection page, prompt-category run counters and the Agent 365 report's last completed/failed snapshot. Treat **disabled**, **connection required**, **not classified**, **failed**, **usage not reported** and **measured zero** as different states. Do not manufacture a generic `HealthCheck` alert for a component that your build has not emitted.
+
+Useful deep diagnostics: [Unknown licence coverage](Licence%20Activity#diagnosing-an-entire-service-shown-as-unknown), [Copilot Adoption lifecycle](Copilot%20Adoption%20Tool#9-monitoring-and-telemetry) and [billing connection remedies](Agent%20Costs#connection-setup-troubleshooting).
 
 > The original guidance also listed alerts for the standalone Yammer importer. Yammer is now imported through the standard Microsoft 365 admin-report APIs by the Microsoft 365 Activity Importer, so the dedicated Yammer alerts are no longer applicable. Yammer auth issues will surface in the generic `SqlException` / activity-import alerts above.

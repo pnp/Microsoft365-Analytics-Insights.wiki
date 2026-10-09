@@ -27,6 +27,8 @@ An in-app version of the Power BI reports, with a sub-area per workload. Workloa
 
 Each area charts usage over a configurable window (the last 3 months by default).
 
+**Upcoming prompt-category reports:** **Reports → Copilot** also serves the immutable-version category mix/trend when interaction history/category processing is enabled; the audit import is not a prerequisite. Reported groups need **ten distinct people** and are aggregate-only. See [Prompt categories](Prompt%20Categories), including caps, refusals and coverage limits.
+
 ### Copilot Adoption
 Answers the two questions that decide Copilot spend:
 
@@ -50,12 +52,14 @@ Blocked and **audited-only** are always separate columns, because a policy still
 
 **This needs no extra API permission** — it reads the Copilot audit records the `Copilot` import already collects, which are the only place a DLP block can be attributed to a specific agent. A second, **optional** section shows tenant-wide DLP activity (Exchange, SharePoint/OneDrive, endpoints) and needs the `ImportDlp` toggle plus `ActivityFeed.ReadDlp` consent; it is kept separate because those records carry no agent identity.
 
-Between the two, a **Copilot governance signals** section shows jailbreak and cross-prompt injection (XPIA) attempts per 10,000 interactions — always with the counts they are a rate of — the share of the content Copilot used that carried a sensitivity label, the AI models and plugins Copilot used, and the agents DLP blocked, with a link to their Retire / Review verdicts in Copilot Adoption. It loads separately, so the DLP figures never wait for it. See [Copilot → Copilot governance signals](Copilot#copilot-governance-signals).
+**Upcoming release:** a separate **Copilot governance signals** section reports jailbreak/XPIA **per 10,000 interactions where the relevant signal was reported**, with coverage/numerator/denominator. Missing signals are not clean/zero. It also shows labelled-resource share, model/plugin mix and agents blocked by DLP, with links to the agent verdicts. See [governance definitions](Copilot#copilot-governance-signals).
 
 See [Copilot → DLP impact on Copilot](Copilot#dlp-impact-on-copilot).
 
 ### Agent costs
 What Microsoft billed for your Copilot Studio agents (Copilot Credits) by agent, environment and billing feature, plus optional Azure spend. It is empty until the opt-in **Copilot Studio credits** and/or **Azure costs** imports are enabled and granted permissions — see [Agent costs setup](Agent%20Costs%20Setup).
+
+The upcoming build requires a **shared delegated billing-administrator connection** for consumption; capacity remains app-only. **Connection required**, **reconnect needed**, a failure and a measured zero are different states. These credits/capacity do not establish Cowork funding.
 
 ---
 
@@ -93,6 +97,18 @@ Authorise (or de-authorise) individual teams for deep Teams analytics. The page 
 
 #### Leadership group
 **Upcoming release; off by default.** Name the Entra group whose direct members the Analyst view compares with the tenant. Saving or requesting a read queues a **durable importer request**; the admin HTTP request does not query Graph membership or SQL. **Check status** reads the cached outcome. The importer refreshes after 6 hours on success or 1 hour after failure, with a 10,000-member cap. Storage/Table access is required. See [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison).
+
+#### Copilot Studio billing connection
+
+**Upcoming release.** Connect/reconnect the same authorised account used to sign in, or disconnect the deployment's shared consumption connection. Exact Web callback, delegated Power Platform consent and durable Storage/Table access are required; no app-only consumption fallback is attempted. Credentials are encrypted and are not returned by the status API. See [setup and symptoms](Agent%20Costs%20Setup#consumption-connect-the-billing-administrator).
+
+#### Prompt categories
+
+**Upcoming release; off by default.** Review processing governance, choose an administrator taxonomy and per-cycle cap, then explicitly save durable opt-in. Provisioning an OpenAI service alone does not enable it. Saved versions remain immutable; the model does not infer Directing/Supervising metadata. Review run counters and failures, and pause the importer for immediate halt. See [Prompt categories](Prompt%20Categories).
+
+#### Agent 365 catalogue
+
+**Upcoming release; optional and off.** Read documented package metadata and aggregate usage from the latest completed licensed/consented catalog import; failed/incomplete runs preserve the previous completed snapshot. Explicit null last-use is Never used; absent metrics are Usage not reported. This requires Administration, not See PII, and is not a billing/owner report.
 
 #### User data lookup
 Enter a user's UPN to see **everything the solution holds about that person** in SQL: their profile, per-category record counts broken down by workload, a drill-down to the most recent rows, and which import workloads are enabled (so a legitimate zero count is explained rather than mysterious). Because it is about one person, it needs **See PII** as well as Administration.
@@ -180,5 +196,6 @@ Connection strings are never shown — only the resolved host names.
 
 ## Notes
 
+- The language menu supports English and Spanish. UI/help and built-in guidance titles are translated; imported directory/package names and administrator-authored taxonomies remain as entered. Exports can retain English methodology/guidance labels.
 - The portal is a single-page app, so its addresses look like `https://<your-web-app>/#/insights/overview`. These are safe to bookmark and to share with colleagues.
 - **Addresses changed when the portal was split into two areas.** Older links such as `#/health` or `#/reports` are no longer recognised and land you on the Insights overview instead of erroring. Update any saved bookmarks or runbooks to the new addresses above.

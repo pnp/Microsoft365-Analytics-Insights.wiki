@@ -4,17 +4,14 @@ This page explains how to link the pre-created schedules in the Automation Accou
 
 Schedules are pre-created in the automation account; they just need linking to the right runbooks. Link the schedules by going to the Automation account in Azure portal.
 
-![Runbook list](media/analytics-runbook-list.png)
 
 ## Create schedules for Database Maintenance
 
 Find the runbooks and click on `Database_Maintenance`.
 
-![Link to schedule location](media/analytics-link-to-schedule-location.png)
 
 Link the runbook to a schedule – we’ll add this runbook to two schedules, one by one. First one is `activitylog` maintenance, every `Sunday at 1pm`:
 
-![Schedule choosen](media/analytics-schedule-choosen.png)
 
 Now set the parameter to start. Click "configure parameters and run settings" and enter `activitylog` in the MAINTENANCETYPE parameter box:
 
@@ -29,13 +26,13 @@ Now link another schedule for this runbook to create one for weekly DB maintenan
 
   * MAINTENANCETYPE = `weekly`
 
-![Schedule configured](media/analytics-schedule-configured.png)
 
 Click OK to save.
 
 Confirm you see both schedules for the maintenance runbook:
 
-![Maintenance runbook with double schedule](media/analytics-maintenance-runbook-with-double-schedule.png)
+The linked schedules should show the intended `activitylog` and `weekly` parameter values. Check the schedule's **time zone** and next-run time; “Sunday 1pm/11pm” is not automatically your local time. Avoid overlapping maintenance and importer/report peaks.
+
 
 ## Create schedule for Weekly Update
 
@@ -44,9 +41,10 @@ Link a new schedule for the runbook `Weekly_Update`:
 * Schedule: `Weekly Sunday 6pm`
 * No parameters
 
-![Runbook scheduled](media/analytics-runbook-scheduled.png)
 
 Both these jobs should run without errors but should only be run out of peak hours.
+
+After the first scheduled run, inspect **Job output/errors** and **`profiling.TraceLogs`**, then confirm compiled source/target dates. A completed Automation job alone does not prove every profiling week compiled successfully. Private-only SQL requires the documented Hybrid Worker and private connectivity.
 
 ## Next step
 

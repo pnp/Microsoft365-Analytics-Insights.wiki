@@ -25,6 +25,7 @@ Separately, and only if you use it, Teams deep analytics needs two *delegated* M
 | Page | What needs See PII |
 |---|---|
 | Copilot Adoption | The **Licensed users** tab, including its detail of the time already saved by seat holders (the headline card still shows that estimate, without a link to the tab); the people lists for licence opportunities and Cowork readiness; their CSV exports; the *Direct manager* breakdown; the page-wide user filter; the per-person sheets of the Excel report |
+| Copilot Adoption → Agents | **Heaviest agent users**, a targeted named ranking for licence/advocate review; not a general employee-performance score |
 | Licence activity | The **People** tab (ranking, search and paging) and the people in its Excel export |
 | Teams Explorer | Named lists (top meeting organisers and attendees, champions, dormant users) and the people sections of its export |
 | DLP impact | The table of people affected |
@@ -64,10 +65,15 @@ Things to get right:
 **Or with the Azure CLI**, in Windows PowerShell 5.1 or PowerShell 7. This adds the two roles and keeps any roles the app already has:
 
 ```powershell
+$ErrorActionPreference = 'Stop'
 $appId = '<runtime app client ID>'
 # ForEach-Object unrolls the array the same way in both PowerShell editions. origin is read-only in
 # Microsoft Graph, so it is left out of what is sent back.
-$existing = @(az ad app show --id $appId --query appRoles -o json | Out-String | ConvertFrom-Json |
+$roleJson = az ad app show --id $appId --query appRoles -o json | Out-String
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($roleJson)) {
+    throw 'Could not read existing app roles. Nothing will be replaced.'
+}
+$existing = @($roleJson | ConvertFrom-Json |
     ForEach-Object { $_ } | Select-Object -Property * -ExcludeProperty origin)
 $wanted = @(
     [ordered]@{ allowedMemberTypes = @('User'); displayName = 'Portal Administration'; value = 'Portal.Administration'
@@ -77,12 +83,17 @@ $wanted = @(
 )
 $roles = @($existing) + @($wanted | Where-Object { $_.value -notin @($existing | ForEach-Object { $_.value }) })
 $file = New-TemporaryFile
-[IO.File]::WriteAllText($file.FullName, (ConvertTo-Json -InputObject $roles -Depth 5))
-az ad app update --id $appId --app-roles "@$($file.FullName)"
-Remove-Item $file
+try {
+    [IO.File]::WriteAllText($file.FullName, (ConvertTo-Json -InputObject $roles -Depth 5),
+        [Text.UTF8Encoding]::new($false))
+    az ad app update --id $appId --app-roles "@$($file.FullName)"
+    if ($LASTEXITCODE -ne 0) { throw 'App-role update failed; verify the current assignments.' }
+} finally {
+    Remove-Item $file -ErrorAction SilentlyContinue
+}
 ```
 
-`--app-roles` **replaces** the app's whole list of roles, which is why the script reads the existing ones first. Running it twice is harmless: the second run finds both roles and sends the list back unchanged.
+`--app-roles` **replaces the whole list**, so the script refuses to proceed after a failed native CLI read. Running it again preserves existing values; check for an enabled User/Group role with the exact Value. Avoid concurrent app-role editors, then verify the result before assigning people.
 
 ## Step 2: assign the roles
 

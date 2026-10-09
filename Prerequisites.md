@@ -6,7 +6,7 @@ The main requirements are around the **two Azure AD application registrations** 
 
 > **Tip:** many of these can be pre-verified with the installer's **Test configuration** button — run it before (and during) installation to confirm requirements are met.
 >
-> ![Test configuration in the installer](media/installer-test-configuration.png)
+> Use the current installer's output, not an old screenshot, as the result of the readiness test.
 >
 > See [here](Deployment%20Guidance#getting-the-installer) for obtaining the installer application.
 
@@ -124,7 +124,7 @@ If reports show empty Power Platform tables after deploy, the most likely cause 
 
 #### Delegated permissions (optional)
 
-Only needed if you use Teams deep analytics. From Stable build 1846 they are requested when an administrator selects **Connect to Microsoft Teams** on the portal's **Administration → Teams permissions** page, never at sign-in, so a deployment without them works normally. Add them as **Delegated** permissions — both names also exist as application permissions, which don't help here — and grant admin consent. See [Portal permissions → Teams deep analytics](Portal%20Permissions#teams-deep-analytics-delegated-graph-permissions).
+Teams delegated permissions are needed only for deep Teams analytics and are requested through **Connect to Microsoft Teams**, not ordinary sign-in. The upcoming **billing connection** is a separate optional delegated Power Platform flow. Choose **Delegated**, not the similarly named application permissions, for these connections.
 
 > **Older builds asked for these at every sign-in.** Before Stable build 1846, a runtime app registration without consent for them stopped *anyone* signing in, with `AADSTS65001`. See [Known Issues](Known%20Issues#aadsts65001-the-user-or-administrator-has-not-consented-to-use-the-application-with-id).
 
@@ -132,6 +132,7 @@ API | Permission | Reason
 -|-|-
 Graph | ChannelMessage.Read.All | Reading channel messages in the Teams an administrator authorises for deep analytics (see [Enable Deep Analytics for Teams](Deployment%20Guidance#enable-deep-analytics-for-teams)). Always needs admin consent.
 Graph | Team.ReadBasic.All | Listing the administrator's own Teams on the Teams permissions page.
+Power Platform API | CopilotStudio.Licenses.Read; EnvironmentManagement.Environments.Read | **Upcoming consumption connection only.** Add/grant delegated consent on the runtime registration, use the same authorised administrator, register the exact Web `/signin-agent-costs` callback and provide durable Storage/Table access. See [Agent costs setup](Agent%20Costs%20Setup#consumption-connect-the-billing-administrator).
 
 #### Azure RBAC roles (data-plane)
 
@@ -143,6 +144,7 @@ Beyond the API permissions above, the runtime service principal needs **data-pla
 | **Storage Blob Data Contributor** | Resource group | Create containers and read/write blobs. | Always |
 | **Storage Table Data Contributor** | Resource group | Read/write the `AnalyticsState` table for runtime state and table-based checkpoints when shared-key storage access is disabled. | Always |
 | **Cognitive Services User** | Resource group | Data-plane calls to Azure AI Language (sentiment / key-phrase) when key auth is disabled. | If Cognitive Services is enabled |
+| **Cognitive Services OpenAI User** | Model resource / installer-managed group scope | Inference for the optional prompt-categorisation backend's runtime Entra credential, not permission to send prompts | Upcoming installer-managed Foundry service enabled; assign manually for an approved existing deployment |
 | **Azure Service Bus Data Owner** | Resource group | Send (calls webhook) and receive (importer) on the Teams-calls queue via Entra ID RBAC instead of a SAS key. | If Service Bus (Teams calls) is enabled |
 
 > **Service Bus:** if your namespace has **local (SAS) authentication disabled**, the importer authenticates with Entra ID RBAC and **requires** the *Azure Service Bus Data Owner* role above. Re-running the installer assigns it; for a binaries-only redeploy, assign it once manually or the calls processor will return `401 Unauthorized`.
@@ -154,7 +156,8 @@ Beyond the API permissions above, the runtime service principal needs **data-pla
 >
 > | Import | Grant needed | Scope | Who can grant it |
 > |---|---|---|---|
-> | **Copilot Studio credits** (`CopilotStudioCredits`) | A **Power Platform role** for the runtime service principal | Tenant | Power Platform Administrator |
+> | **Copilot Studio capacity** | Power Platform Reader for the runtime enterprise application | Tenant | Power Platform Administrator |
+> | **Upcoming Copilot Studio consumption** | Delegated Power Platform consent and connected administrator with billing access; no app-only fallback | Shared deployment connection | Entra consent administrator and authorised billing/portal administrator |
 > | **Azure costs** (`AzureCostManagement`) | **Cost Management Reader** | Every scope you want to read | Owner / User Access Administrator on that scope, or a billing admin for EA/MCA |
 >
 > The Azure import additionally does nothing until you set the **`AzureCostScopes`** app setting — it has no default. Without these, ticking the boxes produces authorization failures or an empty report rather than data. Full setup: [Agent costs](Agent%20Costs).
@@ -169,6 +172,8 @@ App role | Grants
 `Portal.SeePII` | Data about identifiable people: per-person lists, named rankings and their exports, plus the user filter that can narrow figures to a few people.
 
 Nobody holds either role until you assign it, including whoever runs the installer, so decide who gets which before you upgrade. They are not API permissions and need no admin consent. See [Portal permissions](Portal%20Permissions).
+
+**Upcoming upgrade check:** global report-filter bypass requires both roles. Score settings, leadership configuration, catalog reporting, prompt opt-in and billing connection are Administration operations; that role does not grant See PII. Operational records may identify the administering account, while person-level analytics/exports require See PII.
 
 ---
 
@@ -242,11 +247,11 @@ Element | Details
 -|-
 **Web tracking only**: a modern default web browser (Edge, Chrome, Firefox) | The installer opens it to sign in to SharePoint. Not needed if "Track web traffic" is off.
 **Optional**: SharePoint Online Management Shell | <https://www.microsoft.com/en-us/download/details.aspx?id=35588> — no longer needed by the installer. Only required to run the legacy AITracker PowerShell scripts, or `Set-SPOsite -DenyAddAndCustomizePages 0`. See [Legacy SPO web setup](Legacy%20SPO%20Web%20Setup#legacy-sharepoint-online-management-shell-on-the-installer-machine).
-PowerShell execution policy | Remote signed enabled: `Set-ExecutionPolicy Unrestricted` (Not recommended for normal machines)
+PowerShell execution policy | Follow organisational policy. Where permitted, use **RemoteSigned** (e.g. `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`) and unblock a reviewed downloaded script. Do not require machine-wide `Unrestricted`.
 Windows version | Windows 10/11 or Windows Server 2016/2019
 .Net framework 4.8 runtime installed. | <https://dotnet.microsoft.com/download/dotnet-framework/net48>
 **Recommended**: SQL Server Management Studio, to interact with database from. | <https://learn.microsoft.com/en-us/sql/ssms/download-sql-server-management-studio-ssms?view=sql-server-ver15>
-Windows Defender SmartScreen | Set SmartScreen to "`warn only`" (installer is currently unsigned)
+Windows Defender SmartScreen / application control | Verify release provenance and use an approved exception or the documented deployment path if the executable is blocked. Do not disable enterprise protections to install.
 
 For private-only deployments, run the installer from a VM connected to the configured VNet so it can reach private SQL, Key Vault, and App Service SCM endpoints.
 

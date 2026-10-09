@@ -12,11 +12,9 @@ For Entra-authenticated Table access, grant the runtime service principal **Stor
 
 >Locally Redundant Storage (LRS) is fine for this scenario, and the most economical.
 
-![A screenshot of a computer Description automatically generated](media/manual-setup-create-storage-account.png)
 
 Copy the connection string for this storage account; they will be needed to configure the web-jobs later.
 
-![A screenshot of a computer Description automatically generated](media/manual-setup-create-storage-account-2.png)
 
 >**Keep a copy of this key.** We’ll need it for later.
 
@@ -26,13 +24,11 @@ Application Insights is what Microsoft 365 Advanced Analytics Engine uses to bui
 
 Create Application Insights app to receive telemetry data from SharePoint. Use the same region as your storage account to avoid unnecessary data transfer fees.
 
-![A screenshot of a computer Description automatically generated](media/manual-setup-create-configure-application-insights.png)
 
 Create a **workspace-based** Application Insights resource and select its Log Analytics workspace. See [Application Insights overview](https://learn.microsoft.com/en-us/azure/azure-monitor/app/app-insights-overview).
 
 1. Take note of the Application Insights **instrumentation key**, from properties blade.
 
-    ![A screenshot of a computer Description automatically generated](media/manual-setup-create-configure-application-insights-2.png)
 
     You also will need this instrumentation key later to configure the client-side code (AITracker.js) for Microsoft 365 Advanced Analytics Engine.
 
@@ -41,7 +37,6 @@ Create a **workspace-based** Application Insights resource and select its Log An
 2. Configure API access to Application Insights. Create a new API called "O365 Adv Analytics" and add permissions "Read telemetry" only. Click "generate key"
 3. Copy the key value of the new permission:
 
-    ![Graphical user interface, application Description automatically generated](media/manual-setup-create-configure-application-insights-3.png)
 
     The key value is the "**AppInsightsApiKey**" configuration value for the app-service.
 
@@ -69,7 +64,6 @@ The same App Service hosts the **website and both continuous WebJobs**. Deploy `
         2. Location: **same location as storage account**.
         3. Enabled Application Insights (monitoring tab): **no** – we don’t a separate instance from what we’ve already created.
 
-![A screenshot of a computer Description automatically generated](media/manual-setup-create-configure-app-service-deployment-credentials.png)
 
 1. Confirm the App Service SCM endpoint is reachable over HTTPS:
     1. The endpoint is `https://<app-name>.scm.azurewebsites.net`.
@@ -97,9 +91,8 @@ Microsoft 365 Advanced Analytics Engine data is held within a SQL Server databas
     3. Server name as you wish.
     4. Create admin logon + password. **Save these details for later.** We need them to build a database connection-string.
 
-        ![A screenshot of a computer Description automatically generated](media/manual-setup-create-sql-database-for-office-365-advanced-analytics-engine-2.png)
 
-    5. In networking, make sure you enable
+    5. Configure an approved network path for both installer and runtime: allow their required outbound addresses on a public server, or use private endpoints/routing/DNS. **Allow Azure services and resources** is a broad Azure-network exception, not a grant limited to this solution; it is not mandatory when an approved narrower path works.
 
         ![A screenshot of a computer error Description automatically generated](media/manual-setup-create-sql-database-for-office-365-advanced-analytics-engine-3.png)
 
@@ -146,13 +139,11 @@ Search for "cognitive services" in the marketplace.
 
 Create a new resource.
 
-![A screenshot of a computer Description automatically generated](media/manual-setup-optional-cognitive-services-2.png)
 
 Ensure the same location is used as the rest of the solution.
 
 Once created, copy the endpoint & 1st key values & **store for later**.
 
-![A screenshot of a computer Description automatically generated](media/manual-setup-optional-cognitive-services-3.png)
 
 All Azure PaaS resources have now been created!
 

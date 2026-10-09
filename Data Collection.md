@@ -76,7 +76,7 @@ Statistics that provides the details about which apps and platforms users have u
 
 ## Microsoft Agent 365 package catalog
 
-When `Agent365PackageCatalog=True`, the solution imports the Agent 365 package catalog and the aggregate usage fields Microsoft documents for each package. This is a catalog inventory, not per-user activity. See [Agent 365 package catalog](Agent%20365%20Package%20Catalog) for prerequisites, usage semantics and the Administration report.
+**Upcoming release; default off.** `Agent365PackageCatalog=True` imports documented catalog/aggregate metrics. It needs an Agent 365 licence and application-consented `CopilotPackages.Read.All`. Catalog metadata is not per-user activity, billed credits or a verified agent-owner join. See [Agent 365 package catalog](Agent%20365%20Package%20Catalog).
 
 ### Per-user Teams apps tracking (removed)
 
@@ -127,7 +127,7 @@ The SQL database table schema is explained in [Database schema](Database%20Schem
 
 | Element | Description |
 |-|-|
-| Interactions with copilot (new chat thread) | Date. User. App host. Copilot agent (including custom agents). Estimated credit consumption. See <https://learn.microsoft.com/en-us/office/office-365-management-api/copilot-schema> |
+| Copilot audit records | Date, user, app host, agent and audit-derived credit estimate; a record is not necessarily a new conversation or unique turn. Upcoming turn-aware queries pair duplicate runtime records and exclude maker testing from agent adoption. See [turn counting](Copilot#how-a-copilot-studio-agents-turns-are-counted). |
 | Files involved with copilot | File name, extension, URL, and site. |
 | Meetings involved with copilot | Meeting name and ID. |
 | Accessed resources | Resource ID, name, site URL, type, and sensitivity label. |
@@ -158,7 +158,13 @@ Copilot prompt history. **Prompt and response text are never stored.**
 | Interaction statistics | Per interaction: body character and word counts, attachment / link / mention / context counts, response latency, app class, conversation type, locale, device, timestamp. |
 | Language, sentiment, keywords | **Only when Cognitive Services is configured.** A detected language, a positive-sentiment confidence (0.0–1.0), and extracted keywords. |
 
-> **Privacy.** With Cognitive Services configured, prompt text is sent to Azure AI Language for analysis and the extracted keywords are stored — and a keyword can amount to a whole short prompt. This is the one place user-authored content leaves the tenant. See [Security Model → Copilot prompt content](Security%20Model#copilot-prompt-content). Scope the import with `UserGroupsFilter`; it is tenant-wide otherwise.
+> **Privacy.** Optional Azure AI Language receives prompt text and stores derived keywords, which can contain a short prompt. Upcoming Foundry categorisation is a **separate durable opt-in** data flow; leaving Language unconfigured does not disable it. Review [prompt-content governance](Security%20Model#copilot-prompt-content) and scope/cap the history import.
+
+### Optional prompt categories (upcoming)
+
+Interaction-history **user prompts only** can be classified against an immutable administrator taxonomy. The model receives bounded/truncated text in capped batches; stored facts are category/version and optional **administrator-assigned** Directing/Supervising labels, not raw prompts or model rationale. These are not a Work Trend Index survey score or O*NET mapping, and accuracy is not established by mocked tests.
+
+No audit text is used, and Copilot Studio conversations are excluded by the history API. Prior discarded, failed/capped prompts are not automatically retried or recategorised. Aggregate mix/trend reporting requires **ten distinct people per shown group**. See [Prompt categories](Prompt%20Categories) for processing/retention/cost caveats and immediate importer-pause controls.
 
 ## DLP impact on Copilot
 
@@ -183,9 +189,9 @@ Two separate imports from two different Microsoft APIs. See [Agent costs](Agent%
 
 | Element | Description |
 |-|-|
-| Copilot Studio credits, per agent *(needs a Power Platform role)* | Per agent, environment and day: billed and non-billed Copilot Credits, billing feature, AI model, tool invoked, knowledge sources, channel and harness, plus Microsoft's distinct-user count for that billed line. |
-| Copilot Studio credits, per person *(same grant)* | Per person, agent and day: billed credits, identified by Entra object ID and resolved to a directory user where possible. Unresolved people still have their credits counted and are retried on later cycles. |
-| Copilot Studio credit capacity | Tenant capacity snapshots: entitled, consumed, allocated, available, pay-as-you-go consumed, status. |
+| Copilot Studio credits, per agent *(upcoming delegated connection)* | Derived from permitted per-user/resource consumption, grouped by agent/environment/day/billing slice. Current billing-feature/harness evidence is shown; the schema's model/tool/channel columns do not mean Microsoft supplied those values. |
+| Copilot Studio credits, per person *(same delegated reads; See PII to view)* | Attributed credits and directory resolution where possible. Unresolved people remain counted. Stored person rows follow import scope; agent/billing reads remain tenant-wide. |
+| Copilot Studio credit capacity *(app-only Reader)* | Entitled/consumed/allocated/available/pay-as-you-go/status snapshots. **Copilot Studio capacity**, not Cowork funding or rollout headroom. |
 | Azure costs *(needs `Cost Management Reader` on each scope)* | Daily Azure spend for the scopes and meters you point it at: subscription, resource, resource group, service, meter category/sub-category/name, cost, currency, quantity, and whether the figure is still an estimate. |
 
 > **Azure costs have no user attribution, and never can.** Azure bills by resource — no Azure billing report, including the full cost export, records who caused a charge.
@@ -196,7 +202,7 @@ Two separate imports from two different Microsoft APIs. See [Agent costs](Agent%
 
 Adoption-signal events for the Power Platform stack, read from both the legacy `PowerApps`/`MicrosoftFlow` audit workloads and the unified `PowerPlatform` admin activity feed (`RecordType=256`). No additional permissions are required beyond `ActivityFeed.Read`.
 
-> **Prerequisite — Power Platform auditing must be turned on.** No Power Platform adoption data will reach the database until a Power Platform / global admin enables auditing per production environment in Microsoft Purview. See the [Prerequisites → Power Platform auditing must be turned on](Prerequisites#power-platform-auditing-must-be-turned-on) section for the full checklist (Purview tenant audit, per-environment audit, and the separate Power BI tenant audit toggle), plus the per-workload Microsoft Learn links.
+> **Prerequisite — Power Platform auditing must be turned on.** Review [the checklist](Prerequisites#power-platform-auditing-must-be-turned-on): tenant Purview audit and the required environment/workload configuration. Power BI/Fabric uses the tenant Purview audit log; there is not a separate Power BI toggle to enable in this guide.
 
 | Element | Description |
 |-|-|

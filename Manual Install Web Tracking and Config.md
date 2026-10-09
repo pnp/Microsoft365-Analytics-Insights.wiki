@@ -52,7 +52,6 @@ Upload `spoinsights-modern-ui-aitracker.sppkg`, and you’ll be prompted with th
 
 Verify the extension is loaded once you’ve run the PowerShell/installer by checking the JavaScript console on a SharePoint site page:
 
-![](media/manual-setup-verify-spfx-extension-console.png)
 
 Messages from this solution can be seen in the JavaScript console in sites where the PowerShell has added the tracker, prefixed with "SPOInsights ModernUI".
 
@@ -66,13 +65,11 @@ Part of the solution is an ASP.Net administration website that is protected with
 
 Under the runtime account in Azure AD, in "authentication" settings of the application registration ensure the URL matches exactly the root address of your app-service URL:
 
-![Graphical user interface, text, application, email Description automatically generated](media/manual-setup-configure-reply-urls-for-azure-ad-runtime-application.png)
 
 This value needs to be set to what was picked for your service-app URL:
 
-![Graphical user interface, text, application Description automatically generated](media/manual-setup-configure-reply-urls-for-azure-ad-runtime-application-2.png)
 
-**Important**: enable access tokens & ID tokens on the same page.
+**Important:** enable **ID tokens** for hybrid sign-in. Access-token implicit grant is not required for the server-side code redemption used by optional connections. If enabling upcoming billing, also register its separate `/signin-agent-costs` **Web** callback; keep the root URI.
 
 ![Graphical user interface, text, application, email Description automatically generated](media/manual-setup-configure-reply-urls-for-azure-ad-runtime-application-3.png)
 
@@ -95,7 +92,7 @@ For this synthetic example, configure these two rows:
 | `https://contoso.sharepoint.com/` | `True` |
 | `https://contoso.sharepoint.com/sites/Comms/` | `False` |
 
-In this table the only important fields are `url_base` and `exact_match`.
+For URL scope use **`dbo.org_urls.url_base`** and **`exact_match`**. The synthetic rows above illustrate matching, not a recommendation to import every site.
 
 "Exact match" is used to limit URLs accepted as only that site-collection, rather than a "starts-with" filter.
 

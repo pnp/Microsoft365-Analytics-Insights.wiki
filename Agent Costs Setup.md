@@ -2,11 +2,13 @@
 
 The **Agent costs** page in the [web portal](Web%20Portal) shows what Microsoft billed for your Copilot Studio agents (Copilot Credits), plus optional Azure spend. It stays empty until you switch on at least one of two **opt-in** imports and grant the permissions below.
 
+> **Upcoming release:** Copilot Studio **consumption** requires a durable delegated billing-administrator connection. **Capacity** remains app-only. Stable build 1850 has no connection page; its app-only consumption refusals are not resolved merely by repeating a Reader-role assignment.
+
 Both imports are off by default. The installer's *Test Configuration* does not check them, so confirm the result after the first import cycle (step 5).
 
 | Import | Installer checkbox | Where the data comes from | What you must grant |
 |-|-|-|-|
-| Copilot Studio credits | **Copilot Studio credits** | The Power Platform licensing API | A Power Platform role for the runtime app registration |
+| Copilot Studio credits | **Copilot Studio credits** | Power Platform licensing API | **Consumption:** delegated permissions/consent and connected administrator. **Capacity:** Power Platform Reader for the runtime enterprise application |
 | Azure costs | **Azure costs** | Azure Cost Management | `Cost Management Reader` on each scope, plus the `AzureCostScopes` app setting |
 
 Both run once a day by default, so allow a full cycle before expecting figures.
@@ -29,7 +31,32 @@ Until one flag is on, the portal page says neither import is switched on.
 
 ## 2. Copilot Studio credits
 
-The Power Platform API does not use Entra API permissions for service principals. It uses **Power Platform role-based access control (RBAC)**, which is separate from Azure roles. You give the runtime app registration the **Power Platform reader** role at **tenant scope**. The installer does not do this for you.
+### Consumption: connect the billing administrator
+
+In the upcoming build, consumption is **delegated only**, with no application-only fallback. Use the **same account** for portal sign-in and the billing connection, holding `Portal.Administration` and Power Platform Administrator or equivalent billing read access. See PII is needed to **read per-person analytics**, not to configure this operational connection.
+
+1. On the runtime app registration's **Authentication → Web** platform, keep the portal root URI and add **`https://contosoanalytics.azurewebsites.net/signin-agent-costs`** (synthetic). The real URI is `WebAppURL.TrimEnd('/')` plus `/signin-agent-costs`: no hash route, query or trailing slash. Register each slot/custom domain/local instance separately.
+2. Under **API permissions → APIs my organization uses**, select **Power Platform API**, public application ID **`8578e004-a5c6-46e7-913e-12f58912df43`**. Add **Delegated** `CopilotStudio.Licenses.Read` and `EnvironmentManagement.Environments.Read`, then grant admin consent. If unavailable, consult Microsoft; do not invent a scope or substitute write access. The flow requests the configured permissions through `https://api.powerplatform.com/.default`.
+3. Configure the **same `Storage` account and runtime identity** on portal/importer. Ensure Table reachability and **Storage Table Data Contributor** when using Entra authentication. There is no browser-only or in-memory credential fallback.
+4. Open **Administration → Copilot Studio billing connection**, select **Connect or reconnect an administrator**, and use that same authorised account. The server checks renewal and consumption access before saving; a failed attempt preserves any previous connection.
+5. Keep `CopilotStudioCredits=True` and let the next scheduled importer cycle complete. A new connection permits a next-cycle retry rather than waiting behind the previous daily stamp.
+
+The encrypted MSAL cache is in **`AnalyticsState` / `AgentCostDelegatedAuth`**. Restrict the partition and backups as credentials. Runtime credential rotation can require reconnecting. **Disconnect** stops future consumption reads, not already-running work or historical data; capacity and Azure costs remain independent.
+
+| Symptom | Remedy |
+|---|---|
+| `AADSTS50011` | Register the exact **Web** callback sent by this instance; correct a wrong `WebAppURL` rather than authorising an unintended host |
+| `AADSTS650057`, consent/admin approval required | Add the correct Power Platform resource/delegated permissions and grant consent; start a fresh connection |
+| Account mismatch / consumption access refused | Use the same authorised account; check its billing access and Conditional Access |
+| Storage unavailable | Check `Storage`, Table endpoint/DNS and runtime Table permissions; do not paste refresh tokens into app settings |
+| **Reconnect needed** | Review consent/account access, renewal and encryption credential, then reconnect |
+| **Connection required** | No usable connection is configured; capacity can still import. This is not measured zero consumption |
+
+**Scale:** seven days × daily active Copilot Studio users, plus paging/retries. Synthetic examples: 10,000 active users/day means about 70,000 resource calls; 200,000 means about 1.4 million. Concurrency is six, paging is bounded, and the normal cadence is daily—not a small fixed tenant call budget. `UserGroupsFilter` restricts stored person rows but does not reduce these tenant-wide billing reads. See [full connection/volume guidance](Agent%20Costs#connect-a-billing-administrator).
+
+### Capacity: grant the runtime enterprise application Reader
+
+For the app-only **capacity** path, Power Platform uses its own RBAC, separate from Azure roles. Assign **Power Platform reader at tenant scope** to the runtime **enterprise application**. This does not authorise the delegated consumption path. The installer does not create either grant for you.
 
 Microsoft's documentation: [Tutorial: Assign roles to service principals](https://learn.microsoft.com/en-us/power-platform/admin/programmability-tutorial-rbac-role-assignment) and [Power Platform RBAC](https://learn.microsoft.com/en-us/power-platform/admin/security/role-based-access-control). Microsoft marks this feature as **preview**.
 
@@ -160,16 +187,16 @@ Only the **Verified** message confirms that the enterprise application has the r
 
 ### Role verified, but the import still returns 401 or 403
 
-**A verified role assignment is not a successful licensing API test.** The script above verifies the assignment through the Authorization API, using the signed-in administrator. The importer reads different endpoints under `/licensing/entitlements/MCSMessages`, using the runtime app's own identity.
+**A verified role assignment is not a successful licensing API test.** The script checks the Authorization API, not the importer. In the upcoming release **capacity** uses the runtime application identity; **consumption** uses the connected administrator. Inspect which path failed before changing grants.
 
 [Microsoft's authentication guidance](https://learn.microsoft.com/en-us/power-platform/admin/programmability-authentication-v2) explicitly supports service-principal authentication through Power Platform RBAC. Its statement that Entra API permissions are delegated-only does **not** mean that the whole API requires a signed-in user. However, assigning a role does not establish that these specific licensing endpoints will accept the runtime app's request.
 
 | Import response | What it establishes | Next check |
 |-|-|-|
-| **401 Unauthorized** | The API did not accept authentication; the status alone does not identify why. | Check the runtime app's tenant and token audience (`https://api.powerplatform.com`). |
-| **403 Forbidden** | The request was refused; it does not establish a missing role or an application-only restriction. | Verify reader at tenant scope for the **same enterprise application and tenant the deployed importer uses**. If already verified, do not repeat the assignment or grant a broader role blindly. |
+| **401 Unauthorized** | Authentication was not accepted; the status alone is not the cause. | Capacity: runtime tenant/audience/credential. Consumption: connection renewal, consent, account/policy |
+| **403 Forbidden** | Access was refused; it does not prove the Reader assignment is absent. | Capacity: verify Reader for the deployed enterprise application/tenant. Consumption: verify the connected account's billing access and delegated consent; reconnect if required |
 
-If the verified assignment matches the deployed identity and requests still fail, test the **failing licensing endpoint using that runtime app's token**, not just the role-assignment endpoint with an administrator's token. Retain the API response and any request/correlation ID privately for Microsoft support. This distinguishes an identity/configuration mismatch from an endpoint-specific access restriction or API defect; neither can be inferred from the HTTP status alone. Never share tokens or authorization headers, and do not paste tenant-specific responses into public issues.
+If the matching capacity grant or delegated connection is verified and the endpoint still refuses access, keep its response/correlation evidence **privately** for Microsoft support. A successful Entra sign-in or role lookup is not a completed import. Never share tokens/headers or tenant-specific responses, and do not use an app-only consumption test as the success criterion for the new build.
 
 Older builds emit the same "assign the reader role" advice for every 401/403 and suggest the API may require a signed-in administrator. Those are generic suggestions, **not a diagnosis based on an inspected assignment or Microsoft's response body**. Updated builds distinguish 401 from 403 and explain what remains unverified.
 
@@ -182,7 +209,7 @@ Optional App Service application settings:
 | `CopilotStudioCreditsIntervalHours` | `24` | Minimum hours between runs. `0` removes the limit. |
 | `CopilotStudioCreditsTrailingWindowDays` | `7` | How many days back each run re-reads (maximum 180). |
 
-Per-person figures appear only if your tenant's API offers them. Otherwise you see the per-agent view only.
+Per-agent consumption is derived from permitted per-user/resource reads and covers only usage Microsoft attributes to a person. Unattributed consumption can remain outside those rows; the capacity total is separate. These are not two independent breakdown APIs whose totals must always match.
 
 ## 3. Azure costs
 
@@ -236,7 +263,8 @@ After one import cycle, open **Insights → Agent costs**. If the page is empty 
 | Message | What to do |
 |-|-|
 | Neither agent cost import is switched on | Do step 1. |
-| Copilot Studio credit import is failing | Read the recorded error and follow the 401/403 checks in step 2. A verified role alone does not prove licensing endpoint access. |
+| Consumption says connection required or reconnect needed | Complete or renew the delegated connection in step 2; do not broaden the app-only role |
+| Copilot Studio credit import is failing | Inspect each consumption/capacity log outcome and the matching identity. A verified role or sign-in alone is not import success |
 | Import ran but found no billed agent usage | Normal for a tenant with no Copilot Studio agents, or none that have used credits yet. |
 | Azure cost import is failing, or has not stored anything yet | Check the role in step 3b and `AzureCostScopes` in step 3c. |
 | Query matched no spend | The meter filter matches nothing. Compare it with a cost export from the same scope. |

@@ -278,6 +278,8 @@ The inventory lists every agent seen in the last 120 days, busiest first, and ca
 
 The **Type** column says who made each agent: **Customer-built** (your organisation, in Copilot Studio for example), **Microsoft** (one Microsoft ships, such as Cowork), or **Unknown** when the audit log does not say — SharePoint agents, for example. Unknown agents are counted, not guessed: the *Active agents* card shows how many there are, and *Customer-built agents only* leaves them out. See [Agent type](Copilot#agent-type-who-made-it-and-what-kind-it-is) for how each agent is classified.
 
+**Heaviest agent users** is a targeted **See PII** ranking for licence/advocate review. It does not measure productivity; in filtered views its tenant-wide input cap can omit lower-ranked people. Use its scope/cap notes rather than quoting it as an exhaustive employee leaderboard.
+
 **Upcoming release: one turn, one interaction.** A Copilot Studio turn in Microsoft 365 Copilot can be audited by both runtimes. Both records are kept, but agent figures count the paired turn once. **Maker testing** in the Copilot Studio test pane is excluded from agent figures and verdicts; a test-only agent is not listed. This also applies to the new breadth/reach and growth figures. See [turn-counting rules](Copilot#how-a-copilot-studio-agents-turns-are-counted), including the historical-data limitation.
 
 ### Licence opportunities

@@ -1,5 +1,23 @@
 > **Manual installation - stage 2 of 3.** Prev: [1. Azure resources](Manual%20Install%20Azure%20Resources) | [Overview](Installation-%E2%80%93-Manual-Setup) | Next: [3. Web tracking & config](Manual%20Install%20Web%20Tracking%20and%20Config)
 
+## Initialise or upgrade the database first
+
+Use the **matching `ControlPanelApp.zip` build's database upgrade** to apply EF migrations **and** SQL extensions before starting new importers. See [Forcing schema updates](Troubleshooting#forcing-schema-updates). For an existing database, back up first; never rerun a create script over it.
+
+The upcoming release's [three-script chain](Updating%20the%20solution#exact-migration-and-manual-script-order) follows `LicenceHistory`. The unchanged legacy `Create DB.sql` is not a complete substitute for migration-owned objects or refreshed profiling/report procedures.
+
+Pause both WebJobs and scheduled report/profiling loads while doing this. Keep them paused during content/configuration deployment, then verify and resume; uploading binaries alone is not a completed upgrade.
+
+## Standalone content-deployment script
+
+The repository also provides [`deploy/Deploy-AppServiceContent.ps1`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/dev/deploy/Deploy-AppServiceContent.ps1). Its updated behavior is **prospective until the Framework release is published**.
+
+For website content it stops the main App Service through ARM, waits, uploads through SCM, and restores the original running/stopped state. Plan brief downtime. Supply **`-ResourceGroup`** and the correct **`-SubscriptionId`** (explicitly when relying on `-AccessToken` without az/Az); the script does not change your shared subscription context.
+
+The management identity needs **`Microsoft.Web/sites/read`**, **`Microsoft.Web/sites/stop/action`** and **`Microsoft.Web/sites/start/action`**. Kudu publishing credentials/profile alone are insufficient; sign in with az/Az or supply the documented Azure management token privately. Keep the normal SCM separation so Kudu remains reachable while the main site is stopped.
+
+If extraction fails part-way, a restart can leave mixed versions: resolve the failure and **rerun the same matching build**. Do not declare success because the upload was accepted. `-RunDbUpgrade` runs the schema/extensions as a triggered WebJob; review its sequence and keep continuous importers paused throughout.
+
 ## Publish the Website and WebJobs through Kudu
 
 App Service accepts a single ZIP deployment through its SCM/Kudu endpoint over HTTPS. Build one package containing the website at the root and both continuous WebJobs under `app_data/jobs/continuous`.
@@ -75,7 +93,6 @@ Finally, with everything prepared, we need to configure the app service with the
     1. Open "configuration" section of app-service.
         1. Under "general settings" Make sure "always on" is enabled.
 
-            ![A screenshot of a computer Description automatically generated](media/manual-setup-configure-app-service-connection-strings-app-settings.png)
 
     2. Configure "environment variables" from the [Configuration inventory](Installation-%E2%80%93-Manual-Setup#configuration-inventory). 
 

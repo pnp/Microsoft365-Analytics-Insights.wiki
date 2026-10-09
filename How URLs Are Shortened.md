@@ -6,8 +6,9 @@ characters**. Almost every real address is far shorter than that — but a handf
 the solution **tidies them up before saving** so they fit.
 
 This page explains, in plain language, **which** addresses get shortened and **how**. The short
-version: nothing you care about is lost — the stored link still points at the right file or page, and
-your counts and reports are unaffected.
+version: ordinary oversized Teams links usually retain their page/file identity after the transient
+token is removed. **The last-resort truncation case is lossy**: it can leave an incomplete path and
+must not be described as an always-working link or an unaffected grouping key.
 
 > Looking for the database / upgrade side of this (why the field is 850 characters, how the upgrade
 > runs)? See **[URLs Full URL shrink upgrade](URLs%20Full%20URL%20Shrink%20Upgrade)**.
@@ -50,8 +51,9 @@ it is**. If it is too long, it is shortened in this order, stopping as soon as i
 2. **Keep just the page address.** If it is *still* too long, everything after the `?` (and any `#`
    bookmark) is dropped, leaving only the part that actually identifies the file or page. Nothing of
    analytic value lives in that trailing part.
-3. **Trim to fit (last resort).** In the very rare case that the plain page address is *still* over
-   850 characters, it is cut down to 850. In practice this almost never happens.
+3. **Trim to fit (last resort).** If even the plain path exceeds 850 characters, it is cut to fit.
+   This prevents an over-length staging value, but the stored path may no longer open the original
+   page and different long paths can share a prefix. Check the logged shortening/skipping evidence.
 
 ## An example
 
@@ -78,11 +80,12 @@ https://contoso.sharepoint.com/sites/Marketing/Shared Documents/Καλημέρα
 
 ## What this means for you
 
-- The stored link still **opens the right file or page**.
+- After ordinary token removal the retained path usually identifies the same file/page; do not
+  rely on an **over-length bare path** being complete after truncation.
 - You may notice that a stored link is **shorter than the one you originally clicked** — that is
   expected and intentional.
-- **Counts, totals and reports are not affected** — the tidied-up address still identifies the same
-  page, so activity is grouped correctly.
+- Removing volatile tokens avoids unnecessary URL variants. Query/fragment removal or bare-path
+  truncation can merge identities that differed there; they are not a universal lossless guarantee.
 - **Non-English links are fully preserved** (e.g. Greek, and any other language).
 - This tidying is applied wherever the solution records a link: **file and page activity**, **link
   clicks**, and **Copilot file references**.

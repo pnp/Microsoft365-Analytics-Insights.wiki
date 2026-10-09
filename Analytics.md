@@ -13,7 +13,7 @@ Using the Microsoft 365 Advanced Analytics database, this feature aims to allow 
 
 A new set of tables is created in the database that aggregate the data from the activity tables of the Microsoft 365 Advanced Analytics engine. These tables are then used in a Power BI report that allows to analyze the users' activity.
 
-Since the data available in the database/report shows aggregated usage and activity per user per week, it allows anyone, not only tenant admins to analyze this data and make decisions about adoption plans, license usage, etc.
+Authorised report consumers can analyse weekly activity without being tenant administrators. **Per-user aggregation is still personal data**: restrict SQL/Power BI workspace access and configure any required report security. Portal app roles do not protect a separately published Power BI report or direct database access.
 
 ## Dependent Azure resources
 
@@ -36,21 +36,19 @@ By default, if usage imports are enabled in the installer, the automation resour
 
 ### Where are the PowerShell scripts stored?
 
-As part of the installation, the PowerShell scripts needed are taken from the solution zip files, copied into your storage blob container (private access):
+The installer uploads the selected build's runbook scripts under the private **`automation`** container's **`profiling`** folder:
 
-![Runbooks in blob storage](media/analytics-runbooks-in-storage-account.png)
 
 Shared Access Signature URLs are generated from uploaded PS files to give read-only access to these files and these URLs are what the automation account uses to download and run the scripts when the runbooks are created. In any case, the runbooks do not contain any installation specific data.
 
 ### How much extra resources are needed?
 
-**Recommended performance**: minimum 50 DTUs for small organizations (up-to 20k users) for SQL Database, 100-200 DTUs for larger organizations.
+Historical starting guidance is 50 DTUs for small profiling populations, with more capacity for larger workloads. It is **not a guarantee for a 200,000-user tenant**; measure retained history, compile duration and concurrent imports/reporting before sizing.
 
-**Space**: approximately 8gb per 10 thousand users, for 1 year of retention.
+The older estimate of about 8 GB per 10,000 users/year is illustrative, not a current universal storage formula. New metrics, zero-valued rows, indexes and source retention change the footprint.
 
-You can control retention with the `WeeksToKeep` variable:
+Set **Automation account → Variables → `WeeksToKeep`** (default 52). This controls compiled profiling retention, **not** raw audit/prompt/billing retention:
 
-![WeeksToKeep variable](media/analytics-weekstokeep-variable.png)
 
 This variable is read by the `Weekly_Update` runbook. Increasing it later doesn't add the older weeks on its own: see [Rebuilding profiling data](Rebuilding%20Profiling%20Data).
 
@@ -61,7 +59,7 @@ There are some variables in the automation account:
 Variable|Type|Value|Description
 -|-|-|-
 SqlDatabase|String|database|Name of the analytics database
-SqlServer|String|server.database.windows.net|URL of the database server
+SqlServer|String|contosoanalytics.database.windows.net|Synthetic SQL server example
 WeeksToKeep|Integer|52|Retention in weeks of the analytics data. Data is cleaned every week
 
 ### Automation credentials
@@ -71,6 +69,8 @@ These are the credentials used by the runbooks to access the database.
 Name|Username|Password
 -|-|-
 SQLCredential|*sqladmin (default)*|*SQL password*
+
+That credential is for the **SQL-login path**. Entra-only deployments use the Automation account's managed identity and contained database access; do not create an empty `SQLCredential` that makes the runbook take the SQL-login branch. See [SQL authentication model](Security%20Model#microsoft-entra-id-for-azure-sql). Private deployments need the documented Hybrid Worker/network path.
 
 ## Reports deployment
 
@@ -83,19 +83,7 @@ Once the installation of the engine is completed follow these steps to set up th
 
 ### 1. Confirm data availability
 
-Open the Automation Account and click on the `Aggregation_Status` runbook.
-
-![analytics-status-runbook](media/analytics-status-runbook.png)
-
-Start it from the toolbar:
-
-![analytics-status-start](media/analytics-status-start.png)
-
-Wait for it to finish and review the Output tab:
-
-![analytics-status-output](media/analytics-status-output.png)
-
-If you see data in the dbo.* tables, you can move forward.
+Open **Automation account → Runbooks → Aggregation_Status → Start**, wait for completion and inspect **Output**. Confirm the required source `dbo` tables cover the weeks you intend to compile; a row count in some unrelated workload is not that proof.
 
 ### 2. Runbook schedules
 
@@ -105,11 +93,10 @@ Schedules are pre-created in the automation account; they just need linking to t
 
 The aggregation runbook `Weekly_Update` will run on the next Sunday. You can start it manually and wait for it to finish.
 
->Note: Sometimes the data to aggregate can be large and the runbook may timeout. Runbooks have a 3 hour maximum execution time. You can start the runbook and the work will continue where it stopped the last time.
+Azure Automation **cloud jobs** have a three-hour runtime limit; Hybrid Worker behavior differs. For a long rebuild use the [SQL rebuild procedure](Rebuilding%20Profiling%20Data#running-a-long-rebuild), verify trace failures and resume without deleting completed weeks again.
 
 Run again the `Aggregation_Status` runbook. If you see data in the profiling.* tables, you can move forward with the report.
 
-![analytics-status-output-full](media/analytics-status-output-full.png)
 
 ### 4. Connect and publish the reports
 
@@ -129,7 +116,7 @@ This report is intended for creating the tables in the Power BI service. This re
 
     >If you open the template from Power BI, the parameters dialog will not appear and you'll have to manually change them in the **Transform data** menu.
 
-1. Once the parameters are completed, Power BI will try to make the connection to the database server. At that moment a message will appear to authenticate the connection. In the new dialog, on the left, select database and then fill in the database user and password. The default user is sqladmin.
+1. Choose the database's actual authentication mode. SQL-login deployments use a privately configured login; Entra-only deployments need an authorised Entra contained user. Portal See PII does not grant that SQL connection. Do not reassign the server's single Entra administrator just to publish a report.
 1. Once authentication is completed, the report will load the data and, if everything goes well, the data will be shown in the report.
 1. On the toolbar click Publish. The workspaces to which the user has access will appear in the publishing dialog. Choose the appropriate workspace and publish the report. If the report has already been published before, it will ask for confirmation before overwriting.
 
@@ -159,12 +146,8 @@ Each week is compiled once and never revisited, so weeks compiled from incomplet
 
 ### Audit events
 
-For audit events to be crawled, the table dbo.OrgUrls must have at least one row. If you are not using SPO Advanced Analytics your table will be empty.
+`dbo.org_urls` scopes SharePoint/OneDrive audit locations. Current builds can import Copilot/Power Platform without any site row when those workloads are enabled; an empty scope does not require a placeholder URL.
 
 By default, **no audit feed is crawled** — every import is opt-in. `Audit.SharePoint` is subscribed only when the `ActivityLog` flag is on, and `Audit.General` (which carries Copilot and Power Platform) only when `Copilot` or `ImportPowerPlatform` is on. See [Configuration reference → What to import](Configuration%20Reference#what-to-import--importjobsettings).
 
-You can add a new row with any content to enable audit logging crawling:
-
-```SQL
-INSERT [dbo].[org_urls] ([url_base]) VALUES ('this-is-here-so-audit-data-can-be-imported');
-```
+For SharePoint collection, add the real intended roots privately with the appropriate `exact_match` setting. Do not insert dummy content merely to unblock another workload. See [manual URL scope](Manual%20Install%20Web%20Tracking%20and%20Config#configure-filtered-urls).

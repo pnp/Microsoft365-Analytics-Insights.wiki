@@ -2,6 +2,65 @@ Occasionally it’s necessary to update the solution to a new version; either to
 
 The new version can either be a stable build or a testing build if you need a fix more urgently.
 
+**On this page**
+
+- [Upcoming Framework release after Stable build 1850](#upcoming-framework-release-after-stable-build-1850)
+- [Installer upgrade](#installer-upgrade-method)
+- [Portal permissions](#portal-permissions-when-upgrading-to-stable-build-1846-or-later)
+- [Older Redis-based deployments](#upgrading-from-a-release-that-used-redis)
+- [Earlier, potentially expensive schema changes](#schema-change-considerations)
+
+## Upcoming Framework release after Stable build 1850
+
+**Not published yet.** The Framework changes are on `dev`; code `main` has not been merged and no new stable build number is assigned. Selecting **latest stable** today does not install the prospective features. Use a matching testing build only for a deliberate preview, or wait for the actual stable release and its notes.
+
+| Upgrade question | What changes from 1850 |
+|---|---|
+| Runtime | Still **Windows / .NET Framework 4.8**. SDK-style project maintenance is not a .NET 10 migration |
+| SQL | Three **purely additive** migrations below; existing tables/indexes are not rebuilt or backfilled by these migrations |
+| Saved installer JSON | **3.0.0 → 3.1.0** adds the Agent 365 import toggle; **3.1.0 → 3.2.0** adds optional Foundry fields. Old files load; re-saving stamps **3.2.0** |
+| Defaults | Agent 365 catalog import and Foundry provisioning are **off**. Provisioning a model does not enable prompt processing: a separate durable administrator opt-in is required |
+| Permissions | Administration and See PII stay independent. Bypassing a global report filter now needs **both**; Administration alone no longer bypasses it |
+| Optional services | [Agent 365](Agent%20365%20Package%20Catalog) needs its licence and `CopilotPackages.Read.All`; [prompt categories](Prompt%20Categories) need history consent, model access and durable opt-in; [billing consumption](Agent%20Costs%20Setup) needs a connected administrator |
+| Downtime | Plan a quiet window. Standard upgrades stop the site around schema work; the standalone website-deployment script also uses ARM stop/start. Additive DDL is brief but a schema lock can wait on readers/writers |
+
+### Exact migration and manual-script order
+
+Start from a database stamped through **`202610021200001_LicenceHistory`**. If older migrations are still pending, read their separate operational notes first.
+
+1. **`202610071200001_Agent365PackageCatalog`** — new empty catalog/import/element tables and their own indexes.
+2. **`202610071400001_CopilotTurnPairing`** — nullable `copilot_chats.conversation_id` (no default; metadata-only) plus the empty `copilot_chat_duplicates` table and its own indexes.
+3. **`202610080900001_AddPromptCategories`** — empty immutable taxonomy/classification tables.
+
+For a DBA upgrade, use each exact matching **`<migration-id>.manual.sql`** file, in this order. Each validates/stamps with its **immediate predecessor**, copies the same EF model snapshot, and safely applies/stamps or no-ops on rerun. Do not edit `__MigrationHistory` by hand or skip a predecessor.
+
+**Release downloads are a future publication step.** After `main` is merged and the actual GitHub release exists, the release maintainer must attach all three matching `.manual.sql` assets and verify they match the source. The ZIP build does not attach them automatically. They are not already downloadable assets of a new stable release.
+
+`Create DB.sql` is unchanged: these objects are **migration-owned**, not additions to that legacy bootstrap file. Do not recreate the database or rerun a create script over an existing installation.
+
+### Additive DDL timing, not whole-upgrade timing
+
+Planning estimates for an otherwise healthy, quiet database, **excluding lock waits**, downloads, deployment and any separate data repair:
+
+| Migration | 1M existing fact rows | 10M existing fact rows | 100M existing fact rows |
+|---|---|---|---|
+| Agent 365 catalog | About 1–5 seconds | About 1–5 seconds | About 1–5 seconds |
+| Copilot turn pairing | About 1–5 seconds | About 1–5 seconds | About 1–5 seconds |
+| Prompt categories | About 1–5 seconds | About 1–5 seconds | About 1–5 seconds |
+
+These are **size-independent metadata/empty-table estimates**, not measured production promises. There is **no existing-table index build, backfill or rewrite** in these three migrations. The nullable column needs a brief schema-modification lock; a long transaction can make that wait much longer than the DDL itself. Pause importers and report refreshes rather than assuming the lock cannot block. Older pending migrations and upgrade SQL repairs have their own costs.
+
+### Upgrade checklist
+
+1. Record the current build, applied migration IDs, effective config and report/retention settings. Confirm a backup/restore plan, and retain any baseline workbooks you need.
+2. Obtain **one matching build's** `ControlPanelApp.zip`, `Website.zip`, `Office365ActivityImporter.zip`, `AppInsightsImporter.zip` and, if used, `AITrackerInstaller.zip`. Do not mix stable/testing component versions.
+3. Schedule a quiet window. Pause both continuous WebJobs and scheduled reporting/profiling activity; account for App Service stop/start. The standard installer needs the documented Azure management grants. If using `Deploy-AppServiceContent.ps1` for website content, supply its resource-group/subscription target and **ARM read/stop/start rights**—a publish profile alone is insufficient.
+4. Load the existing configuration with the target installer, review defaults and optional Azure AI provisioning, and re-save it as schema **3.2.0**. Keep new services off unless their governance, licences, consent and cost/quota requirements are ready.
+5. Apply the target schema upgrade, or the matching manual-script chain, before letting new importers run. The standard schema upgrade also refreshes reporting/maintenance SQL extensions; manual migration scripts alone do not replace that step.
+6. Deploy the matching binaries/configuration. If ZIP extraction/deployment fails part-way, keep the maintenance window open and **rerun the same target build** after fixing the cause; a partial extraction is not success.
+7. Verify the final migration stamp, portal sign-in/app roles and **Administration → Service configuration / Service health**. Re-enable the WebJobs and wait for a completed cycle. An informational **billing connection required** state is expected until a delegated administrator is connected; it is not evidence of zero consumption.
+8. Re-enable report/profiling schedules after schema and imports are healthy. Check [known upgrade effects](Copilot#how-a-copilot-studio-agents-turns-are-counted): paired-turn counts and maker-testing exclusions can lower agent figures without adoption falling. Old credit estimates and discarded prompt text are not retroactively rebuilt.
+
 ## Installer Upgrade Method
 
 For stable builds, just follow the installation instructions again making sure that the "latest stable" release option is selected in the sources tab:
@@ -10,22 +69,19 @@ For stable builds, just follow the installation instructions again making sure t
 
 For testing/dev builds you need to download each component manually from the releases website, and then in the installer specify each file location:
 
-![Graphical user interface, text, application Description automatically generated](media/updating-the-solution-installer-upgrade-method-2.png)
 
-Make sure you don’t mismatch each file.
+Make sure every component comes from the **same build**. Back up first and pause the importers for the target release's maintenance window.
 
 Start the installation as before from the same configuration file + the above settings. The process will be as before:
 
-1. Create Azure resources where necessary (if this is an upgrade, it shouldn’t need to create anything new).
-2. Update the import web-jobs with the configured versions above.
-3. Upgrade the SQL schema with any new changes.
-    1. Most new versions don’t introduce schema changes, but some do.
-4. Save the configuration applied in the SQL database & enter SharePoint URLs installed to, to the "org_urls" table so activity imports work there too.
-5. Restart the app service.
+1. Download/extract the selected build and validate the target settings.
+2. Create/update configured Azure resources where needed. An opted-in new service may create resources; an ordinary binaries-only upgrade does not imply provisioning everything.
+3. Apply pending SQL migrations and extensions while importers cannot use a partial schema.
+4. Deploy matching website/WebJob content and configuration; record the applied config and SharePoint URL scope.
+5. Restart/verify the App Service and WebJobs. Website deployment has an intentional stop/start window; do not describe it as zero downtime.
 
 The output should look something like this:
 
-![Text Description automatically generated](media/updating-the-solution-installer-upgrade-method-3.png)
 
 **Important**: once done, verify the web-jobs are running as per the [Verify](Verify#verify-import-jobs-are-running) page. If a database schema change has been applied or is required, then you should double-check the new binaries are running correctly.
 
@@ -43,7 +99,7 @@ From Stable build 1846, the solution no longer uses Azure Cache for Redis / Azur
 
 ### What changes immediately
 
-- The installer no longer creates a cache, cache access policy, firewall rule, private endpoint or `privatelink.redis.*` private DNS zone, and no longer grants **Redis Cache Contributor**. Saved installer configuration schema moves from **2.6.0** to **3.0.0**. Older files still load; `RedisName` and `NetworkConfig.CustomEndpointNames.Redis` are ignored. The next time the installer saves the file, they are dropped and the file is stamped `"ConfigSchemaVersion": "3.0.0"`, as is the copy the installer records in the database. Re-open and re-save your configuration file after upgrading the installer.
+- The installer no longer creates a cache, cache access policy, firewall rule, private endpoint or `privatelink.redis.*` private DNS zone, and no longer grants **Redis Cache Contributor**. That change introduced schema **3.0.0** from 2.6.0. Older files load; `RedisName` and `NetworkConfig.CustomEndpointNames.Redis` are ignored and dropped on re-save. The file/database copy is stamped with the **saving installer's current schema**—3.0.0 for 1850, **3.2.0 for the upcoming release**.
 - The installer UI no longer asks for a cache name or cache private-endpoint name. The web app and WebJobs no longer read a `Redis` connection string. Installer upgrades remove that connection string from App Service because the full connection-string collection is rewritten.
 - The replacement state table is created automatically in the existing storage account named by the `Storage` connection string. If shared-key storage access is disabled, the runtime service principal must have **Storage Table Data Contributor** on the storage account. The installer already grants it; **Storage Blob Data Contributor** alone is not enough for tables.
 - Private deployments use the storage account's `table` private endpoint and `privatelink.table.core.windows.net` DNS zone, which the installer has created since **Stable build 1716**. If your private deployment was last installed with an earlier build, running the current installer for this upgrade adds them. No other new resource, role or network rule is needed.

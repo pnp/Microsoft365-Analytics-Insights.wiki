@@ -8,7 +8,7 @@ This step is part of [App registrations setup](App%20Registrations%20Setup). Con
 
 ## What the reply URL must be
 
-Register **one** Web redirect URI: the **root URL of your App Service, over HTTPS, with a trailing slash**:
+For ordinary sign-in, register the **root URL of your App Service, over HTTPS, with a trailing slash**:
 
 ```text
 https://<your-app-service-name>.azurewebsites.net/
@@ -20,6 +20,18 @@ A few things that commonly trip people up:
 - **HTTPS only.** App Service serves HTTPS by default — don't register an `http://` URL.
 - **Use your custom domain if you have one.** If users reach the site on a custom domain (for example `https://analytics.contoso.com/`), register that URL instead of — or in addition to — the `*.azurewebsites.net` one. It must match whatever you set as the `WebAppURL` app setting on the web app (see the [Configuration reference](Configuration%20Reference)).
 - **This one URL also covers sign-out.** The app uses the same root URL as its post-logout redirect, so you don't need a separate entry for signing out.
+
+### Optional billing callback in the upcoming release
+
+If enabling the [Copilot Studio billing connection](Agent%20Costs%20Setup#consumption-connect-the-billing-administrator), **also** register:
+
+```text
+https://contosoanalytics.azurewebsites.net/signin-agent-costs
+```
+
+This is a synthetic example. The server uses **`WebAppURL.TrimEnd('/') + "/signin-agent-costs"`**. Use **Web**, not SPA or mobile/desktop. Do not append a slash, hash route or query. Register the exact callback for each slot/custom domain/local instance; a hosted URI does not register a local port.
+
+Keep the root URI: the billing callback is separate from portal sign-in and does not replace it. It is not needed if the optional connection is unused.
 
 > **Where to find the URL.** If you're using the installer, it's shown in the configuration wizard:
 >
@@ -42,9 +54,8 @@ A few things that commonly trip people up:
 
 4. Under **Implicit grant and hybrid flows**, tick **ID tokens (used for implicit and hybrid flows)**.
 
-    The website signs in with the hybrid `code id_token` flow, so it receives the ID token directly from the sign-in redirect — that's why **ID tokens** must be enabled. Ticking **Access tokens** as well is harmless but not required: when the portal needs a Microsoft Graph token — only for the optional Teams deep analytics connection — it redeems an authorization code server-side.
+    The website uses hybrid `code id_token`, so **ID tokens** must be enabled. **Access tokens** is not required for the server-side code redemption used by optional Teams/billing connections.
 
-    ![Adding the app service as redirect URI](media/deployment-guidance-adding-the-app-service-as-redirect-uri.png)
 
 5. Click **Configure** (or **Save**) to store the changes.
 
@@ -52,7 +63,7 @@ If a **Web** platform already exists on the app registration, you don't need to 
 
 ## Multiple environments
 
-If you run more than one deployment against the same app registration (for example a test site and a production site), add **each** site's root URL as its own redirect URI under the same **Web** platform. Every entry must be the exact HTTPS root URL with a trailing slash.
+If several deployments share a runtime registration, add each exact root URI and, where used, its separate `/signin-agent-costs` callback under **Web**. Root URIs have a trailing slash; billing callbacks do not. Role assignments and delegated consent are also shared by that registration.
 
 ## Verify
 

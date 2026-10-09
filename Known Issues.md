@@ -69,7 +69,6 @@ user account:
 
     This should show you the consent form:
 
-    ![Text Description automatically generated](media/known-issues-aadsts65001-the-user-or-administrator-has-not-consented-to-u.png)
 
     Consent for all the organization too is possible. Ensure you can at least consent
     for yourself.
@@ -111,7 +110,6 @@ This should significantly speed up the migration time.
 You can perform the migration in the installer application manually. You need the
 connection-string first – get this from the app service configuration:
 
-![Graphical user interface, application Description automatically generated](media/known-issues-database-schema-migration-errors.png)
 
 Open the control-panel application and select this option:
 
@@ -120,7 +118,6 @@ Open the control-panel application and select this option:
 From this form you can copy your connection string in, accept the warning, and upgrade
 manually:
 
-![Graphical user interface, text, application, email Description automatically generated](media/known-issues-database-schema-migration-errors-3.png)
 
 The migration can take several hours if the database is an old schema & very large.
 Unfortunately, due to Entity Framework limitations there’s little reporting possible
@@ -153,32 +150,17 @@ If no new users or user changes have arrived for weeks and the logs show a `Requ
 
 App Service content is deployed through the SCM/Kudu endpoint over HTTPS. If this stage fails, check outbound HTTPS/proxy access to `https://<app-name>.scm.azurewebsites.net` and any App Service SCM access restrictions.
 
-If the App Service was only partially configured, you can delete it and let the installer recreate it on the next run. The App Service is a compute container and holds no irreplaceable analytics data.
+Do not delete/recreate the App Service as the first remedy. Although reporting facts are in SQL, the site carries configuration, identities, role grants, networking, callbacks and deployment state that would need repair. Inspect SCM/ARM errors and rerun the matching build after resolving them. The upcoming standalone [deployment script](Manual%20Install%20Deploy%20Binaries#standalone-content-deployment-script) needs ARM read/stop/start rights as well as a publishing path.
 
 ## Products/Licenses show internal names instead of friendly names
 
-The products and licenses information stored internally in the solution needs to be
-updated from time to time. This update is done when the solution gets updated, but
-the information that is stored in the database does not get updated with it. In order
-to update them the database information regarding licenses must be cleared and a
-full sync of the users needs to be completed.
+Current releases update friendly-name mappings when user/licence import completes, matching by SKU part number and preserving assignments/history.
 
-> ⚠️ **From the next stable release after build 1846, let a user import complete before you clear anything.** That release records licence history, and it moves a renamed licence type's assignments, and their history, to the new name by itself, matched by SKU part number. Clearing the tables as below breaks that history: the next refresh records every assignment as ending and a new one starting, as if everyone had lost and regained every licence. See [Database schema → Licence history](Database%20Schema#licence-history).
+1. Upgrade the mapping data with the matching solution build and let a user import complete.
+2. If the directory checkpoint is stale, use **Administration → User import → Clear checkpoint** to force a full read; this does not erase assignments.
+3. If a name remains unmapped, keep SKU/mapping evidence privately and investigate the mapping/import outcome.
 
-1. Clear the licenses information.
-    Run the following statement in the database.
-
-    ```sql
-    TRUNCATE TABLE dbo.user_license_type_lookups
-    DELETE FROM dbo.license_types
-    ```
-
-1. Force a full sync of the users.
-
-    Use **Administration → User import → Clear checkpoint**, or delete `UserImport` / `UserDeltaCode-<tenant-id>-v2` from the `AnalyticsState` table in the solution storage account.
-
-The next time the web job runs, all the licensing information will be downloaded again
-and it should be updated in the database.
+**Do not truncate/delete licence lookup/type tables as a routine rename fix.** That older advice can break recorded licence history, falsely end/restart assignments, or fail on current references. See [Licence history](Database%20Schema#licence-history).
 
 ## Daily `GraphHttp 400` exceptions for `getMicrosoft365CopilotCoworkUsageUserDetail`
 

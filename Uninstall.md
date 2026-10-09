@@ -6,6 +6,8 @@ There is no fully automatic uninstallation process. Remove the solution in the o
 
 ## 1. Stop the importers
 
+If keeping resources, disconnect optional delegated billing/Teams connections and disable prompt processing through the authorised portal first. Stopping importers halts future work, not requests already submitted to an AI service or historical records.
+
 Stop the App Service (or at least its web-jobs) so no further data is imported while you tear things down. You can do this from the App Service in the Azure portal, or simply delete the resource group in step 3.
 
 ## 2. Remove the SharePoint web components
@@ -24,11 +26,12 @@ Only needed if you deployed the SharePoint web-tracking / SPFx components.
 
 * Uninstall the SPFx solution from the tenant App Catalog (this step is not automated):
 
-  ![Graphical user interface, application Description automatically generated](media/uninstallspfx.png)
 
 ## 3. Delete the Azure resources
 
-The installer creates everything in a single resource group. Deleting that resource group removes all of the solution's Azure resources in one step: App Service, SQL Server & database, Service Bus, Key Vault, Storage, Application Insights, Log Analytics, the Automation account, and Cognitive Services (where deployed). It also removes the Azure RBAC role assignments that were granted on the group.
+Delete a group only if **dedicated to this solution**. A shared group may contain services that must remain; remove only reviewed solution resources instead, and preserve shared/bring-your-own AI backends and their other consumers.
+
+Dedicated-group removal destroys the SQL data and Storage state/credentials (`AnalyticsState`), as well as hosting, monitoring, Automation and opted-in services. Protect/retain or erase backups according to policy: removing portal roles is not deletion of SQL/Storage copies.
 
 Delete the resource group from the Azure portal (or `az group delete -n <resource-group>`).
 

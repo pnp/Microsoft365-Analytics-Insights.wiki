@@ -12,6 +12,8 @@ Microsoft 365 Advanced Analytics is an open-source engine that continuously coll
 
 Microsoft's own Copilot reporting tells you how many people were "active". This solution tells you *who*, *in which apps and agents*, *against which files*, *at what cost* — and keeps the history for as long as you want it.
 
+Read cost/value sources separately: audit credit estimates are **not a bill**, billed consumption needs its own import, and Copilot Adoption's time forecasts are **modelled hours, never currency or measured productivity**. Your retention policy determines which history remains available.
+
 [![The Copilot Adoption overview in the portal](media/copilot-adoption-adoption-top.png)](Copilot%20Adoption%20User%20Guide)
 
 <sub>The Copilot Adoption overview, captured from a demo deployment populated with generated data — the names and figures are fictional.</sub>
@@ -22,6 +24,10 @@ Microsoft's own Copilot reporting tells you how many people were "active". This 
 | **[Copilot Adoption Tool](Copilot%20Adoption%20Tool)** | The portal area that answers the two spending questions: who is paying for a licence they don't use, and who would benefit from one they don't have. Grades engagement 0–100, counts *unlicensed* Copilot Chat use as proven demand, and exports the lot with department, manager and job title. |
 | **[Copilot Adoption – User Guide](Copilot%20Adoption%20User%20Guide)** | How to actually run a licence-reclaim review, plan an enablement programme, and prove it worked. |
 | **[Agent costs](Agent%20Costs)** | What your **Copilot Studio agents** cost in Copilot Credits, and what agent workloads cost in **Azure** — per agent, per day, and (where Microsoft reports it) per person. |
+| **[Agent 365 package catalog](Agent%20365%20Package%20Catalog)** | Upcoming optional inventory/aggregate metrics, including explicit Never used versus Usage not reported; not billed usage. |
+| **[Prompt categories](Prompt%20Categories)** | Upcoming optional, governed prompt-only taxonomy enrichment; durable administrator opt-in, bounded model calls and no O*NET/accuracy claim. |
+
+> **Upcoming release, not a published build:** the Framework release after Stable build 1850 adds manager/team comparison, agent breadth/reach and fixed-horizon growth, Microsoft's tenant prompt line, configurable score weights/bands, leadership comparison and recursive workbook comparisons. Start with the [updated user walkthrough](Copilot%20Adoption%20User%20Guide#using-the-upcoming-release-additions) and [upgrade checklist](Updating%20the%20solution#upcoming-framework-release-after-stable-build-1850). The runtime remains .NET Framework 4.8; code `main` has not yet been merged.
 
 > **Permissions and timing.** Copilot collection is switched on with the **`Copilot`** flag in `ImportJobSettings` (off by default), which subscribes the importer to the `Audit.General` audit feed. It needs **no extra Entra consent** — it rides the same `ActivityFeed.Read` grant as the standard activity import, and so does [DLP impact](Copilot#dlp-impact-on-copilot). Expect a **2–3 day delay** between an interaction and its audit event appearing. The other optional Copilot feeds — [usage reports](Copilot#copilot-usage-reports), [prompt history](Copilot#copilot-ai-interaction-history-prompt-history) and [agent costs](Agent%20Costs) — each need their own grant, and meeting enrichment additionally needs a [Teams application access policy](Copilot#meeting-enrichment-also-needs-a-teams-application-access-policy). Full list: [required permissions](Copilot#required-permissions).
 

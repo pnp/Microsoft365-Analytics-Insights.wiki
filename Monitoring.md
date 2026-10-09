@@ -4,13 +4,11 @@ By default, the resources are created with minimal level performance tiers to av
 
 Example of an under-scaled database:
 
-![A screenshot of a computer Description automatically generated](media/monitoring-.png)
 
 In this case we would recommend upscaling the database to the next performance tier.
 
 Another KPI to monitor: the app service plan CPU & memory percentage.
 
-![A screenshot of a computer Description automatically generated](media/monitoring--2.png)
 
 If you see CPU at 90-100% constantly, you may need to upscale the app-service.
 
@@ -85,7 +83,6 @@ customEvents
 
 All system logging is also registered in the Application Insights instance created for web-tracking.
 
-![A screenshot of a computer Description automatically generated](media/monitoring-monitor-system-messages-in-application-insights.png)
 
 ### Example Log Analytics Queries
 
@@ -204,7 +201,6 @@ traces
 
 If you want to see where an error may be logged but are unsure where, you can query for all exceptions being logged to get a start:
 
-![Graphical user interface, text, application, email Description automatically generated](media/monitoring-general-exception-searching.png)
 
 This gives you a good idea of what may be causing problems, although be careful; some exceptions are normal to see, depending on the circumstances.
 
@@ -214,13 +210,11 @@ For example, if audit data is loaded for external users then those users won’t
 
 If Application Insights does not show data for some reason, web-jobs also log files to the standard web-job logs on the app-service:
 
-![A screenshot of a computer Description automatically generated](media/monitoring-web-job-log-files.png)
 
 In Kudu, the app-service logs are available, including any output from either web-job.
 
 Navigate to `C:\home\data\jobs\continuous` + name of web-job, to see the file-system log.
 
-![A screenshot of a computer Description automatically generated](media/monitoring-web-job-log-files-2.png)
 
 You can edit the file directly to see the contents or download to your local computer.
 

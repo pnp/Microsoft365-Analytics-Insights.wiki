@@ -2,6 +2,8 @@
 
 This release includes two database migrations that restore the long-missing index and foreign key on `audit_events.operation_id`. They run automatically as part of the normal solution upgrade and are designed to be safe on customer databases with very large `audit_events` tables (100M+ rows), but on large tables the upgrade can take a long time. **Read this page before you run the upgrade.**
 
+> **Historical upgrade note**, not a new migration in the upcoming release after 1850. The [new three-migration chain](Updating%20the%20solution#exact-migration-and-manual-script-order) is purely additive; do not use the large-table scan estimates here for that DDL.
+
 The same information is intended for operators / admins with some technical background but who aren't SQL specialists.
 
 ---
@@ -109,7 +111,21 @@ What to do with the numbers:
 
 - **`audit_events` estimated_row_count** → pick the corresponding row in §3 (if you self-host SQL on a VM) or §4 (if you're on Azure SQL DB).
 - **`orphan_operation_id_rows`** → roughly proportional to the orphan-cleanup time. In the benchmark ~3% of rows were orphans and the cleanup took only seconds; if yours is ≪ 10% you can mostly ignore this step in the timing.
-- **`fk_already_present` and `index_already_present`** → if both are `1`, the migration will detect this and exit in seconds. No action needed.
+- **`fk_already_present` and `index_already_present`** → existing relationships/indexes can make this migration skip work, but **presence alone is not a health check**. The FK migration leaves an already-existing relationship in place even if it is legacy-named, disabled or untrusted. Inspect its column mapping, `is_disabled` and `is_not_trusted`; do not assume it was revalidated.
+
+For the existing relationship, inspect the actual name/status rather than only the canonical benchmark name:
+
+```sql
+SELECT fk.name, fk.is_disabled, fk.is_not_trusted
+FROM sys.foreign_keys AS fk
+JOIN sys.foreign_key_columns AS c ON c.constraint_object_id = fk.object_id
+WHERE fk.parent_object_id = OBJECT_ID('dbo.audit_events')
+  AND fk.referenced_object_id = OBJECT_ID('dbo.event_operations')
+  AND COL_NAME(c.parent_object_id, c.parent_column_id) = 'operation_id'
+  AND COL_NAME(c.referenced_object_id, c.referenced_column_id) = 'id';
+```
+
+An existing disabled/untrusted constraint needs a DBA-reviewed repair/validation plan; this presence-short-circuit is not automatic approval to trust the data.
 
 ---
 

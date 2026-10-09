@@ -7,10 +7,14 @@ Contents:
 * [Message tracing](#message-tracing): capturing exactly what the APIs returned
 * [Teams, Calls, Events Data Issues](#teams-calls-events-data-issues)
 * [User Data Issues](#user-data-issues)
+* [Misc errors and schema/authentication problems](#misc-errors)
+* [Enabling/disabling imports](#enablingdisabling-imports)
 * [Network Restrictions for App Service HTTPS Deployment and SQL](#network-restrictions-for-app-service-https-deployment-and-sql)
 * [Storage firewall blocks the importer (`403 AuthorizationFailure`)](#storage-firewall-blocks-the-importer-403-authorizationfailure)
 * [Power BI Refresh Troubleshooting](#power-bi-refresh-troubleshooting)
+* [SharePoint installer sign-in](#sharepoint-install-sign-in-errors)
 * [Unexpected SharePoint Page Properties](#unexpected-sharepoint-page-properties)
+* [Upcoming optional-feature symptoms](#upcoming-optional-feature-symptoms)
 
 ## General Troubleshooting
 
@@ -19,7 +23,7 @@ Troubleshooting the system involves two steps:
 1. Figure out which imports are working/not-working by detecting a "finished" event for each one.
 2. For each import not finishing, what logs & errors are generated for it?
 
-For step 2, the process is to disable everything except that failing import to get a clean set of traces and logs for when is fails.
+For step 2, start with the named section's logs and status. Temporarily isolating one import can help in an approved maintenance/test window, but record the old settings and restore them: it interrupts unrelated collection and can create coverage gaps.
 
 There are several import flows in the system involved in any given import cycle:
 
@@ -34,26 +38,25 @@ There are several import flows in the system involved in any given import cycle:
 
 Each channel will report when it is successfully finished importing with a "FinishedSectionImport" custom event name in Application Insights, along with how long it took. When the importer has finished a whole cycle is a "FinishedImportCycle" event is logged; also with the total time taken.
 
-![Graphical user interface, text, application Description automatically generated](media/troubleshooting-general-troubleshooting.png)
 
-Here we can see import cycles per process, and in each cycle the sections being confirmed as completed.
-
-On a healthy environment, with all imports enabled you will see (in no particular order):
+A successful section emits `FinishedSectionImport`; a full job lap emits `FinishedImportCycle`. Expect events only for enabled work, at its cadence—not every section on every cycle:
 
 * FinishedSectionImport - Hits import
   * FinishedImportCycle – **AppInsightsImporter**
-* FinishedSectionImport - User Teams apps refresh
 * FinishedSectionImport - Usage reports
 * FinishedSectionImport - Teams import
 * FinishedSectionImport - Audit events
 * FinishedSectionImport - User metadata refresh
-* FinishedSectionImport - User Teams apps refresh
   * FinishedImportCycle - **Office365ActivityImporter**
 
-Check you can see these messages with this query in Application Insights:
+**User Teams apps refresh is retired**, not a missing healthy-job requirement. Optional Copilot/billing/catalog flows also have their own outcome/status records; inspect those rather than assuming a generic section completion proves their data is complete.
+
+Check events in Application Insights:
 
 ```kql
-customEvents | where name == "FinishedSectionImport" or name == "FinishedImportCycle"
+customEvents
+| where timestamp > ago(24h)
+| where name in ("FinishedSectionImport", "FinishedImportCycle")
 ```
 
 This will give you all section finished events from both importer jobs. If you just want the activity imports, run this:
@@ -199,7 +202,6 @@ If call records aren’t being imported into SQL, you need to:
   * Go-to the app-service webpage.
   * Click the "test webhook with validation POST" link to simulate a web-hook call.
 
-![A screenshot of a computer Description automatically generated](media/troubleshooting-no-calls-data-in-database.png)
 
 * Verify the subscription for Graph calls is created.
   * In Application Insights, log analytics: run this query:
@@ -240,24 +242,13 @@ Check webjobs are running and any exceptions in Application Insights.
 
 #### "Office365ActivityImporter" Web-Job Restarts
 
-Also seen in logs: "FATAL ERROR: No org URLs found in database!".
-Make sure there is at least one record in the "orgs_urls" table
+**Older builds** could abort with `FATAL ERROR: No org URLs found in database!`. Current builds continue non-SharePoint workloads when **`dbo.org_urls`** is empty and treat SharePoint/OneDrive audit data as out of scope.
 
-![A computer screen shot of a computer screen Description automatically generated](media/troubleshooting-office365activityimporter-web-job-restarts.png)
-
-Without anything here, all activity would be imported, so if the table is empty then the web-job aborts execution & hence this error.
+For missing SharePoint activity, configure the genuine intended site roots and `exact_match` behavior; do not insert a dummy row merely to get Copilot/Power Platform to run. See [URL scope](Manual%20Install%20Web%20Tracking%20and%20Config#configure-filtered-urls).
 
 ### No Logging in Application Insights
 
-If you see no data in Application Insights for any of the importer web-jobs like this:
-
-![A screenshot of a computer Description automatically generated](media/troubleshooting-no-logging-in-application-insights.png)
-
-You need to check the app-service logs to figure out why.
-
-![A screenshot of a computer Description automatically generated](media/troubleshooting-no-logging-in-application-insights-2.png)
-
-In this case, we’ve updated the system without migrating the database correctly to the new schema, so the data-layer (entity framework) can’t initialise the database correctly & crashes.
+If importer telemetry is absent, inspect its WebJob log under `C:\home\data\jobs\continuous` and its configured Application Insights connection. A model/schema mismatch can prevent startup before logging initialises, but absent telemetry alone does not establish that cause. Verify the matching build's schema and the first exception.
 
 ## User Data Issues
 
@@ -373,7 +364,6 @@ If you want to forcibly update a database to the same data-model as the installe
 
 This window will perform the same operation as the proxy install, but in this installer instance.
 
-![A screenshot of a computer Description automatically generated](media/troubleshooting-forcing-schema-updates-2.png)
 
 >**Important**: only do this if you are absolutely certain the installer you are running is the right build.
 
@@ -503,11 +493,9 @@ Why this happens isn’t clear, but when creating a Power BI report from a templ
 
 To fix this click the "transform data" button in Power BI desktop:
 
-![A screenshot of a computer Description automatically generated with medium confidence](media/transformdata.png)
 
 Once there, find any table that’s showing a yellow exclamation point. Click "edit settings" which will open a browser to the SQL objects in the database (tables & views).
 
-![Graphical user interface, application Description automatically generated](media/editreportschema.png)
 
 Select the view that’s got the same name and click "OK". You’ll have to close & apply the changes but hopefully the data refresh will now work.
 
@@ -562,8 +550,23 @@ Modern pages are unaffected — they are tracked by the SPFx extension, which do
 
 If you're not seeing the properties you're expecting for pages in SP and you've verified the page has been refreshed with the [notes](Product%20Notes#page-metadata-updates), the next step is to check the API call the tracking JS makes to read page properties.
 
-![Page Properties API Call](media/page_props_apicall.jpg)
 
 These are the fields that'll be sent to update for the page in question. Verify the field you're expecting is in this list.
 
-If you can't see this request when you visit the page, you're expecting to see the field on, you should clear the "AITrackerPagesMetadataUploaded" cookie (see [product notes](Product%20Notes#page-metadata-updates)).
+If the expected metadata request is absent, first confirm the tracker is loaded, then review/clear **`AITrackerPagesMetadataUploaded` local storage** for that site origin and revisit (see [Product notes](Product%20Notes#page-metadata-updates)).
+
+`AITrackerPagesMetadataUploaded` is **browser local storage**, not a cookie. Clear that entry under Developer Tools → Application/Storage → Local storage for the site's origin, then revisit after verifying the tracker is loaded. Do not share the raw property response: it can contain site URLs, IDs, page content and user-authored values.
+
+## Upcoming optional-feature symptoms
+
+| Symptom | Check/remedy |
+|---|---|
+| Copilot Adoption returns `copilotAdoptionSettingsUnavailable` / 503 | Check `Storage`, Table DNS/network and runtime permissions. The report refuses unreadable settings; do not bypass it with different/default scores |
+| Admin cannot switch a global filter off | Both **Administration and See PII** are now required; an old bypass cookie does not grant either |
+| Entire licence workload is **Unknown** | Use [coverage diagnostics](Licence%20Activity#diagnosing-an-entire-service-shown-as-unknown), not a zero-usage interpretation |
+| Billing says connection required/reconnect needed | Follow [delegated connection setup](Agent%20Costs%20Setup#consumption-connect-the-billing-administrator), exact callback/consent/account/Table checks |
+| Prompt-category report is empty | Verify history import, durable opt-in/backend, immutable selected version, caps/failures and **ten distinct people per group**. Audit is not the text source; old discarded prompts are not automatically recategorised |
+| Leadership is pending/stale/suppressed | Keep the importer running, check cached status, current direct membership and the small cohort/complement floor; See PII does not waive suppression |
+| Catalog reports failed / usage not reported | Check Agent 365 licence, `CopilotPackages.Read.All` consent/global cloud and last completed snapshot; missing metrics are not zero/billing |
+
+For deployment failures, distinguish SCM transport/authentication from the standalone script's required **ARM read/stop/start** rights and explicit resource-group/subscription target. A profile can upload but cannot by itself perform those management operations; rerun partial extraction with the same build after resolving the cause.
