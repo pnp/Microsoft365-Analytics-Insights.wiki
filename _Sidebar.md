@@ -64,7 +64,7 @@
 ### Reference
 * [Configuration reference](Configuration%20Reference)
 * [Database schema](Database%20Schema)
-* [Synthetic demo data](Synthetic%20demo%20data)
+* [Synthetic demo data](Copilot%20Adoption%20Tool#8-demo-and-test-data)
 * [Product notes](Product%20Notes)
 
 ### Project

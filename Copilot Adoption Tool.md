@@ -840,6 +840,8 @@ Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot das
 
 **The good news:** most of the raw signal is already imported and simply not surfaced.
 
+**Status of the older ideas below.** This is an ideas archive, not a promise that every item ships in this release. Model/plugin mix and labelled-resource share are now surfaced on the upcoming [DLP governance section](Copilot#copilot-governance-signals). Actual attributed credits have their own [Agent costs](Agent%20Costs) view; automatic reconciliation with audit estimates is not established. Currency-based ideas would change the tool's current **hours-only** contract and need a separate product decision.
+
 ### Tier 1 — high value, data already captured
 
 | # | Feature | Why it matters | Data |
@@ -853,13 +855,13 @@ Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot das
 
 ### Tier 2 — valuable, heavier or needs a new import
 
-- **Actual credit consumption** imported to reconcile against our estimate.
+- **Actual credit consumption:** available separately through [Agent costs](Agent%20Costs), with delegated consumption in the upcoming release. A billed agent's identifier is not automatically matched to its audit identifier, so this is not an implemented estimate-versus-bill reconciliation.
 - **Deterministic "hours saved"** — an admin-configurable, action-weighted model (meeting summary = meeting length, drafting = *n* minutes) where every number traces to a count times a shown rate. Deliberately formula-based, which is a selling point against black-box narrative tooling. *Largely delivered* for people who already hold a licence, as time already saved by seat holders (§3.6). Still open: crediting a meeting by its real length, which needs meeting duration in the import.
 - **Before/after adopters vs matched non-adopters** — a difference-in-differences view of workload behaviour, like Viva's Business Impact Report but from data we already hold. Needs licence-assignment dates, which the user import records from the next stable release after build 1846 ([Database schema → Licence history](Database%20Schema#licence-history)), so it can only cover people licensed after that.
 - **Time-to-first-value and time-to-habit by onboarding cohort.**
-- **Agent depth** — per-agent credit consumption and adoption curve on top of the existing Keep/Review/Retire inventory.
+- **Agent depth:** the upcoming usage-based breadth, depth, builders, reach and growth measures are described in §3.9 and the Agents section. Do not interpret them as billed credits or a proven billed/audit identity join.
 - **Shadow / third-party AI usage** — the "paying twice for AI" signal. Our importer currently handles `CopilotInteraction` only; `ConnectedAIAppInteraction` / `AIAppInteraction` are separate ingestible operations.
-- **Structured survey / NPS ingestion** for sentiment — structured input only, never generative text (see below).
+- **Survey comparison guidance** — compare approved, aggregated employee-survey results with the adoption workbook outside the product; see [Pairing usage with an employee survey](Copilot%20Adoption%20User%20Guide#pairing-usage-with-an-employee-survey). Survey ingestion and individual-response linkage are not part of this feature.
 
 ### Deliberately rejected
 
@@ -875,7 +877,7 @@ Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot das
 
 ### Measured at scale
 
-Benchmarked on a synthetic **200,000-user tenant** — 60,000 Copilot licences, 34,000 of them with activity, **12,000,000 interactions over 365 days** — against the real `LicensedUsersSql`, with `SET STATISTICS IO/TIME`, medians of three runs discarding the cold run. Never against a customer database.
+Historical engineering benchmark on a synthetic **200,000-user tenant** — 60,000 Copilot licences, 34,000 with activity, **12,000,000 interactions over 365 days** — against `LicensedUsersSql`, with `SET STATISTICS IO/TIME`, medians of three runs discarding the cold run. Never against a customer database. The **365-day row is an engineering test, not a selectable portal period**: the portal supports rolling 7/28/90/180 days and past ranges of 7–180 days.
 
 The finding was not what the earlier audit assumed. The fact scan was cheap; **the cost was asking for three `COUNT(DISTINCT ...)` in one `GROUP BY`**. SQL Server streams a *single* distinct aggregate cheaply, but two or more force it to fan the input out through a spool and process each distinct separately — and that spool was most of the query. It also pushed the query past the 90-second command timeout, so on a large tenant the report **degraded to a warning rather than merely being slow**.
 
@@ -892,7 +894,7 @@ Correctness was gated before performance: old and new aggregates were run side b
 
 `LicensedUsersQuery_NeverAsksForSeveralDistinctCountsInOneGrouping` pins the shape, because re-introducing it is an innocent-looking edit whose damage only appears on a tenant nobody tests against.
 
-**Still to measure:** `AgentUsageSql`, `UnlicensedUsageRowsSql` and `WeeklyAdoptionTrendSql` use the same multiple-distinct shape. They group far more coarsely — per agent, per week — so the blow-up should be smaller, but they have not been measured and the same technique applies. The 365-day window, while no longer failing, is still slow at this scale and is the case rollups would address.
+These query timings are not full API acceptance results or a guarantee for a particular SQL tier. In particular, the 135-second engineering result exceeds the usual 90-second per-query budget; it must not be described as a successful selectable 365-day report. Wider-history rollups and other query-shape work remain separate engineering decisions.
 
 ---
 

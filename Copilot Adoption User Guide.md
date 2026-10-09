@@ -10,6 +10,8 @@ How to use the **Copilot Adoption** area of the admin site to decide who should 
 
 **Where to find it:** the portal splits into **Insights** and **Administration**. Copilot Adoption is the third item under Insights.
 
+The current tabs are **Executive view**, **Analyst view**, **Licensed users**, **Unlicensed usage**, **Agents**, **Cowork**, **Licence opportunities** and **How this is calculated**. Licensed users is hidden without See PII; other tabs retain their aggregates and hide named lists where required. Older screenshots call the detailed overview **Overview** and show fewer tabs.
+
 ![The portal, with Copilot Adoption in the Insights navigation](media/copilot-adoption-portal-landing.png)
 
 ---
@@ -21,7 +23,9 @@ How to use the **Copilot Adoption** area of the admin site to decide who should 
 - [Your first fifteen minutes](#your-first-fifteen-minutes)
 - [Choosing the reporting period](#choosing-the-reporting-period)
 - [The tabs](#the-tabs)
+- [Using the upcoming release additions](#using-the-upcoming-release-additions)
 - [Three things people actually use it for](#three-things-people-actually-use-it-for)
+- [Pairing usage with an employee survey](#pairing-usage-with-an-employee-survey)
 - [Reading the charts](#reading-the-charts)
 - [The Excel report](#the-excel-report)
 - [Changing the score weights and adoption levels](#changing-the-score-weights-and-adoption-levels)
@@ -42,7 +46,7 @@ Everything on the page serves one of those, or justifies a number that does.
 
 **It is not** a general Copilot usage report. If you want prompt volumes, key phrases, sentiment or agent chatter for their own sake, that lives in **Reports → Copilot**.
 
-**It does not rank named individuals against each other.** Every per-user list exists to judge whether a *licence* is well placed, which is why the default sort is least-engaged first.
+**It is not an employee-performance score.** Use named lists only for authorised licence or enablement reviews. A usage count, engagement score or modelled hour is not evidence of an individual's productivity or the quality of their work.
 
 ---
 
@@ -69,12 +73,12 @@ If an import is missing the page still works — it tells you what it could not 
 
 ## Your first fifteen minutes
 
-The period selector and the **Excel report** button sit top right; the six tabs and the headline cards are directly below them, followed by the first section, *Where you stand*. (The example below is showing a 90-day window.)
+The period selector and **Excel report** button sit top right. Start with **Executive view** for the summary and **Analyst view** for the detailed charts and SQL. The older screenshot below shows a 90-day window and the previous tab layout.
 
 ![The Copilot Adoption page: period selector, Excel report button, tab strip, headline cards and the Where you stand gauges](media/copilot-adoption-adoption-top.png)
 
-1. Open **Copilot Adoption**. Leave the period on **Last 28 days** — it matches Microsoft's own reporting month, so your numbers will line up with theirs.
-2. Read the **red and amber headline cards**. *Reclaimable licences* is the money. *Habitual users* is whether the programme is working.
+1. Open **Copilot Adoption → Executive view**. Start with **Last 28 days**, but read the dates and source warnings: matching a period length does **not** make audit interactions equal Microsoft's prompts or align their refresh dates.
+2. Read the cards labelled **Reclaimable licences** and **Habitual users**. They describe seats and engagement, not currency or measured productivity; do not rely on colour alone.
 3. Look at the two **gauges**. If adoption is high but habit is low, everybody opened Copilot once and stopped — a very common and very expensive pattern.
 4. Scroll to the **adoption funnel** and find the biggest single drop. That is where your effort goes.
 5. Open the **Enablement plan** card. It tells you how many people need each kind of intervention.
@@ -144,9 +148,9 @@ In practice, a period before the upgrade shows adoption among roughly the seat h
 
 ## The tabs
 
-### Overview
+### Executive view and Analyst view
 
-The executive view, in four numbered sections. They follow the order the questions get asked in.
+**Executive view** is the concise summary for a licence/enablement discussion. **Analyst view** contains the detailed evidence, information buttons, SQL popovers and breakdowns described below. The older Overview screenshots illustrate those chart types, not the current navigation.
 
 **1. Where you stand**
 - **Headline cards** — licences, adoption, habit, reclaimable licences, engagement, unlicensed use, recommended candidates.
@@ -244,7 +248,7 @@ The Outlook and document credits are Microsoft's own Copilot assisted-hours cred
 
 ### Unlicensed usage
 
-People using Copilot Chat with no licence, treated as a population in their own right. Microsoft's own reporting cannot see these people at all. Anyone in the **Frequent** or **Daily** tile has built a Copilot habit with no licence, no training and no prompting — the strongest licence case you have.
+People using Copilot Chat without a Microsoft 365 Copilot seat are a population in their own right. Microsoft's licensed-user report does not cover them. **Frequent** or **Daily** use is observed demand worth investigating; it does not tell you whether they were trained, encouraged to use it, or need every capability of a paid licence.
 
 ![Habit formation without a licence, using the same buckets as the licensed population](media/copilot-adoption-unlicensed-01-habit-formation-without-a-licence.png)
 
@@ -286,6 +290,16 @@ Unlicensed users ranked by how strong the case for a licence is, each with a wri
 
 ![The Justification column, revealed by scrolling the table to the right](media/copilot-adoption-opportunities-justification.png)
 
+### Cowork
+
+Read **observed use** separately from **predicted readiness**. Cowork use comes from audit interactions, not a count of tasks or autonomous runs. Readiness combines current engagement and workload evidence; a predicted candidate has not thereby been observed using Cowork.
+
+The tab's **Time saved**, readiness/rollout sections and aggregate figures are available without named people. **People to enable** and its CSV require See PII and a rolling period. If exporting a spending-policy list, retain existing approved users and review the reasons; the analytics tool does not change the policy or license anyone.
+
+The Cowork and licence forecasts are **modelled ranges of hours** with visible assumptions. Reader-entered assumptions stay in the browser tab and are carried into that reader's workbook; they are not tenant settings. The two forecasts and the seat-holder estimate must **never be added together**.
+
+**Upcoming correction:** the capacity block and any attributed credit rows on this tab are **Copilot Studio credit data**, not Cowork funding, usage, spending-policy headroom or a Cowork bill. Review actual Cowork billing in **Microsoft 365 admin center → Copilot → Cost Management**. See [Agent costs](Agent%20Costs#microsoft-cowork) for Azure's separate pay-as-you-go limitations.
+
 ### How this is calculated
 
 Every formula, with worked examples and the full list of SKUs that were and were not counted as Copilot licences. Send sceptics here.
@@ -294,6 +308,25 @@ Each method is its own expandable section. Below, *How the engagement score is c
 
 ![How this is calculated, with the engagement score section expanded to show its formula and a worked example](media/copilot-adoption-tab-method.png)
 
+## Using the upcoming release additions
+
+These additions require the **upcoming Framework release**, not Stable build 1850. Follow [Updating the solution](Updating%20the%20solution) first.
+
+| Find it | What to do | Do not conclude |
+|---|---|---|
+| **Executive / Analyst view — Microsoft's prompt line** | Read Microsoft's prompt count, average, report date/version and period alongside—not inside—the audit totals | A prompt is an audit interaction, missing values are zero, or filtered reports narrow this tenant-wide line |
+| **Executive / Analyst view — managers' own use** | Compare active/inactive managers' teams, including the split by managers' licence status; inspect Unknown and withheld groups | That managers' use caused the difference, or Unknown means inactive |
+| **Analyst view — department agent columns** | Use customer-built-agent breadth/depth and independent builder counts to decide where to enable more workflows | That Microsoft/unknown-origin agents were counted, or a builder was identified as the owner of a particular agent |
+| **Agents — Type, reach and growth** | Distinguish Origin from Kind; inspect unknown-origin exclusions, departments reached and the closed 28-day growth windows | That raw audit rows equal logical turns, maker testing is adoption, billing is autonomous-run counts, or Microsoft's 15× is your target |
+| **Analyst view — leadership comparison** | Ask an administrator to configure a direct-member Entra group, then wait for the importer outcome | That membership is historical, or See PII can override small-cohort/complement suppression |
+| **Administration — Copilot Adoption settings** | Change only three weights and three band thresholds, record the version, and refresh before comparison | That targets, habit buckets, reclaim rules, agent caps or Cowork tiers are all editable |
+
+The **ⓘ** help beside a figure gives its definition, formula, source and coverage. SQL is available in **Analyst view** where offered. Portal labels/help and the built-in guidance titles are translated in English and Spanish; imported names and administrator-authored taxonomy labels are not translated. Workbook methodology and guidance titles remain English.
+
+For enablement, use the action's linked Microsoft resources rather than treating a score as a plan on its own. The upcoming guidance catalogue adds the [2026 Work Trend Index](https://www.microsoft.com/en-us/worklab/work-trend-index/agents-human-agency-and-the-opportunity-for-every-organization) to **Build a first habit** and **Recruit as advocate**. It is context, not an external score or target applied to your tenant.
+
+Separate optional features live elsewhere: [DLP governance signals](Copilot#copilot-governance-signals) on DLP impact, [prompt-category mix/trend](Prompt%20Categories) on Reports → Copilot, [delegated billing](Agent%20Costs%20Setup) under Administration, and [Agent 365 catalog](Agent%20365%20Package%20Catalog) under Administration. Prompt categories need interaction history and durable opt-in, **not** the audit toggle; catalog metadata is not billed usage.
+
 ---
 
 ## Three things people actually use it for
@@ -301,10 +334,10 @@ Each method is its own expandable section. Below, *How the engagement score is c
 ### 1. A licence reclaim review before renewal
 
 1. Set the period to **Last 90 days** — a longer window is fairer before taking a licence away.
-2. Note **Reclaimable licences** on the Overview.
-3. **Licensed users** → filter band **Never used** → export. These have produced nothing; confirm the licence is needed.
+2. Note **Reclaimable licences** on **Executive view**, then confirm import coverage, dates, licence tenure and any leave/support exclusions before acting.
+3. **Licensed users** → filter band **Never used** → export. No usage was observed in the available history; confirm the person's needs rather than treating it as proven zero business value.
 4. Filter band **Dormant** → export. These tried Copilot and stopped — worth a conversation before you reclaim.
-5. Tick **Disabled accounts only** → export. Reclaim these immediately.
+5. Tick **Disabled accounts only** → export. Review these through your normal licence-removal process; the tool recommends, it does not remove licences.
 6. Cross-check the **Licensed and unlicensed side by side** table. A department with idle licences *and* heavy unlicensed use is a reallocation, not a purchase.
 
 ### 2. Planning an enablement programme
@@ -321,11 +354,39 @@ Each method is its own expandable section. Below, *How the engagement score is c
 1. **Before you start**, download the **Excel report** and keep it.
 2. Run your programme.
 3. Download it again with the **same period length**.
-4. Compare. The **Report** sheet in each file records the period and every threshold used, so you can prove the two are comparable.
+4. Compare the **Report**, **Settings** and **Snapshot facts** sheets. Keep the same build, population/filter and period length; a changed denominator or scoring rule can move a rate without adoption changing.
+
+**Upcoming release:** use [the workbook comparison script](Copilot%20Adoption%20Tool#5d-taking-a-baseline-and-comparing-two-exports). It requires Windows PowerShell 5.1 or PowerShell 7, not Excel, and refuses mismatched builds/settings/periods/scopes unless explicitly forced. A blank is unknown, not zero. Leadership comparison is on its own sheet and is not compared by the script.
 
 > **Check the thresholds match.** The tuning is adjustable. If someone changed a band boundary between the two runs, "adoption went up" might just mean the bar moved. Both files record what they used.
 
 > **Forgot the "before" file?** A past date range can recreate it afterwards, for example the calendar quarter before the programme against the one after. It is only as good as the licence history behind it, though: a period before licence history began is approximate, and a past range has no named lists. See [Choosing the reporting period](#choosing-the-reporting-period).
+
+---
+
+## Pairing usage with an employee survey
+
+Usage shows what people did; a survey can explain what they experienced. Low usage alone cannot establish whether someone lacks training, manager support, permission to change their work, or a useful scenario. High usage cannot establish output quality or business value.
+
+**The product does not import survey responses or join them to individual usage.** Keep the survey in your organisation's approved survey system, such as Viva Glint, Viva Pulse or Microsoft Forms, and compare its aggregate results with the adoption workbook outside this product.
+
+### A repeatable comparison
+
+1. Agree the purpose with your privacy and employee-representative teams. Explain what is collected, who can read the results, how long they are retained, and that individual responses will not be matched to Copilot activity. Do not assume a form is anonymous: check its identity-recording settings and reporting access.
+2. Pick a small, consistent set of questions. For example, ask whether people know a useful Copilot scenario for their work, receive manager support to try it, can verify its output, and feel able to change a working practice. These are suggested local questions, not the Work Trend Index's validated questionnaire.
+3. Record the exact wording, answer scale and survey dates. Ask the same questions before and after an enablement programme. Use a reporting period aligned with the survey's recall period and keep the adoption settings, licence population and report filters comparable.
+4. Export the adoption workbook for each period. In the survey tool, export only department-level or other approved aggregate results, with respondent counts and the eligible population. Do not export names, email addresses, identifiers or free-text responses for this comparison.
+5. Show a survey cohort only when it has at least **10 respondents**, or the survey tool's stricter minimum. This is guidance for the comparison, not a configurable product setting. Small groups, unusual roles and combinations of filters may still identify people; suppress those results and complementary groups that would reveal them by subtraction.
+6. Put the two sources side by side. Keep each denominator visible: survey percentages describe respondents; adoption percentages describe the report's eligible users. Report response rates and changed cohort membership rather than treating the two populations as identical.
+
+| Pattern | What to investigate, not conclude |
+|---|---|
+| Low usage, low confidence | Whether useful scenarios, access or training are missing |
+| Low usage, strong confidence | Whether the work needs Copilot, whether licences cover the right people, and whether the reporting period is representative |
+| High usage, weak confidence in output | Verification practices and scenario-specific coaching; volume is not evidence of quality |
+| Usage and reported manager support both increase | Whether the programme helped; concurrent changes and response bias still prevent a causal claim |
+
+The [2026 Work Trend Index](https://www.microsoft.com/en-us/worklab/work-trend-index/agents-human-agency-and-the-opportunity-for-every-organization) provides context for organisational readiness and manager support. Its survey-based readiness findings are not interchangeable with this tool's telemetry or a local questionnaire. Do not present a local comparison as the Work Trend Index readiness index, or claim that an adoption-score change proves productivity improved.
 
 ---
 
@@ -351,15 +412,25 @@ The **Excel report** button exports the whole thing: a sheet for each part of th
 
 | Sheet | Use |
 |---|---|
-| **Report** | What this file is: period, imports used, **every threshold**, and any warnings. Read this first when comparing two files |
+| **Report** | Build, generation date, UTC period, population/filter, data sources and warnings. Read this first |
+| **Settings** | Every tuning value used, including reader-entered model assumptions and any customised score values |
+| **Snapshot facts** | Stable machine-readable keys; the upcoming release includes nested scalar facts, fixed breakdowns and list counts. Blank means unknown |
+| **Run diagnostics** | Operational timings/errors for this run; not comparable adoption facts |
 | Headline figures, Adoption funnel, Engagement | The executive numbers |
 | Weekly trend | Six months of history regardless of the period you chose |
-| Departments and apps | Every segment breakdown |
+| Departments and apps, Email domains | Segment breakdowns; upcoming manager and department agent measures live with the related tables |
 | Agents, Unlicensed usage | The two populations Microsoft cannot show you |
 | Enablement plan | The size of each job |
 | Licensed users, Licence opportunities | The full lists, auto-filtered |
 | Seat holders time saved | The modelled hours seat holders' Copilot actions may be saving, with the credits used and the band and department breakdowns |
+| Cowork readiness, Cowork estimate (modelled), Licence estimate (modelled) | Observations/readiness versus separate, labelled hours forecasts; never a combined saving |
+| Agent growth | Upcoming fixed-horizon 14-window series, unknown-origin gaps and separate billed-agent evidence |
+| Leadership comparison | Upcoming, independently refreshed/suppressed leadership totals; excluded from Snapshot facts |
 | How this is calculated | Every formula, and the SKU classification |
+
+The number of sheets is **conditional**, not a fixed twelve: unavailable models and person-level sheets can be omitted. Person sheets require See PII and are not exported for historical ranges. Workbook detail lists are capped (20,000 rows by default); read the cover/truncation notes rather than assuming the whole directory is present.
+
+Store exports as organisational data. A file can retain individual rows, agent names and filter descriptions after the portal session ends; do not post it, or an unreviewed HAR/log capture, in a public issue.
 
 ---
 
@@ -395,7 +466,7 @@ Nothing else is configurable here. The Established threshold is also the "habitu
 | **Licensed users** | People holding at least one SKU classified as a Microsoft 365 Copilot licence. The true licence count |
 | **Analysed / scored users** | The licensed users this run actually scored. The same as above unless a very large tenant hit the analysis row cap — every rate is of *this* number, and the page says so when they differ |
 | **Active** | At least one Copilot interaction in the period. A deliberately low bar |
-| **Habitual** | Engagement at or above the Established threshold (50 by default) — Copilot is part of the working week. **This is the figure that tracks value.** Note it is the *weighted* score, not simply "opens it often" |
+| **Habitual** | Engagement at or above the Established threshold (50 by default). A weighted behavioural indicator, not measured productivity or value |
 | **Dormant** | Used Copilot before this period, but not once inside it. Needs a conversation |
 | **Never used** | No Copilot activity at all in the history window. Needs onboarding, or the licence back |
 | **Reclaimable licences** | Dormant + never used |
