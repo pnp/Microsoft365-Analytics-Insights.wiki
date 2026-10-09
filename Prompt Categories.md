@@ -14,7 +14,7 @@ Categorisation stores a single allowlisted category id, the immutable taxonomy v
 
 Global deployment types may process requests across Azure regions. Data Zone deployment types use their advertised EU or US boundary; regional deployment types use their advertised regional processing boundary. Choose and verify the actual deployment type and data boundary with your Azure administrator. A hostname, storage location or private endpoint does **not** prove the model's processing region.
 
-The installer can provision an optional Azure OpenAI account and model deployment through the **Azure PaaS** tab, below **Automation Account**. This is an Azure AI Foundry model service, not a full Foundry hub/project or agent platform. It also grants inference access and, when private networking is selected, creates the account private endpoint and the optional `privatelink.openai.azure.com` DNS zone. All tenant/resource values in any example below are synthetic.
+The installer groups **Cognitive Services** and **Azure AI Foundry** in its **Azure AI** tab, separate from the other Azure PaaS resources. Foundry provisions an optional Azure OpenAI account and model deployment. This is an Azure AI Foundry model service, not a full Foundry hub/project or agent platform. It also grants inference access and, when private networking is selected, creates the account private endpoint and the optional `privatelink.openai.azure.com` DNS zone. All tenant/resource values in any example below are synthetic.
 
 ### Optional installer-managed service
 
@@ -26,10 +26,12 @@ Disabling this installer option and applying an upgrade clears the three install
 
 **Provisioning is not consent to send prompts.** The portal opt-in remains off on first use. Review governance, the taxonomy, sampling and costs, then enable it separately in Administration. Disabling/removing backend settings stops future model calls but does not rewrite a previously saved opt-in.
 
+For an installer-managed deployment, no manual Foundry endpoint, key or web-app configuration is needed. Enable **Azure AI → Enable Foundry**, enable **Targets → Copilot AI interaction history**, and after installation enable and save **Administration → Prompt categories → Enable Foundry prompt categorisation**. The Targets checkbox **Copilot interactions** is a separate audit-log import; it does not provide prompt text and is not enough for categorisation. The interaction-history import's Graph permission and other prerequisites still apply.
+
 ## Prerequisites and configuration
 
 1. Upgrade the analytics database. The additive migration is `202610080900001_AddPromptCategories`; its prerequisite is `202610021200001_LicenceHistory`. For a manual upgrade, run the published `.manual.sql` scripts in migration-id order. The script can be re-run and copies its predecessor's model snapshot into `__MigrationHistory`.
-2. Enable the existing interaction-history import and grant its separate Graph application permission `AiEnterpriseInteraction.Read.All`. Configure `UserGroupsFilter` if a pilot is appropriate; user rotation and the existing per-cycle user cap still apply.
+2. Enable **Targets → Copilot AI interaction history** and grant its separate Graph application permission `AiEnterpriseInteraction.Read.All`. This is not the audit-log **Copilot interactions** checkbox. Configure `UserGroupsFilter` if a pilot is appropriate; user rotation and the existing per-cycle user cap still apply.
 3. Either use the optional installer service above, or configure these **runtime importer App Service settings** for an existing compatible deployment:
 
    | Setting | Meaning |
@@ -39,7 +41,7 @@ Disabling this installer option and applying an upgrade clears the three install
    | `FoundryPromptKey` | Optional resource key, stored only as a protected runtime setting. Never put it in a taxonomy, source file or screenshot. |
 
    The importer uses the solution's existing runtime service principal through `ClientSecretCredential`, not managed identity or `DefaultAzureCredential`. Give it **Cognitive Services OpenAI User** on the model resource. A configured key is tried first; **any 401/403** switches that backend instance to Entra RBAC. DNS, timeout and service failures are not retried as authentication failures. Redirects are refused so credentials cannot be forwarded to another host.
-4. Configure the corresponding endpoint/deployment settings on the web application to allow the editor's initial opt-in. **No key is sent to or returned by the portal.** Portal readiness describes configuration, not a live connectivity or model-accuracy test; an existing opt-in can still be disabled if those settings are later removed.
+4. The installer configures the web application's endpoint/deployment settings automatically for its managed service. For an existing deployment configured manually, set the corresponding values on the web application to allow the editor's initial opt-in. **No key is sent to or returned by the portal.** Portal readiness describes configuration, not a live connectivity or model-accuracy test; an existing opt-in can still be disabled if those settings are later removed.
 5. Configure the solution's existing `Storage` connection string and give its runtime identity **Storage Table Data Contributor**. Configuration lives in the `AnalyticsState` Azure Table, partition `PromptCategories`, current row `current` and historical `taxonomy-<version>` rows. A missing storage connection has a process-wide memory fallback, but that fallback **cannot authorise categorisation or save an opt-in**. An unreadable or invalid configuration fails closed: no prompts are sent.
 6. Open the administration editor, review the taxonomy and spending cap, then explicitly enable and save. Unsaved edits are not active. Saved changes take effect at the next import cycle: the current cycle keeps its captured opt-in, taxonomy and cap. **Stop the Office365ActivityImporter WebJob to halt a current cycle immediately.** Requests already submitted to the model service may still complete there. Administration app-role checks and the same-origin XHR requirement protect writes under the normal portal role-enforcement policy; leave `EnforcePortalRoles` enabled for governance. Administration does not imply See PII; this feature creates no per-person category API.
 
