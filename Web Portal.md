@@ -37,6 +37,8 @@ Both lists export to CSV so they can be handed to department leads or attached t
 
 For a walkthrough of the page and how to run a licence review with it, see the [Copilot Adoption user guide](Copilot%20Adoption%20User%20Guide).
 
+**Upcoming release:** if an administrator names a leadership group, the **Analyst view** compares its adoption with the tenant's, using current direct membership. It shows totals only and suppresses both a small leader cohort **and a small outside-group complement**, even for See PII holders. It is available only for the whole-tenant report. See [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison).
+
 ### Licence activity
 Always visible, including when its user-metadata prerequisite is disabled. It provides an executive SKU overview, separate workload activity distributions and department/country breakdowns, plus a **People** tab — ranking, UPN/email search and bounded paging — for readers with **See PII**. Its own date controls support presets and a validated custom UTC range. **Export to Excel** saves the current bounded snapshot with coverage and interpretation notes. See [Licence activity](Licence%20Activity) for prerequisites and important data limitations.
 
@@ -88,6 +90,9 @@ The current state of the profiling data: earliest and latest dates for each comp
 
 #### Teams permissions
 Authorise (or de-authorise) individual teams for deep Teams analytics. The page lists your Teams through Microsoft Graph as you; when it has no Graph access for you yet, it offers **Connect to Microsoft Teams**, which asks Entra ID for the optional delegated permissions `Team.ReadBasic.All` and `ChannelMessage.Read.All`. Authorising a team stores your delegated refresh token for it in the `TeamsAuth` partition of the solution's `AnalyticsState` Azure table, for the importer to use. Teams that are not authorised here are not deeply analysed. See [Portal permissions → Teams deep analytics](Portal%20Permissions#teams-deep-analytics-delegated-graph-permissions).
+
+#### Leadership group
+**Upcoming release; off by default.** Name the Entra group whose direct members the Analyst view compares with the tenant. Saving or requesting a read queues a **durable importer request**; the admin HTTP request does not query Graph membership or SQL. **Check status** reads the cached outcome. The importer refreshes after 6 hours on success or 1 hour after failure, with a 10,000-member cap. Storage/Table access is required. See [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison).
 
 #### User data lookup
 Enter a user's UPN to see **everything the solution holds about that person** in SQL: their profile, per-category record counts broken down by workload, a drill-down to the most recent rows, and which import workloads are enabled (so a legitimate zero count is explained rather than mysterious). Because it is about one person, it needs **See PII** as well as Administration.

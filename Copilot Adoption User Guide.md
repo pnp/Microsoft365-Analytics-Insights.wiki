@@ -432,6 +432,7 @@ Not in the tool. Every modelled figure on the page is in hours, because pricing 
 
 - [Copilot analytics](Copilot) — what Copilot data is collected, and when
 - [Copilot Adoption Tool](Copilot%20Adoption%20Tool) — the specification and design principles
+- [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison) — upcoming optional comparison of one admin-named group with the tenant; totals only, with cohort and complement suppression
 - [Agent costs](Agent%20Costs) — what your Copilot Studio agents cost, and what they were charged for
 
 **Elsewhere**
