@@ -72,6 +72,10 @@ Statistics that provides the details about which apps and platforms users have u
 |-|-|
 | Microsoft 365 apps usage <https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/microsoft365-apps-usage-ww?view=o365-worldwide> | By user: Apps (Outlook, Word, Excel, PowerPoint, OneNote, and Teams) Platforms (Windows, Mac, Web, and Mobile) |
 
+## Microsoft Agent 365 package catalog
+
+When `Agent365PackageCatalog=True`, the solution imports the Agent 365 package catalog and the aggregate usage fields Microsoft documents for each package. This is a catalog inventory, not per-user activity. See [Agent 365 package catalog](Agent%20365%20Package%20Catalog) for prerequisites, usage semantics and the Administration report.
+
 ### Per-user Teams apps tracking (removed)
 
 **Removed in Stable build 1807.** The solution used to record which Teams apps each user had installed, one row per user per app per day, via `TeamsAppInstallation.ReadForUser.All` and the `GraphUserApps` flag.

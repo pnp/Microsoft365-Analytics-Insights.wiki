@@ -24,7 +24,7 @@ When running locally they come from the project's `App.config` / `Web.config`. S
 The single `ImportJobSettings` app setting is a `;`-separated list of flags controlling **which importers run**. Every flag defaults to `False` (opt-in), so you only list the ones you want `True` and order doesn't matter. A complete value with **every** flag:
 
 ```
-ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHistory=True;ImportPowerPlatform=True;ImportDlp=True;CopilotStudioCredits=True;AzureCostManagement=True;WebTraffic=True;GraphUsageReports=True;GraphTeams=True;GraphUsersMetadata=True;Calls=True;SentEmails=True
+ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHistory=True;ImportPowerPlatform=True;ImportDlp=True;CopilotStudioCredits=True;AzureCostManagement=True;Agent365PackageCatalog=True;WebTraffic=True;GraphUsageReports=True;GraphTeams=True;GraphUsersMetadata=True;Calls=True;SentEmails=True
 ```
 
 | Flag | Enables | Needs |
@@ -43,6 +43,7 @@ ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHi
 | `ImportDlp` | **(Optional.)** Tenant-wide **Data Loss Prevention** policy activity from the separate `DLP.All` feed — Exchange Online, SharePoint/OneDrive and endpoint devices. **Not needed for Copilot DLP reporting**, which rides on the Copilot interaction records under `Copilot`. Safe to leave off. | `ActivityFeed.ReadDlp` — a **separate grant** from `ActivityFeed.Read`, with its own admin consent, **not granted by the installer**. |
 | `CopilotStudioCredits` | **Billed Copilot Studio consumption** (Copilot Credits) from the Power Platform licensing API — what Microsoft actually charged, per agent and, where the tenant's API supports it, per person. Distinct from `ImportPowerPlatform`, which imports Copilot Studio *activity* from the audit feed. | A **Power Platform role** for the runtime service principal (**not granted by the installer**). See [Agent costs → Configuring Power Platform access](Agent%20Costs#configuring-power-platform-access). |
 | `AzureCostManagement` | **Daily Azure spend** from Microsoft Cost Management, for the scopes and meters you configure. Resource-scoped, so it can never be attributed per user. | `Cost Management Reader` on each scope (**not granted by the installer**) plus the `AzureCostScopes` app setting. See [Agent costs](Agent%20Costs). |
+| `Agent365PackageCatalog` | Daily snapshot of the Microsoft Agent 365 package catalog and its documented aggregate usage metrics. Default off. The Administration report identifies packages explicitly reported as never used; missing usage fields remain unknown. | `CopilotPackages.Read.All` (application permission with admin consent) and a Microsoft Agent 365 license. Global cloud only. See [Agent 365 package catalog](Agent%20365%20Package%20Catalog). |
 
 For a step-by-step permissions walkthrough and a rerunnable PowerShell script, see [Agent costs setup](Agent%20Costs%20Setup).
 

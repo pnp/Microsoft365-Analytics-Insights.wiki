@@ -55,6 +55,7 @@ API | Permission | Reason
 -|-|-
 Graph | AppCatalog.Read.All | Reading apps in the Teams app catalog.
 Graph | CallRecords.Read.All | Reading call-record data after calls are made.
+Graph | CopilotPackages.Read.All | **(Optional.)** Reading the Microsoft Agent 365 Package Management API catalog. Required only when `Agent365PackageCatalog` is enabled. Requires a Microsoft Agent 365 license, admin consent, and the global cloud. See [Agent 365 package catalog](Agent%20365%20Package%20Catalog).
 Graph | Group.Read.All | Enumerating Teams data, **and** resolving the groups named in `UserGroupsFilter` when scoping the Copilot AI interaction history import to a pilot group.
 Graph | OnlineMeetings.Read.All | Reading Copilot event meeting context. **Also needs a Teams application access policy** — see [Copilot → Meeting enrichment also needs a Teams application access policy](https://github.com/pnp/Microsoft365-Analytics-Insights/wiki/Copilot#meeting-enrichment-also-needs-a-teams-application-access-policy).
 Graph | Organization.Read.All | Reading SKUs for users at an org level.
