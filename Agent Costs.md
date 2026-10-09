@@ -2,6 +2,8 @@
 
 Reports what Microsoft charges you for **Copilot Studio agents**, and what agent workloads cost in **Azure**. Both imports are optional and off by default.
 
+> **Release status:** the delegated consumption connection below is in the **upcoming .NET Framework release after Stable build 1850**, not a published build. Older releases attempt app-only consumption; do not use their refusal as proof that a Reader role was never assigned. Capacity and Azure costs remain separate app-only paths.
+
 Two separate things are imported, from two different Microsoft APIs:
 
 | Import | Source | Answers |
@@ -23,43 +25,142 @@ Read this before promising anyone a chargeback report.
 |---|---|
 | Which agent cost the most? | **Yes.** Per agent, per environment, per day. |
 | What was it charged *for*? | **The billing feature only** (for example *Generative answer*), and the harness that implies. Microsoft's licensing API does not report the AI model, tool, knowledge source or channel, so the portal does not offer them. |
-| Which *person* spent Copilot Studio credits? | **Yes, where your tenant's API supports it** — Microsoft added per-user reporting to the licensing API in July 2026. These are Microsoft's own figures; nothing is estimated or shared out. People are shown **by name (UPN)** — see the note below. **Check the Power Platform access note first:** the licensing routes have refused this import's application-only sign-in on the tenant tested so far. |
+| Which *person* spent Copilot Studio credits? | **Upcoming release: with a connected billing administrator and See PII for the reader.** These are Microsoft's attributed figures, not an allocation of unattributed credits. The page resolves people to their imported UPN where possible. |
 | Which *person* caused an Azure charge? | **No, and this can never be added.** Azure bills by resource. No Azure billing report — including the full cost export — records who caused a charge. |
 | What did Microsoft Cowork cost? | **Pay-as-you-go spend only, and only once you separate it.** Microsoft documents that Cowork, Copilot Studio and Work IQ API consumption all appear under the one `Microsoft Copilot Studio` service. See [Microsoft Cowork](#microsoft-cowork) below. |
 
-> **The per-agent and per-person figures come from different Microsoft endpoints.** One is not a breakdown of the other, so their totals will not always match exactly. The portal says so on the page.
+> **Per-agent figures are derived from the per-person data.** They cover only consumption Microsoft attributes to a person; the capacity tile's tenant total is authoritative. See [Connect a billing administrator](#connect-a-billing-administrator).
 
 > **People are matched to your directory automatically.** Microsoft's per-user report identifies each person by their Entra object ID (a GUID). The importer matches that against the object ID it already stores for every user it has imported, so the report shows the person's user principal name. Anyone it cannot match — most often somebody deleted from the directory, or created since the last user import — is shown as **"Unresolved user"** with the raw GUID, and **their credits are still counted**. Unresolved people are retried automatically on later import cycles, so a new starter normally resolves on the next run without you doing anything. Name resolution uses the **same Graph permission the user import already holds** — it needs no extra grant. To identify a GUID yourself, look it up in **Microsoft Entra ID → Users → search by Object ID**.
-> **The per-agent "people" counts cannot be added up.** Microsoft reports a distinct-user *count* per billed line. The same person appears under every agent they used, so summing those counts would report more users than you employ. The portal only ever shows the maximum, labelled "busiest slice".
+> **The per-agent "people" counts cannot be added up.** In the upcoming import, distinct contributing people are counted per stored agent/day/billing slice. The same person can contribute to several slices or days. The portal shows the maximum, labelled **busiest slice**, not a unique-person count for the whole period.
 
 ---
 
 ## Prerequisites
 
-Both imports use the **runtime** app registration you already created ([App registrations setup](App%20Registrations%20Setup)). Neither works with only that registration's existing permissions — each needs one extra grant that the installer deliberately does **not** make for you, because both are tenant-wide privilege grants:
+Both imports use the **runtime** app registration you already created ([App registrations setup](App%20Registrations%20Setup)). Azure costs and Copilot Studio capacity use application authentication. In the upcoming build, **all consumption reads require the connected billing administrator; there is no app-only consumption fallback**. The installer does not make these extra grants or consent on your behalf:
 
 | Import | Extra grant needed | Who can grant it |
 |---|---|---|
-| Copilot Studio credits | A Power Platform role for the runtime service principal | Power Platform Administrator |
+| Copilot Studio credits | Consumption: runtime app's Power Platform API consent and a connected administrator with billing access. Capacity: Power Platform Reader for the runtime service principal (app-only) | Power Platform / Entra administrator |
 | Azure costs | `Cost Management Reader` on each scope you want to read | Owner / User Access Administrator on that scope (or a billing admin for EA/MCA) |
 
 ---
 
 ## Configuring Power Platform access
 
-This is the step people get stuck on. A valid token is **not** enough: Entra ID will happily issue your runtime app a token for the Power Platform API, and Power Platform will then refuse every request because the service principal has not been authorised inside Power Platform.
+An Entra token is not proof of permission to a licensing endpoint. Power Platform has its own role checks, and the capacity, per-agent consumption and per-user consumption routes can accept different identity types.
 
-The symptom is unmistakable:
+A refusal can include:
 
 ```json
 {"code":"ForbiddenAccess","message":"Caller is not an authorized app. Tenant '<your-tenant-id>'."}
 ```
 
-There are two ways to authorise the service principal. Start with **Option A** — it is the modern path and grants far less. Fall back to Option B if the error persists; needing it is not a sign you did Option A wrong.
+For app-only access, **Option A** below is the least-privilege starting point, and it is only needed for the **capacity** read: Microsoft refuses app-only access to every consumption route, so consumption needs the connected administrator below. Do not repeatedly recreate assignments or grant broader roles just because a consumption request returns 403.
 
-> ⚠️ **Set expectations before you start: this import signs in as the application, and Microsoft has not confirmed that the licensing routes accept that.** Microsoft documents the service-principal role model (in preview) but not whether these routes honour it, and on the tenant tested an application-only token was refused **even with `Power Platform reader` assigned at tenant scope**; the per-agent `/resources` route was refused even to a signed-in Global Administrator. The routes themselves are documented — including the per-user one ("Get Tenant Users") — but the `includeFields` parameter this import sends to the tenant-level `/resources` route is documented only for the environment-level equivalent. If the import keeps being refused after Option A and Option B, leave the toggle off. Nothing else depends on it except the **Copilot Credits** block on the Copilot Adoption **Cowork** tab, which simply does not appear.
+### Connect a billing administrator
 
-> **Tested:** assigning `Power Platform reader` succeeds and is accepted at tenant scope. With an administrator token, the **entitlement** and **per-user** routes then return data. The **per-agent `/resources`** route was still refused in that test — including to a Global Administrator — so if your per-agent figures stay empty while per-user figures arrive, that is a known gap rather than a mistake in your setup.
+**How it works.** Microsoft restricted the tenant-wide per-agent consumption route to its own clients
+([Power CAT issue](https://github.com/microsoft/Power-CAT-Copilot-Studio-Kit/issues/855)), and it refuses the
+runtime app's app-only identity on every consumption route. So:
+
+- **Consumption needs a connected billing administrator** (this section). The importer reads each day's
+  per-person consumption, then each active person's per-agent consumption, and adds those up per agent.
+  The per-agent "people" figure is the number of distinct people contributing.
+- **Capacity works app-only** and is imported with or without a connection. With no connection the
+  importer makes no consumption calls and the portal shows an informational "connection required" message,
+  not an error.
+- **Caveat:** per-agent figures cover only consumption Microsoft attributes to a person. Anything it does not
+  attribute to a user is not visible through any permitted API; the capacity tile's tenant total remains authoritative.
+- **API volume:** one daily user-list read plus paging, then at least one resource read per active
+  user-day. The default seven-day window is roughly **70,000 resource calls for 10,000 daily active
+  users**, or **1.4 million if all 200,000 users were active every day**, before extra pages and retries.
+  These are synthetic planning examples, not tenant measurements. Concurrency is bounded at **six**;
+  each paginated read has a **500-page** safety ceiling. This is a bound on concurrency/paging, **not**
+  a 500-call tenant budget. Keep the normal **24-hour cadence**, start with the smallest useful trailing
+  window, and monitor cycle completion and throttling before expanding. Raising the trailing window
+  (maximum 180 days), or setting the interval to zero, multiplies the API load.
+- Per-agent figures are tenant-wide; per-person rows follow your user-group filter.
+
+`UserGroupsFilter` narrows **stored per-person rows**, not these tenant-wide billing reads: it is not
+an API-volume control for this import. This differs from the scoped prompt-history import.
+
+Connecting requires **Administration → Copilot Studio billing connection**:
+1. Open **Microsoft Entra ID → App registrations → your runtime app → Authentication → Add a platform → Web**
+   (or add a URI to its existing Web platform). Register `https://<portal-host>/signin-agent-costs`.
+   The callback is the configured **WebAppURL**, without its trailing slash, plus `/signin-agent-costs`.
+   Register a separate callback for each hosted slot or local instance you use. For a synthetic local
+   example with `WebAppURL=https://localhost:44400/`, add `https://localhost:44400/signin-agent-costs`.
+   Copy the actual local callback from the error/request rather than copying this example's port.
+   Keep the existing portal and Teams callbacks. This is a **Web** callback, not SPA or mobile/desktop.
+   Do not include a hash route, query string or trailing slash after `signin-agent-costs`.
+2. Open **API permissions → Add a permission → APIs my organization uses** and search by the public
+   application ID `8578e004-a5c6-46e7-913e-12f58912df43` (**Power Platform API**).
+   Select **Delegated permissions**, add **CopilotStudio.Licenses.Read** (Read Copilot Studio Licenses)
+   and **EnvironmentManagement.Environments.Read** (Read Environments), then select
+   **Grant admin consent for your organization** and confirm their granted status.
+   These are read-only delegated permissions advertised by that API; do not choose application
+   permissions or a similarly named legacy resource. If a permission is unavailable in your tenant,
+   consult Microsoft rather than substituting a write permission.
+   The flow requests `https://api.powerplatform.com/.default` and `openid profile offline_access`:
+   `.default` uses the configured delegated permissions; it is not itself a permission to add.
+   The entitlement reference does not document a `Licensing.Read` scope. The connection's consumption
+   probe checks actual billing access; configuring a resource does not guarantee that access.
+   See [Microsoft's authentication setup](https://learn.microsoft.com/power-platform/admin/programmability-authentication-v2)
+   and [the endpoint reference](https://learn.microsoft.com/rest/api/power-platform/licensing/entitlement-insight/get-tenant-resources-across-environments).
+3. Configure the existing `Storage` connection string and Table service access for both portal and
+   importer. The runtime identity needs **Storage Table Data Contributor** when using Entra authentication.
+4. Sign in to the portal with **Portal.Administration** and Power Platform Administrator or equivalent
+   billing access. Open **Administration > Copilot Studio billing connection** and click **Connect or
+   reconnect an administrator**, signing in with the **same account**. Before saving, the portal checks
+   that Microsoft lets the account read Copilot Studio usage. A failed attempt leaves any previous
+   connection in place.
+5. Make sure **Copilot Studio credits** is switched on in the installer. After a new connection, usage is
+   imported at the next scheduled importer run - you don't have to wait until the next day.
+
+The deployment shares one connection, not one per reader. Its MSAL token cache is encrypted and
+authenticated in **AnalyticsState / AgentCostDelegatedAuth**, using the runtime secret or certificate.
+Tokens never appear on the status page or in its API responses. There is no SQL/config-schema change,
+no browser-only connection and no in-memory credential fallback when Storage is absent or unavailable.
+
+**Reconnect needed** means renewal or delegated billing access was refused: check account access,
+consent, refresh expiry/revocation and Conditional Access, then reconnect. Transient token/Storage
+failures preserve the connection. Changing the runtime encryption credential can require reconnection.
+An endpoint-specific refusal is reported on the Agent Costs page and asks for a reconnect.
+The flow does not bypass policies that require another interactive sign-in.
+
+**Disconnect** stops consumption imports (the portal shows "connection required"); it does not
+revoke Entra consent, remove imported figures or cancel an already-running import. Azure Cost Management
+and the Copilot Studio **capacity** read remain app-only throughout.
+
+State addresses are stable: `Connection` holds the current generation; `Cache_<generation>` and
+`Error_<generation>` belong to it and expire 90 days after their last write. An old refresh cannot
+replace the active generation after disconnect/reconnect. Restrict the partition and its backups as
+credentials. In **ImportSchedule**, connected/previously-connected deployments use
+`CopilotStudioCreditsLastImported_<generation>`; the original `CopilotStudioCreditsLastImported` key
+remains for deployments with no connection history. `AzureCostLastImported` is unchanged. Clear the
+matching current credit stamp to force a retry.
+
+This requires upgrading to a build with the connection page and configuring/authorizing it afterwards.
+Synthetic tests validate the flow; access for a particular deployment still needs its own administrator's
+successful connection and subsequent importer run.
+
+### Connection setup troubleshooting
+
+| Error / symptom | Meaning | Action |
+|---|---|---|
+| **AADSTS650057: Invalid resource** for `https://api.powerplatform.com` | The runtime app has not configured that API as a requested resource. The service principal's Power Platform Reader role is a separate grant. | Add the delegated permissions and grant admin consent in step 2, then start a fresh Connect attempt. |
+| **AADSTS50011: redirect URI does not match** | The callback sent by this instance is not registered on the runtime app. A hosted callback does not configure a local development callback. | Add the exact URI shown in the error under **Authentication → Web**. Check scheme, host, local port, path and configured `WebAppURL`; retain the other callbacks. If a hosted instance sends localhost, correct that instance's `WebAppURL` instead of authorizing localhost for it. Retry Connect. |
+| Consent required / administrator approval required | The API permissions exist but the required consent has not been granted. | Have an authorized Entra administrator grant consent; reconnect after the change. |
+| Account mismatch / access refused | The selected billing account differs from the portal administrator, lacks portal Administration or cannot read consumption. | Sign in and connect with the same authorized account; check its Power Platform billing access. |
+| **The account signed in, but Microsoft wouldn't let it read Copilot Studio usage** | The verification request (the per-person `/users` read) returned 401/403. | Check consent on the delegated permissions, the account's Power Platform billing access and Conditional Access; do not grant write/admin roles. The previous connection is preserved. |
+| Storage unavailable / reconnect needed | Durable credential storage or token renewal failed. | Check the shared Storage/Table access, runtime encryption credential, consent and Conditional Access. Do not paste tokens into app settings or bypass policy. |
+
+After connecting, refresh the connection status and confirm the next credit import succeeds on the
+Health / Agent Costs pages. A successful Entra sign-in alone does not prove billing API access or a
+completed import. Neither new callback registration nor delegated permission consent needs a new SQL
+migration. Entra registration changes alone do not require redeploying the application.
 
 ### Option A — assign a Power Platform role (least privilege, try first)
 
@@ -128,13 +229,20 @@ New-PowerAppManagementApp -ApplicationId "<runtime app's APPLICATION (CLIENT) ID
 
 Note this one takes the **Application (client) ID**, not the Enterprise Application Object ID — the opposite of Option A.
 
-This grants the service principal tenant-wide Power Platform administrative access, which is considerably broader than `Power Platform reader` — so use it only if Option A did not clear the error.
+This grants the service principal tenant-wide Power Platform administrative access, which is considerably
+broader than `Power Platform reader`. It is historical context, not a recommended remedy for an already
+verified Reader assignment whose consumption requests are refused. Prefer the delegated connection above
+where an administrator can read those same routes.
 
-Historically, *"Caller is not an authorized app"* is the message this registration mechanism produces when it is missing, which is why it is worth trying even after a role assignment appears to have succeeded.
+Historically, *"Caller is not an authorized app"* is the message this registration mechanism produces
+when it is missing. The text alone cannot distinguish that from endpoint-specific access refusal:
+keep request/correlation evidence privately for Microsoft support rather than broadening privileges blindly.
 
 ### Then
 
-Restart the `Office365ActivityImporter` web-job (or wait for the next cycle) and check `dbo.agent_cost_import_log`.
+Check `dbo.agent_cost_import_log` after the next due `Office365ActivityImporter` run. A successful
+connection/disconnect permits a retry on the next cycle. App-only role changes alone do not clear a
+previous daily refusal stamp; clear the matching `ImportSchedule` key described above to force a retry.
 
 ---
 
@@ -271,15 +379,14 @@ The **Agent costs** page surfaces the same information in plain English, and the
 
 ### "Caller is not an authorized app"
 
-The runtime service principal has a valid token but has not been authorised inside Power Platform. See [Configuring Power Platform access](#configuring-power-platform-access). This is by far the most common cause of an empty Copilot Studio credit report.
+The text alone does not identify the failing permission. Check the **route/import name and identity**:
+capacity uses the runtime service principal and its Power Platform Reader role; consumption uses the
+connected administrator, consent and billing access. A 401/403 does not prove that a previously verified
+role assignment is missing. See [connection troubleshooting](#connection-setup-troubleshooting).
 
-### The per-agent figures import, but there are no per-person figures
+### Consumption is not importing / no per-person figures
 
-The per-user routes are newer than the rest of the licensing API. If your tenant cannot serve them, the import records the failure against `CopilotStudioUserCredits` and **carries on** — the per-agent figures are unaffected and are still recorded as up to date.
-
-This is intentional. In testing against a live tenant, an unusable per-user route returned a persistent HTTP 500 rather than a clean "not found", so the import treats that read as best-effort rather than letting it block everything else.
-
-Check the `CopilotStudioUserCredits` row in `agent_cost_import_log` for the reason.
+Per-agent and per-person figures both come from the delegated per-person reads, so both need a connected billing administrator. With none connected the portal shows "connection required" and the capacity figures still import. If a connection exists, check the `CopilotStudioCredits` and `CopilotStudioUserCredits` rows in `agent_cost_import_log` for the reason; a refusal means reconnecting (see above).
 
 ### The Azure import is enabled but nothing appears
 
@@ -302,7 +409,7 @@ Cost Management throttles per scope and per tenant. It tells callers how long to
 
 ### An import stopped retrying
 
-If an import is *refused* (a permissions problem), it backs off to its normal interval instead of re-asking Microsoft every cycle — retrying cannot fix a missing role assignment. Fix the permission and the next scheduled run picks it up. To force it sooner, delete the relevant `AnalyticsState` table row in the solution storage account: `ImportSchedule` / `CopilotStudioCreditsLastImported` or `ImportSchedule` / `AzureCostLastImported`. Restarting the web-job does **not** clear persisted table state.
+A persistent refusal backs off to the normal interval; repeatedly restarting cannot fix consent or billing access. In the upcoming release, reconnecting changes the credit cadence generation so the next importer cycle can retry. For a manual retry, delete only the **current generation's** `ImportSchedule` / `CopilotStudioCreditsLastImported_<generation>` row (the legacy unsuffixed row applies only when there is no connection history). Azure costs still use `AzureCostLastImported`. Restarting does **not** clear persisted Table state.
 
 ---
 
@@ -316,6 +423,7 @@ If an import is *refused* (a permissions problem), it backs off to its normal in
 
 **Elsewhere**
 
+- [Agent costs setup](Agent%20Costs%20Setup) — operator checklist, capacity grant and connection verification
 - [App registrations setup](App%20Registrations%20Setup)
 - [Security & permissions model](Security%20Model)
 - [Configuration reference](Configuration%20Reference)
