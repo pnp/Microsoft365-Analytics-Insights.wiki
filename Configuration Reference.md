@@ -69,8 +69,8 @@ A Table outage is **not** universally a harmless cache miss:
 | Ordinary cadence stamps | Fail open: an import can run again rather than being silently skipped |
 | User delta checkpoint | A process without its last committed checkpoint defers the user import instead of starting an uncontrolled full crawl; inspect the checkpoint error |
 | Delegated Teams/billing credentials | Do not substitute anonymous/app-only consumption credentials or pretend a durable connection exists |
-| Copilot Adoption score settings | Fail closed with `copilotAdoptionSettingsUnavailable` / 503, not changed/default scores |
-| Leadership state | Comparison unavailable/pending/failed, not a last-good or empty cohort presented as current |
+| Copilot Adoption score settings | Mandatory: fail closed with `copilotAdoptionSettingsUnavailable` / 503, not changed/default scores |
+| [Leadership state](Copilot%20Adoption%20Leadership%20Comparison#when-the-comparison-is-hidden) *(upcoming)* | Optional: one ten-second deadline for the complete storage read. Timeout/read failure withholds only the comparison (`unavailable` / `stateUnavailable`); a completed tenant summary/workbook remains available. No last-good or empty cohort presented as current |
 | Prompt processing opt-in | Fail closed: unreadable/invalid or memory-only config cannot authorise model calls |
 | Prompt run counters | Fail open for the main import; missing durable diagnostic history is not successful SQL fact confirmation |
 | Global report filter | Stored in **SQL**, not `AnalyticsState`; unreadable/evaluation failure refuses scoped reports, not an unfiltered fallback |
