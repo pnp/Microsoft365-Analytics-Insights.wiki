@@ -6,6 +6,8 @@ This page is the **specification** for the Copilot Adoption area of the admin si
 
 > **Looking for how to use it?** See the [Copilot Adoption User Guide](Copilot%20Adoption%20User%20Guide) — walkthroughs, worked scenarios, a glossary, and what each warning means.
 
+For a standalone mapping from the research questions to operator actions, denominators, data flows and limitations, see [Work Trend Index](Work%20Trend%20Index). It distinguishes the product's tenant evidence from Microsoft's publisher-wide telemetry and self-reported survey.
+
 > **Use this page whenever the tool is changed.** Every pull request that adds or alters a figure, chart, list or export in this area should be reviewed against the [feature review checklist](#6-feature-review-checklist) at the bottom, and this page should be updated in the same change. If a proposed feature does not fit the purpose below, that is a finding worth raising rather than a reason to quietly widen the scope.
 
 ### Contents

@@ -6,6 +6,8 @@ How to use the **Copilot Adoption** area of the admin site to decide who should 
 
 > This is the practical guide. If you want to know *why* the tool is designed the way it is, or you are adding a feature to it, read [Copilot Adoption Tool](Copilot%20Adoption%20Tool) instead — that page is the specification.
 
+For the research-to-operator view, see [Work Trend Index](Work%20Trend%20Index): which questions this solution can investigate, how each metric works, and where tenant analytics cannot reproduce Microsoft's global telemetry or survey findings.
+
 > **About the screenshots.** Every screenshot on this page comes from a demo deployment populated with generated data. The user names, agent names and figures are fictional (Contoso, Fabrikam, Tailspin Toys and similar) — they illustrate the layout, not a real tenant.
 
 **Where to find it:** the portal splits into **Insights** and **Administration**. Copilot Adoption is the third item under Insights.
@@ -388,7 +390,7 @@ Usage shows what people did; a survey can explain what they experienced. Low usa
 | High usage, weak confidence in output | Verification practices and scenario-specific coaching; volume is not evidence of quality |
 | Usage and reported manager support both increase | Whether the programme helped; concurrent changes and response bias still prevent a causal claim |
 
-The [2026 Work Trend Index](https://www.microsoft.com/en-us/worklab/work-trend-index/agents-human-agency-and-the-opportunity-for-every-organization) provides context for organisational readiness and manager support. Its survey-based readiness findings are not interchangeable with this tool's telemetry or a local questionnaire. Do not present a local comparison as the Work Trend Index readiness index, or claim that an adoption-score change proves productivity improved.
+The [2026 Work Trend Index](https://www.microsoft.com/en-us/worklab/work-trend-index/agents-human-agency-and-the-opportunity-for-every-organization) provides context for organisational readiness and manager support. Its survey-based readiness findings are not interchangeable with this tool's telemetry or a local questionnaire. Do not present a local comparison as the Work Trend Index readiness index, or claim that an adoption-score change proves productivity improved. See [Work Trend Index → Make the comparison repeatable](Work%20Trend%20Index#make-the-comparison-repeatable) for how to retain those boundaries in an operator's baseline and follow-up.
 
 ---
 

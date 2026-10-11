@@ -1,5 +1,7 @@
 > **Availability:** optional prompt categorisation from #686/#737 is in the **upcoming .NET Framework release after Stable build 1850**, not a published stable build. This is an administrator-defined taxonomy, **not** completion of #652's O*NET-specific classifier or an accuracy claim.
 
+See [Work Trend Index → What work are people asking AI to do?](Work%20Trend%20Index#what-work-are-people-asking-ai-to-do) for the operator interpretation: sampled goal counts and administrator annotations, not Microsoft's O*NET percentages or inferred human/agent working modes.
+
 ## Governance: a separate, explicit prompt data flow
 
 Categorisation is **off by default**. A configured model alone does not enable it. An administrator must explicitly opt in under **Administration → Prompt categories** after confirming their organisation permits this data flow.
