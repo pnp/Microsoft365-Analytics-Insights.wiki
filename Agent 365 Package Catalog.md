@@ -22,6 +22,8 @@ In the installer, open the target configuration and enable **Agent 365 package c
 
 The importer follows all pages of the catalog before publishing a snapshot. A failed or incomplete run is recorded in the report, while the previous completed snapshot remains available. The report is under **Administration → Manage → Agent 365 catalogue** and requires the `Portal.Administration` app role when portal-role enforcement is enabled.
 
+**Upcoming release status display:** an attempt with a start time but no completion time is **Running** (**En curso** in Spanish), not Failed. It raises no import-failure alert, and the previous completed snapshot remains available. **Failed** applies only to a completed attempt whose success flag is false.
+
 For manual configuration, add `Agent365PackageCatalog=True` to the `ImportJobSettings` value. See [Configuration reference → What to import](Configuration%20Reference#what-to-import--importjobsettings).
 
 ## What the report shows

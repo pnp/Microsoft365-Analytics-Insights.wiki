@@ -148,16 +148,18 @@ Each licensed user gets a graded score, because *"did they use Copilot?"* is alm
 | Component | Default weight | Measures | Default target |
 |---|---|---|---|
 | **Frequency** | 50% | Distinct days used | 60% of available working days (5-day week) |
-| **Depth** | 30% | Interactions per **active** day | 5 per day |
+| **Depth** | 30% | Interactions per **active** day, downweighted for a small sample | 5 per day; full depth confidence at 3 active days |
 | **Breadth** | 20% | Distinct Copilot surfaces used | 3 |
 
 ```
 frequency = min(1, activeDays / expectedActiveDays)
-depth     = min(1, (interactions / activeDays) / depthTarget)
+depth     = min(1, (interactions / activeDays) / depthTarget) x min(1, activeDays / depthMinActiveDays)
 breadth   = min(1, appsUsed / breadthTarget)
 
 score = (frequency x 0.5 + depth x 0.3 + breadth x 0.2) / (0.5 + 0.3 + 0.2) x 100
 ```
+
+When there are no active days, depth is zero and the division is not evaluated. `depthMinActiveDays` defaults to **3**: below it, the capped depth component is reduced proportionally; at or above it, the confidence multiplier is one. This does **not** make three active days a habitual-user threshold — the weighted score and engagement bands still decide that. It is an existing calculation rule, not an additional control in the upcoming six-field score-settings editor.
 
 Design decisions worth preserving:
 
