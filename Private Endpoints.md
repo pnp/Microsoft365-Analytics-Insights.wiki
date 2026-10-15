@@ -85,9 +85,7 @@ For full details on hybrid worker requirements, see the [Azure Automation Hybrid
 
 In this mode, the system does have some limitations around data collection and configuration.
 
-* Due to how calls are tracked with Graph pushing notifications to the app service, this won't be possible with a privately protected endpoint.
-
-The lack of calls can be mitigated if the only app service has a public endpoint, but assuming that too is private, it's impossible to receive [webhook notifications from Graph API for calls](https://learn.microsoft.com/en-us/graph/api/resources/callrecords-callrecord?view=graph-rest-1.0) and therefore we can't log call data.
+* **Teams call-record imports require a publicly reachable App Service endpoint.** Microsoft Graph delivers call-record notifications through webhooks, which cannot reach a private-only App Service. If the App Service is private-only, disable call imports; the rest of the solution can still be deployed privately.
 
 ---
 
@@ -263,7 +261,7 @@ Once components have been configured, the app service configuration will need to
 
 ### Disable Call Imports
 
-As public endpoints are needed for webhooks and this is precisely what we've disabled, we should stop the solution from even trying to setup the webhook as it will fail and generate errors.
+Microsoft Graph call-record webhooks require a publicly reachable App Service endpoint. In an all-private deployment, disable call imports so the solution does not repeatedly try to register an unreachable webhook.
 
 Set **`Calls=False`** in `ImportJobSettings`, preserving the other flags. This disables webhook/call collection, not the separate Teams usage-report import:
 

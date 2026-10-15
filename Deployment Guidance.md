@@ -167,7 +167,7 @@ Later, we highly recommend tuning the performance tier to your specific needs.
 
 #### Azure PaaS
 
-The following resources need unique names in Azure as they will by default have public endpoints, so public & unique DNS names are needed:
+The following resources use Azure service endpoint hostnames and need names that are unique within their Azure DNS namespace:
 
 - Key vault
 - Storage
@@ -176,6 +176,8 @@ The following resources need unique names in Azure as they will by default have 
 - Cognitive Services
 
 Change these to something that's unlikely to exist already.
+
+These hostnames do not mean public network access must remain enabled. For a private-only deployment, configure the VNet and private endpoints on the **Networking** tab.
 
 ![Azure PaaS tab](media/screenshots/installer-tab-azure-paas.png)
 

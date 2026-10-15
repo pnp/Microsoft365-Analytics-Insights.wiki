@@ -5,6 +5,8 @@ This page is the **specification** for the Copilot Adoption area of the admin si
 > **Release status:** this reference covers Stable build 1850 plus the **upcoming .NET Framework release**, whose code has not yet reached `main` or a published stable build. Manager modelling, agent breadth/depth/reach and year-on-year growth, Microsoft's tenant prompt line, recursive Snapshot facts and configurable score settings are upcoming features. Existing historical-period and time-saved features are already present in 1850. No new build number is implied.
 
 > **Looking for how to use it?** See the [Copilot Adoption User Guide](Copilot%20Adoption%20User%20Guide) — walkthroughs, worked scenarios, a glossary, and what each warning means.
+>
+> **Setting up access?** See [minimum permissions for Copilot Adoption](Copilot%20Adoption%20permissions) for the required runtime grants and optional add-ons.
 
 For a standalone mapping from the research questions to operator actions, denominators, data flows and limitations, see [Work Trend Index](Work%20Trend%20Index). It distinguishes the product's tenant evidence from Microsoft's publisher-wide telemetry and self-reported survey.
 

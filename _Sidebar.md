@@ -61,6 +61,10 @@
   * [Runbook schedules](Runbook%20Schedules)
   * [Rebuilding profiling data](Rebuilding%20Profiling%20Data)
 * [Analytics data model](Analytics%20-%20Data%20model)
+* [Copilot analytics](Copilot)
+* [Copilot Adoption tool](Copilot%20Adoption%20Tool)
+  * [Minimum permissions](Copilot%20Adoption%20permissions)
+  * [User guide](Copilot%20Adoption%20User%20Guide)
 
 ### Reference
 * [Configuration reference](Configuration%20Reference)

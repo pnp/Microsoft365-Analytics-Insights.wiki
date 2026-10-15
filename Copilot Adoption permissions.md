@@ -1,0 +1,45 @@
+# Copilot Adoption: minimum permissions
+
+If you are deploying the solution mainly to use the **Copilot Adoption** page, you do not need to grant every permission in the full [prerequisites list](Prerequisites#permissions). That list covers all workloads and optional features. This page separates the small baseline for Copilot Adoption from permissions that add optional data.
+
+These Microsoft 365 API permissions belong on the solution's **runtime app registration** and require administrator consent.
+
+## Minimum for the core Copilot Adoption data
+
+| API | Application permission | Why it is needed |
+|---|---|---|
+| Office 365 Management APIs | `ActivityFeed.Read` | Reads the audit feed, including Copilot `Audit.General` events. These events provide the core interaction history used to analyse licensed and unlicensed Copilot use. |
+| Microsoft Graph | `User.Read.All` | Imports user identities and metadata so audit events can be matched to people and the page can classify and segment users. |
+
+Also enable the `ActivityLog` import and include `Audit.General` in `ContentTypesListAsString` (included by default), and keep the user import enabled so identities and licence data are present. See [Copilot analytics](Copilot) for the audit-feed configuration.
+
+The standard user import also reads the tenant's subscribed SKU list to classify licences. `Organization.Read.All` allows that efficient tenant-wide lookup. If it is not granted, the importer can fall back to per-user licence lookups using `User.Read.All`, but that is much slower, especially in large tenants. **For a production deployment, grant `Organization.Read.All` unless the additional import time is acceptable.**
+
+Without the audit-feed permission, Copilot interaction data is not collected. Without user-directory access, the tool cannot reliably match activity to the people and licence population it analyses.
+
+## Add these only for the corresponding optional data
+
+| API | Application permission | Add it when... | If not granted |
+|---|---|---|---|
+| Microsoft Graph | `Reports.Read.All` | You enable `GraphCopilotUsageReports` or want Microsoft 365 usage reports. This imports Microsoft's official Copilot reports and workload-activity signals used to assess unlicensed users. | These report imports are unavailable; audit-derived Copilot interaction analysis still works. `GraphCopilotUsageReports` is off by default, and Microsoft's Copilot usage-report endpoints are available in the global cloud only. |
+| Microsoft Graph | `Sites.Read.All` | You want SharePoint file metadata resolved for Copilot audit events. | File-level enrichment may be incomplete; the audit events themselves can still be imported. |
+| Microsoft Graph | `OnlineMeetings.Read.All` | You want meeting details resolved for Copilot audit events. This also requires a Teams application access policy for the app. | Meeting details are skipped; core Copilot Adoption analysis still works. |
+| Microsoft Graph | `AiEnterpriseInteraction.Read.All` | You separately enable `CopilotInteractionHistory` to import prompt-derived interaction statistics. This is not required by the Copilot Adoption page and is not granted by the installer. | The separate interaction-history import is unavailable. |
+
+`Group.Read.All` is not needed for the core Copilot Adoption page. It is needed by other features, such as resolving groups used to scope the optional interaction-history import. Other permissions in [Prerequisites](Prerequisites#permissions) apply to other workloads or features and are not part of this Copilot Adoption baseline.
+
+## Who can view the results
+
+The API permissions above control what the **runtime app** can import; they do not grant people access to the portal.
+
+- Any signed-in portal user can view aggregate Copilot Adoption results.
+- To view identifiable per-user information or its exports, assign the user the `Portal.SeePII` app role on the runtime app registration.
+- `Portal.Administration` is not required to use the Copilot Adoption page.
+
+These are separate from the installer's Azure RBAC permissions and the runtime app's Azure data-plane roles, which are still required to deploy and operate the solution. See [Prerequisites](Prerequisites#permissions) for the complete deployment requirements.
+
+## Related guidance
+
+- [Copilot Adoption tool](Copilot%20Adoption%20Tool) — what the page measures and its data sources.
+- [Copilot analytics](Copilot) — Copilot event collection, Microsoft usage reports, and optional interaction history.
+- [Full permissions list](Prerequisites#permissions) — permissions for every supported workload.

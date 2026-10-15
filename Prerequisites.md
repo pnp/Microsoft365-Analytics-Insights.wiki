@@ -9,6 +9,8 @@ The main requirements are around the **two Azure AD application registrations** 
 > Use the current installer's output, not an old screenshot, as the result of the readiness test.
 >
 > See [here](Deployment%20Guidance#getting-the-installer) for obtaining the installer application.
+>
+> **Only need Copilot Adoption?** See the [minimum Copilot Adoption permissions](Copilot%20Adoption%20permissions) for the small baseline and the optional grants for additional reports and enrichment.
 
 ---
 
@@ -218,8 +220,8 @@ De-identified information on Microsoft 365: **disabled**. | If "de-identified re
 **Optional:** Entra ID app registration for the SharePoint sign-in | **Not normally needed.** The installer signs in with Microsoft's built-in *SharePoint Online Management Shell* app, so there is nothing to register. Only tenants that disable or block that application need their own public-client app — see [Optional: use your own Entra ID app registration](Legacy%20SPO%20Web%20Setup#optional-use-your-own-entra-id-app-registration).
 **Optional**: custom scripts on sites/tenant | Custom scripts need to be enabled on any target SharePoint site collection for classic page tracking: <https://support.office.com/en-us/article/allow-or-prevent-custom-script-1f2c515f-5d7e-448a-9fd7-835da935584f?ui=en-US&=amp&rs=en-US&ad=US&fromAR=1>  Modern pages do not require this.
 Resource providers enabled on Azure subscription being used by the solution – see <https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/resource-providers-and-types> | These resource-providers need to be enabled on the subscription used to create the PaaS resources:<br/>Microsoft.Automation<br/>Microsoft.Cache<br/>Microsoft.Insights<br/>Microsoft.KeyVault<br/>Microsoft.OperationalInsights<br/>Microsoft.ServiceBus (optional; only required when Teams **Calls** import is enabled — Service Bus can be disabled in the installer otherwise)<br/>Microsoft.Sql<br/>Microsoft.Storage<br/>Microsoft.Web<br/>Microsoft.CognitiveServices (optional; used if sentiment analysis is wanted)
-Azure policies to allow public IP/endpoint addresses. | SQL Server PaaS uses public endpoints for databases (with own firewall). Policies that restrict public IP addresses can prevent this required resource from being created, so exceptions must be used if these policies are in place.
-Storage firewall configuration to allow storage access. | Allow trusted Microsoft services to access the storage account.<br/>Allow access to storage account from installer machine via client IP address/CIDR.
+Azure policies for the selected network configuration. | Public network access is not required for a private-only deployment. Ensure policies allow the Azure resources, private endpoints, VNet integration and DNS resources selected for the deployment; a blanket exception for public IPs or endpoints is not required.
+Storage network access appropriate to the deployment. | For a public-network deployment, allow trusted Microsoft services and the installer machine's IP/CIDR as required. For a private-only deployment, provide private endpoint access and run the installer from a machine connected to the VNet; a public IP firewall rule is not needed.
 
 ---
 
@@ -232,7 +234,7 @@ Service | Rule | Description
 SQL Server | TCP outbound 1433 to your destination SQL server DNS. | Used by installer to create/update database.
 Entra ID sign-in | HTTPS outbound 443 to `https://login.microsoftonline.com`, plus loopback (`http://localhost`, ephemeral port) allowed on the installer machine | **Only if tracking SharePoint web traffic.** The installer opens the default browser to sign in to SharePoint and receives the reply on a local loopback port. Blocking loopback or the login endpoint makes the sign-in hang or fail.
 App Service SCM endpoint | TCP outbound 443 to `https://<app-name>.scm.azurewebsites.net` | Used to publish the website and continuous WebJobs through Kudu ZIP deployment. No FTP passive-port range is required.
-IP Checker | **Recommended** – HTTP port 80 to website <http://icanhazip.com> with no proxy blocking | Used to detect public IP address, to configure a firewall exception in SQL Server created by setup wizard. If not possible to have setup call the website due to proxy restrictions, add a firewall rule to SQL Server with name "O365 Adv Analytics Setup Rule" so setup will not detect public IP address & create the rule.
+IP Checker | **Recommended** – HTTP port 80 to website <http://icanhazip.com> with no proxy blocking | Used to detect the installer's public IP for the SQL firewall rule in a public-network deployment. Not needed for a private-only deployment. If setup cannot reach the site due to proxy restrictions, add a firewall rule to SQL Server with name "O365 Adv Analytics Setup Rule" so setup will not detect the public IP or create the rule.
 Azure Monitor rules | Several IP addresses | Application Insights needs to be accessible from all client machines that are to be tracked - <https://learn.microsoft.com/en-us/azure/azure-monitor/app/ip-addresses>
 
 The SCM hostname is the App Service name with `.scm.azurewebsites.net` appended. In restricted environments, allow HTTPS to that hostname before running installation or upgrade.
