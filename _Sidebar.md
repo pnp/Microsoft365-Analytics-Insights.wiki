@@ -48,6 +48,7 @@
   * [Health alerts](Health%20Alerts)
   * [System performance](Monitoring%20System%20Performance)
 * [Troubleshooting](Troubleshooting)
+  * [Storage firewall diagnostics](Troubleshooting#storage-firewall-blocks-the-importer-403-authorizationfailure)
 * [Known issues](Known%20Issues)
 * [Uninstall](Uninstall)
 
@@ -73,5 +74,6 @@
 * [Product notes](Product%20Notes)
 
 ### Project
+* [Maintaining the .NET 10 branch](Maintaining%20the%20net10%20branch)
 * [Telemetry service](Telemetry%20Service)
 * [Release notes](Release%20Notes)
