@@ -1,6 +1,6 @@
 # Agent 365 package catalog
 
-> **Availability:** optional in the **upcoming .NET Framework release after Stable build 1850**. Code `main` has not yet been merged and no new stable build is published. Apply the [release migrations](Updating%20the%20solution) before enabling it.
+> **Availability:** optional in **Stable build 1852**, published on **14 October 2026**, with the release code merged into `main`. Apply the [release migrations](Updating%20the%20solution) before enabling it.
 
 The Agent 365 package catalog report lists the agent packages returned by Microsoft's Package Management API and identifies packages that Microsoft explicitly reports as never used. It is a catalog and aggregate-usage view, not an audit of individual people.
 
@@ -22,7 +22,7 @@ In the installer, open the target configuration and enable **Agent 365 package c
 
 The importer follows all pages of the catalog before publishing a snapshot. A failed or incomplete run is recorded in the report, while the previous completed snapshot remains available. The report is under **Administration → Manage → Agent 365 catalogue** and requires the `Portal.Administration` app role when portal-role enforcement is enabled.
 
-**Upcoming release status display:** an attempt with a start time but no completion time is **Running** (**En curso** in Spanish), not Failed. It raises no import-failure alert, and the previous completed snapshot remains available. **Failed** applies only to a completed attempt whose success flag is false.
+**Status display in 1852:** an attempt with a start time but no completion time is **Running** (**En curso** in Spanish), not Failed. It raises no import-failure alert, and the previous completed snapshot remains available. **Failed** applies only to a completed attempt whose success flag is false.
 
 For manual configuration, add `Agent365PackageCatalog=True` to the `ImportJobSettings` value. See [Configuration reference → What to import](Configuration%20Reference#what-to-import--importjobsettings).
 

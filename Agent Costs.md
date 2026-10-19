@@ -2,7 +2,7 @@
 
 Reports what Microsoft charges you for **Copilot Studio agents**, and what agent workloads cost in **Azure**. Both imports are optional and off by default.
 
-> **Release status:** the delegated consumption connection below is in the **upcoming .NET Framework release after Stable build 1850**, not a published build. Older releases attempt app-only consumption; do not use their refusal as proof that a Reader role was never assigned. Capacity and Azure costs remain separate app-only paths.
+> **Release status:** the delegated consumption connection below shipped in **Stable build 1852**, published on **14 October 2026**. Older releases attempt app-only consumption; do not use their refusal as proof that a Reader role was never assigned. Capacity and Azure costs remain separate app-only paths.
 
 Two separate things are imported, from two different Microsoft APIs:
 
@@ -25,20 +25,20 @@ Read this before promising anyone a chargeback report.
 |---|---|
 | Which agent cost the most? | **Yes.** Per agent, per environment, per day. |
 | What was it charged *for*? | **The billing feature only** (for example *Generative answer*), and the harness that implies. Microsoft's licensing API does not report the AI model, tool, knowledge source or channel, so the portal does not offer them. |
-| Which *person* spent Copilot Studio credits? | **Upcoming release: with a connected billing administrator and See PII for the reader.** These are Microsoft's attributed figures, not an allocation of unattributed credits. The page resolves people to their imported UPN where possible. |
+| Which *person* spent Copilot Studio credits? | **In 1852: with a connected billing administrator and See PII for the reader.** These are Microsoft's attributed figures, not an allocation of unattributed credits. The page resolves people to their imported UPN where possible. |
 | Which *person* caused an Azure charge? | **No, and this can never be added.** Azure bills by resource. No Azure billing report — including the full cost export — records who caused a charge. |
 | What did Microsoft Cowork cost? | **Pay-as-you-go spend only, and only once you separate it.** Microsoft documents that Cowork, Copilot Studio and Work IQ API consumption all appear under the one `Microsoft Copilot Studio` service. See [Microsoft Cowork](#microsoft-cowork) below. |
 
 > **Per-agent figures are derived from the per-person data.** They cover only consumption Microsoft attributes to a person; the capacity tile's tenant total is authoritative. See [Connect a billing administrator](#connect-a-billing-administrator).
 
 > **People are matched to your directory automatically.** Microsoft's per-user report identifies each person by their Entra object ID (a GUID). The importer matches that against the object ID it already stores for every user it has imported, so the report shows the person's user principal name. Anyone it cannot match — most often somebody deleted from the directory, or created since the last user import — is shown as **"Unresolved user"** with the raw GUID, and **their credits are still counted**. Unresolved people are retried automatically on later import cycles, so a new starter normally resolves on the next run without you doing anything. Name resolution uses the **same Graph permission the user import already holds** — it needs no extra grant. To identify a GUID yourself, look it up in **Microsoft Entra ID → Users → search by Object ID**.
-> **The per-agent "people" counts cannot be added up.** In the upcoming import, distinct contributing people are counted per stored agent/day/billing slice. The same person can contribute to several slices or days. The portal shows the maximum, labelled **busiest slice**, not a unique-person count for the whole period.
+> **The per-agent "people" counts cannot be added up.** In the 1852 import, distinct contributing people are counted per stored agent/day/billing slice. The same person can contribute to several slices or days. The portal shows the maximum, labelled **busiest slice**, not a unique-person count for the whole period.
 
 ---
 
 ## Prerequisites
 
-Both imports use the **runtime** app registration you already created ([App registrations setup](App%20Registrations%20Setup)). Azure costs and Copilot Studio capacity use application authentication. In the upcoming build, **all consumption reads require the connected billing administrator; there is no app-only consumption fallback**. The installer does not make these extra grants or consent on your behalf:
+Both imports use the **runtime** app registration you already created ([App registrations setup](App%20Registrations%20Setup)). Azure costs and Copilot Studio capacity use application authentication. In 1852, **all consumption reads require the connected billing administrator; there is no app-only consumption fallback**. The installer does not make these extra grants or consent on your behalf:
 
 | Import | Extra grant needed | Who can grant it |
 |---|---|---|
@@ -296,7 +296,7 @@ AzureCostMeterFilterValues = Microsoft Copilot Studio
 
 To find anything else, you can leave `AzureCostMeterFilterValues` empty for one run. The import then brings back **every meter at the scope**, including your ordinary infrastructure spend. Look at the Azure breakdown on the Agent costs page, identify the service or meter you care about, then set the filter and let the next run replace the data.
 
-> ⚠️ **Avoid an unfiltered run on a large subscription or management group.** It is one row per resource, meter and day. Up to and including build 1838, storing a large result gets quadratically slower (measured: 20,000 rows took 167 seconds; 100,000 rows would take roughly an hour), and it runs inside the importer's cycle. A very large result can also exceed the import's 200-page safety limit, in which case nothing is stored and the import retries on the next cycle. The next release stores rows in linear time (20,000 rows in about 28 seconds), but filtering first is still the better habit.
+> ⚠️ **Avoid an unfiltered run on a large subscription or management group.** It is one row per resource, meter and day. Up to and including build 1838, storing a large result gets quadratically slower (measured: 20,000 rows took 167 seconds; 100,000 rows would take roughly an hour), and it runs inside the importer's cycle. A very large result can also exceed the import's 200-page safety limit, in which case nothing is stored and the import retries on the next cycle. Stable 1852 stores rows in linear time, but filtering first is still the better habit.
 
 > The import **replaces** each scope's *refresh window* on every run, so narrowing the filter removes the rows in that window that no longer match. The window always covers the current billing month (and the previous one until the 8th), so a change made early in the month rewrites the whole month. Rows older than the window keep the filter they were imported with.
 
@@ -405,11 +405,11 @@ Expected. Azure re-estimates an open billing period several times a day and only
 
 ### The Azure import fails with HTTP 429 (throttled)
 
-Cost Management throttles per scope and per tenant. It tells callers how long to wait in its own `x-ms-ratelimit-microsoft.costmanagement-*-retry-after` / `x-ms-ratelimit-microsoft.consumption-retry-after` headers rather than the standard `Retry-After`. Up to and including build 1838 the import read only the standard header, so a throttled scope retried every few seconds and gave up. A throttled run is not counted as having run, so the next importer cycle tries again **whatever `AzureCostIntervalHours` says** — raising the interval does not stop a throttle loop. The next release waits as long as those headers ask. On an affected build, reduce what each run asks for (filter to `Microsoft Copilot Studio`, and fewer scopes), make sure the interval is not `0`, and if the 429s continue, turn the **Azure costs** import off until they stop.
+Cost Management throttles per scope and per tenant. It tells callers how long to wait in its own `x-ms-ratelimit-microsoft.costmanagement-*-retry-after` / `x-ms-ratelimit-microsoft.consumption-retry-after` headers rather than the standard `Retry-After`. Up to and including build 1838 the import read only the standard header, so a throttled scope retried every few seconds and gave up. A throttled run is not counted as having run, so the next importer cycle tries again **whatever `AzureCostIntervalHours` says** — raising the interval does not stop a throttle loop. Stable 1852 honours those retry-after headers. On an affected build, reduce what each run asks for (filter to `Microsoft Copilot Studio`, and fewer scopes), make sure the interval is not `0`, and if the 429s continue, turn the **Azure costs** import off until they stop.
 
 ### An import stopped retrying
 
-A persistent refusal backs off to the normal interval; repeatedly restarting cannot fix consent or billing access. In the upcoming release, reconnecting changes the credit cadence generation so the next importer cycle can retry. For a manual retry, delete only the **current generation's** `ImportSchedule` / `CopilotStudioCreditsLastImported_<generation>` row (the legacy unsuffixed row applies only when there is no connection history). Azure costs still use `AzureCostLastImported`. Restarting does **not** clear persisted Table state.
+A persistent refusal backs off to the normal interval; repeatedly restarting cannot fix consent or billing access. In 1852, reconnecting changes the credit cadence generation so the next importer cycle can retry. For a manual retry, delete only the **current generation's** `ImportSchedule` / `CopilotStudioCreditsLastImported_<generation>` row (the legacy unsuffixed row applies only when there is no connection history). Azure costs still use `AzureCostLastImported`. Restarting does **not** clear persisted Table state.
 
 ---
 

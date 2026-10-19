@@ -2,9 +2,9 @@ Use **Microsoft 365 Advanced Analytics** to investigate the questions raised by 
 
 This page connects those questions to the portal's actual measurements and explains how the solution produces them. It is an operator guide, **not a tenant edition of Microsoft's report, a readiness index, or a productivity score**. You do not need to read the source code to use it.
 
-> **Release status — checked 11 October 2026:** Stable build **1850** already supports the core adoption/licence analysis, historical reporting periods, workbook exports and modelled time-saved estimates. The additions identified below require the **upcoming .NET Framework release after 1850**, which has not been published or merged into code `main`. No new build number is implied. Publishing this wiki page does not install those features.
+> **Release status — checked 16 October 2026:** Stable build **1852**, published on **14 October 2026**, includes the additions identified below. Stable build **1850** already supports the core adoption/licence analysis, historical reporting periods, workbook exports and modelled time-saved estimates. Upgrade the installed binaries and schema to use the 1852 additions; publishing this wiki page does not install them.
 
-| Available in 1850 | Upcoming Framework release |
+| Available in 1850 | Added in Stable 1852 |
 |---|---|
 | Core frequency/depth/breadth scoring, adoption bands, licensed/unlicensed analysis, licence opportunities, observed Cowork interactions, the three separate time-saved models and historical-range exports | Configurable score weights/band thresholds; manager modelling; leadership comparison; verified agent Origin/Kind and counted-turn improvements; agent breadth/depth/builders/reach and settled growth; Microsoft's tenant prompt line; optional prompt categories and Agent 365 catalog; recursive Snapshot facts and the comparison script |
 
@@ -54,11 +54,11 @@ Start with a question you can act on. The detailed sections below give each meas
 |---|---|---|---|
 | Is everyday AI use becoming a repeatable habit? | **Insights → Copilot Adoption → Executive / Analyst view**: adoption funnel, engagement mix, frequency/intensity and enablement plan | Separate onboarding, re-engagement, second-app scenarios and advocate recruitment | A high score proves skill, good judgement or productivity |
 | Where is demand outside our paid-seat population? | **Unlicensed usage** and **Licence opportunities** | Review frequent Copilot Chat use alongside collaboration/document workload before reallocating seats | Every unlicensed user needs a paid seat, or the candidate score is measured ROI |
-| Are agents spreading, or concentrated in a few teams? | Upcoming **Analyst view** department agent columns and **Agents** reach/growth | Distinguish reach from repeated use; find workflows worth enabling elsewhere | Every agent exists in the usage inventory, or raw audit rows equal turns |
-| Are people building reusable workflows? | Upcoming **Agent builders** beside department agent use | Identify departments with create/publish/share activity and discuss enablement support | The counted builder owns a particular usage or billing agent |
-| Are managers and leaders modelling use? | Upcoming manager comparison and **Leadership group compared with the tenant** | Compare like-for-like licensed/unlicensed manager groups; discuss support with teams | Manager use caused adoption, or the result measures employees' perceptions of support |
-| What kinds of work are people asking AI to do? | Upcoming optional **Reports → Copilot → Prompt categories** | Review the reported sample's goals, taxonomy version and failed/capped classifications | The mix reproduces Microsoft's work-activity percentages or measures actual delegation |
-| What safety and grounding evidence accompanies use? | **Insights → DLP impact**, including upcoming governance signals | Review reported flags, label/resource use and policy matches through approved governance processes | A rate is a security-effectiveness rating, or an event proves protected content leaked |
+| Are agents spreading, or concentrated in a few teams? | **Analyst view** department agent columns and **Agents** reach/growth (1852) | Distinguish reach from repeated use; find workflows worth enabling elsewhere | Every agent exists in the usage inventory, or raw audit rows equal turns |
+| Are people building reusable workflows? | **Agent builders** beside department agent use (1852) | Identify departments with create/publish/share activity and discuss enablement support | The counted builder owns a particular usage or billing agent |
+| Are managers and leaders modelling use? | Manager comparison and **Leadership group compared with the tenant** (1852) | Compare like-for-like licensed/unlicensed manager groups; discuss support with teams | Manager use caused adoption, or the result measures employees' perceptions of support |
+| What kinds of work are people asking AI to do? | Optional **Reports → Copilot → Prompt categories** (1852) | Review the reported sample's goals, taxonomy version and failed/capped classifications | The mix reproduces Microsoft's work-activity percentages or measures actual delegation |
+| What safety and grounding evidence accompanies use? | **Insights → DLP impact**, including governance signals (1852) | Review reported flags, label/resource use and policy matches through approved governance processes | A rate is a security-effectiveness rating, or an event proves protected content leaked |
 | Did an enablement intervention coincide with change? | **Excel report**, matched settings/periods/scopes and an approved external survey | Keep a baseline, compare comparable facts, and investigate changed usage and experience together | A before/after increase proves causality, profit or better work |
 
 ## Prepare the evidence and permissions
@@ -73,12 +73,12 @@ These are independent imports. Enabling one does not supply the others.
 |---|---|---|
 | **User metadata**: Graph directory, organisational SKUs and licence assignments | Seat classification and denominators; department/manager attributes; licence history after completed refreshes | Runtime Graph application grants including `User.Read.All`, `Organization.Read.All` and the documented group grants for import scoping. Confirm the user/licence refresh succeeded |
 | **Copilot interactions**: `Copilot` import from the Office 365 Management Activity API | Audit-sourced engagement, unlicensed Chat use, app/agent usage, Cowork interactions, resource/embedded-DLP evidence and growth history | Admin-consented `ActivityFeed.Read`, tenant auditing and sufficient retained history. The live feed normally arrives about 2–3 days late |
-| **Power Platform activity**: `ImportPowerPlatform`, including Copilot Studio authoring | Upcoming builder counts | `ActivityFeed.Read` plus auditing enabled in the relevant Power Platform environments. Creation/publishing/sharing is not the Copilot interaction feed |
-| **Microsoft Copilot usage reports**: `GraphCopilotUsageReports` | Licensed-user fallback evidence and the upcoming official tenant prompt line | Admin-consented Graph application `Reports.Read.All`; global Microsoft cloud. Confirm report date, version and concealment status |
+| **Power Platform activity**: `ImportPowerPlatform`, including Copilot Studio authoring | Builder counts (1852) | `ActivityFeed.Read` plus auditing enabled in the relevant Power Platform environments. Creation/publishing/sharing is not the Copilot interaction feed |
+| **Microsoft Copilot usage reports**: `GraphCopilotUsageReports` | Licensed-user fallback evidence and the official tenant prompt line (1852) | Admin-consented Graph application `Reports.Read.All`; global Microsoft cloud. Confirm report date, version and concealment status |
 | **Microsoft 365 usage reports**: Teams, Outlook, SharePoint and OneDrive | Licence opportunity and Cowork workload/readiness forecasts | `Reports.Read.All`, workload reports enabled and their dated snapshots available. These are report-derived workloads, not Copilot task counts |
-| Optional **Copilot AI interaction history** plus separate **Prompt categories** opt-in | Prompt statistics and, in the upcoming release, sampled goal-category facts | Explicit application `AiEnterpriseInteraction.Read.All` consent, the user's `M365_COPILOT_BUSINESS_CHAT` service plan, pilot/user rotation and cap; a compatible model and durable administrator opt-in for categories |
-| Optional **Copilot Studio credits** | Capacity snapshot and separate upcoming billed-agent consumption evidence | Capacity: Power Platform Reader for the runtime enterprise application. Upcoming consumption: delegated billing permissions and a connected authorised administrator, with durable credential storage |
-| Optional **Agent 365 package catalog** | Upcoming catalog of packages that exist and usage metrics Microsoft supplies | Tenant Agent 365 licence, application `CopilotPackages.Read.All` with consent, global cloud, explicit off-default import toggle |
+| Optional **Copilot AI interaction history** plus separate **Prompt categories** opt-in | Prompt statistics and, in 1852, sampled goal-category facts | Explicit application `AiEnterpriseInteraction.Read.All` consent, the user's `M365_COPILOT_BUSINESS_CHAT` service plan, pilot/user rotation and cap; a compatible model and durable administrator opt-in for categories |
+| Optional **Copilot Studio credits** | Capacity snapshot and separate billed-agent consumption evidence (1852) | Capacity: Power Platform Reader for the runtime enterprise application. Consumption in 1852: delegated billing permissions and a connected authorised administrator, with durable credential storage |
+| Optional **Agent 365 package catalog** | Catalog of packages that exist and usage metrics Microsoft supplies (1852) | Tenant Agent 365 licence, application `CopilotPackages.Read.All` with consent, global cloud, explicit off-default import toggle |
 | Optional **DLP.All**: `ImportDlp` | The separate tenant-wide DLP view for other workloads | Explicit `ActivityFeed.ReadDlp` consent. **Not needed for Copilot-embedded DLP or its governance signals; never combine the feeds** |
 
 Use [Prerequisites](Prerequisites), [Configuration Reference](Configuration%20Reference#what-to-import--importjobsettings), [App Registrations Setup](App%20Registrations%20Setup), [Agent Costs Setup](Agent%20Costs%20Setup) and [Prompt Categories](Prompt%20Categories) for setup. This page does not replace their consent or networking instructions.
@@ -88,13 +88,14 @@ Use [Prerequisites](Prerequisites), [Configuration Reference](Configuration%20Re
 - **Aggregates:** available to signed-in readers, subject to server-enforced report scope, source availability and privacy suppression. The Agent 365 catalog is an **Administration** report.
 - **Administration** (`Portal.Administration`): configuration, health, score settings, leadership-group setup, prompt opt-in and billing connection. Installing the solution or holding this role does **not** grant See PII.
 - **See PII** (`Portal.SeePII`): authorised named-user lists, applicable rankings, people filters and person-level exports. Past ranges hide named action lists even from these readers.
-- **Global report-filter bypass in the upcoming release requires both roles.** Neither role overrides small-group suppression.
+- **Global report-filter bypass in 1852 requires both roles.** Neither role overrides small-group suppression.
 
 See [Portal Permissions](Portal%20Permissions) and [Report Filter](Report%20Filter). Keep portal-role enforcement enabled; do not use an enforcement bypass to make a small cohort reportable.
 
-### Upgrade before enabling upcoming feeds
+<a id="upgrade-before-enabling-upcoming-feeds"></a>
+### Upgrade before enabling 1852 feeds
 
-The upcoming release still runs on **Windows / .NET Framework 4.8**. Its saved installer configuration is **3.2.0**; old files load with the new optional services off. It does not introduce Redis.
+Stable 1852 still runs on **Windows / .NET Framework 4.8**. Its saved installer configuration is **3.3.0**; old files load with the new optional services off. It does not introduce Redis.
 
 After `202610021200001_LicenceHistory`, apply these **three purely additive migrations in order**:
 
@@ -102,7 +103,7 @@ After `202610021200001_LicenceHistory`, apply these **three purely additive migr
 2. `202610071400001_CopilotTurnPairing`
 3. `202610080900001_AddPromptCategories`
 
-They add empty tables/own indexes and a nullable conversation-id column, not a rewrite/backfill of existing facts. Brief schema locks can still wait on active work. Use matching release binaries and migrations, pause importers during the maintenance window, and follow [Updating the solution → Exact migration and manual-script order](Updating%20the%20solution#exact-migration-and-manual-script-order). The future release's matching manual assets must be published before treating them as release downloads.
+They add empty tables/own indexes and a nullable conversation-id column, not a rewrite/backfill of existing facts. Brief schema locks can still wait on active work. Use matching release binaries and migrations, pause importers during the maintenance window, and follow [Updating the solution → Exact migration and manual-script order](Updating%20the%20solution#exact-migration-and-manual-script-order). All three matching manual SQL assets are attached to [Stable 1852](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1852).
 
 **A model provisioned by the installer is not prompt-processing consent.** Agent 365 import, model provisioning and the durable category opt-in are separate decisions.
 
@@ -116,7 +117,7 @@ The portal is not querying Microsoft services afresh every time someone opens an
 4. **Analyse a defined period and population.** Server-side SQL aggregates the retained facts; the analysis applies the shared score and cohort rules. The web app shares an in-flight analysis and caches completed analyses in-process for about ten minutes, keyed by period, seat classification and effective customised score settings. A narrowed view is derived from that analysis with server-enforced scope; explicitly tenant-wide sections remain labelled.
 5. **Return the working with the answer.** The typed API sends facts, source/coverage warnings and options to the multilingual SPA. English and Spanish product labels/help are live; imported names and administrator-authored data are not translated. The workbook is another presentation of the same analysis, not a separately computed answer.
 
-**Upcoming score-settings safeguard:** each report/export request rereads the effective settings before joining or reusing cached analysis. Unreadable configured Table storage causes a fail-closed report error (**HTTP 503**, `copilotAdoptionSettingsUnavailable`), not substitution of defaults or a stale cached score. Storage opening/read/save has a **ten-second deadline**. A page already open keeps its calculated settings until refreshed. If a save times out, reload current settings/history before retrying: the write may have completed.
+**Score-settings safeguard in 1852:** each report/export request rereads the effective settings before joining or reusing cached analysis. Unreadable configured Table storage causes a fail-closed report error (**HTTP 503**, `copilotAdoptionSettingsUnavailable`), not substitution of defaults or a stale cached score. Storage opening/read/save has a **ten-second deadline**. A page already open keeps its calculated settings until refreshed. If a save times out, reload current settings/history before retrying: the write may have completed.
 
 This architecture explains why **healthy imports, retained history and known settings come before interpreting a chart**. A cached analysis is neither live telemetry nor a permanently frozen historical baseline.
 
@@ -169,7 +170,7 @@ Default weights are **50% / 30% / 20%**. The working-day denominator is a normal
 
 The unweighted buckets use `round(activeDays × 28 / periodDays)`, with any observed use placed at least in the first bucket: **1–5 Infrequent, 6–10 Moderate, 11–19 Frequent, 20+ Daily**. A person can be Daily by frequency but not habitual by weighted score.
 
-**Upcoming configurability is limited to six controls:** three whole-percentage weights totalling 100, and Developing/Established/Champion thresholds with `1 ≤ Developing < Established < Champion ≤ 100`. Active-day targets, depth confidence/targets, frequency buckets, reclaim rules, agent caps and Cowork tiers are **not** exposed by that editor. Changing the Established threshold changes the habit rate; changing weights can also move downstream readiness scores. Record the effective settings before comparison.
+**Configurability in 1852 is limited to six controls:** three whole-percentage weights totalling 100, and Developing/Established/Champion thresholds with `1 ≤ Developing < Established < Champion ≤ 100`. Active-day targets, depth confidence/targets, frequency buckets, reclaim rules, agent caps and Cowork tiers are **not** exposed by that editor. Changing the Established threshold changes the habit rate; changing weights can also move downstream readiness scores. Record the effective settings before comparison.
 
 ### Turn the finding into an action
 
@@ -179,11 +180,11 @@ In **Unlicensed usage**, frequent Chat use is observed demand. **Licence opportu
 
 Review reclaim exclusions, account/seat tenure uncertainty, source-window mismatch and support needs before any licence action. The solution recommends; it does not buy, revoke licences or change a spending policy.
 
-The upcoming action plan links the Work Trend Index under **Build a first habit** and **Recruit as advocate**. These links are guidance, not score targets. Built-in link titles use stable translation keys in English/Spanish; tenant data stays unchanged and workbook/source guidance titles remain English.
+The action plan in 1852 links the Work Trend Index under **Build a first habit** and **Recruit as advocate**. These links are guidance, not score targets. Built-in link titles use stable translation keys in English/Spanish; tenant data stays unchanged and workbook/source guidance titles remain English.
 
 ## Are agents becoming part of work?
 
-The additions in this section require the **upcoming Framework release**. Start on **Copilot Adoption → Agents**, then read the related department figures in **Analyst view**.
+The additions in this section require **Stable 1852**. Start on **Copilot Adoption → Agents**, then read the related department figures in **Analyst view**.
 
 ### First, establish origin and the counted unit
 
@@ -253,7 +254,7 @@ The catalog is **read-only**. It does not block/retire packages or infer owners,
 
 ## Are managers and leaders participating?
 
-These are two **different upcoming comparisons**, not a survey about whether employees feel supported.
+These are two **different comparisons added in 1852**, not a survey about whether employees feel supported.
 
 ### Managers' own activity and their direct reports
 
@@ -288,7 +289,7 @@ For consent, refresh/cache timings and status remedies, use [Copilot Adoption Le
 
 ## What work are people asking AI to do?
 
-Optional **Prompt categories** is an upcoming feature under **Reports → Copilot**, with configuration in **Administration → Prompt categories**. It can support a local question such as “which goals appear in the imported sample?”, not “which share of our workforce delegates successfully?”
+Optional **Prompt categories** is available in 1852 under **Reports → Copilot**, with configuration in **Administration → Prompt categories**. It can support a local question such as “which goals appear in the imported sample?”, not “which share of our workforce delegates successfully?”
 
 **Categorisation is off by default**, independently of history import and model provisioning.
 
@@ -330,7 +331,7 @@ Model accuracy is **not verified by the product's mocked fixtures**. Evaluate ap
 
 ## What governance signals accompany that use?
 
-Use **Insights → DLP impact**. Copilot-embedded policy matches already use the Copilot audit feed; the turn-aware governance section requires the **upcoming Framework release**, healthy feeds and the normal upgrade chain.
+Use **Insights → DLP impact**. Copilot-embedded policy matches already use the Copilot audit feed; the turn-aware governance section requires **Stable 1852**, healthy feeds and the normal upgrade chain.
 
 | Signal | Numerator / denominator and unit | What it can and cannot tell you |
 |---|---|---|
@@ -350,7 +351,7 @@ The separate optional `DLP.All` feed cannot attribute its records to Copilot age
 
 ## How does Microsoft's own tenant prompt figure fit?
 
-The upcoming Executive/Analyst **Microsoft's prompt line** reads the tenant summary the importer already obtains from Graph **`getMicrosoft365CopilotUserCountSummary`**. It is Microsoft's licensed-user report, not an estimate from audit events.
+The Executive/Analyst **Microsoft's prompt line** in 1852 reads the tenant summary the importer already obtains from Graph **`getMicrosoft365CopilotUserCountSummary`**. It is Microsoft's licensed-user report, not an estimate from audit events.
 
 | Displayed fact | How to use it |
 |---|---|
@@ -390,9 +391,9 @@ Read **Cowork observed interactions**, **readiness predictions**, **projected ta
 2. Check completed imports, source dates, history coverage, unknown origins/statuses, privacy floors and caps. Export **Excel report** before the intervention. Store it as organisational data, not in a public issue.
 3. Run the intervention and document other changes: licence allocations, reorganisations, reporting configuration, model/taxonomy changes and the services made available.
 4. Export a comparable follow-up. Keep **the same build, period length, scope and settings**. Use the Report/Settings sheets to establish that, not the filename alone. Read counts together with rates.
-5. In the upcoming release, use [Compare-CopilotAdoptionWorkbooks.ps1 and its procedure](Copilot%20Adoption%20Tool#5d-taking-a-baseline-and-comparing-two-exports). It refuses mismatched build/settings/period length/scope unless deliberately forced. Dates can move; unequal lengths or changed filters cannot silently pass as fair comparisons.
+5. In 1852, use [Compare-CopilotAdoptionWorkbooks.ps1 and its procedure](Copilot%20Adoption%20Tool#5d-taking-a-baseline-and-comparing-two-exports). It refuses mismatched build/settings/period length/scope unless deliberately forced. Dates can move; unequal lengths or changed filters cannot silently pass as fair comparisons.
 
-The upcoming **Snapshot facts** sheet recursively exposes nested scalar facts under stable keys, preserving nullable values as blanks. Fixed breakdown members and list **counts**, not tenant names as keys, support comparison. A blank is unknown, not zero; a detail-list count can move because of a cap or access change. Workbook person sheets are separately capped at **20,000 rows by default**, without reducing aggregates over the scored population; read their truncation notes.
+The **Snapshot facts** sheet in 1852 recursively exposes nested scalar facts under stable keys, preserving nullable values as blanks. Fixed breakdown members and list **counts**, not tenant names as keys, support comparison. A blank is unknown, not zero; a detail-list count can move because of a cap or access change. Workbook person sheets are separately capped at **20,000 rows by default**, without reducing aggregates over the scored population; read their truncation notes.
 
 **Leadership comparison** has its own sheet and refresh timestamp, outside Snapshot facts and the comparison script. **Run diagnostics** has its own operational sheet, also outside comparable adoption facts. Prompt categories and DLP governance are separate reports; do not assume their results are in the adoption workbook.
 
@@ -439,7 +440,7 @@ These boundaries also apply to proposals:
 |---|---|
 | [#649 — behavioural Transformation Paradox/readiness](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/649) | Not shipped as a readiness quadrant. This guide makes no product decision about it |
 | [#652 — O*NET-specific intent methodology](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/652) | Formal/fractional mapping and verified accuracy are not delivered by the local categories |
-| [#683](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/683) / [#684](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/684) — tuning | Upcoming delivery is three engagement weights and three band thresholds, not editable active-day/habit/reclaim/Cowork/agent-cap rules |
+| [#683](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/683) / [#684](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/684) — tuning | Stable 1852 ships three engagement weights and three band thresholds, not editable active-day/habit/reclaim/Cowork/agent-cap rules; expanded controls remain unreleased |
 
 Use the report as a set of research questions and guidance. Do not claim a survey replica, a 15× tenant target or a match to publisher-global percentages.
 
@@ -454,16 +455,16 @@ Use the report as a set of research questions and guidance. Do not claim a surve
 - [Foundry data privacy](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy): processing boundaries, filtering and service-side data handling.
 - [Microsoft Copilot assisted-hours methodology](https://learn.microsoft.com/en-us/viva/insights/org-team-insights/copilot-dashboard#details-on-the-copilot-assisted-hours-metric): context for a time-credit model, not measured tenant savings.
 
-For technical verification, the following links pin the **prepared, upcoming Framework code at `f8182333`**, not a claim that it is a released build. Setup and on-screen method help remain the operator's primary references.
+For technical verification, the following links pin the **published Stable 1852 source at `f539794c`**. They do not include later `dev` or local changes. Setup and on-screen method help remain the operator's primary references.
 
 | Claim checked | Implementation evidence |
 |---|---|
-| Depth confidence, source fallback and activity bands | [Scoring](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f8182333e7f305bacaf853392cd11bb448949d3a/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionScoring.cs#L164-L222) |
-| Scored-user denominator and no prompt/audit summation | [Summary calculations](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f8182333e7f305bacaf853392cd11bb448949d3a/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionService.cs#L1959-L2088) |
-| Customer-built scope, active-user denominator and breadth/depth | [Agent calculations](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f8182333e7f305bacaf853392cd11bb448949d3a/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionService.cs#L2820-L2946) |
-| Fixed settled growth, coverage and separate billed agents | [Growth windows](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f8182333e7f305bacaf853392cd11bb448949d3a/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionAgentGrowth.cs#L30-L215) and [billing SQL](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f8182333e7f305bacaf853392cd11bb448949d3a/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionSql.cs#L2120-L2146) |
-| Leadership cohort/complement suppression | [Leadership comparison](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f8182333e7f305bacaf853392cd11bb448949d3a/src/AnalyticsEngine/Common/Entities/LeadershipCohort/LeadershipAdoptionComparison.cs#L160-L248) |
-| Prompt-only cap/opt-in and scoped, versioned ten-person groups | [Classifier](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f8182333e7f305bacaf853392cd11bb448949d3a/src/AnalyticsEngine/WebJob.Office365ActivityImporter.Engine/Graph/Copilot/InteractionHistory/PromptCategoryClassifier.cs#L222-L309) and [report SQL](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f8182333e7f305bacaf853392cd11bb448949d3a/src/AnalyticsEngine/Common/Entities/PromptCategories/PromptCategoryReportSql.cs#L3-L23) |
-| Reported-flag denominators and retained constituent/resource evidence | [Governance SQL](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f8182333e7f305bacaf853392cd11bb448949d3a/src/AnalyticsEngine/Web/Controllers/DlpAPIController.cs#L794-L887) |
-| Separate Cowork/licence forecast arithmetic | [Cowork model](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f8182333e7f305bacaf853392cd11bb448949d3a/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionScoring.cs#L1767-L1804) and [licence model](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f8182333e7f305bacaf853392cd11bb448949d3a/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionScoring.cs#L2073-L2158) |
-| Recursive nullable facts, list counts and deliberate sheet exclusions | [Workbook facts](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f8182333e7f305bacaf853392cd11bb448949d3a/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionWorkbook.cs#L3302-L3450) |
+| Depth confidence, source fallback and activity bands | [Scoring](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionScoring.cs#L164-L222) |
+| Scored-user denominator and no prompt/audit summation | [Summary calculations](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionService.cs#L1959-L2088) |
+| Customer-built scope, active-user denominator and breadth/depth | [Agent calculations](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionService.cs#L2820-L2946) |
+| Fixed settled growth, coverage and separate billed agents | [Growth windows](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionAgentGrowth.cs#L30-L215) and [billing SQL](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionSql.cs#L2120-L2146) |
+| Leadership cohort/complement suppression | [Leadership comparison](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/LeadershipCohort/LeadershipAdoptionComparison.cs#L160-L248) |
+| Prompt-only cap/opt-in and scoped, versioned ten-person groups | [Classifier](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/WebJob.Office365ActivityImporter.Engine/Graph/Copilot/InteractionHistory/PromptCategoryClassifier.cs#L27-L98) and [report SQL](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/PromptCategories/PromptCategoryReportSql.cs#L3-L23) |
+| Reported-flag denominators and retained constituent/resource evidence | [Governance SQL](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Web/Controllers/DlpAPIController.cs#L794-L887) |
+| Separate Cowork/licence forecast arithmetic | [Cowork model](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionScoring.cs#L1767-L1804) and [licence model](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionScoring.cs#L2073-L2158) |
+| Recursive nullable facts, list counts and deliberate sheet exclusions | [Workbook facts](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionWorkbook.cs#L3302-L3450) |

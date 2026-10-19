@@ -2,7 +2,7 @@
 
 This page is the **specification** for the Copilot Adoption area of the admin site (`/copilot-adoption`). It is not a how-to — it describes what the tool is *for*, what every figure on it means, and the rules any new feature has to satisfy.
 
-> **Release status:** this reference covers Stable build 1850 plus the **upcoming .NET Framework release**, whose code has not yet reached `main` or a published stable build. Manager modelling, agent breadth/depth/reach and year-on-year growth, Microsoft's tenant prompt line, recursive Snapshot facts and configurable score settings are upcoming features. Existing historical-period and time-saved features are already present in 1850. No new build number is implied.
+> **Release status:** this reference covers **Stable build 1852**, published on **14 October 2026** and merged into `main`. It includes manager modelling, agent breadth/depth/reach and year-on-year growth, Microsoft's tenant prompt line, recursive Snapshot facts and six configurable score settings. Historical-period and time-saved features were already present in 1850. Expanded settings proposed in #683/#684 are not part of 1852.
 
 > **Looking for how to use it?** See the [Copilot Adoption User Guide](Copilot%20Adoption%20User%20Guide) — walkthroughs, worked scenarios, a glossary, and what each warning means.
 >
@@ -16,9 +16,9 @@ For a standalone mapping from the research questions to operator actions, denomi
 
 - [Purpose](#1-purpose) and [design principles](#2-design-principles)
 - [Measures and scoring](#3-what-the-tool-measures), including [historical ranges](#37-the-reporting-period-rolling-windows-and-past-date-ranges)
-- Upcoming [manager modelling](#38-do-managers-use-copilot-themselves-manager-modelling) and [agent breadth, depth, builders and reach](#39-agent-breadth-and-depth-builders-and-reach)
-- [Data sources](#4-data-sources-and-their-caveats) and upcoming [Microsoft tenant prompt figures](#41-microsofts-tenant-prompt-figures)
-- [Screens](#5-the-screens), including upcoming [agent growth](#agent-growth-year-on-year)
+- [Manager modelling](#38-do-managers-use-copilot-themselves-manager-modelling) and [agent breadth, depth, builders and reach](#39-agent-breadth-and-depth-builders-and-reach)
+- [Data sources](#4-data-sources-and-their-caveats) and [Microsoft tenant prompt figures](#41-microsofts-tenant-prompt-figures)
+- [Screens](#5-the-screens), including [agent growth](#agent-growth-year-on-year)
 - [Workbook](#5b-excel-export--the-point-in-time-snapshot) and [comparison procedure](#5d-taking-a-baseline-and-comparing-two-exports)
 - [Reference capability comparison](#5a-capability-coverage-vs-the-ai-in-one-dashboard)
 - [Feature review checklist](#6-feature-review-checklist), [known gaps](#7-known-gaps-and-possible-next-steps), [demo data](#8-demo-and-test-data) and [monitoring](#9-monitoring-and-telemetry)
@@ -161,7 +161,7 @@ breadth   = min(1, appsUsed / breadthTarget)
 score = (frequency x 0.5 + depth x 0.3 + breadth x 0.2) / (0.5 + 0.3 + 0.2) x 100
 ```
 
-When there are no active days, depth is zero and the division is not evaluated. `depthMinActiveDays` defaults to **3**: below it, the capped depth component is reduced proportionally; at or above it, the confidence multiplier is one. This does **not** make three active days a habitual-user threshold — the weighted score and engagement bands still decide that. It is an existing calculation rule, not an additional control in the upcoming six-field score-settings editor.
+When there are no active days, depth is zero and the division is not evaluated. `depthMinActiveDays` defaults to **3**: below it, the capped depth component is reduced proportionally; at or above it, the confidence multiplier is one. This does **not** make three active days a habitual-user threshold — the weighted score and engagement bands still decide that. It is an existing calculation rule, not an additional control in the six-field score-settings editor shipped in 1852.
 
 Design decisions worth preserving:
 
@@ -329,7 +329,7 @@ Counts stay.
 **Exports.** The workbook is named `copilot-adoption-<from>-to-<to>…-<generated>.xlsx` rather than `copilot-adoption-<N>d…-<generated>.xlsx`, and its method sheet gains a *Reporting period* row stating the UTC dates. A printed page's header labels the period *Custom range* and gives its dates.
 ### 3.8 Do managers use Copilot themselves? (manager modelling)
 
-**Upcoming release.** The 2026 Work Trend Index discusses manager support for AI use. This tool asks a related, telemetry-based question: **do the people who manage Copilot users use it themselves, and how do their teams compare?** It measures an association in imported usage, not Microsoft's survey score or a causal effect.
+**Available in 1852.** The 2026 Work Trend Index discusses manager support for AI use. This tool asks a related, telemetry-based question: **do the people who manage Copilot users use it themselves, and how do their teams compare?** It measures an association in imported usage, not Microsoft's survey score or a causal effect.
 
 **Who counts**
 
@@ -383,7 +383,7 @@ A withheld figure is blank, never 0%. The figures are open to every signed-in re
 
 ### 3.9 Agent breadth and depth, builders and reach
 
-**Upcoming release.** Paired audit records count as one turn, and Copilot Studio maker testing is excluded from the agent-use grain. This applies to breadth, depth, reach and the growth series, not just the agent inventory.
+**Available in 1852.** Paired audit records count as one turn, and Copilot Studio maker testing is excluded from the agent-use grain. This applies to breadth, depth, reach and the growth series, not just the agent inventory.
 
 Agent adoption grows in two different shapes: **breadth** (agents used in many departments) and **depth** (people relying on many agents in a few). The two call for different programmes — breadth needs reach, depth needs more agents on the workflows people already use — so the tool reports both, tenant-wide and per department, beside who builds agents and how far each agent has spread. Figures, not charts: they are columns of the existing department and agent tables, and tenant-level values on *Snapshot facts*.
 
@@ -448,7 +448,7 @@ Cowork readiness is audit-only too. A person has used Cowork when the audit log 
 `coworkAuditUsers` stays, and always equals `coworkUsers`. An old workbook link that still carries a `coworkMinutesSavedPerTask` parameter has it ignored.
 ### 4.1 Microsoft's tenant prompt figures
 
-**Upcoming release.** These are Microsoft's published figures in their own unit and period, not a replacement denominator for audit-derived adoption.
+**Available in 1852.** These are Microsoft's published figures in their own unit and period, not a replacement denominator for audit-derived adoption.
 
 Since Stable build 1833 the usage-report import has stored the tenant summary of Microsoft's Copilot usage report (`getMicrosoft365CopilotUserCountSummary`, version 2) in `copilot_user_count_log`. The page now reads it (#642) and shows Microsoft's **own** figures, exactly as the report states them, in Microsoft's own unit:
 
@@ -526,7 +526,7 @@ The Overview is ordered by **the questions a budget owner asks, in the order the
 |---|---|
 | **Weekly active users** trend | Whether an enablement programme is working, across all three populations |
 | **Weekly Copilot volume** trend | Interaction volume, licensed against unlicensed — headcount can flatten while volume climbs |
-| **Licensed and unlicensed side by side** | Departments with idle licences *and* heavy unlicensed use — a reallocation, not a purchase. In the upcoming release it also carries each department's agent breadth, depth and builders, with the tenant-wide figures above the table (§3.9) |
+| **Licensed and unlicensed side by side** | Departments with idle licences *and* heavy unlicensed use — a reallocation, not a purchase. In 1852 it also carries each department's agent breadth, depth and builders, with the tenant-wide figures above the table (§3.9) |
 | Adoption by country | The same measures for organisations that run enablement regionally |
 
 **First-run state.** When the analysis completes and finds zero Copilot licences, the Overview is replaced by a designed empty state rather than seventeen cards each saying "no data" — which reads as a broken page rather than an unfinished import. It names the three usual causes in the order they are worth checking (licence import not run yet; a Copilot SKU this build does not recognise; the tenant genuinely holds no licences) and, when unlicensed Copilot activity *was* found, says so, because that combination almost always means the licence import is incomplete.
@@ -543,11 +543,11 @@ Unlicensed Copilot Chat as a population in its own right — headline users/inte
 
 ### Agents
 
-The Copilot agent estate: active/known/custom counts, most-used and most-versatile agent, an inventory-health donut, a treemap of interactions per agent, agent usage by department, and the full inventory table with a **Keep / Review / Retire / New** verdict and a stated reason for each agent. The upcoming release adds **reach**: departments reached and the home department's share of users (§3.9).
+The Copilot agent estate: active/known/custom counts, most-used and most-versatile agent, an inventory-health donut, a treemap of interactions per agent, agent usage by department, and the full inventory table with a **Keep / Review / Retire / New** verdict and a stated reason for each agent. Stable 1852 adds **reach**: departments reached and the home department's share of users (§3.9).
 
 #### Agent growth, year on year
 
-**Upcoming release.** One line under the agent headline figures compares use in the most recent closed 28-day window with the window 364 days earlier, with a sparkline of the windows between. This compares the organisation **with itself**, not with a Microsoft growth target.
+**Available in 1852.** One line under the agent headline figures compares use in the most recent closed 28-day window with the window 364 days earlier, with a sparkline of the windows between. This compares the organisation **with itself**, not with a Microsoft growth target.
 
 Coverage is not identical to the Work Trend Index: this tool counts recognised customer-built agents in its audit evidence, leaves unknown origins out, and keeps billed-agent evidence separate. Microsoft's telemetry includes platforms and autonomous runs this importer cannot fully observe.
 
@@ -622,7 +622,7 @@ This is not "download the data" — the CSV exports already do that per list. It
 - **Written with zero new dependencies.** The `.xlsx` is produced by `Common.Entities.Xlsx`, a small hand-rolled OpenXML writer over `System.IO.Compression`. EPPlus 5+ is commercially licensed, and any third-party library would have meant binding-redirect changes across several projects — see the NuGet rules in the engineering notes.
 - **Built from the same cached analysis that renders the page**, so the workbook can never quietly disagree with the screen it was downloaded from.
 
-**Upcoming optional leadership failure handling:** the independently refreshed comparison has one ten-second storage-read deadline. A timeout or unreadable state produces `unavailable` / `stateUnavailable` with comparison figures withheld, not a failed completed tenant summary or workbook. Request cancellation still propagates. By contrast, mandatory score-settings failure refuses the report with **503** / `copilotAdoptionSettingsUnavailable`. See [leadership availability](Copilot%20Adoption%20Leadership%20Comparison#when-the-comparison-is-hidden) and [score-settings safeguards](Configuration%20Reference#copilot-adoption-tenant-settings-upcoming); neither behaviour changes metric formulas.
+**Optional leadership failure handling in 1852:** the independently refreshed comparison has one ten-second storage-read deadline. A timeout or unreadable state produces `unavailable` / `stateUnavailable` with comparison figures withheld, not a failed completed tenant summary or workbook. Request cancellation still propagates. By contrast, mandatory score-settings failure refuses the report with **503** / `copilotAdoptionSettingsUnavailable`. See [leadership availability](Copilot%20Adoption%20Leadership%20Comparison#when-the-comparison-is-hidden) and [score-settings safeguards](Configuration%20Reference#copilot-adoption-tenant-settings); neither behaviour changes metric formulas.
 
 Because the writer is hand-rolled, `CopilotAdoptionWorkbookTests` generates a real workbook from synthetic data on every build and asserts that it is a valid OPC package, that every part is well-formed XML, that no relationship is broken, that the charts reference cell ranges, that Greek text and ampersands survive, and that numbers are written invariantly even under a `de-DE` culture. A malformed part reaches a customer as "Excel found unreadable content" with no indication of the cause, so this is not optional coverage.
 
@@ -676,7 +676,7 @@ Two of those have no AI-in-One equivalent at all — the **radar profile** and t
 
 The portal does not save a baseline or a previous analysis. It does keep imported history, so a retained past range can be analysed again; that is not a saved point-in-time result. Keep an exported workbook as the baseline.
 
-**Upcoming release:** recursive **Snapshot facts** and [`Compare-CopilotAdoptionWorkbooks.ps1`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/dev/scripts/CopilotAdoption/Compare-CopilotAdoptionWorkbooks.ps1) support a mechanical comparison after checking comparability. The script is currently on `dev`; after publication, use the script and exports from the matching released build.
+**Available in 1852:** recursive **Snapshot facts** and [`Compare-CopilotAdoptionWorkbooks.ps1`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/scripts/CopilotAdoption/Compare-CopilotAdoptionWorkbooks.ps1) support a mechanical comparison after checking comparability. Use the script and exports from the matching released build, not later `dev` changes.
 
 ### The procedure
 
@@ -845,7 +845,7 @@ Run through this for **every** change to the Copilot Adoption area.
 
 ## 7. Known gaps and possible next steps
 
-**Release scope, not issue-title scope.** The behavioural **Transformation Paradox** view (#649) is **deferred**, not shipped: it awaits a decision after the agent-origin and manager-use work, and a prototype only if it adds a distinct insight. The optional [prompt taxonomy](Prompt%20Categories) does not implement #652's O*NET-specific mapping or establish model accuracy. The upcoming settings editor changes only the three score weights and three band thresholds; it does not implement every setting proposed in #683/#684.
+**Release scope, not issue-title scope.** The behavioural **Transformation Paradox** view (#649) is **deferred**, not shipped: it awaits a decision after the agent-origin and manager-use work, and a prototype only if it adds a distinct insight. The optional [prompt taxonomy](Prompt%20Categories) does not implement #652's O*NET-specific mapping or establish model accuracy. The settings editor shipped in 1852 changes only the three score weights and three band thresholds; expanded controls proposed in #683/#684 remain unreleased.
 
 Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot dashboard, the Copilot Control System measurement pillar, Viva Insights' Business Impact Report, and Microsoft's free [Analytics Hub](https://microsoft.github.io/Analytics-Hub/) template library) and the commercial tools in this space.
 
@@ -853,7 +853,7 @@ Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot das
 
 **The good news:** most of the raw signal is already imported and simply not surfaced.
 
-**Status of the older ideas below.** This is an ideas archive, not a promise that every item ships in this release. Model/plugin mix and labelled-resource share are now surfaced on the upcoming [DLP governance section](Copilot#copilot-governance-signals). Actual attributed credits have their own [Agent costs](Agent%20Costs) view; automatic reconciliation with audit estimates is not established. Currency-based ideas would change the tool's current **hours-only** contract and need a separate product decision.
+**Status of the older ideas below.** This is an ideas archive, not a promise that every item ships in this release. Model/plugin mix and labelled-resource share are surfaced in 1852's [DLP governance section](Copilot#copilot-governance-signals). Actual attributed credits have their own [Agent costs](Agent%20Costs) view; automatic reconciliation with audit estimates is not established. Currency-based ideas would change the tool's current **hours-only** contract and need a separate product decision.
 
 ### Tier 1 — high value, data already captured
 
@@ -868,11 +868,11 @@ Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot das
 
 ### Tier 2 — valuable, heavier or needs a new import
 
-- **Actual credit consumption:** available separately through [Agent costs](Agent%20Costs), with delegated consumption in the upcoming release. A billed agent's identifier is not automatically matched to its audit identifier, so this is not an implemented estimate-versus-bill reconciliation.
+- **Actual credit consumption:** available separately through [Agent costs](Agent%20Costs), with delegated consumption in 1852. A billed agent's identifier is not automatically matched to its audit identifier, so this is not an implemented estimate-versus-bill reconciliation.
 - **Deterministic hours models:** the current seat-holder/licence/Cowork models expose inputs and **per-reader assumptions**, not extra tenant settings in the six-control editor. Crediting meetings by reliably imported actual duration remains a separate idea; the current fixed credit is visibly modelled.
 - **Before/after adopters vs matched non-adopters** — a difference-in-differences view of workload behaviour, like Viva's Business Impact Report but from data we already hold. Needs licence-assignment dates, which the user import records from the next stable release after build 1846 ([Database schema → Licence history](Database%20Schema#licence-history)), so it can only cover people licensed after that.
 - **Time-to-first-value and time-to-habit by onboarding cohort.**
-- **Agent depth:** the upcoming usage-based breadth, depth, builders, reach and growth measures are described in §3.9 and the Agents section. Do not interpret them as billed credits or a proven billed/audit identity join.
+- **Agent depth:** the usage-based breadth, depth, builders, reach and growth measures shipped in 1852 are described in §3.9 and the Agents section. Do not interpret them as billed credits or a proven billed/audit identity join.
 - **Shadow / third-party AI usage** — the "paying twice for AI" signal. Our importer currently handles `CopilotInteraction` only; `ConnectedAIAppInteraction` / `AIAppInteraction` are separate ingestible operations.
 - **Survey comparison guidance** — compare approved, aggregated employee-survey results with the adoption workbook outside the product; see [Pairing usage with an employee survey](Copilot%20Adoption%20User%20Guide#pairing-usage-with-an-employee-survey). Survey ingestion and individual-response linkage are not part of this feature.
 
@@ -947,17 +947,17 @@ It is sent to the solution's own Application Insights resource (the web app's `A
 | **`CopilotAdoptionLifecycle`** | Many per run, as each boundary is crossed, plus a heartbeat every 30 seconds | Diagnosing a run that is slow, stuck, failing or was killed. **This is the one to start with**: it exists while the run is still going and survives a run that never finishes |
 | **`CopilotAdoptionAnalysis`** | One per **completed** run | Trends, percentiles and alerts across runs. It is *not* emitted by a run that hangs, crashes or is recycled |
 
-The lifecycle events carry the run's `RunId` as a dimension. Every event of the run, and any exception it raised, also has it as `operation_Id` — and that is the **only** place the completion event carries it, so join `CopilotAdoptionAnalysis` on `operation_Id`. From the next release the id is also returned to the browser — `runId` in the 202 "still building" body, an `X-CopilotAdoption-RunId` header, and `diagnostics.runId` in the summary JSON — so a customer's browser trace (HAR) identifies the exact run. Nothing in either event is derived from tenant data: every value is a duration, a count, a compile-time name, a type name or a numeric error code.
+The lifecycle events carry the run's `RunId` as a dimension. Every event of the run, and any exception it raised, also has it as `operation_Id` — and that is the **only** place the completion event carries it, so join `CopilotAdoptionAnalysis` on `operation_Id`. In Stable 1852 the id is also returned to the browser — `runId` in the 202 "still building" body, an `X-CopilotAdoption-RunId` header, and `diagnostics.runId` in the summary JSON — so a customer's browser trace (HAR) identifies the exact run. Nothing in either event is derived from tenant data: every value is a duration, a count, a compile-time name, a type name or a numeric error code.
 
 ### The lifecycle stream
 
 | `Stage` | Meaning |
 |---|---|
 | `Started` | A run began for `WindowDays` (and a licence override if `HasSeatOverride`) |
-| `Queued` / `GateAcquired` / `GateBypassed` *(next release)* | Each web app instance runs at most two analyses at once, plus one more on the overflow slot after a 3-minute wait. The limit is held in the web app's own memory, so a scaled-out plan has that allowance per instance, and while the app restarts with overlapping recycling, the outgoing and incoming copies can briefly each run their own. `Queued` means this run waited for a slot; `GateAcquired.DurationMs` is how long. Heartbeats continue while it waits, with nothing in `ActiveOperations`. `GateBypassed` means this run did not get a slot within 3 minutes and went ahead on the single overflow slot. On its own that does not prove anything is hung — earlier queued runs may simply have taken each slot as it freed — so check whether the runs holding the slots are still heartbeating |
-| `GateTimedOut` *(next release)* | Terminal. As `GateBypassed`, but the overflow slot was taken too, so the run was dropped without touching the database rather than adding load. The page keeps polling, and its next poll queues a fresh run with a new `RunId` |
-| `QueueFull` *(next release)* | Terminal. Both slots were busy and eight runs were already queued, so the run was turned away at once, without queueing. The page's next poll tries again. Seen repeatedly, more distinct periods and licence overrides are being requested at once than the web app will queue |
-| `Abandoned` *(next release)* | Terminal. The run queued, and nobody had asked for its result for 60 seconds with no request still waiting on it, so it never touched the database. It can happen while the run is still queued (it re-checks every 15 seconds) or just after it reaches a slot or the overflow slot. Normal when someone clicks through several periods |
+| `Queued` / `GateAcquired` / `GateBypassed` *(available in 1852)* | Each web app instance runs at most two analyses at once, plus one more on the overflow slot after a 3-minute wait. The limit is held in the web app's own memory, so a scaled-out plan has that allowance per instance, and while the app restarts with overlapping recycling, the outgoing and incoming copies can briefly each run their own. `Queued` means this run waited for a slot; `GateAcquired.DurationMs` is how long. Heartbeats continue while it waits, with nothing in `ActiveOperations`. `GateBypassed` means this run did not get a slot within 3 minutes and went ahead on the single overflow slot. On its own that does not prove anything is hung — earlier queued runs may simply have taken each slot as it freed — so check whether the runs holding the slots are still heartbeating |
+| `GateTimedOut` *(available in 1852)* | Terminal. As `GateBypassed`, but the overflow slot was taken too, so the run was dropped without touching the database rather than adding load. The page keeps polling, and its next poll queues a fresh run with a new `RunId` |
+| `QueueFull` *(available in 1852)* | Terminal. Both slots were busy and eight runs were already queued, so the run was turned away at once, without queueing. The page's next poll tries again. Seen repeatedly, more distinct periods and licence overrides are being requested at once than the web app will queue |
+| `Abandoned` *(available in 1852)* | Terminal. The run queued, and nobody had asked for its result for 60 seconds with no request still waiting on it, so it never touched the database. It can happen while the run is still queued (it re-checks every 15 seconds) or just after it reaches a slot or the overflow slot. Normal when someone clicks through several periods |
 | `StepStarted` / `StepCompleted` / `StepFailed` | One analysis step (licensed users, weekly trend, opportunities, Cowork readiness...) |
 | `QueryStarted` / `QueryCompleted` / `QueryFailed` | One SQL query inside a step, named in `Query` |
 | `ScoringStarted` / `ScoringCompleted` | The in-memory scoring of the loaded rows |
@@ -966,7 +966,7 @@ The lifecycle events carry the run's `RunId` as a dimension. Every event of the 
 | `Heartbeat` | Every 30 s while the run is alive, with `ActiveOperations` (what is running right now), working set, managed heap, Gen2 collections, free thread-pool workers and timer drift |
 | `HostStopping` | The web app shut down during the run; `ShutdownReason` says why |
 
-**Reading a failed query.** On builds up to and including 1838, `QueryFailed` carries only `ExceptionType`, the *innermost* exception's type. A SQL command timeout's innermost exception is `Win32Exception` (SqlClient wraps "The wait operation timed out" in a `SqlException` with error number -2). So on those builds, read **`ExceptionType = Win32Exception` with `DurationMs` ≈ 90,000 as a command timeout**. `SqlException` covers every other SQL error, and the page's warning text says which. From the next release, failure events also carry:
+**Reading a failed query.** On builds up to and including 1838, `QueryFailed` carries only `ExceptionType`, the *innermost* exception's type. A SQL command timeout's innermost exception is `Win32Exception` (SqlClient wraps "The wait operation timed out" in a `SqlException` with error number -2). So on those builds, read **`ExceptionType = Win32Exception` with `DurationMs` ≈ 90,000 as a command timeout**. `SqlException` covers every other SQL error, and the page's warning text says which. In Stable 1852, failure events also carry:
 
 - **`FailureKind`**, one of:
   - `Timeout`
@@ -1002,10 +1002,10 @@ Every completed analysis also emits one **`CopilotAdoptionAnalysis`** event, wit
 
 | Where | What |
 |---|---|
-| `customDimensions` | `WindowDays`, `WarningCount`, `Outcome` (`Complete` / `Degraded`), `TimedOut`, `SlowestStep`; from the next release also `FiguresIncomplete` and `FailedSteps` |
-| `customMeasurements` | `TotalMs`, plus `<Step>Ms` for every completed step, including `SeatHolderTimeSavedMs` (§3.6). Failure counters include `FailedQueryCount`, `TimedOutQueryCount` and `IncompleteReasonCount`; the upcoming tenant-prompt step adds `MicrosoftReportFiguresMs`. Use the emitted step names rather than assuming a fixed list of measurements. |
+| `customDimensions` | `WindowDays`, `WarningCount`, `Outcome` (`Complete` / `Degraded`), `TimedOut`, `SlowestStep`; Stable 1852 also includes `FiguresIncomplete` and `FailedSteps` |
+| `customMeasurements` | `TotalMs`, plus `<Step>Ms` for every completed step, including `SeatHolderTimeSavedMs` (§3.6). Failure counters include `FailedQueryCount`, `TimedOutQueryCount` and `IncompleteReasonCount`; the tenant-prompt step in 1852 adds `MicrosoftReportFiguresMs`. Use the emitted step names rather than assuming a fixed list of measurements. |
 
-> ⚠️ **Do not alert on `Outcome == "Degraded"` on builds up to and including 1838.** There it means `WarningCount > 0`, and almost every real tenant has at least one caveat that is not a failure — the Cowork eligibility note is added on every run that sees any Cowork use. From the next release `Outcome` is `Degraded` only when the figures are known to be incomplete (`FiguresIncomplete`: a query failed, or data is still being backfilled) or a query or step failed. `TimedOut` changes the same way: from meaning "some step took 90 s or more" to meaning "a query was classified as a timeout". On older builds, use the `QueryFailed` query below instead.
+> ⚠️ **Do not alert on `Outcome == "Degraded"` on builds up to and including 1838.** There it means `WarningCount > 0`, and almost every real tenant has at least one caveat that is not a failure — the Cowork eligibility note is added on every run that sees any Cowork use. In Stable 1852 `Outcome` is `Degraded` only when the figures are known to be incomplete (`FiguresIncomplete`: a query failed, or data is still being backfilled) or a query or step failed. `TimedOut` changes the same way: from meaning "some step took 90 s or more" to meaning "a query was classified as a timeout". On older builds, use the `QueryFailed` query below instead.
 
 Step names come from `CopilotAdoptionSteps` and query names from `CopilotAdoptionQueries`, so a saved query or alert keeps working across releases.
 
@@ -1046,7 +1046,7 @@ customEvents
 | order by Started desc
 ```
 
-"Completed" means the run finished without a failed query or step, which is not the same as complete figures: they can also be incomplete while the Copilot interaction backfill is catching up. From the next release the query picks that up from the completion event's `FiguresIncomplete`; on 1838, which does not send it, check the page's banner or `figuresIncomplete` in the summary JSON.
+"Completed" means the run finished without a failed query or step, which is not the same as complete figures: they can also be incomplete while the Copilot interaction backfill is catching up. In Stable 1852 the query picks that up from the completion event's `FiguresIncomplete`; on 1838, which does not send it, check the page's banner or `figuresIncomplete` in the summary JSON.
 
 `CachePublished` is the moment the page could show the result. The cache is written just before `ServiceReturned` is sent, so either of the two means the result was available; the query treats them alike. `CompletionTelemetryReturned` only confirms the completion event was handed to the channel afterwards. A run with the first and not the second, long after it finished, produced its result, but its `CopilotAdoptionAnalysis` event is unconfirmed — look for one with the same `operation_Id`, since the event can arrive when its confirmation does not. A `StepFailed` with no `QueryFailed` is still a degraded run: the step's own C# code (a projection, or the scoring) failed after its queries had returned.
 

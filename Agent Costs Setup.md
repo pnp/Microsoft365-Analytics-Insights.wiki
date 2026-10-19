@@ -2,7 +2,7 @@
 
 The **Agent costs** page in the [web portal](Web%20Portal) shows what Microsoft billed for your Copilot Studio agents (Copilot Credits), plus optional Azure spend. It stays empty until you switch on at least one of two **opt-in** imports and grant the permissions below.
 
-> **Upcoming release:** Copilot Studio **consumption** requires a durable delegated billing-administrator connection. **Capacity** remains app-only. Stable build 1850 has no connection page; its app-only consumption refusals are not resolved merely by repeating a Reader-role assignment.
+> **Stable 1852, published 14 October 2026:** Copilot Studio **consumption** requires a durable delegated billing-administrator connection. **Capacity** remains app-only. Stable build 1850 has no connection page; its app-only consumption refusals are not resolved merely by repeating a Reader-role assignment.
 
 Both imports are off by default. The installer's *Test Configuration* does not check them, so confirm the result after the first import cycle (step 5).
 
@@ -33,7 +33,7 @@ Until one flag is on, the portal page says neither import is switched on.
 
 ### Consumption: connect the billing administrator
 
-In the upcoming build, consumption is **delegated only**, with no application-only fallback. Use the **same account** for portal sign-in and the billing connection, holding `Portal.Administration` and Power Platform Administrator or equivalent billing read access. See PII is needed to **read per-person analytics**, not to configure this operational connection.
+In 1852, consumption is **delegated only**, with no application-only fallback. Use the **same account** for portal sign-in and the billing connection, holding `Portal.Administration` and Power Platform Administrator or equivalent billing read access. See PII is needed to **read per-person analytics**, not to configure this operational connection.
 
 1. On the runtime app registration's **Authentication → Web** platform, keep the portal root URI and add **`https://contosoanalytics.azurewebsites.net/signin-agent-costs`** (synthetic). The real URI is `WebAppURL.TrimEnd('/')` plus `/signin-agent-costs`: no hash route, query or trailing slash. Register each slot/custom domain/local instance separately.
 2. Under **API permissions → APIs my organization uses**, select **Power Platform API**, public application ID **`8578e004-a5c6-46e7-913e-12f58912df43`**. Add **Delegated** `CopilotStudio.Licenses.Read` and `EnvironmentManagement.Environments.Read`, then grant admin consent. If unavailable, consult Microsoft; do not invent a scope or substitute write access. The flow requests the configured permissions through `https://api.powerplatform.com/.default`.
@@ -52,7 +52,7 @@ The encrypted MSAL cache is in **`AnalyticsState` / `AgentCostDelegatedAuth`**. 
 | **Reconnect needed** | Review consent/account access, renewal and encryption credential, then reconnect |
 | **Connection required** | No usable connection is configured; capacity can still import. This is not measured zero consumption |
 
-**Upcoming import-outcome checks:** a user-phase success flag means the user write actually completed, including a successful phase with no eligible rows. A failed user write records an error and does not publish the derived agent phase; check SQL connectivity/permissions and the import error, not only rows read. If the user phase completed but a later agent/resource phase failed, its success remains valid while the agent error needs attention. These flags do not prove tenant-wide zero consumption, and this correction changes neither retry cadence nor billing authorisation.
+**Import-outcome checks in 1852:** a user-phase success flag means the user write actually completed, including a successful phase with no eligible rows. A failed user write records an error and does not publish the derived agent phase; check SQL connectivity/permissions and the import error, not only rows read. If the user phase completed but a later agent/resource phase failed, its success remains valid while the agent error needs attention. These flags do not prove tenant-wide zero consumption, and this correction changes neither retry cadence nor billing authorisation.
 
 **Scale:** seven days × daily active Copilot Studio users, plus paging/retries. Synthetic examples: 10,000 active users/day means about 70,000 resource calls; 200,000 means about 1.4 million. Concurrency is six, paging is bounded, and the normal cadence is daily—not a small fixed tenant call budget. `UserGroupsFilter` restricts stored person rows but does not reduce these tenant-wide billing reads. See [full connection/volume guidance](Agent%20Costs#connect-a-billing-administrator).
 
@@ -189,7 +189,7 @@ Only the **Verified** message confirms that the enterprise application has the r
 
 ### Role verified, but the import still returns 401 or 403
 
-**A verified role assignment is not a successful licensing API test.** The script checks the Authorization API, not the importer. In the upcoming release **capacity** uses the runtime application identity; **consumption** uses the connected administrator. Inspect which path failed before changing grants.
+**A verified role assignment is not a successful licensing API test.** The script checks the Authorization API, not the importer. In 1852 **capacity** uses the runtime application identity; **consumption** uses the connected administrator. Inspect which path failed before changing grants.
 
 [Microsoft's authentication guidance](https://learn.microsoft.com/en-us/power-platform/admin/programmability-authentication-v2) explicitly supports service-principal authentication through Power Platform RBAC. Its statement that Entra API permissions are delegated-only does **not** mean that the whole API requires a signed-in user. However, assigning a role does not establish that these specific licensing endpoints will accept the runtime app's request.
 

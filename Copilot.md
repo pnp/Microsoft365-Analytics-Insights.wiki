@@ -2,7 +2,7 @@
 
 Microsoft 365 Copilot is the area this solution goes deepest on. This page is the **reference for the Copilot data itself** — what is tracked, how it is collected, when it arrives, and which tables it lands in.
 
-> **Release status:** agent Kind/Origin repair, restored audit-derived credit estimates, one-turn pairing and the new governance-signal section below describe the **upcoming .NET Framework release after Stable build 1850**, not an already published build. Existing imports remain opt-in. Follow [Updating the solution](Updating%20the%20solution) for its required schema upgrade.
+> **Release status:** agent Kind/Origin classification fixes, restored audit-derived credit estimates for newly processed records, one-turn pairing and the governance-signal section below shipped in **Stable build 1852**, published on **14 October 2026**. This does not include a whole-history repair of stored origins, estimates or turn pairs. Existing imports remain opt-in. Follow [Updating the solution](Updating%20the%20solution) for the required schema upgrade.
 
 ## The Copilot section
 
@@ -12,7 +12,7 @@ Microsoft 365 Copilot is the area this solution goes deepest on. This page is th
 | **[Copilot Adoption Tool](Copilot%20Adoption%20Tool)** | The specification for the Copilot Adoption area of the portal — what every figure means and the rules a new feature has to satisfy. |
 | **[Copilot Adoption – User Guide](Copilot%20Adoption%20User%20Guide)** | The practical walkthrough: deciding who keeps a licence, who should get one, and where to spend enablement effort. |
 | **[Agent costs](Agent%20Costs)** | Copilot Studio credits and Azure spend per agent — what Microsoft charges you, and for what. |
-| **[Optional prompt categories](Prompt%20Categories)** | Explicit opt-in Foundry prompt categorisation: governance, customer taxonomies, cost caps, immutable versions and aggregate-only reporting (feature branch, not yet stable). |
+| **[Optional prompt categories](Prompt%20Categories)** | Explicit opt-in Foundry prompt categorisation: governance, customer taxonomies, cost caps, immutable versions and aggregate-only reporting (shipped in Stable 1852). |
 
 Copilot data also shows up elsewhere: [what data is collected](Data%20Collection#copilot-events) lists the Copilot feeds alongside every other workload, and the [database schema](Database%20Schema#copilot) documents the tables in full.
 
@@ -114,15 +114,31 @@ Only one backfill runs at a time, and the page shows only the latest. While one 
 
 Audit Search is shared by everything in your tenant that uses it, including Microsoft Purview's own audit search, SIEM connectors and other tools. Microsoft gives each tenant a baseline of at least **200 search submissions in any rolling 24 hours** (see [Microsoft Graph service limits](https://learn.microsoft.com/en-us/graph/throttling-limits#security-audit-log-query-service-limits)). The backfill is deliberately gentle with it:
 
-- It submits **at most 100 searches in any 24 hours**, leaving at least half the baseline for everything else. When it reaches 100, it waits for its oldest submissions to drop out of the 24 hours.
+- It budgets **at most 100 successfully accounted searches in a rolling 24 hours**, leaving room within the baseline for other callers. When the recorded budget reaches 100, it waits for its oldest submissions to drop out of the 24 hours.
 - It searches **one UTC day per search, newest first, with up to four searches running at once**. A day with more records than one search can return (at least a million) is split into four six-hour searches, and a six-hour search that is still too big is split into hours.
 - If Microsoft throttles a submission (`429`), it stops submitting for as long as Microsoft asks, and for **at least 15 minutes**. It keeps collecting the searches already running, and the throttled search doesn't count as a failed attempt.
 - If a submission fails for another reason, such as a Microsoft outage, a network error or a timeout, it stops submitting for **5 minutes**, then 10, 20, 40 and at most 60 if submissions keep failing, and goes back to normal once one succeeds. The failed search counts as one of its three attempts. A backfill only finishes when every day has been searched or recorded as a gap, so an outage makes it slower, never shorter.
-- It works for up to about **eight minutes in each importer cycle**, after the live import. Between cycles, Microsoft carries on running the searches already submitted.
+- It uses an **eight-minute soft budget in each importer cycle**, after the live import. A single HTTP request or SQL commit can exceed that budget and delay the next normal cycle; it is neither a hard deadline nor a zero-impact guarantee. Between cycles, Microsoft carries on running the searches already submitted.
 
 The 100-a-day limit and any pause apply to the backfill feature as a whole, not to one backfill: they're kept in one shared record in the `AnalyticsState` table, so cancelling a backfill and starting another doesn't reset them.
 
+**Preview accounting limit:** a remote submission and local durable state writes are not one transaction. Exactly-once quota accounting through a crash immediately after the remote POST, and distributed multi-worker atomicity, have not been proven. The local budget is not a guarantee that no unrecorded request reached Microsoft.
+
 So a full 180 days, about 181 searches, can't finish in less than a day: after its first 100 searches the backfill has to wait for the 24 hours to roll on before it submits the rest. Allow about two days. Slow searches, long importer cycles and days that have to be split all make it longer.
+
+### Local hardening and validation status (unreleased)
+
+Proposed in [PR #757](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/757) for #682, this unmerged work adds cancellation checks before permissions, between submissions/queries and at page boundaries; already committed records remain intact. Waiting remote searches yield to the next normal cycle instead of sleeping through the remaining budget. Soft-budget expiry stops additional polls/submissions, but does not interrupt an already-running SQL commit.
+
+Saved job state repairs a failed shared-ledger mirror before another submission, including when a replacement job inherits that recovery state. This covers tested partial-write recovery, **not** the unproven remote-POST-before-any-durable-write crash window above.
+
+Malformed/non-array Graph page envelopes fail visibly. Mixed valid/malformed records finish with an `unrecognisedAuditData` gap and mapping counters rather than clean completion. A continuation 401/403 is reported as `graphAccessDenied`; only rejected/expired 400/410 continuations use the existing first-page replay through normal de-duplication.
+
+**Keep Preview.** Transport fixtures do not prove a real tenant's `AuditLogsQuery.Read.All` grant, operation filtering, retention or actual response shape. Those criteria and an accepted deployed live-import impact envelope remain outstanding.
+
+One production-schema **synthetic LocalDB** fixture imported 200,000 users/interactions in about **65 minutes**; concurrent normal-persistence probes of 100 synthetic events reached **44.9 seconds**. Resource-metadata network enrichment was disabled. The SQL-scale binary preceded the final cancellation/ledger guards, although its schema, persistence path and workload were unchanged; the separate SQL overlap regression used the latest build. These are local contention findings, **not** Azure SQL throughput promises or controlled before/after live-import evidence.
+
+A separate two-million-interaction memory fixture exercises parsing, state and ID-only persistence; its throughput must not be substituted for SQL performance. The reusable `Benchmarks\Invoke-CopilotAuditBackfillEvidence.ps1` runner is also unreleased. Its quick `-RegressionOnly` path is distinct from opt-in SQL scale: the SQL fixture requires an empty dedicated synthetic catalog and never drops/resets a database. Do not run the long SQL experiment against a deployed analytics database.
 
 ### When a backfill finishes
 
@@ -200,7 +216,7 @@ customEvents
 
 ## What is Tracked
 
-The engine stores Copilot audit records and categorises each by its interaction context. A logical turn can produce more than one record; the upcoming release's [turn-counting rules](#how-a-copilot-studio-agents-turns-are-counted) prevent those extra records from inflating report counts.
+The engine stores Copilot audit records and categorises each by its interaction context. A logical turn can produce more than one record; 1852's [turn-counting rules](#how-a-copilot-studio-agents-turns-are-counted) prevent those extra records from inflating report counts.
 
 ### 1. Chat-Only Interactions
 
@@ -283,7 +299,7 @@ Where the audit payload reports them, the plugins and connectors that grounded a
 
 ## Credit Estimation
 
-**Upcoming release repair.** A stored zero from an older build is not evidence that Microsoft billed nothing. This estimate is a model over audit fields, separate from actual consumption and Azure currency.
+**Calculation fix shipped in 1852; no historical estimate backfill.** A stored zero from an older build is not evidence that Microsoft billed nothing. This estimate is a model over audit fields, separate from actual consumption and Azure currency.
 
 For interactions with a **custom-engine** agent, the engine estimates the number of **Copilot Credits** consumed based on the Microsoft Copilot Studio billing model. This is an estimate from the audit log, not a bill: the **[Agent costs](Agent%20Costs)** page shows what Microsoft actually charged.
 
@@ -366,7 +382,7 @@ GROUP BY is_custom_agent;
 
 ## How a Copilot Studio agent's turns are counted
 
-*Upcoming release; issue [#699](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/699), phase 2.*
+*Turn pairing shipped in Stable 1852; issue [#699](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/699), phase 2. The rules in this section describe that build. The [unreleased historical-repair work](#historical-evidence-repair-unreleased) below changes rapid-prompt handling; a whole-history repair is not included in 1852.*
 
 One turn with a Copilot Studio agent can produce more than one audit record. The importer keeps **every** record, then lists the extra ones in `copilot_chat_duplicates`, so that every figure counts the turn **once**.
 
@@ -388,7 +404,7 @@ One turn with a Copilot Studio agent can produce more than one audit record. The
 
 > **Interactions imported before this change are not paired.** Their conversation id was not stored, so a Microsoft 365 Copilot turn imported earlier still counts twice. The importer fills in the conversation id of any event it re-reads within its look-back window (`DaysBeforeNowToDownload`), so the last few days before the upgrade are paired as well.
 
-> **A trade-off to be aware of in Teams.** A genuine second prompt sent within 10 seconds of the previous one in the same Teams conversation is counted as part of the previous turn. That needs the first answer, and the user's next prompt, inside 10 seconds, so it is rare; counting the extra record as a turn would overcount every conversation it appears in.
+> **A limitation in Stable 1852's Teams handling.** A genuine second prompt sent within 10 seconds of the previous one in the same Teams conversation is counted as part of the previous turn. Timing alone does not establish that two records are echoes. The unreleased change below removes this heuristic rather than silently discarding potentially distinct prompts.
 
 To see how much this affects your own tenant, run against your database (don't post the results publicly):
 
@@ -403,6 +419,37 @@ SELECT COUNT_BIG(*) AS test_pane_interactions
 FROM dbo.copilot_chats
 WHERE app_host = N'Copilot Studio';
 ```
+
+## Historical evidence repair (unreleased)
+
+**Proposed in [PR #756](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/756) for #639 and #699; unmerged and not functionality shipped in Stable 1852.** The repair and legacy-report changes are undergoing review. Synthetic SQL/API tests do not establish a successful deployed repair, a validated final command-line launch or a Power BI Desktop refresh.
+
+The proposed repair replays only retained `audit_events.event_data` into the existing importer/merge path. It makes **no Graph calls** and adds no schema migration. It cannot recover original top-level `AgentId`, `AppIdentity` or `AgentPlatform` fields that were discarded, missing response counts, deleted DLP evidence or conversation identifiers that were never retained. An inventory label, a bare GUID, a thread id or a nearby timestamp is not a substitute for those facts.
+
+For credits, only supported retained evidence proving a positive custom-engine estimate can repair a recognised old zero without `AgentCreditBasis`. Nonzero, current, future, unsupported and ambiguous estimates stay untouched. Replay counts are **not credit-recovery counts**; unknown and unrecoverable outcomes must remain visible. Customer-built/Microsoft/Unknown origin remains separate from billing kind, and a legacy stored false flag does not prove Microsoft origin.
+
+For turns, the local changes remove the same-host ten-second suppression and restore its unsupported reason-2 mappings without deleting chats or moving resources. Rapid genuine prompts remain separate. Some actual same-host repeats may consequently remain counted: persisted timing alone cannot distinguish them. Retained conversation evidence can seed cross-host pairing, but historical repair accepts **mutually unique candidates only**; overlapping candidates stay unpaired. Resources unique to either constituent remain attributed to the counted turn.
+
+### Operator procedure to validate before release
+
+The opt-in command processes **one bounded batch per invocation**, over an explicit UTC half-open window: the start is included and the end excluded. The local limits are 500 chats, 1 MiB (1,048,576 bytes) per retained payload and 8 MiB (8,388,608 bytes) buffered retained text. SQL uses `DATALENGTH`; the text buffer counts UTF-16 code units at two bytes each. These are text limits, **not total process-memory limits**. Invalid, unsupported and oversized payloads are explicitly skipped rather than guessed. For example, after creating an approved private checkpoint directory:
+
+```powershell
+# Synthetic dates and path: replace only in your private operating environment.
+.\SPOInsights.WebJob.Office365ActivityImport.exe --repair-copilot-history `
+    '2000-01-01T00:00:00Z' '2000-02-01T00:00:00Z' `
+    'C:\Private\Contoso\copilot-history.json'
+```
+
+Use the importer's own approved runtime configuration. This command **writes to the configured database**; it is not a read-only diagnostic. Do not run it against a deployed database until the implementation has passed release validation and the maintenance operation is approved. Checkpoint preflight rejects locations inside Git worktrees, including ignored directories and linked worktrees, before configuration/target access or checkpoint creation. Reparse-point paths are also rejected; use a real private directory, not a junction into a repository.
+
+Repeat with the same target, window and checkpoint to resume, until an invocation reports `Scanned=0`. The checkpoint records every timestamp/user/event ordering component, is target/window-bound and exclusively locked, and is published atomically only after a successful batch. A failed pairing or merge must leave the successful checkpoint unchanged. The state contains internal record/user identifiers: keep it private, outside Git, and never paste it into an issue, screenshot or documentation.
+
+Global origin and reason-2 repairs are **separate bounded normal-import self-healing operations**. Repeating the replay command does not globally drain those repairs; it revisits only selected and nearby records. A completed replay checkpoint must not be reported as proof that all three repair paths have completed.
+
+An ascending checkpoint can miss historical inserts or repairs made behind it while it runs. After such writers settle, perform **a new complete pass with a new checkpoint** over the same window; one completed pass is not proof that all history was recoverable. Monitor plans, reads and elapsed time at large-tenant scale, use an approved maintenance window, and do not treat bounded writes as a performance benchmark.
+
+The matching local Power BI template changes distinguish missing estimates from zero or actual billed consumption, preserve positive legacy estimates with explicit legacy provenance, show tri-state origin, exclude maker testing from agent figures and count paired turns once. Weekly profiling preserves resource metadata from either constituent. Updating the procedure does **not** update compiled weeks: explicitly remove/recompile the affected weeks using [Rebuilding profiling data](Rebuilding%20Profiling%20Data), then refresh and visually verify the intended template. Those final desktop/operational checks remain outstanding.
 
 ## Fuller audit-field capture
 
@@ -522,7 +569,7 @@ A rule can list `BlockAccess` and still block nothing because it is running in s
 
 ### Copilot governance signals
 
-**Upcoming release.** These are audit-derived safety/grounding observations, not a prompt-text classifier or a compliance guarantee.
+**Available in 1852.** These are audit-derived safety/grounding observations, not a prompt-text classifier or a compliance guarantee.
 
 Below the DLP tables, the page shows the prompt-safety and grounding signals Microsoft records on every Copilot interaction, for the same period and narrowed by any filter an administrator has applied to your reports, like the rest of the page. After applying the [normal release migration chain](Updating%20the%20solution#exact-migration-and-manual-script-order), it needs **no additional permission, toggle or migration**: every value comes from the Copilot audit records the `Copilot` import already stores. Everything shown is an aggregate, so it needs no portal role beyond signing in.
 
@@ -549,9 +596,9 @@ The model shares do not add up to 100%: Microsoft does not name the model for mo
 
 #### Cost on a large tenant
 
-No index carries the jailbreak or XPIA flag. Loading this section reads `copilot_event_messages` and `copilot_event_accessed_resources` and joins them to the period's interactions. The upcoming release's turn-aware queries also retain the evidence from each constituent record while counting a paired turn once.
+No index carries the jailbreak or XPIA flag. Loading this section reads `copilot_event_messages` and `copilot_event_accessed_resources` and joins them to the period's interactions. The turn-aware queries in 1852 also retain the evidence from each constituent record while counting a paired turn once.
 
-**Historical benchmark, not a timing guarantee for the upcoming queries:** before turn pairing, a synthetic tenant of 200,000 users (4 million interactions over 180 days, 8.4 million messages and 7 million accessed resources) took about **6 seconds for a 28-day period and 11 seconds for 90 days** on single-core SQL Server Express LocalDB. Those measurements do not establish the performance of the new canonical-turn queries or of your deployment. Query plans, hardware and retained history affect the result; measure the released version on a synthetic or approved test copy before setting timeouts or capacity expectations. Retaining more Copilot history can increase the cost even when the selected period stays the same.
+**Historical benchmark, not a timing guarantee for the 1852 queries:** before turn pairing, a synthetic tenant of 200,000 users (4 million interactions over 180 days, 8.4 million messages and 7 million accessed resources) took about **6 seconds for a 28-day period and 11 seconds for 90 days** on single-core SQL Server Express LocalDB. Those measurements do not establish the performance of the new canonical-turn queries or of your deployment. Query plans, hardware and retained history affect the result; measure the released version on a synthetic or approved test copy before setting timeouts or capacity expectations. Retaining more Copilot history can increase the cost even when the selected period stays the same.
 
 To keep that off the rest of the page:
 

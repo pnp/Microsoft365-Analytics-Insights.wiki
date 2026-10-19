@@ -27,7 +27,7 @@ An in-app version of the Power BI reports, with a sub-area per workload. Workloa
 
 Each area charts usage over a configurable window (the last 3 months by default).
 
-**Upcoming prompt-category reports:** enabling the interaction-history import makes **Reports → Copilot** reachable even with the audit import off; history-only mode does not fetch the audit or agent-chart reports. Category mix/trend still needs the separate durable categorisation opt-in and an immutable taxonomy; opening the tab grants no processing consent. Reported groups need **ten distinct people** and are aggregate-only. See [Prompt categories](Prompt%20Categories), including caps, refusals and coverage limits.
+**Prompt-category reports in 1852:** enabling the interaction-history import makes **Reports → Copilot** reachable even with the audit import off; history-only mode does not fetch the audit or agent-chart reports. Category mix/trend still needs the separate durable categorisation opt-in and an immutable taxonomy; opening the tab grants no processing consent. Reported groups need **ten distinct people** and are aggregate-only. See [Prompt categories](Prompt%20Categories), including caps, refusals and coverage limits.
 
 ### Copilot Adoption
 Answers the two questions that decide Copilot spend:
@@ -39,7 +39,7 @@ Both lists export to CSV so they can be handed to department leads or attached t
 
 For a walkthrough of the page and how to run a licence review with it, see the [Copilot Adoption user guide](Copilot%20Adoption%20User%20Guide).
 
-**Upcoming release:** if an administrator names a leadership group, the **Analyst view** compares its adoption with the tenant's, using current direct membership. It shows totals only and suppresses both a small leader cohort **and a small outside-group complement**, even for See PII holders. It is available only for the whole-tenant report. See [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison).
+**Available in 1852:** if an administrator names a leadership group, the **Analyst view** compares its adoption with the tenant's, using current direct membership. It shows totals only and suppresses both a small leader cohort **and a small outside-group complement**, even for See PII holders. It is available only for the whole-tenant report. See [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison).
 
 ### Licence activity
 Always visible, including when its user-metadata prerequisite is disabled. It provides an executive SKU overview, separate workload activity distributions and department/country breakdowns, plus a **People** tab — ranking, UPN/email search and bounded paging — for readers with **See PII**. Its own date controls support presets and a validated custom UTC range. **Export to Excel** saves the current bounded snapshot with coverage and interpretation notes. See [Licence activity](Licence%20Activity) for prerequisites and important data limitations.
@@ -52,14 +52,14 @@ Blocked and **audited-only** are always separate columns, because a policy still
 
 **This needs no extra API permission** — it reads the Copilot audit records the `Copilot` import already collects, which are the only place a DLP block can be attributed to a specific agent. A second, **optional** section shows tenant-wide DLP activity (Exchange, SharePoint/OneDrive, endpoints) and needs the `ImportDlp` toggle plus `ActivityFeed.ReadDlp` consent; it is kept separate because those records carry no agent identity.
 
-**Upcoming release:** a separate **Copilot governance signals** section reports jailbreak/XPIA **per 10,000 interactions where the relevant signal was reported**, with coverage/numerator/denominator. Missing signals are not clean/zero. It also shows labelled-resource share, model/plugin mix and agents blocked by DLP, with links to the agent verdicts. See [governance definitions](Copilot#copilot-governance-signals).
+**Available in 1852:** a separate **Copilot governance signals** section reports jailbreak/XPIA **per 10,000 interactions where the relevant signal was reported**, with coverage/numerator/denominator. Missing signals are not clean/zero. It also shows labelled-resource share, model/plugin mix and agents blocked by DLP, with links to the agent verdicts. See [governance definitions](Copilot#copilot-governance-signals).
 
 See [Copilot → DLP impact on Copilot](Copilot#dlp-impact-on-copilot).
 
 ### Agent costs
 What Microsoft billed for your Copilot Studio agents (Copilot Credits) by agent, environment and billing feature, plus optional Azure spend. It is empty until the opt-in **Copilot Studio credits** and/or **Azure costs** imports are enabled and granted permissions — see [Agent costs setup](Agent%20Costs%20Setup).
 
-The upcoming build requires a **shared delegated billing-administrator connection** for consumption; capacity remains app-only. **Connection required**, **reconnect needed**, a failure and a measured zero are different states. These credits/capacity do not establish Cowork funding.
+Stable 1852 requires a **shared delegated billing-administrator connection** for consumption; capacity remains app-only. **Connection required**, **reconnect needed**, a failure and a measured zero are different states. These credits/capacity do not establish Cowork funding.
 
 ---
 
@@ -96,19 +96,19 @@ The current state of the profiling data: earliest and latest dates for each comp
 Authorise (or de-authorise) individual teams for deep Teams analytics. The page lists your Teams through Microsoft Graph as you; when it has no Graph access for you yet, it offers **Connect to Microsoft Teams**, which asks Entra ID for the optional delegated permissions `Team.ReadBasic.All` and `ChannelMessage.Read.All`. Authorising a team stores your delegated refresh token for it in the `TeamsAuth` partition of the solution's `AnalyticsState` Azure table, for the importer to use. Teams that are not authorised here are not deeply analysed. See [Portal permissions → Teams deep analytics](Portal%20Permissions#teams-deep-analytics-delegated-graph-permissions).
 
 #### Leadership group
-**Upcoming release; off by default.** Name the Entra group whose direct members the Analyst view compares with the tenant. Saving or requesting a read queues a **durable importer request**; the admin HTTP request does not query Graph membership or SQL. **Check status** reads the cached outcome. The importer refreshes after 6 hours on success or 1 hour after failure, with a 10,000-member cap. Storage/Table access is required. See [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison).
+**Available in 1852; off by default.** Name the Entra group whose direct members the Analyst view compares with the tenant. Saving or requesting a read queues a **durable importer request**; the admin HTTP request does not query Graph membership or SQL. **Check status** reads the cached outcome. The importer refreshes after 6 hours on success or 1 hour after failure, with a 10,000-member cap. Storage/Table access is required. See [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison).
 
 #### Copilot Studio billing connection
 
-**Upcoming release.** Connect/reconnect the same authorised account used to sign in, or disconnect the deployment's shared consumption connection. Exact Web callback, delegated Power Platform consent and durable Storage/Table access are required; no app-only consumption fallback is attempted. Credentials are encrypted and are not returned by the status API. See [setup and symptoms](Agent%20Costs%20Setup#consumption-connect-the-billing-administrator).
+**Available in 1852.** Connect/reconnect the same authorised account used to sign in, or disconnect the deployment's shared consumption connection. Exact Web callback, delegated Power Platform consent and durable Storage/Table access are required; no app-only consumption fallback is attempted. Credentials are encrypted and are not returned by the status API. See [setup and symptoms](Agent%20Costs%20Setup#consumption-connect-the-billing-administrator).
 
 #### Prompt categories
 
-**Upcoming release; off by default.** Review processing governance, choose an administrator taxonomy and per-cycle cap, then explicitly save durable opt-in. Provisioning an OpenAI service alone does not enable it. Saved versions remain immutable; the model does not infer Directing/Supervising metadata. Review run counters and failures, and pause the importer for immediate halt. See [Prompt categories](Prompt%20Categories).
+**Available in 1852; off by default.** Review processing governance, choose an administrator taxonomy and per-cycle cap, then explicitly save durable opt-in. Provisioning an OpenAI service alone does not enable it. Saved versions remain immutable; the model does not infer Directing/Supervising metadata. Review run counters and failures, and pause the importer for immediate halt. See [Prompt categories](Prompt%20Categories).
 
 #### Agent 365 catalogue
 
-**Upcoming release; optional and off.** Read documented package metadata and aggregate usage from the latest completed licensed/consented catalog import; failed/incomplete runs preserve the previous completed snapshot. Explicit null last-use is Never used; absent metrics are Usage not reported. This requires Administration, not See PII, and is not a billing/owner report.
+**Available in 1852; optional and off.** Read documented package metadata and aggregate usage from the latest completed licensed/consented catalog import; failed/incomplete runs preserve the previous completed snapshot. Explicit null last-use is Never used; absent metrics are Usage not reported. This requires Administration, not See PII, and is not a billing/owner report.
 
 #### User data lookup
 Enter a user's UPN to see **everything the solution holds about that person** in SQL: their profile, per-category record counts broken down by workload, a drill-down to the most recent rows, and which import workloads are enabled (so a legitimate zero count is explained rather than mysterious). Because it is about one person, it needs **See PII** as well as Administration.
@@ -181,7 +181,7 @@ Conditions that every Insights report applies for everyone, on top of any filter
 #### Copilot audit backfill
 **Preview.** A one-off import of Copilot interactions from up to 180 days ago that the normal audit import could never reach: after a new install, after switching the `Copilot` import on, or after an importer outage of more than about a week. Start a backfill here, follow it day by day, and cancel it if you need to. It works a few minutes at a time during the importer's cycles, and needs the optional Microsoft Graph permission `AuditLogsQuery.Read.All`, which the installer doesn't grant. Administration on its own is enough. See [Copilot → Backfilling older Copilot history](Copilot#backfilling-older-copilot-history-preview).
 #### Copilot Adoption settings
-**Upcoming release.** Change only the three engagement-score weights (default 50/30/20) and Developing / Established / Champion thresholds (25/50/75). See the last 50 changes or reset those six values. Administration is required; See PII is independent. Each next report request reads the setting, on every web server. Storage/Table access is required to save; an unreadable stored setting refuses the report instead of substituting defaults. See [Changing the score weights and adoption levels](Copilot%20Adoption%20User%20Guide#changing-the-score-weights-and-adoption-levels).
+**Available in 1852.** Change only the three engagement-score weights (default 50/30/20) and Developing / Established / Champion thresholds (25/50/75). See the last 50 changes or reset those six values. Administration is required; See PII is independent. Each next report request reads the setting, on every web server. Storage/Table access is required to save; an unreadable stored setting refuses the report instead of substituting defaults. See [Changing the score weights and adoption levels](Copilot%20Adoption%20User%20Guide#changing-the-score-weights-and-adoption-levels).
 
 #### Service configuration
 What this deployment is actually pointed at, in one place:

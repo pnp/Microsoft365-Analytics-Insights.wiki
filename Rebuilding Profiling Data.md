@@ -75,7 +75,9 @@ GROUP BY [date]
 ORDER BY [date];
 ```
 
-Copilot interactions per week, in the source data and in the compiled data:
+Copilot records per week, in the source data and in the compiled data:
+
+**These are coverage clues, not equal counting definitions.** `raw_chats` below counts physical audit records. Turn-aware profiling can count a mapped turn once and exclude maker-test activity from agent metrics, so a lower compiled figure does not by itself mean data is missing. A matching figure does not prove that a week uses the current procedure. When applying the [unreleased historical turn repair](Copilot#historical-evidence-repair-unreleased), update the procedures and explicitly recompile the affected weeks; neither a repair nor a procedure update rewrites compiled results.
 
 ```sql
 WITH raw AS (
@@ -100,8 +102,8 @@ ORDER BY 1;
 | `raw_chats` | `compiled_chats` | Meaning |
 |-|-|-|
 | A number | `NULL` | Not compiled yet. Normal for the most recent week. |
-| A number | `0`, or clearly lower | Compiled before the data arrived, or by an older build. Rebuild it. |
-| A number | The same number | Up to date |
+| A number | `0`, or lower | Could be missing/old compilation or different turn/test-pane rules. Check the procedure and expected counted population before rebuilding |
+| A number | The same number | Counts match; this alone does not prove current metric definitions or resource attribution |
 
 Weeks that failed to compile:
 

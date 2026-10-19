@@ -2,7 +2,7 @@
 
 How to use the **Copilot Adoption** area of the admin site to decide who should keep a Microsoft 365 Copilot licence, who should get one, and where to spend your enablement effort.
 
-> **Release status:** this guide covers Stable build 1850 and identifies additions planned for the **upcoming .NET Framework release**. That release is not published yet. Screenshots show synthetic data and an earlier layout; use the written labels and release notes for your installed build.
+> **Release status:** this guide covers **Stable build 1852**, published on **14 October 2026**, including the additions since 1850. Screenshots show synthetic data and an earlier layout; use the written labels and release notes for your installed build.
 
 > This is the practical guide. If you want to know *why* the tool is designed the way it is, or you are adding a feature to it, read [Copilot Adoption Tool](Copilot%20Adoption%20Tool) instead — that page is the specification.
 
@@ -25,7 +25,7 @@ The current tabs are **Executive view**, **Analyst view**, **Licensed users**, *
 - [Your first fifteen minutes](#your-first-fifteen-minutes)
 - [Choosing the reporting period](#choosing-the-reporting-period)
 - [The tabs](#the-tabs)
-- [Using the upcoming release additions](#using-the-upcoming-release-additions)
+- [Using the Stable 1852 additions](#using-the-stable-1852-additions)
 - [Three things people actually use it for](#three-things-people-actually-use-it-for)
 - [Pairing usage with an employee survey](#pairing-usage-with-an-employee-survey)
 - [Reading the charts](#reading-the-charts)
@@ -282,7 +282,7 @@ The **Type** column says who made each agent: **Customer-built** (your organisat
 
 **Heaviest agent users** is a targeted **See PII** ranking for licence/advocate review. It does not measure productivity; in filtered views its tenant-wide input cap can omit lower-ranked people. Use its scope/cap notes rather than quoting it as an exhaustive employee leaderboard.
 
-**Upcoming release: one turn, one interaction.** A Copilot Studio turn in Microsoft 365 Copilot can be audited by both runtimes. Both records are kept, but agent figures count the paired turn once. **Maker testing** in the Copilot Studio test pane is excluded from agent figures and verdicts; a test-only agent is not listed. This also applies to the new breadth/reach and growth figures. See [turn-counting rules](Copilot#how-a-copilot-studio-agents-turns-are-counted), including the historical-data limitation.
+**Stable 1852: one turn, one interaction.** A Copilot Studio turn in Microsoft 365 Copilot can be audited by both runtimes. Both records are kept, but agent figures count the paired turn once. **Maker testing** in the Copilot Studio test pane is excluded from agent figures and verdicts; a test-only agent is not listed. This also applies to the new breadth/reach and growth figures. See [turn-counting rules](Copilot#how-a-copilot-studio-agents-turns-are-counted), including the historical-data limitation.
 
 ### Licence opportunities
 
@@ -302,7 +302,7 @@ The tab's **Time saved**, readiness/rollout sections and aggregate figures are a
 
 The Cowork and licence forecasts are **modelled ranges of hours** with visible assumptions. Reader-entered assumptions stay in the browser tab and are carried into that reader's workbook; they are not tenant settings. The two forecasts and the seat-holder estimate must **never be added together**.
 
-**Upcoming correction:** the capacity block and any attributed credit rows on this tab are **Copilot Studio credit data**, not Cowork funding, usage, spending-policy headroom or a Cowork bill. Review actual Cowork billing in **Microsoft 365 admin center → Copilot → Cost Management**. See [Agent costs](Agent%20Costs#microsoft-cowork) for Azure's separate pay-as-you-go limitations.
+**Correction shipped in 1852:** the capacity block and any attributed credit rows on this tab are **Copilot Studio credit data**, not Cowork funding, usage, spending-policy headroom or a Cowork bill. Review actual Cowork billing in **Microsoft 365 admin center → Copilot → Cost Management**. See [Agent costs](Agent%20Costs#microsoft-cowork) for Azure's separate pay-as-you-go limitations.
 
 ### How this is calculated
 
@@ -312,9 +312,10 @@ Each method is its own expandable section. Below, *How the engagement score is c
 
 ![How this is calculated, with the engagement score section expanded to show its formula and a worked example](media/copilot-adoption-tab-method.png)
 
-## Using the upcoming release additions
+<a id="using-the-upcoming-release-additions"></a>
+## Using the Stable 1852 additions
 
-These additions require the **upcoming Framework release**, not Stable build 1850. Follow [Updating the solution](Updating%20the%20solution) first.
+These additions require **Stable build 1852**, not Stable build 1850. Follow [Updating the solution](Updating%20the%20solution) first.
 
 | Find it | What to do | Do not conclude |
 |---|---|---|
@@ -327,7 +328,7 @@ These additions require the **upcoming Framework release**, not Stable build 185
 
 The **ⓘ** help beside a figure gives its definition, formula, source and coverage. SQL is available in **Analyst view** where offered. Portal labels/help and the built-in guidance titles are translated in English and Spanish; imported names and administrator-authored taxonomy labels are not translated. Workbook methodology and guidance titles remain English.
 
-For enablement, use the action's linked Microsoft resources rather than treating a score as a plan on its own. The upcoming guidance catalogue adds the [2026 Work Trend Index](https://www.microsoft.com/en-us/worklab/work-trend-index/agents-human-agency-and-the-opportunity-for-every-organization) to **Build a first habit** and **Recruit as advocate**. It is context, not an external score or target applied to your tenant.
+For enablement, use the action's linked Microsoft resources rather than treating a score as a plan on its own. The guidance catalogue in 1852 adds the [2026 Work Trend Index](https://www.microsoft.com/en-us/worklab/work-trend-index/agents-human-agency-and-the-opportunity-for-every-organization) to **Build a first habit** and **Recruit as advocate**. It is context, not an external score or target applied to your tenant.
 
 Separate optional features live elsewhere: [DLP governance signals](Copilot#copilot-governance-signals) on DLP impact, [prompt-category mix/trend](Prompt%20Categories) on Reports → Copilot, [delegated billing](Agent%20Costs%20Setup) under Administration, and [Agent 365 catalog](Agent%20365%20Package%20Catalog) under Administration. Prompt categories need interaction history and durable opt-in, **not** the audit toggle; catalog metadata is not billed usage.
 
@@ -360,7 +361,7 @@ Separate optional features live elsewhere: [DLP governance signals](Copilot#copi
 3. Download it again with the **same period length**.
 4. Compare the **Report**, **Settings** and **Snapshot facts** sheets. Keep the same build, population/filter and period length; a changed denominator or scoring rule can move a rate without adoption changing.
 
-**Upcoming release:** use [the workbook comparison script](Copilot%20Adoption%20Tool#5d-taking-a-baseline-and-comparing-two-exports). It requires Windows PowerShell 5.1 or PowerShell 7, not Excel, and refuses mismatched builds/settings/periods/scopes unless explicitly forced. A blank is unknown, not zero. Leadership comparison is on its own sheet and is not compared by the script.
+**Available in 1852:** use [the workbook comparison script](Copilot%20Adoption%20Tool#5d-taking-a-baseline-and-comparing-two-exports). It requires Windows PowerShell 5.1 or PowerShell 7, not Excel, and refuses mismatched builds/settings/periods/scopes unless explicitly forced. A blank is unknown, not zero. Leadership comparison is on its own sheet and is not compared by the script.
 
 > **Check the thresholds match.** The tuning is adjustable. If someone changed a band boundary between the two runs, "adoption went up" might just mean the bar moved. Both files record what they used.
 
@@ -418,18 +419,18 @@ The **Excel report** button exports the whole thing: a sheet for each part of th
 |---|---|
 | **Report** | Build, generation date, UTC period, population/filter, data sources and warnings. Read this first |
 | **Settings** | Every tuning value used, including reader-entered model assumptions and any customised score values |
-| **Snapshot facts** | Stable machine-readable keys; the upcoming release includes nested scalar facts, fixed breakdowns and list counts. Blank means unknown |
+| **Snapshot facts** | Stable machine-readable keys; 1852 includes nested scalar facts, fixed breakdowns and list counts. Blank means unknown |
 | **Run diagnostics** | Operational timings/errors for this run; not comparable adoption facts |
 | Headline figures, Adoption funnel, Engagement | The executive numbers |
 | Weekly trend | Six months of history regardless of the period you chose |
-| Departments and apps, Email domains | Segment breakdowns; upcoming manager and department agent measures live with the related tables |
+| Departments and apps, Email domains | Segment breakdowns; manager and department agent measures added in 1852 live with the related tables |
 | Agents, Unlicensed usage | The two populations Microsoft cannot show you |
 | Enablement plan | The size of each job |
 | Licensed users, Licence opportunities | The full lists, auto-filtered |
 | Seat holders time saved | The modelled hours seat holders' Copilot actions may be saving, with the credits used and the band and department breakdowns |
 | Cowork readiness, Cowork estimate (modelled), Licence estimate (modelled) | Observations/readiness versus separate, labelled hours forecasts; never a combined saving |
-| Agent growth | Upcoming fixed-horizon 14-window series, unknown-origin gaps and separate billed-agent evidence |
-| Leadership comparison | Upcoming, independently refreshed/suppressed leadership totals; excluded from Snapshot facts |
+| Agent growth | Fixed-horizon 14-window series added in 1852, unknown-origin gaps and separate billed-agent evidence |
+| Leadership comparison | Independently refreshed/suppressed leadership totals added in 1852; excluded from Snapshot facts |
 | How this is calculated | Every formula, and the SKU classification |
 
 The number of sheets is **conditional**, not a fixed twelve: unavailable models and person-level sheets can be omitted. Person sheets require See PII and are not exported for historical ranges. Workbook detail lists are capped (20,000 rows by default); read the cover/truncation notes rather than assuming the whole directory is present.
@@ -440,7 +441,7 @@ Store exports as organisational data. A file can retain individual rows, agent n
 
 ## Changing the score weights and adoption levels
 
-**Upcoming release.** Stable build 1850 has no tenant settings editor. This section describes the six controls added by the Framework release, not every setting proposed in #683/#684.
+**Available in 1852.** Stable build 1850 has no tenant settings editor. This section describes the six controls shipped in 1852, not every setting proposed in #683/#684; expanded controls remain unreleased.
 
 An administrator can tune two things for the whole tenant from **Administration → Manage → Copilot Adoption settings**. The page needs the **Administration** permission (the `Portal.Administration` app role — see [Portal permissions](Portal%20Permissions)); readers of the report do not need it.
 
@@ -535,7 +536,7 @@ Not in the tool. Every modelled figure on the page is in hours, because pricing 
 
 - [Copilot analytics](Copilot) — what Copilot data is collected, and when
 - [Copilot Adoption Tool](Copilot%20Adoption%20Tool) — the specification and design principles
-- [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison) — upcoming optional comparison of one admin-named group with the tenant; totals only, with cohort and complement suppression
+- [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison) — optional comparison added in 1852 of one admin-named group with the tenant; totals only, with cohort and complement suppression
 - [Agent costs](Agent%20Costs) — what your Copilot Studio agents cost, and what they were charged for
 
 **Elsewhere**
