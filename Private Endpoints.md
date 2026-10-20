@@ -73,6 +73,8 @@ Before enabling public access or deleting anything, the installer preflights the
 
 The installer **never deletes whole DNS zones, VNets, subnets or resource groups**. Shared/adopted links and foreign records remain. An owned link is removable only when its zone is empty apart from SOA and no other discovered endpoint group still uses it. Shared DNS that can affect resolution leaves the explicit `PublicSharedDnsReviewRequired` state, not a claim that public connectivity is finished.
 
+Another endpoint zone group referencing the same record blocks teardown **even when its addresses are unchanged**. An unavailable same-zone dependency inventory blocks too: matching saved addresses do not prove exclusive ownership. A disconnected endpoint is reported and blocked, never silently recreated or adopted.
+
 | Outcome | Operator action |
 |---|---|
 | Legacy, adopted, unconfirmed or changed artifact | Restore the original valid manifest if one exists; otherwise have the network owner review and manually clean the exact artifact/dependencies outside the installer, then rerun. There is no adoption switch. |
@@ -80,6 +82,24 @@ The installer **never deletes whole DNS zones, VNets, subnets or resource groups
 | Partial failure / `PublicTransitionPending` | Preserve the saved file, correct the reported failure and rerun. A checkpoint failure blocks further mutation; pending is not success. |
 | `PublicSharedDnsReviewRequired` | Ask the DNS owner to review retained shared zones/links and public fallback before treating the transition as complete. |
 | Retained empty owned zones | They are intentional leftovers without broad deletion authority; remove manually only after the DNS owner confirms they are unused. |
+
+#### Read-only review for legacy installations
+
+PR #760 also proposes a separate inventory command:
+
+```text
+AnalyticsInstaller.exe --review-networking <saved-config.json> <new-private-report.json>
+```
+
+Supply the existing config password through the launching process's `M365_ANALYTICS_CONFIG_PASSWORD` environment variable, **never a command-line argument**, and clear it afterwards. Use a new report filename in an existing protected operator directory outside every Git checkout/worktree, including ignored folders and worktrees whose `.git` marker is a file. Junction/symbolic-link paths are rejected. The shared private-artifact guard checks before config/credential/ARM work and again immediately before report creation; this is not an atomic filesystem sandbox, so do not use a directory writable by competing processes. The command refuses overwrite and times out after ten minutes. Wait for completion and check its exit code; starting a Windows executable is not proof of success. Follow organisational executable policy rather than disabling endpoint protections.
+
+The command acquires the saved installer credential's ARM token, then makes **ARM read requests only**. Token acquisition may POST to Entra. It does not deploy, checkpoint ownership, adopt, enable public access, alter firewalls or delete. Failed reads/writes are errors, not a partially collected report presented as complete.
+
+The private report inventories endpoints (including disconnected and unrelated ones), DNS groups/records/VNet links, configured App Service integration and Key Vault subnet rules, missing recorded artifacts and retired Redis resources. It excludes credentials and the ownership token. **It is not an ownership manifest:** `ReadOnly=true`, `DeletionAuthorized=false` and `PublicDnsVerified=false` are intentional. Current names, tags and relationships never confer deletion authority.
+
+Reports contain real environment identifiers: **keep them private; never attach them to a public issue, PR or wiki**. Inventory covers the selected resource group and configured/recorded relationships, not every cross-resource-group/subscription dependency, DNS forwarder or data-plane policy, and it is not an atomic snapshot.
+
+For legacy cleanup the network owner must independently establish creator history and shared consumers from original deployment/change records, then obtain separate approval for the exact manual child-resource changes. There is no automatic legacy adoption/deletion switch. Redis is retired from current provisioning and needs the same separate owner-reviewed manual process; do not guess ownership from its name or delete its whole private DNS zone.
 
 **Acceptance gate:** synthetic SDK and persistence tests are not proof of Azure DNS propagation or data-plane access. Before production use, validate in an authorised disposable environment: each supported resource/SKU (SQL, Storage blob/table, Key Vault, Service Bus, App Service, Cognitive Services/Foundry and Automation), missing-artifact reruns, partial failures, policy restrictions, record-removal propagation, and another endpoint sharing a DNS zone. Test public-name resolution and actual application connectivity **from inside the old VNet** after cleanup. Revalidation and conditional link deletion reduce races, but not every provider operation supports conditional writes; concurrent external writers are not certified safe.
 

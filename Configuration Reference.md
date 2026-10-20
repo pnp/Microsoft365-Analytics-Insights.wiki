@@ -123,6 +123,16 @@ See [Prerequisites → Permissions](Prerequisites#permissions) for the full perm
 
 > **`ImportDlp` is optional and safe to leave off.** It is **not** what powers the "DLP impact on Copilot" report — Copilot DLP blocks are carried on the Copilot interaction records themselves, so that report works with only the `Copilot` import and needs no DLP permission. `ImportDlp` adds the tenant-wide picture from the separate `DLP.All` feed, which can never be attributed to a Copilot agent. If you switch it on before an administrator has consented to `ActivityFeed.ReadDlp`, the importer logs a warning, skips that one feed and **every other workload keeps importing normally**. See [Prerequisites → Data Loss Prevention import is optional](Prerequisites#data-loss-prevention-import-is-optional-and-is-not-what-powers-copilot-dlp-reporting).
 
+## Default health monitoring (pending release)
+
+Proposed in [PR #760](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/760), not yet merged/released. The saved installer `HealthMonitoring` section controls its existing `Enabled`, `NotificationEmail` and `MissingHeartbeatMinutes` settings. New wizard files require an email or explicit opt-out; legacy files without this section remain opted out.
+
+| Runtime App Service setting | Purpose |
+|---|---|
+| `EnableDefaultHealthChecks` | Defaults to `false` when absent. The installer explicitly writes `true` or `false` from `HealthMonitoring.Enabled`. Enabled importers independently check SQL/schema and request a fresh runtime-credential token immediately and every five minutes. |
+
+Changing the runtime flag alone does not provision/remove Azure Monitor rules. Rerun the saved installer configuration for owned-rule reconciliation and allow the host to reload changed settings. Opt-out disables owned rule actions and active probes, not basic heartbeats or ordinary telemetry. Up to seven rules may bill; token success does not prove permissions or client-secret expiry, and the checks do not establish per-feed freshness. See [Health Alerts](Health%20Alerts#installer-managed-default-health-alerts-pending-release) for thresholds, costs, ownership and required live acceptance.
+
 ## Identity & authentication
 
 | Setting | Purpose |

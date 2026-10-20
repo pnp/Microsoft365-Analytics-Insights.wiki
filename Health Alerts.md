@@ -11,13 +11,13 @@ If something like this happens, you need alerts to warn you before the imports s
 
 We're going to monitor the following metrics & problems:
 
-## Installer-managed importer liveness (pending release)
+## Installer-managed default health alerts (pending release)
 
 Proposed in [PR #760](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/760); not yet merged or released.
 
-Builds containing the first monitoring phase can provision an email action group and a missing-heartbeat log alert for each enabled importer. This is **process liveness only**: a process can keep heartbeating while SQL, Graph, permissions or an individual import step is failing. The data-flow, capacity and credential alerts below remain separate; the broader proactive-health work is not complete.
+The proposed monitoring phase provisions one email action group and **up to seven severity-2 Azure Monitor rules**. It combines independent importer liveness, SQL/schema and credential checks with selected failure/capacity alerts. It is **not proof of successful imports or complete proactive-health coverage**. Monitoring provisioning is best-effort: installation continues if that step fails, but the operator must repair the failure before relying on alerts.
 
-In **Hosting & services**, choose **Enable Azure Monitor importer liveness alerts**, enter one notification email and select a missing-heartbeat threshold of **15–1440 minutes** (default **15**). New wizard configurations enable monitoring and require an email or explicit opt-out before installation. Existing saved configurations that do not contain `HealthMonitoring` remain opted out: upgrading the installer does not silently add billable alert rules.
+In **Hosting & services**, enable monitoring, enter one notification email and select a missing-heartbeat threshold of **15–1440 minutes** (default **15**). New wizard configurations enable monitoring and require an email or explicit opt-out before installation. Existing saved configurations that do not contain `HealthMonitoring` remain opted out: upgrading the installer does not silently add billable alert rules.
 
 The saved settings have this shape; all example values are fictional:
 
@@ -29,9 +29,26 @@ The saved settings have this shape; all example values are fictional:
 }
 ```
 
-The Activity importer rule is needed when any non-web-traffic import is selected; the App Insights importer rule is needed only for **Web traffic**. The jobs emit `ImporterHeartbeat` once per minute, including during long cycles and the web-traffic startup stagger. `LastCycleUtc` and `LastCycleDurationSeconds` are omitted until an actual cycle completes. A deliberately disabled web-traffic importer does not emit a heartbeat. If you change `ImportJobSettings` directly in Azure, update and rerun the installer configuration or adjust the corresponding alert too: the alert rules do not automatically discover runtime toggle changes.
+The Activity importer rule is needed when any non-web-traffic import is selected; the App Insights importer rule is needed only for **Web traffic**. The jobs emit `ImporterHeartbeat` once per minute, including during long cycles and the web-traffic startup stagger. `ProcessStartedUtc` identifies a first cycle that never completes; `LastCycleUtc` and `LastCycleDurationSeconds` are omitted until an actual cycle completes. A deliberately disabled web-traffic importer does not emit a heartbeat. If you change `ImportJobSettings` directly in Azure, update and rerun the installer configuration or adjust the corresponding alert too: the alert rules do not automatically discover runtime toggle changes.
 
-The installer uses Application Insights scope, severity 2, five-minute evaluation and a lookback matching the configured threshold. Rules activate during Azure provisioning and can fire until newly deployed jobs start and telemetry arrives; use planned-deployment suppression if those notifications are unwanted. The rule returns a failing row even if a job has **never** emitted a heartbeat:
+When enabled, each importer independently checks SQL and its runtime credential immediately and every five minutes. Each check has a 30-second budget; timed-out work cannot multiply into overlapping probes or suppress the other check/heartbeat. New `HealthCheck` diagnostics use fixed reasons rather than copying exception messages or credentials.
+
+SQL connects only to the configured database, checks read-only metadata and compares this build's exact migration-history membership/context. It does not apply migrations, open `master`, scan fact tables or attempt a write. Matching history is not proof of effective write permissions or arbitrary manual DDL integrity.
+
+The credential check requests a fresh Graph token rather than trusting the importer's cached token. Success proves authentication now, **not API permissions or future validity**. The actual running certificate supplies expiry: below 14 whole days is degraded, below three unhealthy. **Proactive client-secret expiry remains unknown**; an access token's lifetime is not the secret's expiry. The Health page shows that limitation and treats stale success older than 30 minutes as unknown/degraded.
+
+| Managed rule | Trigger |
+|---|---|
+| One combined rule per selected importer (at most two) | Missing heartbeat; no completed loop for over 24 hours, including a long first cycle; latest failed SQL/credential check; known certificate expiry below 14 days; expected check telemetry missing for over 30 minutes. |
+| Recorded SQL/Teams permission failures | More than ten SQL exceptions/hour, more than two logged full/read-only/capacity failures/ten minutes, or the explicit existing Teams-user permission failure. |
+| SQL CPU | Average above 90% for one hour. |
+| SQL storage | Above 90% for 15 minutes. |
+| App Service plan CPU | Average above 90% for one hour. |
+| App Service plan memory | Average above 90% for one hour. |
+
+Rules evaluate every five minutes. Per-job KQL has a maximum two-day horizon. SQL CPU is not DTU data/log IO; plan metrics cover the **whole shared plan**, not only this app. Only the heartbeat threshold is configurable here; other thresholds are documented installer-owned defaults. Unsupported native metrics surface a provisioning failure rather than being silently accepted.
+
+Rules can fire before initial telemetry arrives; use planned-deployment suppression. For heartbeat triage, this simplified query returns a failing row even if a job has **never** emitted a heartbeat; it is not the complete managed health query:
 
 ```kusto
 customEvents
@@ -42,19 +59,21 @@ customEvents
 | where Heartbeats == 0
 ```
 
-For this query the trigger is **Table rows > 0**, not zero. A second rule substitutes `AppInsightsImporter`. An incident is not detected exactly at the threshold: allow an additional evaluation interval and telemetry-ingestion delay. Telemetry delivery failures can look like a stopped process; confirm Application Insights ingestion before concluding the importer died.
+For this query the trigger is **Table rows > 0**, not zero. Substitute `AppInsightsImporter` to inspect that job. An incident is not detected exactly at the threshold: allow an additional evaluation interval and telemetry-ingestion delay. Telemetry delivery failures can look like a stopped process; confirm Application Insights ingestion before concluding the importer died.
 
-**Ownership and opt-out.** Resource names derive from the web app: `-health-notifications`, `-health-activity` and `-health-webtraffic`. A dedicated ownership tag prevents the installer from adopting similarly named operator resources. A collision blocks an enabled deployment before alert resources are changed. Re-running updates the recipient and threshold; deselecting a workload disables its old owned rule. Opting out disables owned rules, leaves the action group in place and does **not** disable normal Application Insights telemetry. Unowned resources are not changed or deleted.
+**Ownership and opt-out.** Deterministic names and a dedicated deployment-ownership tag prevent adoption of similarly named operator resources. An unowned collision or denied inventory read blocks monitoring updates before writes. Reruns reconcile owned definitions, recipient and thresholds; portal customisations to those rules are overwritten, so use separately named custom rules for operator policy. Deselecting a workload disables its old owned rule. Opting out disables owned log/metric rules and removes their notification actions while retaining the group. It also writes `EnableDefaultHealthChecks=false`; probes stop when the updated host configuration loads. Basic heartbeats and ordinary telemetry remain. Unknown/unowned resources are not changed or deleted.
 
-**Cost and operating-hours policy.** Azure Monitor log-alert evaluation can incur charges in addition to telemetry ingestion/retention. Check current Azure pricing before enabling it. If the App Service is deliberately shut down, or Always On is disabled by policy, silence notifications for that schedule with an Azure alert processing rule, or opt out; missing-heartbeat alerts cannot distinguish planned downtime from an outage.
+**Cost and operating-hours policy.** Earlier opted-in heartbeat-only feature builds gain the expanded rule set on upgrade. Azure Monitor evaluation, ingestion and retention may bill: two running jobs produce approximately 2,880 periodic heartbeats and 1,152 check events/day, plus cycle-completion pulses/restarts. Up to three log and four metric rules evaluate every five minutes. These bounds are **not a currency cap**; review current pricing and retention policy. For deliberate shutdowns or nightly Always On policy, use an alert processing rule or opt out. Suppression does not prove health.
+
+**Coverage still absent:** no nonzero per-feed freshness guarantee, general exception-spike rule, external web-availability test, independent Service Bus/dead-letter/Key Vault/Storage/DNS probe or complete Graph/Activity permission validation. Quiet or disabled feeds need an explicit freshness policy. Redis is retired and is not reintroduced as a dependency. The separate manual guidance below still matters.
 
 **Acceptance before relying on notifications:**
 
-1. Deploy the selected importers and confirm both the expected heartbeat events and rule scopes in Application Insights.
-2. Use the action group's **Test** command and confirm the email reaches the operator, including any subscription/confirmation or filtering requirements.
-3. In a disposable environment, stop one enabled job without stopping the other. Confirm only its rule fires after the threshold, evaluation and ingestion delay.
-4. Restart it and confirm the alert resolves. Repeat an installer run with a changed threshold/recipient, then with the workload deselected and with monitoring opted out.
-5. Confirm planned-shutdown suppression and keep the separate data-freshness/failure alerts below.
+1. Confirm the installer monitoring step succeeded; inspect owned rule scopes, enabled state and recipient.
+2. Confirm expected heartbeat **and health-check** events, and inspect actual Azure rule evaluation rather than relying on local KQL parser tests.
+3. Only with an explicitly authorised disposable target and recipient, test the action group and confirm delivery, including subscription/filtering requirements.
+4. With separate permission to interrupt that disposable job, stop/restart one importer without stopping the other and confirm firing/recovery after evaluation/ingestion delay.
+5. Repeat owned-rule update, workload deselection and opt-out; verify configuration reload, maintenance suppression and preservation of separately named custom rules.
 
 These live alert-firing and email-delivery checks are an operator acceptance gate; synthetic provisioning tests do not prove that a notification arrived.
 
