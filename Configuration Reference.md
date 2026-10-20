@@ -32,7 +32,7 @@ The table uses one partition per state type and one entity per value:
 | `ImportSchedule` | Last-run and retry stamps for interval-gated imports. | `GraphUsersMetadataLastImported`, `GraphTeamsLastImported`, `GraphCopilotUsageReportsLastImported`, `GraphCopilotUsageReportsLastImported:UserCountTrend`, `GraphCopilotUsageReportsLastImported:UserCountSummary`, `GraphCopilotUsageReportsLastImported:UsageUserDetail`, `CopilotInteractionHistoryLastImported`, `CopilotStudioCreditsLastImported`, `AzureCostLastImported`, `UserActivityLastImported`, `UserActivityReportLastImported:<ReportLoaderName>`, `UserActivityReportNextAttemptUtc:<ReportLoaderName>`, `statsLastUploaded`, `telemetryAdoptionStatsLastRun`. From the next stable release after build 1846, `GraphCopilotUsageReportsLastImported:CoworkUsageUserDetail` is no longer used, and you can delete it: see [Known issues](Known%20Issues#daily-graphhttp-400-exceptions-for-getmicrosoft365copilotcoworkusageuserdetail). |
 | `UserImport` | Microsoft Graph `/users/delta` checkpoint, plus the `UserGroupsFilter` and group membership it was taken under, so that a change to either makes the next import read the whole directory. | `UserDeltaCode-<tenant-id>-v2`, `UserDeltaCodeScope-<tenant-id>-v2`, `UserDeltaCodeScopeMembers-<tenant-id>-v2`, each with a suffix when Entra ID organisation types are configured. **Administration → User import** shows the checkpoint's exact row key. |
 | `SentEmails` | One delta token per mailbox, plus the list of users with no mailbox: a header row (when the list was last rebuilt and how many pages hold it) and pages of up to 10,000 UPNs each. | `SentEmails-<UPN>`; `SentEmailNoMailboxUsers` (header), `SentEmailNoMailboxUsers:0`, `SentEmailNoMailboxUsers:1`, … (pages). |
-| `TeamsChannels` | Per-channel Teams message delta tokens. | `<teamId>\|<channelId>`. |
+| `TeamsChannels` | Per-channel Teams message delta tokens; builds with the optional channel budget also keep a separate scheduling cursor. | `<teamId>\|<channelId>`; `budget\|<teamId>` is fairness progress, not a Graph token. |
 | `TeamsAuth` | Delegated refresh token for each Team authorised for Teams deep analytics. These are secrets protected by the storage account's access control. | Team id. |
 | `CognitiveCache` | Azure AI Language results for Teams messages. Entries live for 24 hours; expired rows are ignored and purged. | SHA-256 hash of the analysed text. |
 | `UserScopePurge` | The record of each **Administration → User scope** purge: its progress, counts and who started it. A finished purge's record is kept for 90 days. | `LatestJob`, `Job:<number>`, `Job:<number>:Cancel`. |
@@ -298,6 +298,20 @@ Any of these override the value the preset would otherwise supply:
 | `MaxSqlCommitConcurrency` | preset (High 20 / Balanced 8 / Gentle 3) | Max parallel SQL commit operations. Lower this first if the **database** is the bottleneck rather than the App Service. |
 
 > The gate's "last run" timestamps are stored in `AnalyticsState` (`PartitionKey = ImportSchedule`), so the gate survives WebJob restarts. Storage read/write failures are **fail-open** — a storage blip never skips an import.
+
+### Teams channel-work budget (pending release)
+
+Proposed in [PR #760](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/760); not yet merged or released.
+
+`TeamsMaxChannelsPerTeamPerCycle` is an optional advanced installer JSON root property and App Service application setting. **`0` or an absent setting preserves the existing all-channel crawl.** A positive integer limits deep message reads to that many channels per Team per Teams-import cycle. The wizard preserves this JSON setting but has no separate visual control. Malformed, negative or overflowing non-blank runtime values are configuration errors, not an instruction to turn the budget off.
+
+The importer stops **between channels**, saves SQL, commits completed channel delta tokens, and then saves round-robin progress in `AnalyticsState` / `TeamsChannels`. Deferred channels retain their Graph tokens and receive later slots, including after restart or channel enumeration changes. A normal budget stop does not split a channel or routinely replay its additive statistics.
+
+This is **not** a hard time, page-count or peak-memory bound. One noisy channel can still reach the existing root/reply paging caps; membership, tabs and metadata work are not separately capped. An incomplete channel or a genuine SQL/checkpoint failure retains the pre-existing at-least-once/additive-replay risk. The budget does not make those operations exactly once.
+
+Before a pilot, balance load against freshness: a full sweep takes about `ceil(channel count / limit) × actual Teams-import interval`. With a fictional 1,000 channels, limits of 8 and 32 need approximately 125 and 32 cycles respectively; **these are illustrative pilot values, not approved defaults**. At a 24-hour Teams-import interval that trade-off can be unacceptable. Longer sweeps also increase Graph delta-expiry risk.
+
+Use one importer and an authorised synthetic pilot before choosing a production value. Watch `TeamsChannelBudgetExhausted` (work deferred), `TeamsChannelReadIncomplete` (old checkpoint retained), `TeamsChannelGraphFailure` (actual request failure) and `TeamsChannelBudgetProgressSaved` (persistence boundary). Restart/recycle the importer after changing application settings. Set the value back to `0` to restore the prior crawl. No SQL migration is required.
 
 ### Copilot import pacing
 

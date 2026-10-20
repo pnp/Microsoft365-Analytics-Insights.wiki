@@ -59,6 +59,30 @@ The installer does not handle the following steps, which must be completed manua
 4. **Disable call imports** — webhook-based call tracking does not work with private endpoints. See [Disable Call Imports](#disable-call-imports).
 5. **Power BI** — if using PBI reports with private SQL. See [Power BI Service](#power-bi-service-optional).
 
+### Returning to public connectivity (pending release)
+
+Proposed in [PR #760](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/760); not yet merged or released.
+
+Builds containing the prospective networking-cleanup change can reverse private networking **only when the saved installer file proves this build created the specific artifacts**. This does not recover historical ownership, and it is not automatic cleanup for legacy or adopted endpoints.
+
+Keep and back up the **original saved installer JSON** and use that same file for reruns. Its `PrivateNetworking` manifest records creation intent, confirmed ownership, resource relationships and partial cleanup progress. Runtime/SQL configuration snapshots deliberately omit this authority. Do not hand-edit owner flags/tokens, copy the manifest into another resource group, discard it to bypass an error, or start from a fresh config to force deletion.
+
+**VNet enabled + public access allowed is hybrid connectivity**, not a cleanup request. Turning VNet **off** requests the guarded transition. Review the deployment confirmation and use an exclusive change window: stop competing installer/network changes, and plan for public/private route changes.
+
+Before enabling public access or deleting anything, the installer preflights the recorded artifacts and their current relationships. It enables and reads back public access on the supported target before removing its owned endpoint. It removes only confirmed owned DNS groups with unchanged, exclusive records, waits for those records to disappear, and checkpoints each successful step. It can detach its recorded App Service integration and restore the prior route-all state. Only its exact Key Vault subnet rule is removed; unrelated firewall/IP rules remain.
+
+The installer **never deletes whole DNS zones, VNets, subnets or resource groups**. Shared/adopted links and foreign records remain. An owned link is removable only when its zone is empty apart from SOA and no other discovered endpoint group still uses it. Shared DNS that can affect resolution leaves the explicit `PublicSharedDnsReviewRequired` state, not a claim that public connectivity is finished.
+
+| Outcome | Operator action |
+|---|---|
+| Legacy, adopted, unconfirmed or changed artifact | Restore the original valid manifest if one exists; otherwise have the network owner review and manually clean the exact artifact/dependencies outside the installer, then rerun. There is no adoption switch. |
+| Storage has an operator **Deny** firewall policy | Obtain approval and change that policy manually if public connectivity is intended. Cleanup does not blanket-open it. |
+| Partial failure / `PublicTransitionPending` | Preserve the saved file, correct the reported failure and rerun. A checkpoint failure blocks further mutation; pending is not success. |
+| `PublicSharedDnsReviewRequired` | Ask the DNS owner to review retained shared zones/links and public fallback before treating the transition as complete. |
+| Retained empty owned zones | They are intentional leftovers without broad deletion authority; remove manually only after the DNS owner confirms they are unused. |
+
+**Acceptance gate:** synthetic SDK and persistence tests are not proof of Azure DNS propagation or data-plane access. Before production use, validate in an authorised disposable environment: each supported resource/SKU (SQL, Storage blob/table, Key Vault, Service Bus, App Service, Cognitive Services/Foundry and Automation), missing-artifact reruns, partial failures, policy restrictions, record-removal propagation, and another endpoint sharing a DNS zone. Test public-name resolution and actual application connectivity **from inside the old VNet** after cleanup. Revalidation and conditional link deletion reduce races, but not every provider operation supports conditional writes; concurrent external writers are not certified safe.
+
 ### Hybrid Worker VM Requirements
 
 When VNet is enabled, the installer also configures an **Azure Automation Hybrid Worker Group** so that automation runbooks can execute within the private network. The installer automatically:

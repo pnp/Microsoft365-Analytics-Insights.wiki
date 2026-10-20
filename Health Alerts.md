@@ -11,6 +11,53 @@ If something like this happens, you need alerts to warn you before the imports s
 
 We're going to monitor the following metrics & problems:
 
+## Installer-managed importer liveness (pending release)
+
+Proposed in [PR #760](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/760); not yet merged or released.
+
+Builds containing the first monitoring phase can provision an email action group and a missing-heartbeat log alert for each enabled importer. This is **process liveness only**: a process can keep heartbeating while SQL, Graph, permissions or an individual import step is failing. The data-flow, capacity and credential alerts below remain separate; the broader proactive-health work is not complete.
+
+In **Hosting & services**, choose **Enable Azure Monitor importer liveness alerts**, enter one notification email and select a missing-heartbeat threshold of **15–1440 minutes** (default **15**). New wizard configurations enable monitoring and require an email or explicit opt-out before installation. Existing saved configurations that do not contain `HealthMonitoring` remain opted out: upgrading the installer does not silently add billable alert rules.
+
+The saved settings have this shape; all example values are fictional:
+
+```json
+"HealthMonitoring": {
+  "Enabled": true,
+  "NotificationEmail": "operator@contoso.example",
+  "MissingHeartbeatMinutes": 15
+}
+```
+
+The Activity importer rule is needed when any non-web-traffic import is selected; the App Insights importer rule is needed only for **Web traffic**. The jobs emit `ImporterHeartbeat` once per minute, including during long cycles and the web-traffic startup stagger. `LastCycleUtc` and `LastCycleDurationSeconds` are omitted until an actual cycle completes. A deliberately disabled web-traffic importer does not emit a heartbeat. If you change `ImportJobSettings` directly in Azure, update and rerun the installer configuration or adjust the corresponding alert too: the alert rules do not automatically discover runtime toggle changes.
+
+The installer uses Application Insights scope, severity 2, five-minute evaluation and a lookback matching the configured threshold. Rules activate during Azure provisioning and can fire until newly deployed jobs start and telemetry arrives; use planned-deployment suppression if those notifications are unwanted. The rule returns a failing row even if a job has **never** emitted a heartbeat:
+
+```kusto
+customEvents
+| where timestamp > ago(15m)
+| where name == "ImporterHeartbeat"
+    and tostring(customDimensions.JobName) == "Office365ActivityImporter"
+| summarize Heartbeats = count()
+| where Heartbeats == 0
+```
+
+For this query the trigger is **Table rows > 0**, not zero. A second rule substitutes `AppInsightsImporter`. An incident is not detected exactly at the threshold: allow an additional evaluation interval and telemetry-ingestion delay. Telemetry delivery failures can look like a stopped process; confirm Application Insights ingestion before concluding the importer died.
+
+**Ownership and opt-out.** Resource names derive from the web app: `-health-notifications`, `-health-activity` and `-health-webtraffic`. A dedicated ownership tag prevents the installer from adopting similarly named operator resources. A collision blocks an enabled deployment before alert resources are changed. Re-running updates the recipient and threshold; deselecting a workload disables its old owned rule. Opting out disables owned rules, leaves the action group in place and does **not** disable normal Application Insights telemetry. Unowned resources are not changed or deleted.
+
+**Cost and operating-hours policy.** Azure Monitor log-alert evaluation can incur charges in addition to telemetry ingestion/retention. Check current Azure pricing before enabling it. If the App Service is deliberately shut down, or Always On is disabled by policy, silence notifications for that schedule with an Azure alert processing rule, or opt out; missing-heartbeat alerts cannot distinguish planned downtime from an outage.
+
+**Acceptance before relying on notifications:**
+
+1. Deploy the selected importers and confirm both the expected heartbeat events and rule scopes in Application Insights.
+2. Use the action group's **Test** command and confirm the email reaches the operator, including any subscription/confirmation or filtering requirements.
+3. In a disposable environment, stop one enabled job without stopping the other. Confirm only its rule fires after the threshold, evaluation and ingestion delay.
+4. Restart it and confirm the alert resolves. Repeat an installer run with a changed threshold/recipient, then with the workload deselected and with monitoring opted out.
+5. Confirm planned-shutdown suppression and keep the separate data-freshness/failure alerts below.
+
+These live alert-firing and email-delivery checks are an operator acceptance gate; synthetic provisioning tests do not prove that a notification arrived.
+
 ## Data flow health status
 
 * No recent data from App Insights (web tracker)
