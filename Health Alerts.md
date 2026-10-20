@@ -13,7 +13,7 @@ We're going to monitor the following metrics & problems:
 
 ## Installer-managed default health alerts (pending release)
 
-Proposed in [PR #760](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/760); not yet merged or released.
+Merged into `dev` in [PR #760](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/760), but not yet released.
 
 The proposed monitoring phase provisions one email action group and **up to seven severity-2 Azure Monitor rules**. It combines independent importer liveness, SQL/schema and credential checks with selected failure/capacity alerts. It is **not proof of successful imports or complete proactive-health coverage**. Monitoring provisioning is best-effort: installation continues if that step fails, but the operator must repair the failure before relying on alerts.
 
@@ -36,6 +36,8 @@ When enabled, each importer independently checks SQL and its runtime credential 
 SQL connects only to the configured database, checks read-only metadata and compares this build's exact migration-history membership/context. It does not apply migrations, open `master`, scan fact tables or attempt a write. Matching history is not proof of effective write permissions or arbitrary manual DDL integrity.
 
 The credential check requests a fresh Graph token rather than trusting the importer's cached token. Success proves authentication now, **not API permissions or future validity**. The actual running certificate supplies expiry: below 14 whole days is degraded, below three unhealthy. **Proactive client-secret expiry remains unknown**; an access token's lifetime is not the secret's expiry. The Health page shows that limitation and treats stale success older than 30 minutes as unknown/degraded.
+
+**A valid client-secret deployment does not get a Healthy credential baseline.** With these checks enabled, unknown secret expiry keeps the credential component **Degraded even after successful token acquisition**. If everything else is healthy, the overall component-health rollup therefore remains Degraded too. This is the intentional expiry-visibility limitation, not proof that the secret is invalid or expired. Read the stated reason and check the credential's expiry separately in Entra before treating this status as an authentication failure.
 
 | Managed rule | Trigger |
 |---|---|

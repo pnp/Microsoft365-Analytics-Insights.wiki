@@ -125,7 +125,7 @@ See [Prerequisites → Permissions](Prerequisites#permissions) for the full perm
 
 ## Default health monitoring (pending release)
 
-Proposed in [PR #760](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/760), not yet merged/released. The saved installer `HealthMonitoring` section controls its existing `Enabled`, `NotificationEmail` and `MissingHeartbeatMinutes` settings. New wizard files require an email or explicit opt-out; legacy files without this section remain opted out.
+Merged into `dev` in [PR #760](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/760), but not yet released. The saved installer `HealthMonitoring` section controls `Enabled`, `NotificationEmail` and `MissingHeartbeatMinutes`. New wizard files require an email or explicit opt-out; legacy files without this section remain opted out.
 
 | Runtime App Service setting | Purpose |
 |---|---|
@@ -188,9 +188,9 @@ Configured storage has a **ten-second linked deadline** for each settings read/s
 
 ### Unreleased expanded controls
 
-Proposed in [PR #755](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/755) for #683/#684, this extends the same tenant-wide Administration editor; **these controls are unmerged and not in Stable 1852**. It retains the existing versioned Azure Table store, conditional saves, history, reset and settings-sensitive analysis cache. It adds no installer configuration schema or database migration. Older saved settings receive the existing calculation defaults for added fields rather than silently changing scores.
+Merged into `dev` in [PR #755](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/755) for #683/#684, this extends the same tenant-wide Administration editor; **these controls are not yet released and are not in Stable 1852**. It retains the existing versioned Azure Table store, conditional saves, history, reset and settings-sensitive analysis cache. It adds no installer configuration schema or database migration. Older saved settings receive the existing calculation defaults for added fields rather than silently changing scores.
 
-| Group | Proposed editable controls and safeguards |
+| Group | Unreleased editable controls and safeguards |
 |---|---|
 | Engagement targets | Frequency ratio and working days per week; depth target and minimum active days; breadth target. The editor previews the active-day target for a 28-day period |
 | Habit frequency | Ordered Moderate/Frequent/Daily active-day boundaries within the fixed 28-day normalization; names and normalization are not editable |
@@ -311,7 +311,7 @@ Any of these override the value the preset would otherwise supply:
 
 ### Teams channel-work budget (pending release)
 
-Proposed in [PR #760](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/760); not yet merged or released.
+Merged into `dev` in [PR #760](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/760), but not yet released.
 
 `TeamsMaxChannelsPerTeamPerCycle` is an optional advanced installer JSON root property and App Service application setting. **`0` or an absent setting preserves the existing all-channel crawl.** A positive integer limits deep message reads to that many channels per Team per Teams-import cycle. The wizard preserves this JSON setting but has no separate visual control. Malformed, negative or overflowing non-blank runtime values are configuration errors, not an instruction to turn the budget off.
 

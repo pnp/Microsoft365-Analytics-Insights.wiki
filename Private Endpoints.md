@@ -61,13 +61,15 @@ The installer does not handle the following steps, which must be completed manua
 
 ### Returning to public connectivity (pending release)
 
-Proposed in [PR #760](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/760); not yet merged or released.
+Merged into `dev` in [PR #760](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/760), but not yet released.
 
 Builds containing the prospective networking-cleanup change can reverse private networking **only when the saved installer file proves this build created the specific artifacts**. This does not recover historical ownership, and it is not automatic cleanup for legacy or adopted endpoints.
 
 Keep and back up the **original saved installer JSON** and use that same file for reruns. Its `PrivateNetworking` manifest records creation intent, confirmed ownership, resource relationships and partial cleanup progress. Runtime/SQL configuration snapshots deliberately omit this authority. Do not hand-edit owner flags/tokens, copy the manifest into another resource group, discard it to bypass an error, or start from a fresh config to force deletion.
 
 **VNet enabled + public access allowed is hybrid connectivity**, not a cleanup request. Turning VNet **off** requests the guarded transition. Review the deployment confirmation and use an exclusive change window: stop competing installer/network changes, and plan for public/private route changes.
+
+**An unverifiable legacy resource can stop the entire installation.** With VNet turned off, discovering a relevant resource without confirmed creator provenance blocks the transition **before unrelated provisioning tasks run**. The installer does not merely skip deletion and carry on. If no connectivity transition is intended, retain the existing VNet configuration. For a public transition, the network owner must resolve the reported ownership/dependency issue through the manual-review process below; the read-only inventory report does not grant deletion authority.
 
 Before enabling public access or deleting anything, the installer preflights the recorded artifacts and their current relationships. It enables and reads back public access on the supported target before removing its owned endpoint. It removes only confirmed owned DNS groups with unchanged, exclusive records, waits for those records to disappear, and checkpoints each successful step. It can detach its recorded App Service integration and restore the prior route-all state. Only its exact Key Vault subnet rule is removed; unrelated firewall/IP rules remain.
 

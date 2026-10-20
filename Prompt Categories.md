@@ -120,7 +120,7 @@ For cost planning, use the deployment's actual input/output token prices. A pure
 
 ### Preparing a real-model evaluation (unreleased tooling)
 
-Proposed in [PR #758](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/758) for #686, this unmerged work adds `Benchmarks\Invoke-PromptCategoryEvaluation.ps1` and a .NET Framework evaluation runner. **These are not downloads in Stable build 1852, and no real-model accuracy result is available yet.** Controlled-response tests prove the evaluator's mechanics, not a model's semantic accuracy.
+Merged into `dev` in [PR #758](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/758) for #686, this unreleased work adds `Benchmarks\Invoke-PromptCategoryEvaluation.ps1` and a .NET Framework evaluation runner. **These are not downloads in Stable build 1852, and no real-model accuracy result is available yet.** Controlled-response tests prove the evaluator's mechanics, not a model's semantic accuracy.
 
 The frozen `fictional-intents-v1` corpus contains **41 fictional, manually labelled prompts** in English, Spanish and Greek, covering all eight default categories, ambiguous goals and untrusted/injection-shaped inputs. The runner uses the production category-only backend and inference contract. It does not train on the examples, read tenant prompts, open the analytics database or change the saved taxonomy.
 

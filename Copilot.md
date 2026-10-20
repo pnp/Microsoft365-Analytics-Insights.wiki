@@ -448,7 +448,7 @@ WHERE app_host = N'Copilot Studio';
 
 ## Historical evidence repair (unreleased)
 
-**Proposed in [PR #756](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/756) for #639 and #699; unmerged and not functionality shipped in Stable 1852.** The repair and legacy-report changes are undergoing review. Synthetic SQL/API tests do not establish a successful deployed repair, a validated final command-line launch or a Power BI Desktop refresh.
+**Merged into `dev` in [PR #756](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/756) for #639 and #699; not yet released and not functionality shipped in Stable 1852.** The repair and legacy-report changes are in the release candidate. Synthetic SQL/API tests do not establish a successful deployed repair, a validated final command-line launch or a Power BI Desktop refresh.
 
 The proposed repair replays only retained `audit_events.event_data` into the existing importer/merge path. It makes **no Graph calls** and adds no schema migration. It cannot recover original top-level `AgentId`, `AppIdentity` or `AgentPlatform` fields that were discarded, missing response counts, deleted DLP evidence or conversation identifiers that were never retained. An inventory label, a bare GUID, a thread id or a nearby timestamp is not a substitute for those facts.
 
