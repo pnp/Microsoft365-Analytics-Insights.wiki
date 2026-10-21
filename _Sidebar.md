@@ -46,6 +46,7 @@
 * [Updating the solution](Updating%20the%20solution)
 * [Monitoring](Monitoring)
   * [Health alerts](Health%20Alerts)
+  * [Installer health monitoring](Installer-health-monitoring)
   * [System performance](Monitoring%20System%20Performance)
 * [Troubleshooting](Troubleshooting)
   * [Storage firewall diagnostics](Troubleshooting#storage-firewall-blocks-the-importer-403-authorizationfailure)

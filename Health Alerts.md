@@ -13,6 +13,8 @@ We're going to monitor the following metrics & problems:
 
 ## Installer-managed default health alerts (pending release)
 
+For a field-by-field explanation of the installer settings, especially **"Alert after no heartbeat (minutes)"**, see [Installer health monitoring](Installer-health-monitoring).
+
 Merged into `dev` in [PR #760](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/760), but not yet released.
 
 The proposed monitoring phase provisions one email action group and **up to seven severity-2 Azure Monitor rules**. It combines independent importer liveness, SQL/schema and credential checks with selected failure/capacity alerts. It is **not proof of successful imports or complete proactive-health coverage**. Monitoring provisioning is best-effort: installation continues if that step fails, but the operator must repair the failure before relying on alerts.
