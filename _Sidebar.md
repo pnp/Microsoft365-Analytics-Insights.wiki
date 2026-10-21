@@ -3,6 +3,7 @@
 * [What data is collected](Data%20Collection)
 * [The web portal](Web%20Portal)
   * [Report filter](Report%20Filter)
+  * [User licence diagnostics](User%20Licence%20Diagnostics)
 * [Licence activity](Licence%20Activity)
 * [Agent costs setup](Agent%20Costs%20Setup)
 * [Architecture & costs](Architecture%20and%20Costs)
@@ -50,6 +51,7 @@
   * [System performance](Monitoring%20System%20Performance)
 * [Troubleshooting](Troubleshooting)
   * [Storage firewall diagnostics](Troubleshooting#storage-firewall-blocks-the-importer-403-authorizationfailure)
+  * [Wrong licence for one person](Troubleshooting#a-person-shows-as-unlicensed-or-licensed-when-they-shouldnt)
 * [Known issues](Known%20Issues)
 * [Uninstall](Uninstall)
 

@@ -298,6 +298,28 @@ Any other failure — `401`, `403`, `429`, `5xx` or a timeout — keeps the toke
 
 **On a build without the fix, upgrade.** Until you can, delete the stored token: the next run then reads the full user list, exactly as a first install does, and catches up. Those builds kept it in Azure Cache for Redis, database 0, under the key `UserDeltaCode-<tenant-id>-v2` (`UserDeltaCode-<tenant-id>` on Stable 1830 and earlier), where `<tenant-id>` is the Entra tenant GUID in lower case with hyphens. The first user import after upgrading from such a build reads every user once anyway, because the checkpoint moves to Azure Table storage and its old value isn't carried over.
 
+### A person shows as unlicensed (or licensed) when they shouldn't
+
+**Symptoms.** Copilot Adoption or Licence Activity lists someone as unlicensed who holds the licence in the Microsoft 365 admin center, or the other way round.
+
+There are several different causes, and a "last updated" date alone can't tell them apart. Open **Administration > User data lookup** for the person (or **Troubleshoot this person** from the report's list), and work down the diagnostics. They are unreleased: see [User licence diagnostics](User%20Licence%20Diagnostics) for every field and the refresh's rules.
+
+1. **Compare with Microsoft Graph.** This reads the person's licences from the directory now.
+   * *Only in directory*: the database is behind. Check **How fresh are the stored licences?** If the user import is off or overdue, fix that first (see the Health page). Otherwise use **Refresh this person from the directory** and watch it finish.
+   * *Only in database*: the licence was removed in Entra after the last licence refresh. A refresh corrects it.
+   * *Match*: the stored data is right, so the cause is how the report reads it. Go to step 2.
+   * *Cannot tell*: the directory's answer was incomplete (for example a missing permission), or several SKUs share one product name. Nothing will be removed on an incomplete answer.
+2. **Why does a report count this person this way?** This re-runs the report's own rule for this one person.
+   * A *rolling* period uses the licences stored now: someone whose licence was removed yesterday counts as unlicensed for the whole period.
+   * A *past* period uses licence history, which only knows when a refresh *observed* a change, and nothing from before history tracking began.
+   * A *what-if seat selection* on the report changes which licences count.
+3. **Copilot seat rules and catalogue.** If the person's Copilot comes through a SKU the rules don't count, it's listed as *Rules and catalogue disagree*. The rules are not changed from the portal. Test the effect with a what-if seat selection on Copilot Adoption, and report the SKU so a later build can classify it.
+4. **Import scope.** Someone outside the [user scope](Web%20Portal#user-scope) is not stored, so no report can count them. While the scope can't be resolved, live reads and refreshes are unavailable rather than guessed.
+
+**After a refresh**, the reports show the corrected licence without waiting for their caches. A refresh that found nothing to change still records the person as confirmed, which the next look at the page shows as *Last confirmed for this person*.
+
+**Not a fix for the whole tenant.** If many people are wrong, the cause is the user import, not individual records: check the Health page and the [expired user delta token](#new-users-and-user-changes-stop-arriving-expired-user-delta-token) section above, and use **Administration > User import** to read every user again.
+
 ## Misc Errors
 
 ### "You don't have access to this database" when querying the SQL database yourself

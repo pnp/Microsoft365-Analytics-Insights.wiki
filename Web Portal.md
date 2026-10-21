@@ -115,6 +115,8 @@ Enter a user's UPN to see **everything the solution holds about that person** in
 
 This is the page to use for a data-subject access request, or to answer "why is this person missing from a report?".
 
+**Licence and data diagnostics** (unreleased). Below the profile, the page explains why the person shows as licensed or unlicensed: their stored licences and the Copilot seat rule behind each, a live comparison with Microsoft Graph, the reporting rule re-run for them alone, and how fresh each kind of data about them is. **Refresh this person from the directory** asks the importer to correct the database for that one person. **Troubleshoot this person** on Copilot Adoption's person lists opens the page with the report's settings. See [User licence diagnostics](User%20Licence%20Diagnostics).
+
 #### User organisations
 Your own ways of grouping people that Entra ID doesn't track reliably, such as a cost centre, a business unit or a team from an HR export. Each organisation type takes its values either from a custom Microsoft Entra attribute, read on every user import, or from a CSV file you upload on the page, and a person has at most one value per type. The types can then be filtered on, like any Entra ID attribute, in the user filter and the [report filter](Report%20Filter). Changing which Entra attributes are in use makes the next import cycle read every user once, so that cycle takes longer than usual.
 
