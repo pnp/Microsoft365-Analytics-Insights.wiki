@@ -79,7 +79,7 @@ All the workload specific tables join back to the common table for common event-
 | event_meta_azure_ad        | Azure AD auditing events. No extra data.                                                                                 |
 | ignored_audit_events       | Events that’ve been ignored (weren’t relevant to import)                                                                 |
 | processed_audit_events     | **Legacy — created on a fresh install but not written or read by the current importer.** De-duplication is driven from `audit_events` and `ignored_audit_events` instead. |
-| event_file_ext             | File extension lookup table for audit events.                                                                            |
+| event_file_ext             | File extension lookup table for audit events. **Unreleased** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): migration `202610221500002_EventFileExtensionUnicode` makes `extension_name` `nvarchar(250)` instead of `varchar(250)`, so extensions in any script are stored exactly; see [Updating the solution](Upgrade%20to%20the%20Next%20Release#next-release-pr-768-unreleased). |
 | event_file_names           | File name lookup table for audit events.                                                                                 |
 | event_operations           | Operation name lookup table – FilePreviewed, FileCheckedOut, New-Mailbox, etc.                                           |
 | event_types                | SharePoint event item-type lookup table (file, page, web, folder, etc).                                                  |

@@ -12,6 +12,8 @@ This solution can store analytics data for the following metrics for Microsoft 3
 
 > **Collecting data about some people only**: set `UserGroupsFilter` to limit every import below to the members of named Entra groups. See [Configuration Reference → Restricting imports to Entra groups](Importer%20Tuning%20Reference#restricting-imports-to-entra-groups-usergroupsfilter) for exactly what each import does under a filter.
 
+> **Concealed names in Microsoft 365 usage reports** (**unreleased**, tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): if the tenant's reports setting *Display concealed user, group, and site names in all reports* is on, the usage reports below carry hashes instead of names. The importer then refuses a report whose identities are all concealed and saves nothing from it, rather than creating a placeholder user for each hash as released builds do, and tries again each day. Turn the setting off as described in [Prerequisites](Prerequisites#tenant--subscription-configuration). See [Troubleshooting → Usage reports are refused](Troubleshooting#usage-reports-are-refused-because-identities-are-concealed). The same release deletes the placeholder users that released builds created from those hashes, together with their usage-report rows, so totals for the days when names were concealed fall. To keep those rows, set the `CleanUpConcealedIdentityUsers` app setting to `false` before upgrading; see [Troubleshooting → Placeholder users from concealed usage reports](Troubleshooting#placeholder-users-from-concealed-usage-reports-are-deleted-after-upgrading).
+
 ## SharePoint Online (Web and Audit Log)
 
 Usage focused on web-traffic & file usage activity.
@@ -25,6 +27,8 @@ Usage focused on web-traffic & file usage activity.
 | Page comments and likes | For SharePoint pages with comments and likes (for the page), they are read by the JavaScript tracker and stored in the SQL database. Comments are stored too with a sentiment score & detected language if a text analytics service is configured. |
 
 > Link clicks tracked where possible. Some links suppress click events so cannot be seen by our tracking code.
+
+> **Unreleased** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): clicks that reach Application Insights late are no longer dropped, and when two people use the same browser session (a shared device, or switching accounts) both people's page views and searches are kept. A day of web traffic that fails to save is tried again on the next cycle, before any later day, and is only given up on, and logged as a gap, after three failed attempts in a row. Released builds skipped it at the first failure. See [Troubleshooting → Web traffic import issues](Troubleshooting#web-traffic-import-issues-application-insights).
 
 ## SharePoint Usage
 
@@ -44,6 +48,10 @@ Statistics focused on adoption. All information is historical, and a snapshot ke
 | Teams user activity. More information on fields: <https://learn.microsoft.com/en-us/microsoft-365/admin/activity-reports/microsoft-teams-user-activity-preview?view=o365-worldwide> | By user: Private chat count. Team chat count. Calls count. Meetings count. Ad-hoc meetings attended count. Ad-hoc meetings organized count. Meetings attended count. Meetings organized count. Scheduled one-time meetings attended count. Scheduled one-time meetings organized count. Scheduled recurring meetings attended count. Scheduled recurring meetings organized count. Audio duration seconds. Video duration seconds. Screenshare duration seconds. |
 | Teams’ user device activity | If each user has used: Web interface. iOS. Android. Windows Phone. Mac. Windows. |
 | Calls & meetings | Call start & end. Type (group/peer2peer). Call organizer. "Sessions" (each connected person is a separate session) Start & end. Attendee. Modalities (audio/video/screenshare). Quality feedback given (if any): Star-rating. Comments. Failures detected (if any): Reason. Stage. |
+
+> **Teams crawl not importing on Stable builds 1626 to 1854.** On those builds the Teams crawl (teams, owners, membership, channels, tabs and deep chat analytics) finds no Teams. The usage reports and calls aren't affected. Fixed in the first stable build after [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768) (**unreleased**); see [Known issues](Known%20Issues#teams-data-stopped-importing-from-stable-build-1626).
+>
+> **Large meetings** (**unreleased**, same PR): Microsoft Graph returns a call's sessions 60 at a time, and released builds stored only the first 60. From that release every session is read, and a call whose sessions can't all be read is retried rather than stored incomplete. See [Troubleshooting → Calls that fail to import](Troubleshooting#calls-that-fail-to-import-retries-pauses-and-dead-letters).
 
 ## Outlook Usage
 
@@ -124,5 +132,7 @@ For all users seen by the system & active in Azure AD, this information is read 
 | Licence seat counts | Each licence type's consumed and prepaid (enabled, warning and suspended) seat counts, at every licence refresh. Needs `Organization.Read.All`, which the user import already uses to read the tenant's licences. |
 
 Licence history is kept indefinitely. Copilot Adoption reads it to find who held a Copilot seat during a past date range ([user guide](Copilot%20Adoption%20User%20Guide#choosing-the-reporting-period)). See [Database schema → Licence history](Database%20Schema#licence-history).
+
+**Account status** (**unreleased**, tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): disabled and deleted Entra accounts are still never added, but a user the database already holds is marked disabled (`account_enabled = 0`) when their account is disabled or deleted. Released builds left leavers enabled. A deleted user's row is not removed, and keeps its other details. See [Troubleshooting → Leavers still show as enabled](User%20Import%20Troubleshooting#leavers-still-show-as-enabled-or-the-number-of-enabled-users-drops-after-upgrading).
 
 The SQL database table schema is explained in [Database schema](Database%20Schema).

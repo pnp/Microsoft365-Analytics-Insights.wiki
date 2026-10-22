@@ -30,6 +30,8 @@ The landing page. How much of each workload is in the database (audit events, we
 
 Use it as a quick "is data still arriving?" check. If the counts look wrong or the newest event is old, go to **Administration → Service health** for the reason.
 
+**Unreleased** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): most counts are read from SQL's own row-count metadata, the same source as **Service health → Data overview**, instead of counting every row of the largest tables, so they can differ slightly from an exact count. A tile whose count couldn't be read in time shows `-` rather than `0`, which would look like an import that had stopped; reload a minute later. After upgrading, the users count can also drop, because the release deletes the placeholder users that released builds created from concealed usage reports ([why](Troubleshooting#placeholder-users-from-concealed-usage-reports-are-deleted-after-upgrading)).
+
 ### Reports
 An in-app version of the Power BI reports, with a sub-area per workload. Workload charts appear when their import is **enabled** — confirm which imports are on under **Administration → Service configuration**.
 
@@ -91,6 +93,8 @@ The at-a-glance green board, and the first place to look when something seems wr
 | **Data overview** | Record counts, recent volumes and data freshness, plus database size. |
 
 This complements the Azure Monitor alert rules described in [Health alerts](Health%20Alerts): alerts *tell* you when something breaks, Service health is what you *look at*.
+
+**Unreleased** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): a sub-section that depends on Application Insights or Service Bus (**Import liveness**, **Exceptions**, **Component health**) now gives up after 40 seconds and says so, for example *Couldn't load import liveness: Timed out after 40 seconds.*, instead of holding up the page; it's tried again 20 seconds later. A **Component health** check that ran out of time counts as failed, never as passing. **Data overview** reads its record counts and database size from SQL catalog views that any identity allowed to read the tables can see, so they no longer go missing where the web app's database identity lacks the `VIEW DATABASE STATE` permission (`VIEW DATABASE PERFORMANCE STATE` on Azure SQL), as on Entra-only Azure SQL deployments, where the web app signs in as its managed identity. Requests for pages that don't exist (`404`s, for example from internet scanners probing the site) are no longer recorded as exceptions, so the **Exceptions** count can drop after upgrading.
 
 While [message tracing](Message%20Tracing#message-tracing) is switched on, Component health shows a **Message tracing** row as Degraded, and so does the overall status. That's a deliberate reminder that API responses are being saved, not a fault. The row is also Degraded if tracing was requested but can't run, or can't save to Azure Blob storage; when tracing is off there's no row.
 

@@ -113,7 +113,40 @@ Manual method: open the solution storage account in Azure Storage Explorer or th
 
 The next user import performs a full read and then writes a fresh delta checkpoint. This can take a few hours on a very large tenant, but existing users are updated rather than duplicated. Restarting the WebJob does not clear the persisted checkpoint.
 
+> **Unreleased.** Tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768). From the first stable build after that PR, a full read also marks as disabled every user whose Microsoft Entra account no longer exists, so expect the number of enabled users to drop once. See [Troubleshooting → Leavers still show as enabled](User%20Import%20Troubleshooting#leavers-still-show-as-enabled-or-the-number-of-enabled-users-drops-after-upgrading).
+
 If no new users or user changes have arrived for weeks and the logs show a `Request_UnsupportedQuery` error for `/users/delta` on every run, the stored token has expired: see [Troubleshooting → New users and user changes stop arriving](User%20Import%20Troubleshooting#new-users-and-user-changes-stop-arriving-expired-user-delta-token).
+
+## Teams data stopped importing from Stable build 1626
+
+**Affects** Stable builds 1626 to 1854 with the Teams import (`GraphTeams`) switched on. **Fixed** in the first stable build after [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768) reaches `main` (**unreleased**).
+
+**Symptom.** Teams, channel, owner, membership and tab data, and Teams deep analytics, stopped updating after upgrading to build 1626 or later. Nothing is logged as an error, and the Teams import still appears to complete. The Teams **usage reports** (user activity and device usage) are a separate import and kept working.
+
+**Cause.** Build 1626 moved to a newer Microsoft Graph SDK, which returns each group's provisioned workloads in a different place. The Teams import kept reading the old place, concluded that no group had a Team, and crawled none.
+
+**Workaround.** None on an affected build. Upgrade when the fix is released. The first Teams crawl after that reads every Team in the tenant, so it takes far longer than usual. The days the crawl missed can't be filled in afterwards, because each crawl records a snapshot of the day it runs. Details and the new log lines: [Troubleshooting → No Teams, channels or membership data](Troubleshooting#no-teams-channels-or-membership-data-fixed-in-the-next-release).
+
+## Leavers stay enabled in the users table
+
+**Affects** every stable build up to and including 1854. **Fixed** in the first stable build after [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768) reaches `main` (**unreleased**).
+
+**Symptom.** People whose Microsoft Entra account has been disabled or deleted keep `account_enabled = 1` in `dbo.users`, so they still count as enabled users, and Copilot Adoption can't recommend reclaiming their licences.
+
+**Workaround.** None on an affected build. After upgrading, the first complete read of the directory marks them disabled; see [Troubleshooting → Leavers still show as enabled](User%20Import%20Troubleshooting#leavers-still-show-as-enabled-or-the-number-of-enabled-users-drops-after-upgrading) for what to expect and how to trigger it.
+
+## Teams calls stop arriving after the client secret is rotated
+
+**Affects** every stable build up to and including 1854 with the Teams calls import (`Calls`) switched on. **Fixed** in the first stable build after [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768) reaches `main` (**unreleased**).
+
+**Symptom.** After a new client secret is put in place for the runtime app registration, no new rows arrive in `call_records`. Nothing fails loudly: the importer still renews its subscription (`[Calls Webhook] Renewed subscription id '<id>' …`), and the web app logs `CallRecordWebhookController invoked. 0 valid changes; <N> invalid changes.` for every notification Graph sends.
+
+**Cause.** The webhook's Graph subscription carries a `clientState` value that the webhook checks on every notification, and on these builds that value is the client secret the subscription was created with. Graph can't change it, and the importer can't read it back, so it keeps renewing the old subscription, and the webhook, now expecting the new secret, refuses all of its notifications.
+
+**Proposed workaround on an affected build — not yet tested end to end.** Validate this in a non-production deployment before using it: deleting the call-records subscription should make the importer create a new one, with the current secret, on its next cycle. Microsoft Graph lists and deletes a subscription only for the app that created it, so sign in **as the runtime app registration** with its new secret, for example with the Microsoft Graph PowerShell SDK (`Connect-MgGraph -TenantId <tenant id> -ClientSecretCredential <credential>`). Find the subscription whose resource is `/communications/callRecords` and whose notification URL is your web app's `/api/CallRecordWebhook` (`Get-MgSubscription`), and delete it (`Remove-MgSubscription -SubscriptionId <id>`). Do not delete another workload's subscription. Calls that ended while notifications were refused aren't imported.
+
+**Fix.** Upgrade. The fixed build records which secret it created the subscription with, notices a rotation on its next cycle and replaces the subscription by itself. See [Troubleshooting → The calls webhook no longer sends the client secret](Troubleshooting#the-calls-webhook-no-longer-sends-the-client-secret), which also explains why you should rotate the secret once after upgrading.
+
 ## Unexpected Error Installing App Service Contents
 
 App Service content is deployed through the SCM/Kudu endpoint over HTTPS. If this stage fails, check outbound HTTPS/proxy access to `https://<app-name>.scm.azurewebsites.net` and any App Service SCM access restrictions.

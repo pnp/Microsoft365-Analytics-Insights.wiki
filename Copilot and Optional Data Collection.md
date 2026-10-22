@@ -104,6 +104,8 @@ A new opt-in importer reads each user's `sentitems` folder via Microsoft Graph. 
 | Recipients | One row per (message, recipient address) in `sent_email_recipients`. |
 | Sentiment score | Optional positive-sentiment score from Azure AI Language when Cognitive Services is enabled. |
 
+> **Unreleased** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): each mailbox read returns at most 1,000 messages per import cycle (200 when message bodies are read for sentiment scoring), so the first read of a large Sent Items folder is spread over several cycles and carries on where it stopped. A mailbox whose stored checkpoint Microsoft Graph rejects as expired is read again from the start, without importing any message twice, instead of no longer importing. See [Troubleshooting → Sent emails](Troubleshooting#sent-emails-a-mailbox-is-read-again-from-the-start-or-its-first-read-takes-several-cycles).
+
 ---
 
 [Return to Data Collection](Data%20Collection) · [All topics in this guide](Data%20Collection#guide-topics)

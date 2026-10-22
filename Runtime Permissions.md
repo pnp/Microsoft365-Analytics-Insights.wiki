@@ -107,7 +107,7 @@ Beyond the API permissions above, the runtime service principal needs **data-pla
 | **Storage Table Data Contributor** | Resource group | Read/write the `AnalyticsState` table for runtime state and table-based checkpoints when shared-key storage access is disabled. | Always |
 | **Cognitive Services User** | Resource group | Data-plane calls to Azure AI Language (sentiment / key-phrase) when key auth is disabled. | If Cognitive Services is enabled |
 | **Cognitive Services OpenAI User** | Model resource / installer-managed group scope | Inference for the optional prompt-categorisation backend's runtime Entra credential, not permission to send prompts | Installer-managed Foundry service enabled; assign manually for an approved existing deployment |
-| **Azure Service Bus Data Owner** | Resource group | Send (calls webhook) and receive (importer) on the Teams-calls queue via Entra ID RBAC instead of a SAS key. | If Service Bus (Teams calls) is enabled |
+| **Azure Service Bus Data Owner** | Resource group | Send (calls webhook) and receive (importer) on the Teams-calls queue via Entra ID RBAC instead of a SAS key. **Unreleased** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): the importer also sends, to re-queue a failed call for a later retry, which this role already allows. | If Service Bus (Teams calls) is enabled |
 
 > **Service Bus:** if your namespace has **local (SAS) authentication disabled**, the importer authenticates with Entra ID RBAC and **requires** the *Azure Service Bus Data Owner* role above. Re-running the installer assigns it; for a binaries-only redeploy, assign it once manually or the calls processor will return `401 Unauthorized`.
 

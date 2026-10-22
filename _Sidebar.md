@@ -91,6 +91,7 @@
 
 ### Operations
 * [Updating the solution](Updating%20the%20solution)
+  * [Upgrade to the next release (unreleased)](Upgrade%20to%20the%20Next%20Release)
   * [Upgrade to Build 1852](Upgrade%20to%20Build%201852)
   * [Upgrade from Redis](Upgrade%20from%20Redis)
 * [Monitoring](Monitoring)
@@ -105,6 +106,7 @@
   * [Storage Firewall Troubleshooting](Storage%20Firewall%20Troubleshooting)
   * [Storage firewall diagnostics](Storage%20Firewall%20Troubleshooting#storage-firewall-blocks-the-importer-403-authorizationfailure)
   * [Wrong licence for one person](User%20Import%20Troubleshooting#a-person-shows-as-unlicensed-or-licensed-when-they-shouldnt)
+  * [Replaying the Teams calls dead-letter queue](Replaying%20the%20Teams%20calls%20dead-letter%20queue)
 * [Known issues](Known%20Issues)
 * [Uninstall](Uninstall)
 

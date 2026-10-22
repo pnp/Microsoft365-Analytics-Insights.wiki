@@ -46,6 +46,54 @@ Any other failure — `401`, `403`, `429`, `5xx` or a timeout — keeps the toke
 
 **On a build without the fix, upgrade.** Until you can, delete the stored token: the next run then reads the full user list, exactly as a first install does, and catches up. Those builds kept it in Azure Cache for Redis, database 0, under the key `UserDeltaCode-<tenant-id>-v2` (`UserDeltaCode-<tenant-id>` on Stable 1830 and earlier), where `<tenant-id>` is the Entra tenant GUID in lower case with hyphens. The first user import after upgrading from such a build reads every user once anyway, because the checkpoint moves to Azure Table storage and its old value isn't carried over.
 
+### Leavers still show as enabled, or the number of enabled users drops after upgrading
+
+> **Unreleased.** Tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768). The fix ships in the first stable build after that PR reaches `main`.
+
+**Affects:** every stable build up to and including 1854.
+
+**Symptom.** People who have left the organisation still count as enabled users (`dbo.users.account_enabled = 1`) long after their Microsoft Entra account was disabled or deleted. Copilot Adoption then can't suggest reclaiming their licences, and every figure that counts enabled accounts includes them.
+
+**Cause.** Microsoft Graph's `/users/delta` reports each change once. Released builds threw away the entries for disabled and deleted accounts before saving anything, and the stored checkpoint then moved past them, so those rows were never updated again.
+
+**What the fixed build does**
+
+* An account Graph reports as **disabled** is still not added if it's new, but an existing row for it is updated like anyone else's, with `account_enabled = 0`.
+* An account Graph reports as **deleted** has its rows marked `account_enabled = 0`. Nothing else in the row changes: department, manager and the rest are kept, and the row isn't deleted.
+* After a **complete** read of the directory (a read with no checkpoint, from the first page to the end), any enabled row whose Entra object ID the read didn't list is also marked disabled, because a complete read never reports deletions; it simply leaves deleted accounts out.
+* Only rows that carry an Entra object ID are changed. Rows that other imports created from a sign-in name alone, with no object ID, are never touched.
+* `account_enabled = 0` is written whether or not the person is inside [`UserGroupsFilter`](Importer%20Tuning%20Reference#restricting-imports-to-entra-groups-usergroupsfilter). Deleting an account removes it from every group, so a leaver is usually outside the filter by the time the import hears about it. Marking their existing row disabled stores nothing new about them.
+
+The import logs each kind separately:
+
+```text
+User import - the read also reported 12 disabled and 3 deleted account(s). They are not added to the users table; any row it already has for them is marked disabled.
+User import - marked 14 users row(s) disabled for the 12 disabled and 3 deleted account(s) Graph reported.
+```
+
+**Expect a one-off drop in enabled users.** The first complete read after upgrading catches up every account deleted since the database started storing Entra object IDs, which on an older installation can be a large number. The log line says how many:
+
+```text
+User import - marked 1,234 users row(s) disabled whose account is no longer in Entra ID: this complete read listed 20,000 users, in line with Graph's count of 20,010, and not them, so they have been deleted. The first complete read after upgrading to this version also catches up every account deleted before it, so expect a one-off drop in the number of enabled users of about this many.
+```
+
+An ordinary run reads only what changed, so it doesn't do this catch-up. It happens at the next complete read: for example after you change `UserGroupsFilter`, or when you choose **Administration → User import → Clear checkpoint** (see [Web portal → User import](Portal%20Administration#user-import)). Clear the checkpoint if you want the catch-up done at a time you pick, for example before a licence review.
+
+A drop in the **total** number of users, rather than in enabled users, has a different cause: see [Placeholder users from concealed usage reports are deleted after upgrading](Troubleshooting#placeholder-users-from-concealed-usage-reports-are-deleted-after-upgrading).
+
+**The safety check.** A complete read that silently missed part of the directory would otherwise disable everyone it missed, and nothing would turn them back on. So before marking anyone disabled for being absent, the import asks Graph how many users the directory has (`GET /users/$count`, with the header `ConsistencyLevel: eventual`; it needs only the `User.Read.All` permission the user import already has). The number of users the read listed must be within 1% of that count, or within 10 users if that is more, which allows for the count lagging slightly behind recent changes. If the count can't be read, the import falls back to a check against the users table: it goes ahead only if the read listed at least as many of the table's accounts as it left out. When a check fails, nobody is disabled for being absent, and the import logs a warning instead:
+
+| Warning (after `User import - NOT marking <N> account(s) disabled although this complete read of the directory did not list them:`) | What it means | What to do |
+|---|---|---|
+| `it listed <N> users, but Graph counts <M> in the directory, so it may have missed some. Graph's count can lag behind a large deletion for a while` | The read came up short. Straight after a large clean-up of the directory, Graph's count can still include the deleted accounts for a while. | Nothing straight away. If it repeats, check the user import's other warnings for a read that stopped early. |
+| `it listed <N> users, but Graph counts only <M> in the directory - too far apart for either to be relied on` | The read listed more users than Graph counts. | As above. |
+| `Graph's count of the directory's users could not be read to confirm the read was complete, and the read left out more of the users table's accounts (<N>) than it listed (<M>), as a read that lost part of the directory would` | `$count` failed, and the fallback check wasn't met. On a tenant with many old leavers this can keep happening until `$count` can be read. | Look for the preceding `User import - couldn't read Graph's count of the directory's users: ...` line, and fix what it reports. |
+| `it listed no users at all` | The read was empty. | Check the user import's errors. |
+
+Each warning ends: `They are checked again on the next complete read (clearing the user checkpoint on the User import page forces one). Accounts Graph reports as disabled or deleted are still marked as usual.` So the check only holds back the catch-up of accounts that are missing from the read; accounts Graph reports as disabled or deleted are always marked.
+
+**Renamed users.** When someone's sign-in name changes, the import keeps the old row and adds a new one with the same Entra object ID. Manager links now point at the row with the person's current sign-in name, or else the newest row, and people added by an ordinary (incremental) run now get their manager too. The import says when it sees such rows: `User import - <N> users row(s) carry the same Entra object id as another row, usually because the user's sign-in name changed. Manager links use the row with the user's current sign-in name, or else the newest row.`
+
 ### A person shows as unlicensed (or licensed) when they shouldn't
 
 **Symptoms.** Copilot Adoption or Licence Activity lists someone as unlicensed who holds the licence in the Microsoft 365 admin center, or the other way round.

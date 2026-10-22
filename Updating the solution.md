@@ -2,6 +2,7 @@
 
 This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
 
+- [Upgrade to the next release](Upgrade%20to%20the%20Next%20Release) (**unreleased**, tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768))
 - [Upgrade to Build 1852](Upgrade%20to%20Build%201852)
 - [Upgrade from Redis](Upgrade%20from%20Redis)
 
@@ -13,6 +14,7 @@ The new version can either be a stable build or a testing build if you need a fi
 
 **On this page**
 
+- [Next release: PR #768 (unreleased)](Upgrade%20to%20the%20Next%20Release#next-release-pr-768-unreleased)
 - [Stable build 1854](#stable-build-1854)
 - [Stable build 1852 (upgrading from 1850)](Upgrade%20to%20Build%201852#stable-build-1852-upgrading-from-1850)
 - [Installer upgrade](#installer-upgrade-method)
@@ -90,6 +92,7 @@ These are the recent migrations with a real operational cost. **"Stop the import
 
 | Migration | Impact | Stop the importer? |
 |---|---|---|
+| `UniqueOnlineMeetingIds` (**unreleased**, [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)) | De-duplicates `dbo.online_meetings`: repoints `copilot_event_meetings` onto one row per meeting and deletes the copies, in short separately committed batches, then narrows `meeting_id` to `nvarchar(850)` and builds a unique index. `ONLINE` is attempted on Enterprise / Azure SQL DB / Azure SQL MI, with an offline fallback; elsewhere the column change and index build are **offline and lock the table**. Disk-bound: about 12,000 copies a second on a quiet disk, as low as 45 to 64 a second on a heavily contended one. See [Migration 003](Upgrade%20to%20the%20Next%20Release#migration-003-how-long-it-takes-what-it-locks-and-the-space-it-needs). | **Recommended** for a large table, or where `ONLINE` isn't available. It is designed to be safe with the importer running. |
 | `UniqueUrlsFullUrlIndex` | De-duplicates `dbo.urls`: repoints references and deletes duplicate URL rows across separately committed batches, then rebuilds the URL index. `ONLINE` is attempted on Enterprise / Azure SQL DB / Azure SQL MI and falls back to an **offline, table-locking** build elsewhere. | **Yes — required.** The migration hard-fails if you skip it. It is not safe against concurrent writers: a row inserted mid-run can be cascade-deleted or left orphaned, which is data loss, not just re-introduced duplicates. |
 | `ColumnstoreUsageReportMetrics` | Builds four indexes over the per-user daily usage-report tables. **Offline on every edition** — this migration does not attempt `ONLINE` — so each table is locked for the duration. The B-tree fallback indexes can add noticeable storage. | **Yes.** |
 | `DenormaliseCopilotChatUserAndTime` | Adds and backfills `user_id` / `time_stamp` on `copilot_chats`, then indexes them. The migration's own benchmark records **about 15 s per million rows backfilled plus 6 s per million indexed**. Needs transaction-log headroom. | **Yes**, on editions where `ONLINE` index builds are unavailable. |

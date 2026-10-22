@@ -19,6 +19,8 @@ low  (hours a month) = high x 50%
 | Teams meetings | Each distinct meeting a seat holder used Copilot in, **once per person**, however many prompts | 30 minutes per meeting | Microsoft credits meeting summaries by the meeting's length. The import doesn't reliably carry that, so this is a fixed, visible fallback |
 | Copilot Chat and other surfaces | Everything else | 0 minutes | Microsoft has published no per-prompt credit. They are counted and shown as uncredited actions, so the omission is visible |
 
+**Unreleased** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): meetings are counted as distinct meeting rows, and released builds could store one Teams meeting several times. A seat holder whose interactions in one meeting were linked to different copies was credited for that meeting once per copy. Migration `202610221500003_UniqueOnlineMeetingIds` merges the copies, so after the upgrade the Teams-meetings figure, and the hours it adds, can fall. That's a correction, not lost data: no interaction is deleted, and each one stays linked to its meeting. See [Updating the solution → Migration 003](Upgrade%20to%20the%20Next%20Release#migration-003-duplicate-teams-meeting-rows-are-removed).
+
 Rules worth preserving:
 
 - **Meetings take precedence.** An action linked to a meeting is credited only as that meeting, never also as an Outlook, Office or uncredited action.
