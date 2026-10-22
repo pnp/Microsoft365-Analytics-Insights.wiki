@@ -20,7 +20,7 @@ The `Weekly_Update` runbook adds each finished week to the profiling tables once
 |-|-|-|
 | An upgrade added new metrics, for example Copilot | The new metrics are zero for every week compiled before the upgrade | [Option 1](#option-1-recompile-a-range-of-weeks) for the weeks you want them in |
 | The system was down, or an import fell behind, and the data arrived after the week was compiled | Weeks around the outage are low or missing | [Option 1](#option-1-recompile-a-range-of-weeks) for those weeks |
-| You ran a [Copilot audit backfill](Copilot#backfilling-older-copilot-history-preview) | Copilot figures are low or zero for the weeks it filled in | [Option 1](#option-1-recompile-a-range-of-weeks) for those weeks |
+| You ran a [Copilot audit backfill](Copilot%20Backfill#backfilling-older-copilot-history-preview) | Copilot figures are low or zero for the weeks it filled in | [Option 1](#option-1-recompile-a-range-of-weeks) for those weeks |
 | A long outage left a gap you'd rather not report on | A hole in every trend chart | [Option 3](#option-3-start-fresh-from-a-chosen-week), from the first full week after the outage |
 | A release changed how a metric is calculated | A step change in the trend at the upgrade date | [Option 2](#option-2-rebuild-everything) |
 | You increased `WeeksToKeep` | The extra, older weeks never appear | [Option 1](#option-1-recompile-a-range-of-weeks), step 2 only, with the new value |
@@ -57,9 +57,9 @@ See [Analytics data model](Analytics%20-%20Data%20model) for the metrics.
 
 ## Before you start
 
-1. **Get SQL access.** You need `db_owner` on the analytics database, and a query tool that doesn't time out, such as SQL Server Management Studio (SSMS). See [Give yourself access to query the database](Security%20Model#give-yourself-access-to-query-the-database).
+1. **Get SQL access.** You need `db_owner` on the analytics database, and a query tool that doesn't time out, such as SQL Server Management Studio (SSMS). See [Give yourself access to query the database](SQL%20Entra%20Access#give-yourself-access-to-query-the-database).
 2. **Check the source data covers the weeks you want.** The [Profiling page](Web%20Portal#profiling) of the web portal shows the earliest and latest date of each source table, including Copilot interactions.
-3. **Make sure the profiling procedures are current.** The installer's database upgrade updates them, but the `*.manual.sql` scripts attached to releases only apply the schema migrations. If you upgraded the database by hand, run the installer's schema upgrade once as well: see [Forcing schema updates](Troubleshooting#forcing-schema-updates). For Copilot metrics, `SELECT OBJECT_ID('profiling.usp_UpsertCopilot');` must not return `NULL`.
+3. **Make sure the profiling procedures are current.** The installer's database upgrade updates them, but the `*.manual.sql` scripts attached to releases only apply the schema migrations. If you upgraded the database by hand, run the installer's schema upgrade once as well: see [Forcing schema updates](SQL%20Upgrade%20Troubleshooting#forcing-schema-updates). For Copilot metrics, `SELECT OBJECT_ID('profiling.usp_UpsertCopilot');` must not return `NULL`.
 4. **Pause the schedule.** In the Automation account, open **Schedules**, select the schedule linked to `Weekly_Update` (by default `Weekly Sunday 6pm`) and set **Enabled** to **No**. A scheduled run that starts during the rebuild works on the same weeks at the same time, doubling the load and filling the trace log with errors.
 5. **Check the database has room.** A rebuild writes every recompiled week in one go. `ActivitiesWeekly` holds a row for every metric for every user in each week's activity data, zeros included, so the Copilot metrics make it larger even where nobody uses Copilot. See [How much extra resources are needed?](Analytics#how-much-extra-resources-are-needed)
 6. **Warn your report users.** Rebuilt weeks are missing from the Power BI reports until the rebuild finishes and the data model is refreshed.
@@ -77,7 +77,7 @@ ORDER BY [date];
 
 Copilot records per week, in the source data and in the compiled data:
 
-**These are coverage clues, not equal counting definitions.** `raw_chats` below counts physical audit records. Turn-aware profiling can count a mapped turn once and exclude maker-test activity from agent metrics, so a lower compiled figure does not by itself mean data is missing. A matching figure does not prove that a week uses the current procedure. When applying the [unreleased historical turn repair](Copilot#historical-evidence-repair-unreleased), update the procedures and explicitly recompile the affected weeks; neither a repair nor a procedure update rewrites compiled results.
+**These are coverage clues, not equal counting definitions.** `raw_chats` counts physical audit records; turn-aware profiling can count a mapped turn once and exclude maker testing. A lower compiled figure is not by itself missing data; a matching figure does not prove the current procedure was used. After approved optional [historical repair](Copilot%20Historical%20Evidence%20Repair), update procedures and explicitly recompile affected weeks. Neither repair nor procedure replacement rewrites compiled results. Final Power BI refresh/operational acceptance remains separate.
 
 ```sql
 WITH raw AS (

@@ -2,9 +2,9 @@
 
 ## Initialise or upgrade the database first
 
-Use the **matching `ControlPanelApp.zip` build's database upgrade** to apply EF migrations **and** SQL extensions before starting new importers. See [Forcing schema updates](Troubleshooting#forcing-schema-updates). For an existing database, back up first; never rerun a create script over it.
+Use the **matching `ControlPanelApp.zip` build's database upgrade** to apply EF migrations **and** SQL extensions before starting new importers. See [Forcing schema updates](SQL%20Upgrade%20Troubleshooting#forcing-schema-updates). For an existing database, back up first; never rerun a create script over it.
 
-The upcoming release's [three-script chain](Updating%20the%20solution#exact-migration-and-manual-script-order) follows `LicenceHistory`. The unchanged legacy `Create DB.sql` is not a complete substitute for migration-owned objects or refreshed profiling/report procedures.
+The [1852 three-script chain](Upgrade%20to%20Build%201852#exact-migration-and-manual-script-order) follows `LicenceHistory`. **1854 adds no EF migrations from 1852**, but its binaries and reporting/maintenance SQL extensions must still match. Legacy `Create DB.sql` is not a complete substitute for migration-owned objects or refreshed procedures. Optional historical repair SQL is separate maintenance, not a migration.
 
 Pause both WebJobs and scheduled report/profiling loads while doing this. Keep them paused during content/configuration deployment, then verify and resume; uploading binaries alone is not a completed upgrade.
 
@@ -96,9 +96,7 @@ Finally, with everything prepared, we need to configure the app service with the
 
     2. Configure "environment variables" from the [Configuration inventory](Installation-%E2%80%93-Manual-Setup#configuration-inventory). 
 
-![A screenshot of a computer Description automatically generated](media/manual-setup-configure-app-service-connection-strings-app-settings-2.png)
-
-Ignore any value not inside the red brackets (‘WEBSITE_NODE_DEFAULT_VERSION’ for example)
+In the App Service, open **Settings → Environment variables**, configure the documented **App settings** and **Connection strings**, then apply the change. Keep secret values out of screenshots and support messages. Use the [configuration inventory](Installation-%E2%80%93-Manual-Setup#configuration-inventory), not settings left by a portal template such as `WEBSITE_NODE_DEFAULT_VERSION`. See [App Service settings](https://learn.microsoft.com/en-us/azure/app-service/configure-common).
 
 The app-service configuration is common for both web-jobs.
 

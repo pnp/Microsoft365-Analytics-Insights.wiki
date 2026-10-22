@@ -1,5 +1,3 @@
-# Maintaining the .NET 10 parallel branch
-
 This page is for project maintainers, not an upgrade instruction for deployed installations. The long-lived `net10` branch is a .NET 10 / ASP.NET Core proof of concept that tracks stable `main`. Customer releases continue to use Windows / .NET Framework 4.8 until a separate cutover is approved.
 
 The adopted design is **two single-target branches**, not shared projects multi-targeted to `net48;net10.0`. Framework-neutral improvements go through a pull request to `dev` first, reach `main` in a stable release, and are then carried into `net10`. Only runtime-specific porting belongs exclusively on `net10`.

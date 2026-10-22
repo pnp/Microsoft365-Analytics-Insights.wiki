@@ -1,10 +1,8 @@
-# Legacy SPO web setup
-
 This page keeps the **older SharePoint web-tracking setup guidance** that no longer applies to current releases. Nothing here has been deleted — it has just been moved off the main installation pages so those describe only the current process.
 
 Use this page if you are running an **older release** of the solution, if you are deploying to **SharePoint Server on-premises**, or if you are troubleshooting a site that was originally set up with one of the older methods.
 
-> **For current deployments, start here instead:** [Install with the installer](Deployment%20Guidance#sharepoint-advanced-analytics--insights-only) and [Manual install — web tracking & config](Manual%20Install%20Web%20Tracking%20and%20Config).
+> **For current deployments, start here instead:** [Installer workspace → SharePoint](Installer%20Configuration%20Workspace#sharepoint-advanced-analytics--insights-only) and [Manual install — web tracking & config](Manual%20Install%20Web%20Tracking%20and%20Config).
 
 ---
 
@@ -75,7 +73,7 @@ Once Application Insights is set up & you have the AITrackerInstaller source, de
 
 >**Note**: you may need to unblock the script for the script to run:
 
-![Unblock in File Explorer](media/manual-setup-unblock-in-file-explorer.png)
+After validating the source of the downloaded script, use **Properties → Unblock** if your organisation permits it. Do not change machine-wide execution policy merely to bypass a blocked download. See [Unblock-File](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/unblock-file).
 
 Run one of the scripts to deploy, depending on target needs, passing config filename as a parameter:
 

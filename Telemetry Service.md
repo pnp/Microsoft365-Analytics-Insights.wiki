@@ -1,5 +1,3 @@
-# Telemetry Service
-
 > **Status:** initial scaffold under `src/TelemetryService/`. The service is being built out — the API endpoint and Cosmos persistence are in place, the visualisation UI and MSAL sign-in are still a work in progress. Tracking issues and PRs will reference this page as it lands.
 
 The Telemetry Service is a small companion web app, shipped alongside the analytics engine in this repository, that **receives anonymous usage telemetry** from running Microsoft365-Analytics-Insights deployments and **visualises it** for the project maintainers.

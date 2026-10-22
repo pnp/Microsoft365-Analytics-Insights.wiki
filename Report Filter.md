@@ -2,9 +2,9 @@ A portal administrator can set conditions that **every report in Insights applie
 
 > **Availability:** the global report filter is present in Stable build 1850. Stable build 1846 and earlier ignore it, so rolling back to those builds restores unfiltered reports.
 >
-> **Upcoming .NET Framework release:** switching the filter off for your own view requires **both Administration and See PII**, just like editing it. Stable build 1850 allows Administration alone to bypass it. The stricter rule below describes the upcoming release; it does not grant See PII automatically.
+> **Current stable rule (since 1852):** switching the filter off for your own view requires **both Administration and See PII**, just like editing it. 1850 allowed Administration alone. The stricter check does not grant See PII automatically.
 
-> ⚠️ **It is not a security boundary while `EnforcePortalRoles` is `false`.** Every signed-in user then holds both portal permissions, so anyone can change the filter or switch it off for their own view. The editor warns about this. See [Portal permissions → Switching enforcement off temporarily](Portal%20Permissions#switching-enforcement-off-temporarily).
+> ⚠️ **It is not a security boundary while `EnforcePortalRoles` is `false`.** Every signed-in user then holds both portal permissions, so anyone can change the filter or switch it off for their own view. The editor warns about this. See [Portal permissions → Switching enforcement off temporarily](Portal%20Permission%20Verification#switching-enforcement-off-temporarily).
 
 ### On this page
 
@@ -25,7 +25,7 @@ The filter is edited on **Administration → Manage → Report filter**; the pag
 | **Administration** (`Portal.Administration`) | The filter changes what everyone sees |
 | **See PII** (`Portal.SeePII`) | Its value picker lists people, and a filter that selects one person turns every report into that person's record |
 
-Without See PII the page isn't offered, and its API answers `403 portalPermissionRequired`. In the upcoming release an administrator without See PII cannot bypass the filter either. To assign the independent roles, see [Portal permissions](Portal%20Permissions).
+Without See PII the page isn't offered, and its API answers `403 portalPermissionRequired`. An administrator without See PII cannot bypass the filter either. To assign the independent roles, see [Portal permissions](Portal%20Permissions).
 
 ## Build the filter
 
@@ -103,7 +103,7 @@ Two further effects:
 
 ## Switching it off for your own view
 
-In the **upcoming release**, only a reader holding **both Administration and See PII** sees **Switch off for my view** on the bar. It shows that reader reports without the global filter; everyone else still sees the filtered reports. See PII alone, or Administration alone, is not enough. The server checks both, including for direct API/export requests and an old bypass cookie.
+Only a reader holding **both Administration and See PII** sees **Switch off for my view** on the bar. It shows that reader reports without the global filter; everyone else still sees filtered reports. Neither role alone is enough. The server checks both, including direct API/export requests and old bypass cookies.
 
 - It lasts for the browser session and covers every tab in that browser. The filter comes back on in a new browser session, or when you select **Switch back on**.
 - Exports and printouts made while it is off are unfiltered, and a printout says the filter was switched off.
@@ -116,7 +116,7 @@ The filter **fails closed**: if it can't be applied, reports are refused rather 
 | The page says | Code | Cause | What to do |
 |---|---|---|---|
 | *"The filter a portal administrator set for reports couldn't be read, so this report isn't available right now. Try again shortly."* | `globalFilterUnavailable` | The web app couldn't read the filter from the database | Check the database on **Administration → Service health**, then try again |
-| *"The filter a portal administrator set for reports can't be read by this version of the portal, so this report isn't available. Ask a portal administrator to review it."* | `globalFilterInvalid` | The saved filter isn't one this build understands | An administrator with See PII saves a replacement, or saves it with no conditions. In the upcoming release only someone with both permissions can bypass it meanwhile |
+| *"The filter a portal administrator set for reports can't be read by this version of the portal, so this report isn't available. Ask a portal administrator to review it."* | `globalFilterInvalid` | The saved filter isn't one this build understands | An administrator with See PII saves a replacement, or saves it with no conditions. Only someone with both permissions can bypass it meanwhile |
 | *"The user directory that report filters are applied to couldn't be read, so this filtered report isn't available right now. Try again shortly."* | `filterDirectoryUnavailable` | The imported user directory couldn't be read | As for the first row |
 
 Other things a reader or administrator may see:
@@ -137,7 +137,7 @@ Other things a reader or administrator may see:
 
 ## Where it is stored
 
-In one row of `dbo.portal_global_filters` in the analytics database, created by the `202610011330001_PortalGlobalFilter` migration. Because it is in the same database as the reports it scopes, a database restore brings back the filter that applied at the time. Each web app instance caches it for up to a minute. See [Database schema](Database%20Schema#portal-settings).
+In one row of `dbo.portal_global_filters` in the analytics database, created by the `202610011330001_PortalGlobalFilter` migration. Because it is in the same database as the reports it scopes, a database restore brings back the filter that applied at the time. Each web app instance caches it for up to a minute. See [Database schema](Database%20Reporting%20and%20Operations%20Schema#portal-settings).
 
 ## Related pages
 

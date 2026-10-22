@@ -1,5 +1,3 @@
-# Agent 365 package catalog
-
 > **Availability:** optional in **Stable build 1852**, published on **14 October 2026**, with the release code merged into `main`. Apply the [release migrations](Updating%20the%20solution) before enabling it.
 
 The Agent 365 package catalog report lists the agent packages returned by Microsoft's Package Management API and identifies packages that Microsoft explicitly reports as never used. It is a catalog and aggregate-usage view, not an audit of individual people.

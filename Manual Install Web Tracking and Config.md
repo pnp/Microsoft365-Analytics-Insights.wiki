@@ -6,7 +6,7 @@ Once Application Insights is setup & we have the AITrackerInstaller source, we n
 
 There are two ways to do this:
 
-* **Recommended — use the installer.** Even in an otherwise manual deployment, the installer's SharePoint tab does this step for you: it signs you in through your browser, uploads and tenant-deploys the SPFx package to the app catalog, and stapes `AITracker.js` onto each site collection you list. See [Install with the installer → SharePoint](Deployment%20Guidance#sharepoint-advanced-analytics--insights-only).
+* **Recommended — use the installer.** Even in an otherwise manual deployment, the **SharePoint** workspace section handles browser sign-in, SPFx upload/tenant deployment and AITracker activation on the listed site collections. See [Installer workspace → SharePoint](Installer%20Configuration%20Workspace#sharepoint-advanced-analytics--insights-only).
 * **PowerShell** — for **SharePoint Server on-premises**, or to script deployment to new site collections later.
 
 >**Note**: this method can also be used later to automate the deployment to new SharePoint Online sites.
@@ -32,7 +32,7 @@ Download `AITrackerInstaller.zip` from the builds website, and extract to your P
 
 >**Note**: you may need to unblock the script for it to run:
 
-![Unblock in File Explorer](media/manual-setup-unblock-in-file-explorer.png)
+After verifying the script's official source, review **Properties → Unblock** under your organisation's execution policy. See [Unblock-File](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/unblock-file); do not disable endpoint protection.
 
 AITracker uploads results to Application Insights to track "page views" and "custom events", containing the time the users spent on the previous page. Accurate time-tracking for users on pages is not standard Application Insights functionality.
 
@@ -44,11 +44,7 @@ When it works, the script reports that `AITracker.js` was uploaded to the site-c
 
 In order that modern sites load the AITracker too, we have a SharePoint Framework (SPFx) Extension that needs to be deployed to the SharePoint app catalogue.
 
-Upload `spoinsights-modern-ui-aitracker.sppkg`, and you’ll be prompted with this dialogue:
-
-![Graphical user interface, text, application, email Description automatically generated](media/manual-setup-deploy-modern-ui-extension-to-app-catalog.png)
-
-**Important**: ensure this option is selected. This does not deploy the analytics solution to all sites but makes it available to "staple" (activate) – done by the PowerShell on the sites you select only.
+Upload `spoinsights-modern-ui-aitracker.sppkg` to the tenant app catalog and review the package's deployment prompt. Select the tenant-wide availability option required by the package, then deploy. **Availability is not tracking activation**: the deployment PowerShell activates the extension only on the selected sites. Confirm that target list before running it. See [deploy an SPFx solution](https://learn.microsoft.com/en-us/sharepoint/dev/spfx/web-parts/get-started/serve-your-web-part-in-a-sharepoint-page).
 
 Verify the extension is loaded once you’ve run the PowerShell/installer by checking the JavaScript console on a SharePoint site page:
 
@@ -69,9 +65,7 @@ Under the runtime account in Azure AD, in "authentication" settings of the appli
 This value needs to be set to what was picked for your service-app URL:
 
 
-**Important:** enable **ID tokens** for hybrid sign-in. Access-token implicit grant is not required for the server-side code redemption used by optional connections. If enabling upcoming billing, also register its separate `/signin-agent-costs` **Web** callback; keep the root URI.
-
-![Graphical user interface, text, application, email Description automatically generated](media/manual-setup-configure-reply-urls-for-azure-ad-runtime-application-3.png)
+**Important:** enable **ID tokens** for hybrid sign-in. Access-token implicit grant is not required for the server-side code redemption used by optional connections. If enabling billing, also register its separate `/signin-agent-costs` **Web** callback; keep the root URI. Use [Runtime App Reply URLs](Runtime%20App%20Reply%20URLs) for the exact platform, URI and validation procedure.
 
 See below to check if these settings are correct & valid.
 

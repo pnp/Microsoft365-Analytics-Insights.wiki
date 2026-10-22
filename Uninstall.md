@@ -1,5 +1,3 @@
-# Uninstall
-
 There is no fully automatic uninstallation process. Remove the solution in the order below.
 
 > **Back up first.** Deleting the Azure resources **destroys the analytics SQL database and all collected data**. Take a backup (or export) of the database first if you may need the data.

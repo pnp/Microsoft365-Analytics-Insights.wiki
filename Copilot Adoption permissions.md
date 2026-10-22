@@ -1,5 +1,3 @@
-# Copilot Adoption: minimum permissions
-
 If you are deploying the solution mainly to use the **Copilot Adoption** page, you do not need to grant every permission in the full [prerequisites list](Prerequisites#permissions). That list covers all workloads and optional features. This page separates the small baseline for Copilot Adoption from permissions that add optional data.
 
 These Microsoft 365 API permissions belong on the solution's **runtime app registration** and require administrator consent.

@@ -8,7 +8,7 @@ The engine stores reporting data in SQL and runtime state in Azure Table storage
 
 Create a storage account for the WebJobs host, blobs and the **`AnalyticsState`** runtime-state table. Configure **`Storage`**, **`AzureWebJobsStorage`** and **`AzureWebJobsDashboard`** later; the host settings do not replace the solution's `Storage` setting.
 
-For Entra-authenticated Table access, grant the runtime service principal **Storage Table Data Contributor**. Grant **Storage Blob Data Contributor** for blobs. Neither role substitutes for the other. In a private-only deployment create and test both **blob and table** private endpoints; see [Private endpoints](Private%20Endpoints#storage-account).
+For Entra-authenticated Table access, grant the runtime service principal **Storage Table Data Contributor**. Grant **Storage Blob Data Contributor** for blobs. Neither role substitutes for the other. In a private-only deployment create and test both **blob and table** private endpoints; see [Private endpoints](Private%20Endpoint%20Manual%20Setup#storage-account).
 
 >Locally Redundant Storage (LRS) is fine for this scenario, and the most economical.
 
@@ -81,7 +81,7 @@ Microsoft 365 Advanced Analytics Engine data is held within a SQL Server databas
 1. Create new SQL Database Server..
     1. Search at the top of Azure portal "SQL" and select "SQL servers".
 
-        ![A screenshot of a computer Description automatically generated](media/manual-setup-create-sql-database-for-office-365-advanced-analytics-engine.png)
+        Choose **Create**, supply the approved resource group/region and a synthetic naming plan such as `contoso-analytics-sql`. See [create an Azure SQL database](https://learn.microsoft.com/en-us/azure/azure-sql/database/single-database-create-quickstart).
 
         **Note**: a "SQL server" is not actually a server, just a virtual endpoint which will host databases later.
 
@@ -94,7 +94,7 @@ Microsoft 365 Advanced Analytics Engine data is held within a SQL Server databas
 
     5. Configure an approved network path for both installer and runtime: allow their required outbound addresses on a public server, or use private endpoints/routing/DNS. **Allow Azure services and resources** is a broad Azure-network exception, not a grant limited to this solution; it is not mandatory when an approved narrower path works.
 
-        ![A screenshot of a computer error Description automatically generated](media/manual-setup-create-sql-database-for-office-365-advanced-analytics-engine-3.png)
+        Check **Networking** on the logical SQL server, not just the database's IAM pane. A successful Entra sign-in does not establish network reachability; verify the installer and runtime paths separately.
 
 2. ..or select existing server in same region as App Service + storage account.
 3. Create new database on the SQL server you created/selected:
@@ -104,7 +104,7 @@ Microsoft 365 Advanced Analytics Engine data is held within a SQL Server databas
 
 Your database should now be ready!
 
-The full connection string is configured when you [deploy the binaries](Manual%20Install%20Deploy%20Binaries). For Entra-only SQL, follow [Microsoft Entra ID for Azure SQL](Security%20Model#microsoft-entra-id-for-azure-sql), including contained database users for the runtime identities.
+The full connection string is configured when you [deploy the binaries](Manual%20Install%20Deploy%20Binaries). For Entra-only SQL, follow [Microsoft Entra ID for Azure SQL](SQL%20Entra%20Access#microsoft-entra-id-for-azure-sql), including contained database users for the runtime identities.
 
 ### Create Key Vault and configure credential access
 
@@ -135,7 +135,7 @@ The solution can use cognitive services to extract sentiment analysis from Teams
 
 Search for "cognitive services" in the marketplace.
 
-![A screenshot of a computer Description automatically generated](media/manual-setup-optional-cognitive-services.png)
+Use the Azure AI **Language** resource for the optional sentiment/key-phrase feature; this is not the separate prompt-category model. Review [Azure AI Language](https://learn.microsoft.com/en-us/azure/ai-services/language-service/overview), supported regions and your approved pricing tier.
 
 Create a new resource.
 

@@ -132,7 +132,7 @@ Check Query Store, CPU/data/log pressure and concurrent reports before concludin
 
 The maintenance script **permanently deletes** eligible old rows. It does **not archive** them elsewhere and is not a guaranteed performance repair. The installer does not schedule this retention script for you.
 
-**Choose retention before running it.** The shipped cutoff is one month. That can erase usage-report/prompt evidence needed to recreate past reports or profiling weeks. The upcoming 14-window agent-growth series needs **392 days of raw Copilot turns and billed-agent evidence**; an exported workbook is the only point-in-time baseline the portal preserves outside those raw facts.
+**Choose retention before running it.** The shipped cutoff is one month. That can erase usage-report/prompt evidence needed to recreate past reports or profiling weeks. The released 14-window agent-growth series needs **392 days of raw Copilot turns and billed-agent evidence**; an exported workbook is the point-in-time baseline preserved outside those raw facts.
 
 **Script:** [`src/Clean Old Data Data.sql`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/Clean%20Old%20Data%20Data.sql)
 
@@ -150,7 +150,7 @@ It applies a cutoff to the statements it contains; it is **not a complete “del
 | Teams | `teams_addons_log`, `teams_channel_stats_log`, `teams_channel_stats_log_keywords`, `teams_channel_stats_log_langs`, `teams_channel_tabs_log`, `team_membership_log` |
 | Usage activity | `onedrive_usage_activity_log`, `onedrive_user_activity_log`, `outlook_user_activity_log`, `sharepoint_user_activity_log`, `teams_user_activity_log`, `yammer_device_activity_log`, `yammer_group_activity_log`, `yammer_user_activity_log` |
 | Copilot usage reports | User-detail and tenant-count snapshots and their import logs, in bounded 10,000-row loops |
-| Prompt history | Interactions, empty sessions, extracted keyword links/orphaned phrases and import logs; upcoming classifications are deleted before their interactions |
+| Prompt history | Interactions, empty sessions, extracted keyword links/orphaned phrases and import logs; classifications are deleted before their interactions |
 | Deliberately retained | Per-user watermarks/checkpoints, immutable taxonomy definitions, raw `copilot_chats` and Copilot Studio billing rows are not a general retention target of this script |
 
 The cut-off is set at the top of the script:
@@ -203,6 +203,6 @@ For the rarer one-off cases, the repo also ships:
 | Import cycle taking longer over time | KQL `Finished activity import` trend (2.1) | Run table-size query (3.1); run [Clean Old Data Data.sql](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/Clean%20Old%20Data%20Data.sql) (4) |
 | `Page-views SQL save` / `Hits batch ... merged` slow | Per-stage timings / Query Store (2.3) | Investigate database waits/plans; retention or targeted maintenance only after evidence |
 | `API fetch` slow | Per-stage timings (2.3) | Not a DB issue - check Microsoft 365 / App Insights API throttling |
-| App Service CPU spiking to 100% during imports | Azure Portal App Service metrics | Ease up the importers via [`ImportAggressiveness`](Configuration%20Reference#reducing-importer-cpu-usage-aggressiveness) (set `Gentle`) and/or scale the plan up |
+| App Service CPU spiking to 100% during imports | Azure Portal App Service metrics | Ease up the importers via [`ImportAggressiveness`](Importer%20Tuning%20Reference#reducing-importer-cpu-usage-aggressiveness) (set `Gentle`) and/or scale the plan up |
 | DTU% pinned at 100% | Azure Portal SQL metrics and concurrent workload | Tune contention/query load and size SQL appropriately; see [Monitoring](Monitoring) |
 | Cycle interval > 24h | KQL gap query (2.2) | Cleanup + upscale - data loss risk |

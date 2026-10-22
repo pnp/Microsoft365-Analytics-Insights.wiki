@@ -4,34 +4,14 @@ At the time of writing, these are the known issues with the solution.
 
 ## This subscription cannot create TextAnalytics until you agree to Responsible AI terms for this resource
 
-**Reason**: everyone must agree to responsible AI usage before deploying any AI resource
-in Azure. More information: <https://go.microsoft.com/fwlink/?linkid=2164190>
+**Reason:** the subscription/resource creation request requires the relevant Azure AI terms to be accepted. This error is specific evidence about that request, not a reason to consent to unrelated services or enable prompt processing.
 
-**Workaround**: create a dummy text analytics service (also called "Language service")
-in the portal & agree terms there, then delete it.
+1. Confirm that optional **Azure AI Language** is intended for this deployment; leave it off if it is not needed.
+2. Have an authorised subscription operator open **Azure portal → Create a resource → Language service** for the approved subscription/region and review the current responsible-AI terms. Do not create a throwaway billable resource solely to reproduce an old screenshot.
+3. Accept terms only through your organisation's approved provisioning process. Retry the matching installer operation after resolving the prerequisite.
+4. If creation still fails, inspect the precise Azure operation error for provider registration, policy, region/quota or permission failures rather than repeatedly changing consent.
 
-Find "language" in the Azure portal:
-
-![Graphical user interface, text, application, chat or text message Description automatically generated](media/known-issues-this-subscription-cannot-create-textanalytics-until-you-agre.png)
-
-Create a new resource:
-
-![Graphical user interface, text, application Description automatically generated](media/known-issues-this-subscription-cannot-create-textanalytics-until-you-agre-2.png)
-
-You’ll be shown a screen with the features of the service.
-Click at the bottom of the page:
-
-![Graphical user interface, text Description automatically generated](media/known-issues-this-subscription-cannot-create-textanalytics-until-you-agre-3.png)
-
-Fill out the form. You can create either the actual service the solution will use, or a
-test one to later delete.
-
-The important part is to agree to responsible AI usage:
-
-![Graphical user interface, text, application, email Description automatically generated](media/known-issues-this-subscription-cannot-create-textanalytics-until-you-agre-4.png)
-
-Once agreed to the terms you won’t need to do so again, and the installer can
-automatically create the resource from an ARM template.
+See [Azure AI Language](https://learn.microsoft.com/en-us/azure/ai-services/language-service/overview) and [responsible AI terms](https://go.microsoft.com/fwlink/?linkid=2164190). Model provisioning and the portal's durable prompt-category opt-in remain separate governance decisions.
 
 ## AADSTS65001: The user or administrator has not consented to use the application with ID
 
@@ -56,8 +36,8 @@ Either way, the delegated Teams permissions are missing from the runtime app reg
 type, or haven't been consented.
 
 * First, check the delegated permissions are present and consented (see
-[Portal permissions → Teams deep analytics](Portal%20Permissions#teams-deep-analytics-delegated-graph-permissions)
-and [Prerequisites → Delegated permissions](Prerequisites#delegated-permissions-optional)).
+[Portal permissions → Teams deep analytics](Portal%20Permission%20Verification#teams-deep-analytics-delegated-graph-permissions)
+and [Prerequisites → Delegated permissions](Runtime%20Permissions#delegated-permissions-optional)).
   * **Note**: "Team.ReadBasic.All" is both an application permission and a delegated
   one. We need specifically the "user delegated" permission. If this distinction is
   incorrect, you will see the above error message.
@@ -75,14 +55,7 @@ user account:
 
 * Then select **Connect to Microsoft Teams** again. Test in a browser "private/incognito"
 window each time, so an older session doesn't get in the way.
-* Failing all these, try revoking the Graph permissions of the runtime application and
-consenting again either from Azure AD portal or the URL above.
-
-    ![Graphical user interface, application Description automatically generated](media/known-issues-aadsts65001-the-user-or-administrator-has-not-consented-to-u-2.png)
-
-    ...and then:
-
-    ![Table Description automatically generated](media/known-issues-table-description-automatically-generated.png)
+* If consent still fails, have the Entra administrator inspect the runtime enterprise application's grants, sign-in failure and Conditional Access policy. Do not revoke unrelated application grants as a first remedy: that can stop other imports. Use the exact delegated scopes in [Portal Permission Verification](Portal%20Permission%20Verification#teams-deep-analytics-delegated-graph-permissions) and Microsoft's [admin-consent procedure](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent).
 
 Still not working? Check there are no enterprise application policies that block any
 of the permissions/scopes the web application requests from Entra ID:
@@ -111,12 +84,7 @@ You can perform the migration in the installer application manually. You need th
 connection-string first – get this from the app service configuration:
 
 
-Open the control-panel application and select this option:
-
-![Graphical user interface, text, application, chat or text message Description automatically generated](media/known-issues-database-schema-migration-errors-2.png)
-
-From this form you can copy your connection string in, accept the warning, and upgrade
-manually:
+Use the **matching target release's installer** and review its schema-update operation against the intended database. Keep connection strings private. Follow [Updating the solution](Updating%20the%20solution) for release-specific migration prerequisites, or use the matching manual SQL assets under DBA control; do not stamp a standalone repair as a migration.
 
 
 The migration can take several hours if the database is an old schema & very large.
@@ -137,7 +105,7 @@ this, you will see unexpected SQL login failures during web-job execution.
 
 ## User Data Won’t Refresh Correctly
 
-Users are read from Microsoft Graph and then updated by Graph delta queries. If this is the first run after upgrading from a release that used Redis, see [Upgrading from a release that used Redis](Updating%20the%20solution#upgrading-from-a-release-that-used-redis) before treating the full read as a fault. If updates are not being applied correctly, force a full read of users by clearing the user import checkpoint.
+Users are read from Microsoft Graph and then updated by Graph delta queries. If this is the first run after upgrading from a release that used Redis, see [Upgrading from a release that used Redis](Upgrade%20from%20Redis#upgrading-from-a-release-that-used-redis) before treating the full read as a fault. If updates are not being applied correctly, force a full read of users by clearing the user import checkpoint.
 
 Preferred method: open the portal and go to **Administration → User import**, then use **Clear checkpoint**. The page shows the `AnalyticsState` table, partition and row key it will clear.
 
@@ -145,12 +113,12 @@ Manual method: open the solution storage account in Azure Storage Explorer or th
 
 The next user import performs a full read and then writes a fresh delta checkpoint. This can take a few hours on a very large tenant, but existing users are updated rather than duplicated. Restarting the WebJob does not clear the persisted checkpoint.
 
-If no new users or user changes have arrived for weeks and the logs show a `Request_UnsupportedQuery` error for `/users/delta` on every run, the stored token has expired: see [Troubleshooting → New users and user changes stop arriving](Troubleshooting#new-users-and-user-changes-stop-arriving-expired-user-delta-token).
+If no new users or user changes have arrived for weeks and the logs show a `Request_UnsupportedQuery` error for `/users/delta` on every run, the stored token has expired: see [Troubleshooting → New users and user changes stop arriving](User%20Import%20Troubleshooting#new-users-and-user-changes-stop-arriving-expired-user-delta-token).
 ## Unexpected Error Installing App Service Contents
 
 App Service content is deployed through the SCM/Kudu endpoint over HTTPS. If this stage fails, check outbound HTTPS/proxy access to `https://<app-name>.scm.azurewebsites.net` and any App Service SCM access restrictions.
 
-Do not delete/recreate the App Service as the first remedy. Although reporting facts are in SQL, the site carries configuration, identities, role grants, networking, callbacks and deployment state that would need repair. Inspect SCM/ARM errors and rerun the matching build after resolving them. The upcoming standalone [deployment script](Manual%20Install%20Deploy%20Binaries#standalone-content-deployment-script) needs ARM read/stop/start rights as well as a publishing path.
+Do not delete/recreate the App Service as the first remedy. Although reporting facts are in SQL, the site carries configuration, identities, roles, networking, callbacks and deployment state. Inspect SCM/ARM errors and rerun the matching build after resolving them. The released standalone [deployment script](Manual%20Install%20Deploy%20Binaries#standalone-content-deployment-script) needs ARM read/stop/start rights as well as a publishing path.
 
 ## Products/Licenses show internal names instead of friendly names
 
@@ -164,7 +132,7 @@ Current releases update friendly-name mappings when user/licence import complete
 
 ## Daily `GraphHttp 400` exceptions for `getMicrosoft365CopilotCoworkUsageUserDetail`
 
-**Affects** Stable builds 1833 to 1846 with the Copilot usage-report import (`GraphCopilotUsageReports`) switched on. **Fixed** in the next stable release after build 1846.
+**Affects** Stable builds 1833 to 1846 with `GraphCopilotUsageReports` on. **Fixed in current stable** by removing the unsupported Cowork Graph report request; audit-derived Cowork reporting remains.
 
 **Symptom.** Every daily Copilot usage-report run logs four exceptions in Application Insights, one for each URL the import tries:
 
@@ -179,6 +147,6 @@ The Copilot usage-report import log records the failure against the Cowork repor
 
 **Impact.** None on your data. No Cowork usage-report row was ever imported on any tenant, so every Cowork figure in Copilot Adoption already came from the Copilot audit log. The `dbo.cowork_usage_user_activity_log` table is empty, and stays.
 
-**Fix.** Upgrade. The release removes the Cowork import: the Copilot usage-report import runs only the three reports Graph provides, an unknown-function error from Graph is now reported as a failure rather than as "not available", and the Health page ignores the retired Cowork row in the import log. Copilot Adoption's Cowork figures are audit-only; see [Copilot Adoption Tool → Cowork comes from the Copilot audit log only](Copilot%20Adoption%20Tool#cowork-comes-from-the-copilot-audit-log-only).
+**Fix.** Upgrade. The release removes the Cowork import: the Copilot usage-report import runs only the three reports Graph provides, an unknown-function error from Graph is now reported as a failure rather than as "not available", and the Health page ignores the retired Cowork row in the import log. Copilot Adoption's Cowork figures are audit-only; see [Copilot Adoption Tool → Cowork comes from the Copilot audit log only](Copilot%20Adoption%20Source%20Reference#cowork-comes-from-the-copilot-audit-log-only).
 
 **Optional clean-up after upgrading.** One runtime-state row is no longer read or written. In the solution storage account's `AnalyticsState` table, you can delete the row with PartitionKey `ImportSchedule` and RowKey `GraphCopilotUsageReportsLastImported:CoworkUsageUserDetail`. Leaving it does no harm.

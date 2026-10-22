@@ -41,11 +41,11 @@ In case you haven’t got the permissions configured already, allow the runtime 
 
 We assume vault access policies are used.
 
-![A screenshot of a computer Description automatically generated](media/certificate-authentication-grant-runtime-account-read-permissions.png)
+In the vault's **Access policies**, add a policy for the **Runtime enterprise application**. Follow [Key Vault access policies](https://learn.microsoft.com/en-us/azure/key-vault/general/assign-access-policy); a vault using Azure RBAC instead needs the equivalent approved data-plane role, not a second authorisation model.
 
 Make sure `get` is selected:
 
-![A screenshot of a document Description automatically generated](media/certificate-authentication-grant-runtime-account-read-permissions-2.png)
+Grant only the secret/certificate read operations required by this authentication path. A vault Contributor role alone does not grant access to its secret values.
 
 Click `Next` and `save` to apply the permission changes.
 
@@ -53,9 +53,7 @@ Click `Next` and `save` to apply the permission changes.
 
 Create a new certificate to use for authentication. You can have Key Vault generate it for you, or use your own CA if you prefer that way.
 
-Choose validity/rotation overlap according to organisational credential policy, and alert before expiry. The older screenshot's long validity is not a security recommendation; renewal must be coordinated with the matching app-registration public key.
-
-![A screenshot of a computer Description automatically generated](media/certificate-authentication-generate-certificate-to-authenticate-with.png)
+Choose validity/rotation overlap according to organisational credential policy, and alert before expiry. Renewal must be coordinated with the matching app-registration public key. In **Certificates → Generate/Import**, create the certificate under the required name below; see [create a Key Vault certificate](https://learn.microsoft.com/en-us/azure/key-vault/certificates/quick-create-portal).
 
 >**Important**: the subject-name and certificate name must be "**O365AdvancedAnalytics**" (CN=O365AdvancedAnalytics) as that’s what the solution expects. For now, this isn’t configurable.
 
@@ -73,7 +71,7 @@ Verify thumbprint is the same as certificate stored in Key Vault.
 
 ## How to Enable Certificate Authentication
 
-Set `UseClientCertificate=true` and save/restart the relevant processes. Before removing `ClientSecret`, review every enabled adapter: the upcoming prompt-categorisation RBAC backend specifically uses `ClientSecretCredential`, even if Graph uses the certificate. Use a deliberate supported credential for each path, not a partially configured switch.
+Set `UseClientCertificate=true` and save/restart the relevant processes. Before removing `ClientSecret`, review every enabled adapter: the released prompt-categorisation RBAC backend specifically uses `ClientSecretCredential`, even if Graph uses the certificate. Use a deliberate supported credential for each path, not a partially configured switch.
 
 Another mandatory setting to have is "WEBSITE_LOAD_USER_PROFILE" with value "1" so the app service can parse X509 certificates. [More information online](https://learn.microsoft.com/en-us/azure/app-service/reference-app-settings?tabs=kudu%2Cdotnet#build-automation).
 
@@ -85,4 +83,4 @@ Check **Office365ActivityImporter** startup for successful certificate retrieval
 
 There is no automatic certificate rotation support. When renewing the certificate in Key Vault, upload the matching **new public key** to the runtime app registration, verify its thumbprint, and restart the website and WebJobs so their cached certificate is refreshed. Keep the previous public key during a planned overlap if needed; remove it only after the new credential works.
 
-In the **upcoming release**, a delegated [Copilot Studio billing connection](Agent%20Costs#connect-a-billing-administrator) is encrypted using the runtime credential. Changing that encryption credential can require reconnecting the billing administrator; successful Microsoft 365 application authentication alone does not prove that saved delegated tokens can still be read.
+The delegated [Copilot Studio billing connection](Agent%20Costs%20Billing%20Connection#connect-a-billing-administrator) is encrypted using the runtime credential. Changing that encryption credential can require reconnecting the billing administrator; successful Microsoft 365 application authentication alone does not prove that saved delegated tokens can still be read.

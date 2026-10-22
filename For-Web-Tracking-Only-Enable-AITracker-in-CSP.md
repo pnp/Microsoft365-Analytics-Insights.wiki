@@ -1,5 +1,3 @@
-# Enable CSP for AITracker (web tracking)
-
 If SharePoint's enforced **Content Security Policy (CSP)** blocks an AITracker script source, that script cannot collect web traffic. Verify the actual blocked source rather than disabling CSP or assuming a report-only warning is an enforced block.
 
 > Web tracking (the AITracker script) is deployed as part of [installation](Deployment%20Guidance); this page covers only the CSP allowance it needs. For what web tracking collects, see [What data is collected](Data%20Collection).

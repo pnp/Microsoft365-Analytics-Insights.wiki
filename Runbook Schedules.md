@@ -1,5 +1,3 @@
-# Link automation account runbooks to schedules
-
 This page explains how to link the pre-created schedules in the Automation Account to the analytics runbooks. It is step 2 of [Reports deployment](Analytics#reports-deployment) for [Activity & Usage Analytics](Analytics).
 
 Schedules are pre-created in the automation account; they just need linking to the right runbooks. Link the schedules by going to the Automation account in Azure portal.
@@ -15,7 +13,7 @@ Link the runbook to a schedule – we’ll add this runbook to two schedules, on
 
 Now set the parameter to start. Click "configure parameters and run settings" and enter `activitylog` in the MAINTENANCETYPE parameter box:
 
-![MAINTENANCETYPE parameter](media/analytics-maintenancetype-parameter.png)
+Set the runbook input **MAINTENANCETYPE** to `activitylog` exactly, select the intended schedule and confirm the time zone. See [schedule an Azure Automation runbook](https://learn.microsoft.com/en-us/azure/automation/shared-resources/schedules).
 
 Click OK to confirm parameters. Click OK to confirm this schedule.
 

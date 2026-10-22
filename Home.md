@@ -1,7 +1,5 @@
 ![Design Header](media/design.jpg)
 
-# Microsoft 365 Advanced Analytics
-
 **Own your Microsoft 365 usage data — and get far more insight than the admin center gives you.**
 
 Microsoft 365 Advanced Analytics is an open-source engine that continuously collects *enhanced* usage data from across Microsoft 365 — SharePoint, Teams, Outlook, OneDrive, Viva Engage (Yammer), Copilot, Power Platform and more — into a **single SQL database you own**. Reporting and dashboards then build on that dataset, so you can analyse adoption, engagement and ROI in ways the built-in reports can't.
@@ -16,20 +14,22 @@ Read cost/value sources separately: audit credit estimates are **not a bill**, b
 
 [![The Copilot Adoption overview in the portal](media/copilot-adoption-adoption-top.png)](Copilot%20Adoption%20User%20Guide)
 
-<sub>The Copilot Adoption overview, captured from a demo deployment populated with generated data — the names and figures are fictional.</sub>
+<sub>The released Copilot Adoption Analyst view with local fictional fixtures. This illustrates the UI, not deployed-backend processing or persistence.</sub>
 
 | Start here | What it gives you |
 |-|-|
-| **[Copilot analytics](Copilot)** | The data itself: every interaction with its app host, agent (including custom agents), accessed resources, AI models, response messages and estimated Copilot Credits — plus optional [prompt-history statistics](Copilot#copilot-ai-interaction-history-prompt-history) (never the prompt text), [Microsoft's own usage reports](Copilot#copilot-usage-reports) and [DLP impact](Copilot#dlp-impact-on-copilot). |
+| **[Copilot analytics](Copilot)** | The data itself: every interaction with its app host, agent (including custom agents), accessed resources, AI models, response messages and estimated Copilot Credits — plus optional [prompt-history statistics](Copilot%20Reports%20and%20Prompt%20History#copilot-ai-interaction-history-prompt-history) (never the prompt text), [Microsoft's own usage reports](Copilot%20Reports%20and%20Prompt%20History#copilot-usage-reports) and [DLP impact](Copilot%20DLP%20and%20Governance#dlp-impact-on-copilot). |
 | **[Copilot Adoption Tool](Copilot%20Adoption%20Tool)** | The portal area that answers the two spending questions: who is paying for a licence they don't use, and who would benefit from one they don't have. Grades engagement 0–100, counts *unlicensed* Copilot Chat use as proven demand, and exports the lot with department, manager and job title. |
 | **[Copilot Adoption – User Guide](Copilot%20Adoption%20User%20Guide)** | How to actually run a licence-reclaim review, plan an enablement programme, and prove it worked. |
 | **[Agent costs](Agent%20Costs)** | What your **Copilot Studio agents** cost in Copilot Credits, and what agent workloads cost in **Azure** — per agent, per day, and (where Microsoft reports it) per person. |
 | **[Agent 365 package catalog](Agent%20365%20Package%20Catalog)** | Optional inventory/aggregate metrics shipped in 1852, including explicit Never used versus Usage not reported; not billed usage. |
 | **[Prompt categories](Prompt%20Categories)** | Optional, governed prompt-only taxonomy enrichment shipped in 1852; durable administrator opt-in, bounded model calls and no O*NET/accuracy claim. |
 
-> **Stable build 1852 — published 14 October 2026:** this release adds manager/team comparison, agent breadth/reach and fixed-horizon growth, Microsoft's tenant prompt line, six configurable score weights/band thresholds, leadership comparison and recursive workbook comparisons. Start with the [updated user walkthrough](Copilot%20Adoption%20User%20Guide#using-the-stable-1852-additions) and [upgrade checklist](Updating%20the%20solution#stable-build-1852-upgrading-from-1850). The runtime remains .NET Framework 4.8; the release code is merged into `main`.
+> **Latest stable: [1854](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1854).** Adds the [33-field governed adoption editor](Copilot%20Adoption%20Settings), [per-person licence diagnostics and refresh](User%20Licence%20Diagnostics), [installer health monitoring](Installer-health-monitoring), and importer/backfill/recovery fixes. Customer ZIPs remain **.NET Framework 4.8**. There are **no new EF migrations from 1852**; saved installer JSON advances **3.3 → 3.4.0**. Read [Updating the solution](Updating%20the%20solution); optional historical repair is not a migration.
 
-> **Permissions and timing.** Copilot collection is switched on with the **`Copilot`** flag in `ImportJobSettings` (off by default), which subscribes the importer to the `Audit.General` audit feed. It needs **no extra Entra consent** — it rides the same `ActivityFeed.Read` grant as the standard activity import, and so does [DLP impact](Copilot#dlp-impact-on-copilot). Expect a **2–3 day delay** between an interaction and its audit event appearing. The other optional Copilot feeds — [usage reports](Copilot#copilot-usage-reports), [prompt history](Copilot#copilot-ai-interaction-history-prompt-history) and [agent costs](Agent%20Costs) — each need their own grant, and meeting enrichment additionally needs a [Teams application access policy](Copilot#meeting-enrichment-also-needs-a-teams-application-access-policy). Full list: [required permissions](Copilot#required-permissions).
+> **Copilot adoption reporting direction:** the **Copilot Adoption portal replaces the requested Power BI adoption version** (#261); that adoption-specific PBI version is deprecated. This does **not** deprecate unrelated Activity & Usage Analytics, SharePoint or other supported PBIT reports.
+
+> **Permissions and timing.** Copilot collection is switched on with the **`Copilot`** flag in `ImportJobSettings` (off by default), which subscribes the importer to the `Audit.General` audit feed. It needs **no extra Entra consent** — it rides the same `ActivityFeed.Read` grant as the standard activity import, and so does [DLP impact](Copilot%20DLP%20and%20Governance#dlp-impact-on-copilot). Expect a **2–3 day delay** between an interaction and its audit event appearing. The other optional Copilot feeds — [usage reports](Copilot%20Reports%20and%20Prompt%20History#copilot-usage-reports), [prompt history](Copilot%20Reports%20and%20Prompt%20History#copilot-ai-interaction-history-prompt-history) and [agent costs](Agent%20Costs) — each need their own grant, and meeting enrichment additionally needs a [Teams application access policy](Copilot#meeting-enrichment-also-needs-a-teams-application-access-policy). Full list: [required permissions](Copilot#required-permissions).
 
 ## Why it's more than the built-in reports
 

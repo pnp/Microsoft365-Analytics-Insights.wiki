@@ -1,5 +1,3 @@
-# Runtime app reply URLs
-
 The solution includes an ASP.NET **administration website** (the Web app service) that signs users in with Entra ID (Azure AD) using OpenID Connect. For sign-in to work, Entra ID has to know — and trust — the URL it is allowed to send the authentication response back to. That trusted URL is the **reply URL**, shown in the Azure portal as a **Redirect URI**.
 
 This step is part of [App registrations setup](App%20Registrations%20Setup). Configure it on the **runtime** app registration only — the installer app registration doesn't need reply URLs.
@@ -21,9 +19,10 @@ A few things that commonly trip people up:
 - **Use your custom domain if you have one.** If users reach the site on a custom domain (for example `https://analytics.contoso.com/`), register that URL instead of — or in addition to — the `*.azurewebsites.net` one. It must match whatever you set as the `WebAppURL` app setting on the web app (see the [Configuration reference](Configuration%20Reference)).
 - **This one URL also covers sign-out.** The app uses the same root URL as its post-logout redirect, so you don't need a separate entry for signing out.
 
-### Optional billing callback in the upcoming release
+<a id="optional-billing-callback-in-the-upcoming-release"></a>
+### Optional billing callback
 
-If enabling the [Copilot Studio billing connection](Agent%20Costs%20Setup#consumption-connect-the-billing-administrator), **also** register:
+If enabling the [Copilot Studio billing connection](Agent%20Costs%20Power%20Platform%20Access#consumption-connect-the-billing-administrator), **also** register:
 
 ```text
 https://contosoanalytics.azurewebsites.net/signin-agent-costs
@@ -46,11 +45,11 @@ Keep the root URI: the billing callback is separate from portal sign-in and does
 
     > Choose **Web**, not **Single-page application** — the admin site is a server-side (confidential-client) app.
 
-    ![Configure platforms](media/deployment-guidance-configure-platforms.png)
+    Follow [configure a redirect URI](https://learn.microsoft.com/en-us/entra/identity-platform/how-to-add-redirect-uri) for the **Web** platform; do not convert the registration to an SPA.
 
 3. Under **Redirect URIs**, enter your App Service root URL — HTTPS, with the trailing slash — as described above. Leave **Front-channel logout URL** blank.
 
-    ![Configure Web platform in app registration panel](media/deployment-guidance-configure-web-platform-in-app-registration-panel.png)
+    Compare the complete URI character-for-character, including scheme, hostname, path, and trailing slash. Never copy a demo hostname into a live registration.
 
 4. Under **Implicit grant and hybrid flows**, tick **ID tokens (used for implicit and hybrid flows)**.
 

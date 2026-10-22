@@ -1,4 +1,4 @@
-# Activity & Usage Analytics
+The Activity & Usage Analytics Power BI reports remain distinct from the adoption-specific PBI version deprecated under #261. For Copilot licence/enablement decisions, use the [Copilot Adoption portal](Copilot%20Adoption%20User%20Guide); that decision does **not** deprecate unrelated PBIT reports.
 
 In this section:
 
@@ -70,7 +70,7 @@ Name|Username|Password
 -|-|-
 SQLCredential|*sqladmin (default)*|*SQL password*
 
-That credential is for the **SQL-login path**. Entra-only deployments use the Automation account's managed identity and contained database access; do not create an empty `SQLCredential` that makes the runbook take the SQL-login branch. See [SQL authentication model](Security%20Model#microsoft-entra-id-for-azure-sql). Private deployments need the documented Hybrid Worker/network path.
+That credential is for the **SQL-login path**. Entra-only deployments use the Automation account's managed identity and contained database access; do not create an empty `SQLCredential` that makes the runbook take the SQL-login branch. See [SQL authentication model](SQL%20Entra%20Access#microsoft-entra-id-for-azure-sql). Private deployments need the documented Hybrid Worker/network path.
 
 ## Reports deployment
 

@@ -1,5 +1,3 @@
-# How URLs are shortened
-
 The solution records the web address (the **URL**) of every file, page and link it sees, so that
 reports can group activity by location. Each address is kept in a field that holds **up to 850
 characters**. Almost every real address is far shorter than that — but a handful are much longer, so

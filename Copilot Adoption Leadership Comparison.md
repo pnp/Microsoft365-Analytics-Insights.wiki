@@ -27,7 +27,7 @@ It also shows how many licensed leaders there are, how many of them are active, 
 
 Only group members **who hold a Copilot licence** count. A member without a licence is not in the leaders' figures and doesn't count towards the minimum.
 
-This is different from [manager modelling](Copilot%20Adoption%20Tool#38-do-managers-use-copilot-themselves-manager-modelling), which derives people managers from the current direct-manager relationship. A leadership group is explicitly chosen by an administrator.
+This is different from [manager modelling](Copilot%20Adoption%20Manager%20Reference#38-do-managers-use-copilot-themselves-manager-modelling), which derives people managers from the current direct-manager relationship. A leadership group is explicitly chosen by an administrator.
 
 The comparison stays on its own **Leadership comparison** workbook sheet. It is not part of **Snapshot facts**, and the workbook-comparison script does not compare it. Record the membership-read time when comparing leadership sheets manually.
 
@@ -51,7 +51,7 @@ The runtime app registration reads the group with **application** permissions. `
 
 | Permission | Notes |
 |---|---|
-| `Group.Read.All` | Already in the [documented runtime permission set](Prerequisites#microsoft-graph--microsoft-365-api-permissions-application). A deployment that follows it needs nothing new. |
+| `Group.Read.All` | Already in the [documented runtime permission set](Runtime%20Permissions#microsoft-graph--microsoft-365-api-permissions-application). A deployment that follows it needs nothing new. |
 | `GroupMember.Read.All` | The narrower option, if your registration doesn't have `Group.Read.All`. **The installer does not add it.** Add it by hand under **API permissions → Add a permission → Microsoft Graph → Application permissions**, then select **Grant admin consent**. |
 
 Without either, the admin page shows **Permission missing: grant Group.Read.All or GroupMember.Read.All**. The report card says the application is missing permission to read group members. A newly granted permission can take a few minutes to reach the token. Select **Request membership read** to queue a retry rather than waiting for the next scheduled read, then **Check status** after the importer has run.
@@ -70,7 +70,7 @@ Without either, the admin page shows **Permission missing: grant Group.Read.All 
 
 The card always explains why it isn't showing figures. Nothing below is relaxed for readers with See PII.
 
-**Optional leadership does not block a completed tenant report.** If its storage deadline expires or state cannot be read, the leadership result is **Unavailable** (`unavailable` / `stateUnavailable`), with its counts, rates and scores withheld as null, not zero or last-good values. Provided the tenant analysis completed and the request was not cancelled, the summary and Excel workbook still return **HTTP 200**, with leadership's unavailable status. This differs from [mandatory Copilot Adoption score settings](Configuration%20Reference#copilot-adoption-tenant-settings): unreadable scoring rules refuse the report with **HTTP 503** / `copilotAdoptionSettingsUnavailable`.
+**Optional leadership does not block a completed tenant report.** If its storage deadline expires or state cannot be read, the leadership result is **Unavailable** (`unavailable` / `stateUnavailable`), with its counts, rates and scores withheld as null, not zero or last-good values. Provided the tenant analysis completed and the request was not cancelled, the summary and Excel workbook still return **HTTP 200**, with leadership's unavailable status. This differs from [mandatory Copilot Adoption score settings](Optional%20Services%20Configuration#copilot-adoption-tenant-settings): unreadable scoring rules refuse the report with **HTTP 503** / `copilotAdoptionSettingsUnavailable`.
 
 Cancellation of a summary/export request remains cancellation, not a cached storage failure, and does not cancel the shared tenant analysis. A late read cannot publish membership after its deadline or overwrite state invalidated by a save/refresh. The existing 60-second header cache, 15-second failed-read cache, current-membership scope and cohort/complement privacy floors are unchanged. No new migration, configuration setting or opt-in is introduced.
 

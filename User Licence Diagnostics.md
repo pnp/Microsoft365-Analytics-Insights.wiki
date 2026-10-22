@@ -1,10 +1,12 @@
-# User licence diagnostics
+> **Available in Stable build 1854.** [PR #766](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/766) shipped through release #767. Directory comparison is read-only; **Refresh this person** is a separately authorised queued write. Screenshots, where supplied, use synthetic Contoso data and do not prove a deployed refresh succeeded.
 
-> **Unreleased.** Tracked in [PR #766](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/766). It ships in the first stable build after that PR reaches `main`. Until then, this page describes behaviour that is not in any release.
-
-When the portal shows someone as **unlicensed** who holds a licence in the Microsoft 365 admin center (or the other way round), the cause is rarely the one it looks like. A stale import, a person outside the [user scope](Web%20Portal#user-scope), a SKU the Copilot rules don't recognise, a report period that reads licence *history* rather than today's licences, and a report served from cache all look the same on a report page. A single "last updated" date can't tell them apart.
+When the portal shows someone as **unlicensed** who holds a licence in the Microsoft 365 admin center (or the other way round), the cause is rarely the one it looks like. A stale import, a person outside the [user scope](User%20Scope%20and%20Purge#user-scope), a SKU the Copilot rules don't recognise, a report period that reads licence *history* rather than today's licences, and a report served from cache all look the same on a report page. A single "last updated" date can't tell them apart.
 
 The licence and data diagnostics on **Administration > User data lookup** take one person and show the evidence for each of those causes side by side. They can also re-read that one person from the directory and correct the database for them alone.
+
+![Released stored-licence freshness card with fictional Contoso scope, stored licences and directory-comparison controls](media/portal-user-diagnostics.png)
+
+*Local fixture only: this does not demonstrate a real Graph comparison, queued refresh or persisted database correction.*
 
 ## Who can use it
 
@@ -73,6 +75,10 @@ The verdict is recomputed from the data stored now. If the data changed since yo
 ## One-person refresh
 
 **Refresh this person from the directory** asks the importer to re-read one person's profile and licences from Microsoft Graph and correct the database for them alone.
+
+![Released one-person refresh card with fictional Contoso data and illustrative request controls](media/portal-user-refresh.png)
+
+*Local synthetic fixture only: the displayed state is not evidence that a request was queued, Microsoft Graph was called or a database change persisted.*
 
 **What it does**
 
@@ -148,4 +154,4 @@ Search the importer's Application Insights traces (or its WebJob log) for:
 - A one-person refresh covers the profile and licences only. Activity data (mail sent, Copilot interactions, usage reports, audit events) can't be re-read for one person from this page. The **Data held and import freshness** section says which sources could in principle be.
 - History created before this feature cannot be made more precise: a refresh only says when *it* saw a change.
 
-See also: [Troubleshooting > A person shows as unlicensed (or licensed) when they shouldn't](Troubleshooting#a-person-shows-as-unlicensed-or-licensed-when-they-shouldnt).
+See also: [Troubleshooting > A person shows as unlicensed (or licensed) when they shouldn't](User%20Import%20Troubleshooting#a-person-shows-as-unlicensed-or-licensed-when-they-shouldnt).

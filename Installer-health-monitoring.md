@@ -1,8 +1,8 @@
-# Installer health monitoring
-
 The installer's **Hosting & services > Application Insights & Log Analytics** section can provision Azure Monitor health alerts and an email action group. This is an optional operational safety net, not proof that reports contain fresh data.
 
-> These installer-managed defaults are in `dev`, pending release. Existing saved configurations without `HealthMonitoring` remain opted out; new wizard configurations require a notification email or explicit opt-out.
+> **Shipped in Stable 1854.** Existing saved configurations without `HealthMonitoring` remain opted out; new wizard configurations require a notification email or explicit opt-out. Synthetic workspace screenshots show the controls, not live alert firing or delivered email.
+
+![Hosting and services health-monitoring configuration with a synthetic notification address](media/screenshots/installer-health-monitoring.png)
 
 For additional, manually configured data-flow alerts, see [Health Alerts](Health-Alerts). For investigation and telemetry queries, see [Monitoring](Monitoring) and [Monitoring system performance](Monitoring-System-Performance).
 
@@ -62,7 +62,7 @@ The service health page in the web portal complements notifications with an at-a
 
 1. Enable **Azure Monitor health alerts** in **Hosting & services**.
 2. Enter the notification email address and choose the missing-heartbeat threshold. Keep 15 minutes unless your operating requirements justify a longer detection window.
-3. Run **Install/Upgrade** to apply the settings. Editing or saving the configuration alone does not update Azure.
+3. Review the operation under **Review & deploy**, then use **Deploy now** only with approval to apply the settings. Editing or saving the configuration alone does not update Azure.
    Confirm the monitoring step succeeded: provisioning is best-effort and an otherwise successful installation does not prove alerts were configured.
 4. In Azure Monitor, inspect the created alert rules and their scopes. Importer rules should correspond to the workloads you enabled.
 5. Open the installer's notification action group and use **Test** to verify email delivery. Check spam/quarantine filters and any mail-flow restrictions. This verifies the notification route, not every alert condition.
@@ -84,7 +84,7 @@ No row for an expected importer means no matching telemetry was received in this
 
 If you intentionally stop the application overnight or during maintenance, missing-heartbeat alerts are expected. Use an **Azure Monitor alert processing rule** to suppress notifications during that period. Suppression is not a repair and does not make the underlying health condition healthy; review unresolved alerts after maintenance.
 
-To opt out entirely, untick **Azure Monitor health alerts** and run **Install/Upgrade**. This disables installer-owned alert rules and active runtime checks, but retains the notification action group and basic telemetry, including heartbeat telemetry. It does not delete unrelated alerts you manage yourself.
+To opt out entirely, untick **Azure Monitor health alerts**, review the plan and apply it through **Review & deploy → Deploy now**. This disables installer-owned alert rules and active runtime checks, but retains the notification action group and basic telemetry, including heartbeat telemetry. It does not delete unrelated alerts you manage yourself.
 
 Rerunning the installer reconciles its owned rule definitions, recipient and thresholds, overwriting manual changes to those rules. Keep custom policies in separately named operator-managed rules. If you change runtime import toggles directly in Azure, update and rerun the installer configuration too: the rules do not automatically discover those changes.
 

@@ -42,7 +42,7 @@ The importer's Application Insights connection string does not remove the client
 | `AzureWebJobsDashboard` | Same storage account connection string | `Custom` |
 | `ServiceBus` | `Endpoint=sb://contosoanalytics.servicebus.windows.net/;EntityPath=graphcalls` | `Custom`; only with `Calls=True` |
 
-The SQL example uses SQL authentication. For Microsoft Entra authentication, use the [documented SQL connection and contained-user setup](Security%20Model#microsoft-entra-id-for-azure-sql), not a partially edited SQL-login example.
+The SQL example uses SQL authentication. For Microsoft Entra authentication, use the [documented SQL connection and contained-user setup](SQL%20Entra%20Access#microsoft-entra-id-for-azure-sql), not a partially edited SQL-login example.
 
 `Storage` supplies the **`AnalyticsState` Azure Table** and audit-import checkpoints. The WebJobs host settings alone do not configure the solution's runtime state. When Table access uses Entra authentication, grant the runtime identity **Storage Table Data Contributor**; Blob permissions do not include Table permissions. Private-only deployments need both **blob and table** private endpoints and working DNS.
 
@@ -54,6 +54,6 @@ Enable these separately, only after their prerequisites are ready:
 
 - [Copilot usage reports and prompt history](Copilot#required-permissions) have separate Graph permissions and opt-in flags.
 - [Agent costs setup](Agent%20Costs%20Setup) covers billing access and Azure Cost Management scopes.
-- The **upcoming .NET Framework release** adds the optional [Agent 365 package catalog](Agent%20365%20Package%20Catalog) and [prompt categories](Prompt%20Categories). Both services default off; provisioning a model is not permission to send prompts.
+- The current **1854 .NET Framework release** includes optional [Agent 365 catalog](Agent%20365%20Package%20Catalog) and [prompt categories](Prompt%20Categories), introduced in 1852. Both default off; model provisioning is not prompt-processing permission. See the [1854 upgrade checklist](Updating%20the%20solution#1854-upgrade-checklist) for saved schema 3.4.0 and no new EF migrations from 1852.
 
 Use [Updating the solution](Updating%20the%20solution) for the exact migration chain and saved-configuration changes. This manual inventory is not an instruction to enable every import.
