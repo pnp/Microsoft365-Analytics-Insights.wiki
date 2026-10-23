@@ -15,6 +15,16 @@
 
 Stable build 1807 additionally persists several fields the importer previously parsed and discarded: every interaction context (not just the first file or meeting), AI system plugins, accessed-resource actions, prompt messages and message sizes, thread ID, client region, Copilot log version, and AI model provider/version. **Rows imported earlier are not filled in** — Management Activity API content is only retrievable for 7 days, so these are populated for newly imported interactions only and existing rows keep `NULL`. See [Copilot → Fuller audit-field capture](Copilot%20Reports%20and%20Prompt%20History#fuller-audit-field-capture). The optional [Copilot audit backfill](Copilot%20Backfill#backfilling-older-copilot-history-preview) (Preview) doesn't change that: it imports Copilot interactions that are missing, from up to 180 days back, and skips those already in the database with their Copilot details, so it doesn't fill these fields in.
 
+### Recovering optional file and meeting enrichment
+
+**Unreleased follow-up ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)); not in current stable builds.** A transient Graph failure (throttling, a server error or timeout) no longer permanently leaves a saved interaction without its optional resource details. Before falling back to chat-only storage, the importer records the **event ID and retry state only** in `AnalyticsState` / `CopilotEnrichment`, using the existing Storage account and runtime permissions. It does not copy the audit payload, user name or file URL into the queue.
+
+The importer retries due work before each enabled audit-import cycle, including cycles with no new content. A pass considers at most 25 items, resolves one resource at a time, and stops starting new work after two minutes; an already-running bounded Graph/SQL operation may finish later. Failures back off from two minutes to at most six hours. An abandoned lease expires after ten minutes. A restart does not discard the queue, and a replay after SQL committed does not duplicate the resource link or rewrite the interaction's agent, cost or other core evidence.
+
+`ResolveCopilotResourceMetadata=False` suspends this work without deleting it. Current user scope is checked again, and a purged/expired audit event is not recreated. A definite Graph no-result, such as a missing resource or denied meeting access, is reported rather than retried indefinitely; malformed, missing or over-1-MiB retained event data is reported as unrecoverable. This repairs **newly queued failures**, not every older unenriched interaction.
+
+Storage failure is not a successful fallback: if the retry cannot be saved, the source audit batch fails and keeps its checkpoint for replay. Without `Storage`, a transient enrichment failure also fails the batch instead of silently losing the retry. Check Table access or deliberately disable optional resource resolution. HTML proxy `5xx` responses retain their HTTP status for this decision; they are not treated as a permanent metadata miss. See [runtime-state recovery rules](Runtime%20State%20Reference#fail-open-and-fail-closed-are-feature-specific).
+
 ## Copilot usage reports (optional)
 
 *Config flag: `GraphCopilotUsageReports`. Off by default. Needs `Reports.Read.All`. Global cloud only.*
@@ -105,6 +115,8 @@ A new opt-in importer reads each user's `sentitems` folder via Microsoft Graph. 
 | Sentiment score | Optional positive-sentiment score from Azure AI Language when Cognitive Services is enabled. |
 
 > **Unreleased** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): each mailbox read returns at most 1,000 messages per import cycle (200 when message bodies are read for sentiment scoring), so the first read of a large Sent Items folder is spread over several cycles and carries on where it stopped. A mailbox whose stored checkpoint Microsoft Graph rejects as expired is read again from the start, without importing any message twice, instead of no longer importing. See [Troubleshooting → Sent emails](Troubleshooting#sent-emails-a-mailbox-is-read-again-from-the-start-or-its-first-read-takes-several-cycles).
+
+**Unreleased follow-up ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): mailbox isolation.** Each mailbox's message and recipient rows commit together, and only then does its checkpoint advance. A SQL or checkpoint failure for one mailbox no longer rolls back healthy mailboxes or prevents later mailboxes/chunks from running. The run still reports a failure after processing the others, so a partial import is not reported as fully successful. Failed mailboxes replay safely; an orphaned message can only have its recipients repaired from its owning mailbox, never another mailbox that returned the same Graph message ID.
 
 ---
 

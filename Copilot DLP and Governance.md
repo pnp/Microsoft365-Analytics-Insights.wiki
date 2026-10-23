@@ -75,6 +75,30 @@ The page's second section shows tenant-wide DLP activity (Exchange, SharePoint/O
 
 It is shown in its own section, and is deliberately **never** combined with the Copilot figures: those records carry the literal `UserKey = "DlpAgent"` and no agent identity at all, so joining them to Copilot activity would imply an attribution the audit data cannot support.
 
+### Correcting historical DLP records counted as file or mail activity
+
+**Unreleased follow-up ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)); operator-only and opt-in.** Earlier imports could save a `DLP.All` detection under the workload where it happened, creating SharePoint or Exchange activity metadata and inflating file/mail activity. Correct routing fixes new imports; it does not rewrite retained history.
+
+The repair recognises only an exact documented DLP operation (`DlpRuleMatch`, `DlpRuleUndo`, `DlpInfo`) or an event with retained `dlp_rule_matches` evidence. It does not assume that an operation starting with `Dlp` is a policy event, or that `audit_events.event_data` retains the original `RecordType`. Unrecognised events without positive evidence are left untouched.
+
+Before removing incorrect derived rows, it archives **their native fields and resolved lookup values**, including file names, URLs and Exchange object IDs, in the existing `AnalyticsState` table's `DlpHistoricalArchive` partition. This preserves context that might exist nowhere else. The original audit event, policy matches, shared dimensions and general-event JSON remain in SQL; only wrong file/mail metadata is removed and the general workload becomes `DLP`. There is no SQL schema migration or new permission beyond the existing Storage Table access.
+
+1. Take a database backup and choose a bounded half-open UTC window. Run from the matching importer output folder with the deployment's normal configuration. Stop all importer instances while repairing; each batch briefly takes exclusive locks on the three workload-metadata tables, blocking activity metadata saves.
+2. Create an access-controlled checkpoint folder **outside every Git worktree**, including junction/symlink aliases. The following dates and path are synthetic:
+
+   ```powershell
+   .\SPOInsights.WebJob.Office365ActivityImport.exe --repair-dlp-history `
+       '2000-01-01T00:00:00Z' '2000-02-01T00:00:00Z' `
+       'C:\Private\Contoso\dlp-history.json'
+   ```
+
+3. Repeat the same command until `Scanned=0`. Each invocation scans at most 500 positively identified events and saves its checkpoint only after successful correction. Archive writes run before SQL locks, with at most eight concurrent storage operations; execution time depends on SQL and Table latency and is **not benchmarked**. There is no whole-window lock or automatic production run.
+4. Restart the importer and compare the affected reporting period. A changed metadata snapshot aborts the batch with `DLP historical metadata changed after archival`; retry after stopping the writer. Custom extra columns, incoming foreign keys/cascades or enabled triggers make the repair refuse rather than discard custom data. Archive verification failure or oversized metadata also leaves SQL unchanged.
+
+Replaying a batch is safe. Changed context receives a separate content-addressed archive version rather than overwriting the original. If historical writers were active, run the window again using a **new** checkpoint: a row inserted behind a saved cursor is not found by continuing forward. A checkpoint is bound to its original target/configuration and window; do not reuse one for another deployment.
+
+The archive is not an automatic rollback script and has **no expiry**. Treat it as tenant evidence with SQL-equivalent access controls. SQL retention and user-scope purge do not clear it; include the partition in your retention/erasure and backup procedures. Keep the backup if a full rollback is needed, and never attach the checkpoint or archive values to a public issue. See [Runtime State Reference](Runtime%20State%20Reference#runtime-state-in-azure-table-storage).
+
 ### Tables
 
 | Table | Purpose |
