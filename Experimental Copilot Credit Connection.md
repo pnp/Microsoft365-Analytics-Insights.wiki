@@ -1,6 +1,6 @@
 # Copilot credit history (preview)
 
-**Unreleased preview.** Tracked in [issue #769](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/769). A separate delegated Microsoft Graph connection supports daily SQL observations and resumable background collection. This is not the existing [Agent costs](Agent%20Costs) importer and does not add an analytics dashboard or combine the two sources.
+**Unreleased preview.** Implementation tracked in [PR #770](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/770), addressing [issue #769](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/769). A separate delegated Microsoft Graph connection supports daily SQL observations and resumable background collection. This is not the existing [Agent costs](Agent%20Costs) importer and does not add an analytics dashboard or combine the two sources.
 
 Microsoft Graph Cost Management is a **beta API, unsupported for production applications**. The API and this preview's behaviour may change in future builds. Use an explicitly authorised test deployment and reader. The preview has been developed without claiming live feasibility approval: a successful connection or completed sweep is not proof of effective tenant-wide access, source freshness or uninterrupted refresh.
 
