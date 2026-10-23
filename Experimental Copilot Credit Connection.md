@@ -1,0 +1,99 @@
+# Copilot credit history (preview)
+
+**Unreleased preview.** Tracked in [issue #769](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/769). A separate delegated Microsoft Graph connection supports daily SQL observations and resumable background collection. This is not the existing [Agent costs](Agent%20Costs) importer and does not add an analytics dashboard or combine the two sources.
+
+Microsoft Graph Cost Management is a **beta API, unsupported for production applications**. The API and this preview's behaviour may change in future builds. Use an explicitly authorised test deployment and reader. The preview has been developed without claiming live feasibility approval: a successful connection or completed sweep is not proof of effective tenant-wide access, source freshness or uninterrupted refresh.
+
+## What the figures mean
+
+The named-user endpoint reports **selected-policy UTC-month-to-date credits**, not daily consumption, invoice charges or currency. Service IDs identify case-sensitive governed categories, not individual agents. A zero, missing quantity, unlimited quantity, unknown quantity type, unevaluated service and denied request are different outcomes; the probe does not replace them with zero.
+
+The diagnostic probe keeps private evidence in Azure Tables; the background collector retains daily observations and separate policy/tenant context in SQL. Reporting-period trust, category usefulness, effective tenant-wide access, refresh longevity and reset behaviour still require live evidence. They are not assumed merely because the preview can run.
+
+## Manual setup in a test deployment
+
+1. Leave **Copilot credit history (preview)** off in the installer until the prerequisites are ready. The saved import setting is `ImportTaskSettings.CopilotCostManagement`; it defaults to false. The installer propagates the preview connection availability setting to the web application. Enabling the switch does not connect a reader or grant Graph access.
+2. Configure the existing Azure Storage connection and Table network access. No Storage connection means **unavailable**: there is no runtime in-memory or Blob fallback. The feature creates the dedicated `CopilotCostConnections` table on first authorised access, not on ordinary portal startup.
+3. If shared-key access is disabled, grant the runtime service principal **Storage Table Data Contributor** and configure its existing certificate or client-secret credentials. Blob permissions and control-plane Contributor do not grant Table data access. The shared Table-client factory honours the runtime account's configured authentication; it does not substitute a managed identity or `DefaultAzureCredential`.
+4. On the app registration used by portal sign-in/runtime authentication, manually add an enabled app role with value **`CopilotCostConnection.Operator`**, allowed for **Users/Groups**, and assign it only to authorised operators through the Enterprise Application. Generate a new role ID. Do not enable tenant-wide assignment restrictions merely to add this role: that could change ordinary portal access. Sign out/in after assigning the role so the portal cookie receives it.
+5. Add the exact **Web** redirect URI `https://contoso.example/copilot-cost/callback`, replacing only the synthetic host with the test deployment's HTTPS root URL. `WebAppURL` must be the corresponding HTTPS root without query/fragment. Leave the existing normal sign-in redirect registered.
+6. Add and consent to these **delegated Microsoft Graph read permissions**: `CopilotCostManagement-UserData.Read.All`, `CopilotCostManagement-Policy.Read.All`, `CopilotCostManagement-Assignment.Read.All` and `CopilotCostManagement.Read.All`. The flow also requests `openid profile offline_access`. It does not request delegated directory enumeration. Existing **application `User.Read.All`** supplies the independent complete current-user inventory.
+7. Select a reader with an active, supported Microsoft Entra role for these APIs, following Microsoft's [permissions and role requirements](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/cost-management/overview). Consent alone does not establish effective access. The operator's app role authorises connection management; the reader's directory role authorises Graph reads. They are separate boundaries.
+8. Enable the installer preview switch only in the authorised test deployment, apply its database upgrade and deploy the configuration. Open **Administration → Service configuration → Copilot credit history (preview)**, check status, and connect the intended reader. Check scheduled collection separately; the background importer must be running.
+
+The feature does not create app roles, assign roles, grant consent, change policies or bypass MFA/Conditional Access. It reuses existing secret/certificate support for the confidential Graph client. Ordinary portal/Teams sign-in scopes and their token handling are unchanged.
+
+## Connection and probe operations
+
+**Check connection** reads safe metadata only, cached briefly in the web process; it does not acquire a Graph token. Only an authenticated operator in the configured tenant and application can manage this connection. State-changing calls additionally require same-origin POSTs and anti-forgery protection.
+
+**Connect/reconnect** opens a separate tenant-bound authorization-code flow with PKCE, nonce and single-use browser/operator correlation. Its `form_post` callback keeps the authorization code out of the URL and never replaces the ordinary portal authentication cookie. Reconnect accepts only the already selected immutable reader account. To deliberately choose a different reader, disconnect first, then establish a new connection. Expired or revoked consent/refresh access requires interactive reconnect; no automatic credential/MFA workaround is attempted.
+
+**Run or resume read-only probe** requires a separate confirmation. It reads existing policies, service settings, selected-group audiences and tenant balance, then enumerates current directory IDs independently of importer metadata/activity filters. User reads start only when that inventory is complete. Until then, the displayed denominator is provisional.
+
+The browser advances bounded server-side slices while the page is open: one context request, up to 25 inventory membership checks, or up to five named-user observations per slice. Private Table progress allows another instance/restart to resume. **Stop** or closing the page stops scheduling new slices; an already accepted slice can finish. Storage/network failures and throttling remain visible rather than becoming an empty successful sweep. A missing/security-trimmed 404 counts as denied/missing, not as an empty balance. Observed, measured, empty, partial and unevaluated counts can overlap and must not be added together.
+
+**Prepare a new observation sweep** clears only the diagnostic probe's active progress pointer. It does not delete earlier private evidence and does not start reading until another probe is authorised. It neither starts nor stops the independent scheduled collector.
+
+**Disconnect** removes the active connection/cache, fences older owners and invalidates pending authorization/probe progress. It does not delete existing evidence or SQL history, revoke tenant consent, or sign the reader out of Microsoft. Use Entra's consent/session controls separately if revocation is required.
+
+## Scheduled daily history
+
+The preview runs as a separate optional phase in the ordinary Office 365 importer. It yields between bounded slices rather than blocking the other imports for an entire tenant sweep. Turning it off does not delete data. It does not reuse the Power Platform/Azure cost connection, portal visitors' tokens or the Teams token cache.
+
+Every current directory user is considered, independently of group filters, licence status, enabled-account filters or whether an existing SQL user row exists. A complete inventory is established before user observations start; a failed inventory cannot silently shrink coverage. Raw Entra IDs are preserved, with nullable links to in-scope existing SQL users rather than creating users outside metadata scope.
+
+Later inventories also relink up to 1,000 previously unlinked observations per inventory page when the corresponding existing SQL users become available. Larger retained backlogs converge across later sweeps; no users are created to force a link.
+
+The parent observation and its service/unevaluated bundle retain the **actual UTC response observation date**. Work crossing midnight is not backdated, and missed days are not filled with today's reading. Same-day retries are idempotent, with last-valid data preserved when a later attempt fails. User facts, policy context and tenant billing-method balances remain separate.
+
+Source accounting period is separate from observation date. Unknown or inconsistent source-period evidence remains unknown; no daily delta is inferred. A selected-policy change, recreation, correction or month reset can break comparability. Do not sum MTD readings across days, shared policy caps across people, or overlapping Graph/Power Platform/Azure figures.
+
+**Check scheduled collection** reads cached operational facts without acquiring a Graph token. Inventory status, completed/failed/deferred work, backlog and last attempt/completion should be read together. A completed sweep can still contain denied/missing or unevaluated users; it is not a financial reconciliation or live-readiness approval. Source errors, throttling and reconnect requirements do not become zeros.
+
+A missing/security-trimmed 404 ends that user's work for the current sweep and remains visible as denied/missing, without creating an empty observation. A later daily inventory considers the user again if still present. Transient failures and incomplete observations remain deferred rather than being reported as successful reads.
+
+Scheduled coverage counters describe overlapping user outcomes, except **unevaluated services**, which counts service entries. They are not additive totals and must not be summed to infer successful user coverage.
+
+SQL history is retained indefinitely until an explicit scoped DBA purge. Disconnect, a new diagnostic sweep, upgrading the preview or disabling the switch is not a purge. Plan for that storage obligation before enabling it.
+
+### Database upgrade and explicit purge
+
+The additive migration is `202610230900001_AddCopilotCostPreview`. It creates empty `copilot_cost_*` tables, indexes and the purge procedure; it does not rewrite existing audit or user tables, and does not change the EF entity model. Upgrade cost is empty-table DDL rather than a function of existing fact-table row counts; schema-lock acquisition can still wait behind other database activity. There is no large-table online/offline index build.
+
+Use the installer database upgrade, or the matching `202610230900001_AddCopilotCostPreview.manual.sql` supplied alongside the migration. For a manual upgrade, run prerequisite scripts in migration-ID order: its immediate predecessor is `202610221500003_UniqueOnlineMeetingIds`. The script verifies schema objects and stamps `__MigrationHistory`; re-running it is safe. SQL migration availability is separate from the delegated connection: a missing schema reports database unavailability, not a successful empty sweep.
+
+An authorised DBA can preview a bounded history purge using this synthetic example:
+
+```sql
+EXEC dbo.copilot_cost_purge_preview
+    @BeforeDate = '20000101', @BatchSize = 1000, @DryRun = 1;
+```
+
+The cutoff must be before today's UTC date. `@ObjectId` optionally scopes it to one raw Entra user object ID; omit it for the selected date range across users. Each execution selects at most `@BatchSize` historical bundles and the same bound of current observation bundles. Inspect the preview, stop collection while intentionally deleting history, then explicitly supply `@DryRun = 0, @Confirm = N'PURGE COPILOT COST HISTORY'` with the same scope. Repeat only as deliberately required. The procedure deletes each selected observation with its dependent service/unevaluated rows in a transaction. It does **not** delete policy/tenant context, directory/work records or the private Table cache; those have independent retention obligations.
+
+## Private storage and operational limits
+
+Treat the entire dedicated table, backups and exports as sensitive: it contains a serialized MSAL user-token cache, temporary authorization correlation/code material, reader/account IDs, directory IDs and probe evidence. Azure Storage encryption at rest does **not** hide these from privileged storage readers or account-key holders. No cache, raw payload or reader identity is returned by the portal API. Avoid broad HTTP-body/identity tracing; if external automatic HTTP dependency tracing is enabled, review/redact Graph request paths before using it because named-user paths contain identifiers.
+
+Each document is one conditional Azure Table entity with eight binary properties, capped at 384 KiB of serialized data. All chunks replace atomically with an ETag and integrity check; unsupported sizes fail explicitly rather than truncating a token. A two-minute expiring owner plus conditional writes fences competing instances, callbacks and disconnects. Configured Storage failures never downgrade to ephemeral persistence.
+
+The diagnostic probe remains an intentionally bounded tool with private per-user Table evidence. The SQL collector uses durable bounded work instead of treating that probe as the scheduled import. Both have explicit paging/response limits; a limit reached is incomplete coverage, not success. Endpoint-specific batching and real Graph throughput have not been proven; direct GETs are the supported preview path.
+
+At a synthetic design size of 200,000 users, each sweep needs at least 200,000 balance operations plus inventory/context/retry reads. Two categories produce 400,000 service facts per complete daily observation, or 146 million across 365 observations, before parents, context and indexes. A synthetic SQL benchmark does not prove the Graph endpoint can sustain that rate. Monitor backlog and storage rather than assuming every opted-in tenant finishes daily.
+
+Local synthetic proof used 200,000 work/parent rows and one million approximately 1-KiB history bundles. Ready-work paging used 3 logical reads and at most 1 ms at both dense and sparse eligibility; the coverage query used 1,912 reads and 110 ms. A bounded 999-ID existing-user link plus retained-observation relink used 7,213 reads and 238 ms, so complete inventory linking still has material cost. The fixture reserved approximately 1.24 GiB including its indexes, excluding service/context rows. These local warm-run results describe the additive store only: they are not a production SLA, a full-year storage estimate, a Graph throughput measurement or a claimed improvement to existing tables.
+
+Evidence has **no automatic retention deletion**. Reset/disconnect leave generation-scoped private documents; expired pending authorization material is unusable but can remain stored until a later state replacement. For deliberate cleanup, stop the probe, disconnect, disable the feature and arrange a controlled removal of the dedicated table/partition and any copies/backups under your organisation's retention rules. Do not remove unrelated checkpoint tables.
+
+## Live-readiness evidence remains unproven
+
+The preview is implemented before this evidence is available, by explicit project choice. Before relying on its readings, separately authorise a live test and establish:
+
+- Useful measurements for intended categories, including different users sharing an existing policy; used/unused/no-policy/limited/unlimited/partial/empty cases.
+- Complete directory coverage with denied/missing users accounted for, not a hand-picked sample.
+- Silent refresh beyond token expiry, process/instance changes and applicable Conditional Access/sign-in-frequency boundaries.
+- Direct expansion/continuation and endpoint-specific batching/fallback behaviour.
+- Trustworthy source accounting-period and month-reset evidence. Unobserved cases remain unresolved.
+
+Keep live identifiers, names, counts, timestamps, payloads and raw evidence out of public code, issues and documentation. Record only synthetic shapes and a generic go/hold conclusion publicly.

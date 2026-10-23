@@ -8,6 +8,8 @@ This entrypoint links to focused guides; detailed procedures, limitations and re
 
 ---
 
+> **Unreleased, separate preview:** [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection) describes the default-off Graph beta connection and daily-history collector tracked in [#769](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/769). It does not add these figures to the Agent costs report or change either importer below.
+
 Reports what Microsoft charges you for **Copilot Studio agents**, and what agent workloads cost in **Azure**. Both imports are optional and off by default.
 
 > **Release status:** the delegated consumption connection below shipped in **Stable build 1852**, published on **14 October 2026**. Older releases attempt app-only consumption; do not use their refusal as proof that a Reader role was never assigned. Capacity and Azure costs remain separate app-only paths.
@@ -22,6 +24,12 @@ Two separate things are imported, from two different Microsoft APIs:
 Once imported, both appear on the **Agent costs** page in the portal (Insights → Agent costs).
 
 For guided setup, including manual application settings, finding the correct enterprise application Object ID and a rerunnable role-assignment script, see [Agent costs setup](Agent%20Costs%20Setup).
+
+## Copilot credit history (preview)
+
+**Unreleased, off by default.** The installer's separate preview switch enables delegated Graph beta collection of selected-policy month-to-date user/category credits. It is not the billed Copilot Studio credit feed or an Azure currency charge. Its API and behaviour may change in future builds, and Microsoft does not support the beta API for production applications.
+
+Enabling the switch requires Azure Table storage, a manual operator app-role assignment, explicit delegated consent and a connected reader. It does not grant permissions or connect an account automatically. See [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection) for setup, the separate SQL history migration, collection status, retention and known unproven live-readiness boundaries.
 
 ---
 
