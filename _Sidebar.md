@@ -64,6 +64,7 @@
   * [Agent Costs Import Configuration](Agent%20Costs%20Import%20Configuration)
   * [Agent Costs Verification and Troubleshooting](Agent%20Costs%20Verification%20and%20Troubleshooting)
 * [Agent 365 package catalog](Agent%20365%20Package%20Catalog)
+* [Copilot credit connection (preview)](Experimental-Copilot-Credit-Connection)
 
 ### Getting started
 * [Prerequisites](Prerequisites)

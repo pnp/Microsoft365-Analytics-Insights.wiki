@@ -79,6 +79,8 @@ Stable 1852 requires a **shared delegated billing-administrator connection** for
 
 Everything in this area needs the **Administration** permission (the `Portal.Administration` app role); without it the area isn't offered at all. See [Portal permissions](Portal%20Permissions).
 
+The unreleased [Copilot credit-history connection](Experimental-Copilot-Credit-Connection), tracked in [PR #784](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/784), uses that same Administration permission; there is no separate connection-operator role. Its panel explains the required source permissions before you connect.
+
 ### Monitoring
 
 #### Service health
