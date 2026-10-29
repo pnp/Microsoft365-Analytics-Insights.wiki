@@ -62,6 +62,9 @@ Conditions that every Insights report applies for everyone, on top of any filter
 #### Copilot Adoption settings
 **1854 ships 33 governed fields**, covering score weights/bands, engagement targets, habit buckets, opportunity/Cowork decisions, agent lifecycle, reclaim grace and segment privacy. Administration is required; See PII is independent. Activation windows and performance caps are not controls. Conditional saves/history/reset use durable Table storage, and unreadable effective settings refuse reports instead of silently using defaults. Seat-impact changes need explicit confirmation. See [Copilot Adoption Settings](Copilot%20Adoption%20Settings).
 
+#### Copilot investment assumptions
+**Unreleased** ([PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)). Open **Administration → Copilot & reporting → Copilot investment assumptions** to set the figures the [Copilot investment](Copilot%20Investment) report models money with: a currency, a licence price, an hourly cost, optional credit prices, and three values each for the minutes Copilot gives back on an active day and the share of that time that becomes value. Nothing is set by default, and the report withholds every money figure until they are. Administration is required; See PII is independent. Saves are versioned, the last 50 changes are kept with who made them, and a second administrator's save is refused rather than overwritten. The figures live in the `CopilotInvestmentAssumptions` partition of the `AnalyticsState` table, so a `Storage` connection string is required. See [Copilot Investment Assumptions](Copilot%20Investment%20Assumptions).
+
 #### Service configuration
 What this deployment is actually pointed at, in one place:
 

@@ -19,9 +19,13 @@ Screenshots elsewhere in these guides use synthetic data. They illustrate contro
 | What web traffic was tracked? | `/insights/reports/web-traffic` | AITracker and AppInsightsImporter; use Web activity for exploration |
 | What call records or sent-email evidence exists? | `/insights/reports/calls`, `/insights/reports/emails` | Independent `Calls` and `SentEmails` opt-ins, permissions and privacy policies |
 | Where should Copilot seats/enablement go? | `/insights/copilot-adoption` | [Copilot Adoption User Guide](Copilot%20Adoption%20User%20Guide) |
+| What does Copilot cost, and what does the evidence of use support? | `/insights/copilot-investment` (**Unreleased**) | [Copilot investment](Copilot%20Investment); modelled money from [saved assumptions](Copilot%20Investment%20Assumptions), never an invoice or a measured saving |
+| Who consumed Copilot credits, from which source? | `/insights/copilot-spend` (**Unreleased**) | [Copilot spend](Copilot%20Spend); billed Copilot Studio credits and preview consumed-credit readings, kept apart, with no prices or assumptions |
 | Which licence holders have observed activity? | `/insights/licence-activity` | [Licence Activity](Licence%20Activity); its dates select activity, not historical seat membership |
 | What was billed? | `/insights/agent-costs` | [Agent Costs](Agent%20Costs); delegated consumption and optional resource-scoped Azure costs |
 | Which policies/signals accompanied Copilot use? | `/insights/dlp` | [Copilot DLP and Governance](Copilot%20DLP%20and%20Governance); embedded and tenant-wide feeds stay separate |
+
+Rows marked **Unreleased** describe pages added by [PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787). They are not in Stable build 1854.
 
 Standard report routes accept the page's **1, 3 or 6 month** selection (`?months=1`, `3` or `6`). That selector is not the same as Copilot Adoption's rolling/past range, an explorer's day window, or Activity analysis's compiled weeks. Record the actual dates/source and filter, not just “last quarter”.
 
