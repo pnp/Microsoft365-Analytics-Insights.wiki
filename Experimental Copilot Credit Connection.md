@@ -4,13 +4,44 @@
 
 **Unreleased role simplification** ([PR #784](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/784)): connection management uses the existing **Portal.Administration** app role. A separate cost-connection operator role is no longer needed. If someone has only the old `CopilotCostConnection.Operator` assignment, assign Administration and have them sign out and back in before removing the obsolete assignment/role from Entra. Existing saved reader connections and history are retained. Administration does not imply See PII or grant Microsoft Graph permissions.
 
+**Separate unreleased reporting and connection warnings** ([PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)): the Copilot Spend and Copilot Investment reports use this history alongside, but never added to, dated Copilot Studio consumption. The reporting and failure-warning behaviour described below requires a build containing that change, not just the original connection preview.
+
 Microsoft Graph Cost Management uses beta APIs whose contract may change. A successful connection or completed sweep is not proof of effective tenant-wide access, source freshness or uninterrupted refresh.
 
 ## What the figures mean
 
-The named-user endpoint reports **selected-policy UTC-month-to-date credits**, not daily consumption, invoice charges or currency. Service IDs identify case-sensitive governed categories, not individual agents. A zero, missing quantity, unlimited quantity, unknown quantity type, unevaluated service and denied request are different outcomes; the probe does not replace them with zero.
+Microsoft's [service-balance reference](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/cost-management/resources/costmanagementuserservicebalance) defines `consumedQuantity` as **month-to-date consumption in UTC for the selected service context**. Each row belongs to a user and service and identifies the selected `spendingPolicyId`. These are credits, not daily consumption, invoice charges or currency. Service IDs identify case-sensitive governed categories, not individual agents. A zero, missing quantity, unlimited quantity, unknown quantity type, unevaluated service and denied request are different outcomes; the probe does not replace them with zero.
 
 The diagnostic probe keeps private evidence in Azure Tables; the background collector retains daily observations and separate policy/tenant context in SQL. Reporting-period trust, category usefulness, effective tenant-wide access, refresh longevity and reset behaviour still require live evidence. They are not assumed merely because the preview can run.
+
+### Are these today's costs or month-to-date consumption?
+
+**The documented measure is month-to-date credits per user/service, not today's spend.** "Daily history" means that the importer saves readings on their observation dates. It does not mean Graph returns a separate daily billing ledger.
+
+Do not add successive readings together to calculate a period's consumption. Each can include usage already represented in an earlier reading. The report keeps these readings separate from the dated Copilot Studio ledger and from Azure currency charges.
+
+### Does the balance reset each month?
+
+**The documented accounting window is the current UTC month.** Microsoft's reference also describes `configuredPeriodLimit` and `configuredPerUserLimit` as limits for the current UTC month. The month-to-date window therefore rolls forward at the start of the next UTC calendar month; it is not a rolling 30-day window or a month based on the portal reader's local time zone.
+
+That contract is not proof that a freshly fetched row immediately becomes zero at midnight. Source data can lag; the response carries freshness information. Exact live reset timing and behaviour across policy changes have not been verified by this project. A policy change, correction or reset can make two readings unsuitable for subtraction.
+
+### Why does the report say the period is unverified?
+
+The documented monthly meaning and the evidence attached to an individual saved reading are different things. The current payload has no explicit accounting-month identifier or period start/end fields. `dataStatus.lastModifiedDateTime` describes source freshness, not the accounting period.
+
+The collector deliberately leaves the reading's `SourceMonth` unset and its `PeriodStatus` as `unverified`; it does not invent an accounting month from the response date or a freshness timestamp. The reports therefore show the latest reading and its observation date, with **Period not confirmed by the source**, rather than certifying an independently reconciled monthly bill. This caution does not mean Microsoft leaves the measure's documented month-to-date semantics undefined.
+
+### What happens after a failed connection, and can costs be backfilled?
+
+Previously saved figures remain available; a failed read is not zero consumption. The collector retries, but a saved or refreshed token alone is not proof of recovery. In PR #787, a connected source is considered recovered only after a successful relevant cost API read, not after reconnect, directory inventory, policy/context reads or an independent Studio capacity read. Intentionally disabling collection or disconnecting suppresses that source's warnings without deleting its SQL history.
+
+| Source | Recovery and historical limits |
+|---|---|
+| **Graph credit-balance readings** | A later successful read records the balance observed then. Within the same month it may reflect consumption that happened during an outage, but it does not recover the missing daily observations or allocate that consumption to particular days. The [documented user-balance method](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/api/admin-settings/cost-management/costmanagementuserbalance-get) provides no historical-date parameter. Neither missing days nor a missed previous month's closing reading can be recreated by this collector. |
+| **Copilot Studio dated consumption** | The importer re-reads `CopilotStudioCreditsTrailingWindowDays`: **7 days by default**, configurable up to **180 days**. An outage older than the configured window needs a larger window before retrying. Recovery still depends on what the upstream API retains; the 180-day configuration ceiling is not a guaranteed retention commitment. See [Agent Costs Import Configuration](Agent%20Costs%20Import%20Configuration#application-settings). |
+
+PR #787 also adds portal warnings and cost checks to the existing installer-managed health monitoring/action-group rule. External notifications require the updated default health checks and alerts to be deployed and enabled; a portal warning does not prove that notification delivery is configured or has been tested. See [Health alerts](Health%20Alerts).
 
 ## Connection permissions and setup
 
@@ -49,7 +80,7 @@ Later inventories also relink up to 1,000 previously unlinked observations per i
 
 The parent observation and its service/unevaluated bundle retain the **actual UTC response observation date**. Work crossing midnight is not backdated, and missed days are not filled with today's reading. Same-day retries are idempotent, with last-valid data preserved when a later attempt fails. User facts, policy context and tenant billing-method balances remain separate.
 
-Source accounting period is separate from observation date. Unknown or inconsistent source-period evidence remains unknown; no daily delta is inferred. A selected-policy change, recreation, correction or month reset can break comparability. Do not sum MTD readings across days, shared policy caps across people, or overlapping Graph/Power Platform/Azure figures.
+Source accounting period is separate from observation date. Microsoft documents UTC month-to-date consumption, but an individual reading's accounting month is not explicitly identified in the payload. Unknown or inconsistent source-period evidence remains unknown; no daily delta is inferred. A selected-policy change, recreation, correction or month reset can break comparability. Do not sum MTD readings across days, shared policy caps across people, or overlapping Graph/Power Platform/Azure figures.
 
 **Check scheduled collection** reads cached operational facts without acquiring a Graph token. Inventory status, completed/failed/deferred work, backlog and last attempt/completion should be read together. A completed sweep can still contain denied/missing or unevaluated users; it is not a financial reconciliation or live-readiness approval. Source errors, throttling and reconnect requirements do not become zeros.
 
