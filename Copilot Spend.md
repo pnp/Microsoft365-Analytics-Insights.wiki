@@ -82,7 +82,7 @@ The first tab puts the two sources next to each other without combining them:
 
 **Billed credits by day** is a line chart. A day with no charges is drawn at zero. A day **after the ledger's latest stored day** is hatched with diagonal stripes ("not in the ledger yet") and breaks the line, so a day that has not been imported yet is never drawn as zero.
 
-**By environment** lists billed credits per Power Platform environment in the period for the people in this view. Microsoft reports each person's usage by environment, not by agent, so the rows add up to the total above. For a reader **without See PII**, an environment small enough to stand for one person is combined with the other small ones into an **Other environments (N)** row, and a combined row that is itself too small shows *Too few people to show figures*.
+**By environment** lists billed credits per Power Platform environment in the period for the people in this view. Microsoft reports each person's usage by environment, not by agent, so the rows add up to the total above. For a reader **without See PII**, an environment small enough to stand for one person is combined with the other small ones into an **Other environments (N)** row, and a combined row that is itself too small shows how many people it holds but no credits, so the rows add up to the total only apart from that row.
 
 **By agent (tenant agent ledger)** is recorded per agent, not per person, so it can differ from the per-person total and is never added to it. It cannot be narrowed to the people in a view, so it is **shown unfiltered only** (*Not shown in a filtered view*).
 

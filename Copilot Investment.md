@@ -231,7 +231,7 @@ Two notices can replace the figures:
 
 Columns: *Group, Analysed licensed users, Active, Active days a holder a month, Modelled cost a month, Modelled value a month (base), Return, Consumed credits (latest reading), Studio credits (period)* and *Active without a licence*.
 
-**Small groups.** The minimum group size is **5**, or the larger **Minimum seats per segment** an administrator has set in [Copilot Adoption settings](Copilot%20Adoption%20Settings), which this report follows. Groups with fewer analysed licensed users than that are combined into one **Smaller groups combined** row, and the page says *{count} smaller groups are combined.* When no group is large enough it says *No group has enough licensed users to show.*
+**Small groups.** The minimum group size is **5**, or the larger **Minimum seats per segment** an administrator has set in [Copilot Adoption settings](Copilot%20Adoption%20Settings), which this report follows. Groups with fewer analysed licensed users than that are combined into one **Smaller groups combined** row, and the page says *{count} smaller groups are combined.* If that combined row is itself under the minimum, it shows *Fewer than {count} people: figures not shown* and no amounts (the Excel report says the same). When no group is large enough it says *No group has enough licensed users to show.*
 
 **Manager grouping** names people, so it needs See PII: the option is not offered without it, and the server refuses the request (HTTP 403) if it is asked for anyway.
 
