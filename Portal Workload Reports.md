@@ -1,6 +1,6 @@
 [Web Portal](Web%20Portal) → **Workload reports**
 
-Use this guide to choose the released **1854** Insights page for a question, then check that its evidence is available before exporting or making a decision. The portal has workload navigation for **Copilot**, **Agents**, **Apps**, **SharePoint** and **Teams**; the same underlying page can be reached from a workload or a direct route.
+Use this guide to choose the right Insights page for a question, then check that its evidence is available before exporting or making a decision. The portal groups its pages by workload: **Copilot**, **Agents**, **Apps & licences**, **SharePoint & OneDrive** and **Teams**; the same underlying page can be reached from a workload or a direct route.
 
 Screenshots elsewhere in these guides use synthetic data. They illustrate controls and layouts, not import completion, consent or external-service acceptance.
 
