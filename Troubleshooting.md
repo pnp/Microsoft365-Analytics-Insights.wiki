@@ -110,9 +110,10 @@ This data is all imported with the "Office365ActivityImporter" web-job. It impor
 * Activity import
   * Audit-log import for SharePoint, and other enabled workloads.
 
-### No Teams, channels or membership data (fixed in the next release)
+<a id="no-teams-channels-or-membership-data-fixed-in-the-next-release"></a>
+### No Teams, channels or membership data (fixed in Stable 1856)
 
-> **Unreleased.** Tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768). The fix ships in the first stable build after that PR reaches `main`.
+> **Fixed in [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856)** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)).
 
 **Affects:** Stable builds 1626 to 1854 with `GraphTeams` switched on. See [Known issues → Teams data stopped importing](Known%20Issues#teams-data-stopped-importing-from-stable-build-1626).
 
@@ -136,7 +137,7 @@ This data is all imported with the "Office365ActivityImporter" web-job. It impor
 
   The installer's **Test configuration** checks the same thing: it now reads one Team's channels, and reports `Successfully verified Graph API for Teams: found a Team and read its channels.` only when it could.
 
-**One bad Team no longer stops the crawl.** On the fixed build, a Team that can't be loaded or saved, or an owner, member or reactor that Microsoft Entra ID can't find (a deleted account, or an app that owns the group), is logged and skipped, and the other Teams carry on. Look for these lines:
+**One bad Team no longer stops the crawl.** From 1856, a Team that can't be loaded or saved, or an owner, member or reactor that Microsoft Entra ID can't find (a deleted account, or an app that owns the group), is logged and skipped, and the other Teams carry on. Look for these lines:
 
 | Log line | What it means | What to do |
 |---|---|---|
@@ -146,9 +147,9 @@ This data is all imported with the "Office365ActivityImporter" web-job. It impor
 
 ### Teams deep analytics: when a Team's authorisation is kept or removed
 
-> **Unreleased.** Tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768).
+> **Since Stable 1856** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)).
 
-Each Team authorised on **Administration → Teams permissions** has a stored delegated refresh token (see [Portal permissions → Teams deep analytics](Portal%20Permission%20Verification#teams-deep-analytics-delegated-graph-permissions)). Released builds deleted that token on many failures that had nothing to do with it: Microsoft Entra ID being unreachable or throttling, a Graph outage, or the importer's own client secret having expired. An administrator then had to authorise the Team again. On the fixed build, the token is deleted **only** when there's evidence that the token itself is no good:
+Each Team authorised on **Administration → Teams permissions** has a stored delegated refresh token (see [Portal permissions → Teams deep analytics](Portal%20Permission%20Verification#teams-deep-analytics-delegated-graph-permissions)). Builds before 1856 deleted that token on many failures that had nothing to do with it: Microsoft Entra ID being unreachable or throttling, a Graph outage, or the importer's own client secret having expired. An administrator then had to authorise the Team again. From 1856, the token is deleted **only** when there's evidence that the token itself is no good:
 
 | What happened | The stored token is | Log line |
 |---|---|---|
@@ -161,7 +162,7 @@ Each Team authorised on **Administration → Teams permissions** has a stored de
 | A private or shared channel the person isn't a member of (`403`), or a channel deleted since the crawl listed it (`404`) | **Kept.** Only that channel is skipped. | `Skipping <type> channel '<channel>' on Team '<team id>' this cycle: ... The person who authorised the Team can't read it, or it was deleted. Its delta token is left alone and the Team's other channels are still read.` |
 | Any other failure part-way through a Team's channels | **Kept.** Channels already read are saved; the rest are read next cycle. | `Couldn't finish reading channel messages for Team '<name>' this cycle: ... Its authorisation is kept: the channels already read are saved and the rest are read next cycle.` |
 
-Also on the fixed build:
+Also from 1856:
 
 * **Long channel reads carry on.** A delegated access token lasts about an hour, and reading one very busy channel can take longer. The importer now renews the access token five minutes before it expires (`Renewed the Team's access token before it expired; the channel read carries on.`). An access token refused part-way through is replaced, and counts against the Team's authorisation only if its replacement is also refused within five minutes of being minted.
 * **Authorisations no longer lapse after about 90 days.** Each time Entra ID issues a new refresh token, it is stored: `Stored the renewed refresh token for Team '<name>'.`
@@ -188,7 +189,7 @@ If call records aren’t being imported into SQL, you need to:
 traces | where operation_Name == "Office365ActivityImporter" and (message contains "Verifying call webhook subscription" or message contains "[Calls Webhook]")
 ```
 
-Every line about the subscription starts `[Calls Webhook]`: `Created subscription id '<id>' …`, `Renewed subscription id '<id>' … New expiry: <time>.`, and from the next release the replacement lines described in [The calls webhook no longer sends the client secret](#the-calls-webhook-no-longer-sends-the-client-secret).
+Every line about the subscription starts `[Calls Webhook]`: `Created subscription id '<id>' …`, `Renewed subscription id '<id>' … New expiry: <time>.`, and, from Stable 1856, the replacement lines described in [The calls webhook no longer sends the client secret](#the-calls-webhook-no-longer-sends-the-client-secret).
 
 If you want to see webhook subscription failures:
 
@@ -217,11 +218,11 @@ This data will tell you where in the chain the call records are failing.
 
 #### Calls that fail to import: retries, pauses and dead-letters
 
-> **Unreleased.** Tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768).
+> **Since Stable 1856** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)).
 
-**Large meetings are now complete.** Microsoft Graph returns a call record's sessions (one per connected participant) at most 60 at a time. Released builds read only the first 60, so a larger meeting was saved without the rest of its attendees. The fixed build follows Graph's continuation links until it has every session, up to 500 pages (30,000 sessions). If any page of sessions can't be read, the call isn't saved at all, rather than saved with attendees missing, and it is retried as below.
+**Large meetings are now complete.** Microsoft Graph returns a call record's sessions (one per connected participant) at most 60 at a time. Builds before 1856 read only the first 60, so a larger meeting was saved without the rest of its attendees. From 1856 the importer follows Graph's continuation links until it has every session, up to 500 pages (30,000 sessions). If any page of sessions can't be read, the call isn't saved at all, rather than saved with attendees missing, and it is retried as below.
 
-**How a failed call is retried.** Released builds handed a failed call notification straight back to Service Bus, which redelivered it at once. After the queue's ten deliveries it was dead-lettered, so a SQL failover lasting a minute or two could lose every call that arrived during it. The fixed build re-queues a copy of the notification to arrive later instead, after 1, 2, 4, 8 ... minutes, at most an hour apart, and logs:
+**How a failed call is retried.** Builds before 1856 handed a failed call notification straight back to Service Bus, which redelivered it at once. After the queue's ten deliveries it was dead-lettered, so a SQL failover lasting a minute or two could lose every call that arrived during it. From 1856 the importer re-queues a copy of the notification to arrive later instead, after 1, 2, 4, 8 ... minutes, at most an hour apart, and logs:
 
 ```text
 Call '<call id>' was not imported (Transient; failed attempts used: 1 of 10 for this call, 0 of 30 outage-type). Retry 1 queued for <time>. Last error: <error>
@@ -248,7 +249,7 @@ When a pause ends, one call is let through to test the way (`Teams calls import 
 | `CallImportSystemicRetriesExhausted` | 30 failures of the outage kind. If other calls imported meanwhile, the problem is with this call. |
 | `CallImportRetryWindowExpired` | Still not imported 3 days after its first failure. |
 
-*Replaying dead-lettered calls:* after fixing the cause of an outage, put the dead-lettered calls back on the queue with the importer's `--replayCallDeadLetters` mode (**unreleased**, same PR). See [Replaying the Teams calls dead-letter queue](Replaying%20the%20Teams%20calls%20dead-letter%20queue).
+*Replaying dead-lettered calls:* after fixing the cause of an outage, put the dead-lettered calls back on the queue with the importer's `--replayCallDeadLetters` mode (since Stable 1856, same PR). See [Replaying the Teams calls dead-letter queue](Replaying%20the%20Teams%20calls%20dead-letter%20queue).
 
 To find these events in Application Insights:
 
@@ -263,9 +264,9 @@ traces
 
 #### The calls webhook no longer sends the client secret
 
-> **Unreleased.** Tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768). This changes what happens at upgrade, and asks you to **rotate the runtime app registration's client secret afterwards**.
+> **Since Stable 1856** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)). This changes what happens when you upgrade to 1856 from an earlier build, and asks you to **rotate the runtime app registration's client secret afterwards**.
 
-**What changed.** Graph sends every call notification to the webhook with the `clientState` value the subscription was created with, and the webhook only accepts notifications that carry the expected one. That is the webhook's only authentication, because Graph has to be able to reach it anonymously. Released builds used the runtime app registration's **client secret itself** as the `clientState`, so the secret travelled in every notification Graph sent and was stored in every message on the calls queue and its dead-letter queue. From this release:
+**What changed.** Graph sends every call notification to the webhook with the `clientState` value the subscription was created with, and the webhook only accepts notifications that carry the expected one. That is the webhook's only authentication, because Graph has to be able to reach it anonymously. Builds before 1856 used the runtime app registration's **client secret itself** as the `clientState`, so the secret travelled in every notification Graph sent and was stored in every message on the calls queue and its dead-letter queue. From Stable 1856:
 
 * `clientState` is a one-way value derived from the client secret: an HMAC-SHA256, keyed by the secret, of the tenant and app IDs. It is 43 characters, can't be turned back into the secret, and needs nothing new configured.
 * The web app removes `clientState` from a notification before queuing it, so queued and dead-lettered messages no longer hold it.
@@ -311,7 +312,7 @@ The importer records which subscription it created, with a SHA-256 fingerprint o
    * **The calls dead-letter queue.** Dead-lettered messages never expire. Replay the calls you still want first (see [Replaying the Teams calls dead-letter queue](Replaying%20the%20Teams%20calls%20dead-letter%20queue)), then delete what's left, with the replay's purge options or with Service Bus Explorer in the Azure portal. The active queue empties itself as the importer processes it.
    * **Message-tracing captures** taken before the upgrade, in the `message-traces` blob container of the solution's storage account, if you ever had [message tracing](Message%20Tracing#message-tracing) on.
 
-**Rotating the secret no longer stops the calls import.** Released builds renewed the existing subscription, which still carried the old secret, so after a rotation the webhook refused every notification and calls silently stopped arriving. See [Known issues](Known%20Issues#teams-calls-stop-arriving-after-the-client-secret-is-rotated).
+**Rotating the secret no longer stops the calls import.** Builds before 1856 renewed the existing subscription, which still carried the old secret, so after a rotation the webhook refused every notification and calls silently stopped arriving. See [Known issues](Known%20Issues#teams-calls-stop-arriving-after-the-client-secret-is-rotated).
 
 **Rolling back** to an older build is safe: it doesn't recognise the `?cs=v1` subscription, so it creates its own on the bare URL, with the client secret as its `clientState` again, and the `?cs=v1` subscription, no longer renewed, expires within two days.
 
@@ -341,11 +342,11 @@ If importer telemetry is absent, inspect its WebJob log under `C:\home\data\jobs
 
 ## A Microsoft Graph page has no value collection
 
-> **Unreleased.** Tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768).
+> **Since Stable 1856** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)).
 
-Microsoft Graph returns lists a page at a time, each page's rows in a `value` collection. Occasionally Graph answers a page with `200 OK` but no `value` (or `"value": null`, or an empty body). Released builds read that as an empty page and carried on to the next. On a delta query they could then save a checkpoint past rows that were never read, so those changes were lost for good.
+Microsoft Graph returns lists a page at a time, each page's rows in a `value` collection. Occasionally Graph answers a page with `200 OK` but no `value` (or `"value": null`, or an empty body). Builds before 1856 read that as an empty page and carried on to the next. On a delta query they could then save a checkpoint past rows that were never read, so those changes were lost for good.
 
-The fixed build treats such a page as a **failed page**, exactly like an HTTP error: the read stops there, no checkpoint is saved past it, and the import is retried on the next cycle. You'll see one of these:
+From 1856 the importer treats such a page as a **failed page**, exactly like an HTTP error: the read stops there, no checkpoint is saved past it, and the import is retried on the next cycle. You'll see one of these:
 
 | Message | Where |
 |---|---|
@@ -360,7 +361,7 @@ The fixed build treats such a page as a **failed page**, exactly like an HTTP er
 
 ## Usage report and sent-email issues
 
-> **Unreleased.** Everything in this section is tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768), and ships in the first stable build after that PR reaches `main`.
+> **Since Stable 1856.** Everything in this section comes from [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768), which shipped in [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856).
 
 ### Usage reports are refused because identities are concealed
 
@@ -372,23 +373,23 @@ Teams user activity: IMPORTANT: usage reports have associated user email conceal
 
 followed by a summary that starts `Activity reports did NOT fully import` and names each report as `(identities concealed)`.
 
-**Cause.** The tenant's Microsoft 365 reports setting **Display concealed user, group, and site names in all reports** is on. It is on by default for new tenants. Microsoft Graph then still answers normally, but replaces every user name (and Viva Engage group name) with a hash. Released builds imported those hashes as if they were people, creating one placeholder user per licensed account, with activity that could never be linked to the real person. That's the "two users for the same activity" effect described in [Prerequisites](Prerequisites#tenant--subscription-configuration).
+**Cause.** The tenant's Microsoft 365 reports setting **Display concealed user, group, and site names in all reports** is on. It is on by default for new tenants. Microsoft Graph then still answers normally, but replaces every user name (and Viva Engage group name) with a hash. Builds before 1856 imported those hashes as if they were people, creating one placeholder user per licensed account, with activity that could never be linked to the real person. That's the "two users for the same activity" effect described in [Prerequisites](Prerequisites#tenant--subscription-configuration).
 
-**What the fixed build does.** When every identity in a report is concealed, it saves nothing for that report and logs the error above. It stops downloading the report's other dates as soon as one whole date comes back concealed (`<report>: every identity Graph returned for <date> is concealed (hashed), so the report cannot be imported; not downloading its remaining dates.`). When only some rows are concealed, it skips those and saves the rest: `<report>: skipping <N> of <M> row(s) whose identity Graph returned concealed (hashed); they cannot be linked to a real user or group. The other rows are saved normally.` The other reports are unaffected, and the once-a-day schedule still applies, so a refused report is tried again with the next daily run rather than on every cycle.
+**What the importer does from 1856.** When every identity in a report is concealed, it saves nothing for that report and logs the error above. It stops downloading the report's other dates as soon as one whole date comes back concealed (`<report>: every identity Graph returned for <date> is concealed (hashed), so the report cannot be imported; not downloading its remaining dates.`). When only some rows are concealed, it skips those and saves the rest: `<report>: skipping <N> of <M> row(s) whose identity Graph returned concealed (hashed); they cannot be linked to a real user or group. The other rows are saved normally.` The other reports are unaffected, and the once-a-day schedule still applies, so a refused report is tried again with the next daily run rather than on every cycle.
 
 **What to do.** In the [Microsoft 365 admin center](https://admin.microsoft.com), go to **Settings → Org settings → Services → Reports** and clear **Display concealed user, group, and site names in all reports**. See [Microsoft's guidance](https://learn.microsoft.com/en-us/office365/troubleshoot/miscellaneous/reports-show-anonymous-user-name). The importer picks the data up at its next daily run. To try sooner, delete the `ImportSchedule` row `UserActivityLastImported` (see [Runtime state reference → Forcing a re-import](Runtime%20State%20Reference#forcing-a-re-import-clearing-the-last-run-flags)).
 
 ### Placeholder users from concealed usage reports are deleted after upgrading
 
-> **Unreleased.** Tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768).
+> **Since Stable 1856** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)).
 
-**Affects:** tenants where the reports setting **Display concealed user, group, and site names in all reports** was on while a released build imported usage reports.
+**Affects:** tenants where the reports setting **Display concealed user, group, and site names in all reports** was on while a build before 1856 imported usage reports.
 
-**Background.** Released builds imported each concealed (hashed) identity in a usage report as if it were a person. They created a `dbo.users` row named after the hash, and stored that identity's usage-report rows against it. That's the "two users for the same activity" effect described in [Prerequisites](Prerequisites#tenant--subscription-configuration). The fixed build no longer creates these rows ([above](#usage-reports-are-refused-because-identities-are-concealed)). Its activity importer also deletes the ones already in the database, together with their usage-report rows.
+**Background.** Builds before 1856 imported each concealed (hashed) identity in a usage report as if it were a person. They created a `dbo.users` row named after the hash, and stored that identity's usage-report rows against it. That's the "two users for the same activity" effect described in [Prerequisites](Prerequisites#tenant--subscription-configuration). Stable 1856 no longer creates these rows ([above](#usage-reports-are-refused-because-identities-are-concealed)). Its activity importer also deletes the ones already in the database, together with their usage-report rows.
 
 **What is deleted.** A user is deleted only if all of these are true. They are checked again on the row itself just before it's deleted:
 
-* its `user_name` is exactly 32 characters, each `0`–`9` or a lower-case `a`–`f` (for example `0123456789abcdef0123456789abcdef`). That's how released builds stored a hash; a real sign-in name always has an `@`;
+* its `user_name` is exactly 32 characters, each `0`–`9` or a lower-case `a`–`f` (for example `0123456789abcdef0123456789abcdef`). That's how builds before 1856 stored a hash; a real sign-in name always has an `@`;
 * its `azure_ad_id` and `mail` are empty, so the user import has never matched it to a Microsoft Entra account;
 * nothing refers to it except the per-user usage-report tables: `teams_user_activity_log`, `teams_user_device_usage_log`, `outlook_user_activity_log`, `onedrive_usage_activity_log`, `onedrive_user_activity_log`, `sharepoint_user_activity_log`, `yammer_user_activity_log`, `yammer_device_activity_log` and `platform_user_activity_log`.
 
@@ -420,7 +421,7 @@ WHERE DATALENGTH(u.user_name) = 32
 * It takes the users-and-licences lock without waiting for it. If another writer holds the lock (the user import, perhaps on another instance, or a one-person refresh), it skips that cycle. It also waits while the once-a-day usage-report import runs in the background, because that import is the only other writer of the rows it deletes.
 * When nothing is left to delete, it looks again once every 24 hours. After a failed batch, it tries again an hour later, with smaller batches for a while. A batch that times out halves the largest batch the cleanup will plan, and so does a step up to a much larger batch that overruns the 30-second limit. That limit doubles back once every 24 hours without another size-related failure. Batches that keep overrunning at a size that used to fit can set the limit too.
 
-**How long it takes.** As an illustration, not a promise, here is one synthetic test of the cleanup in this release: a directory of 200,000 users with 5,000 placeholders, each with 30 days of rows in all nine tables. The cleanup deleted all 5,000 placeholders in 33.9 seconds, in 8 batches: about 148 users a second. The batches took between 1 and 6.4 seconds each (median 5.7), and their size settled at 1,000 users. Your rate depends on how many rows each placeholder has, and on the database's disk and transaction-log capacity. A busy or small database can be much slower. Whatever the rate, a large backlog is cleared a slice at a time, over as many cycles as it needs.
+**How long it takes.** As an illustration, not a promise, here is one synthetic test of the cleanup in Stable 1856: a directory of 200,000 users with 5,000 placeholders, each with 30 days of rows in all nine tables. The cleanup deleted all 5,000 placeholders in 33.9 seconds, in 8 batches: about 148 users a second. The batches took between 1 and 6.4 seconds each (median 5.7), and their size settled at 1,000 users. Your rate depends on how many rows each placeholder has, and on the database's disk and transaction-log capacity. A busy or small database can be much slower. Whatever the rate, a large backlog is cleared a slice at a time, over as many cycles as it needs.
 
 **Turning it off.** On the App Service, under **Configuration → Application settings**, add **`CleanUpConcealedIdentityUsers`** with the value `false` before the new build's WebJobs start. See [Importer tuning reference → Tuning & advanced](Importer%20Tuning%20Reference#tuning--advanced). Only `false` (in any letter case) turns it off. A missing or empty setting, or any other value, including `0` and `no`, leaves it on. It's a runtime setting, not part of the installer's saved configuration. The installer keeps it when you upgrade, because the installer keeps app settings it doesn't manage. The importer reads it when it starts, so if you change it while the importer is running, restart the WebJob. Turning the cleanup off stops further deletions; it doesn't bring back what was already deleted. Once the importer has started, it logs this the first time it reaches the cleanup:
 
@@ -444,44 +445,44 @@ Concealed-identity user cleanup is turned off by the CleanUpConcealedIdentityUse
 
 ### SharePoint site usage (weekly report) isn't updating
 
-The SharePoint site usage report is weekly: the importer stores the report Microsoft Graph refreshes on **Sunday**. Graph offers only its newest refresh, so a Sunday that isn't downloaded while it is the newest is lost for good. Released builds retried the weekly report on the daily reports' once-a-day schedule, which drifts later each day and could step over that window.
+The SharePoint site usage report is weekly: the importer stores the report Microsoft Graph refreshes on **Sunday**. Graph offers only its newest refresh, so a Sunday that isn't downloaded while it is the newest is lost for good. Builds before 1856 retried the weekly report on the daily reports' once-a-day schedule, which drifts later each day and could step over that window.
 
-On the fixed build the weekly report has a schedule of its own, checked on every cycle:
+From 1856 the weekly report has a schedule of its own, checked on every cycle:
 
 * **Sunday's report isn't published yet.** It waits until it can be, then tries every hour until it is stored, and says so: `SharePoint sites weekly usage: Graph returned <N> row(s), <M> with a usable site URL, but none of those had a Sunday refresh date (newest refresh date: <date>). Not recording a data-success stamp; retrying at <time> UTC, then every 60 minutes until Sunday's report is stored - on its own schedule, not the daily reports' once-a-day one.`
 * **Site names are concealed.** With the setting described above turned on, Graph returns sites with no URL and an all-zero site ID, so they can't be identified. The importer logs `IMPORTANT: SharePoint Site Usage: <N> of the <N> row(s) Graph returned have no site URL and a blank or all-zero site id, which is how Graph reports sites while the tenant has 'Display concealed user, group, and site names in all reports' turned on. Those sites cannot be identified, so their rows were skipped without being looked up. ...`. It no longer downloads the whole report every hour for nothing. While Sunday's report is still the newest Graph offers, it tries again every 4 hours, so that turning the setting off in time still saves that week; otherwise it waits at least a day, and until the next Sunday's report can have been published.
-* **A download fails.** It is retried in 60 minutes, whether or not the daily reports are due. A page Graph returns in a form that can't be read, or without its `value` collection, now fails that download (`SharePoint Site Usage: Graph returned page <N> of the report in a form that could not be read. Nothing from this report was saved; it is retried on a later cycle.`). Released builds requested an unreadable page again and again, indefinitely, which could hang the import cycle.
+* **A download fails.** It is retried in 60 minutes, whether or not the daily reports are due. A page Graph returns in a form that can't be read, or without its `value` collection, now fails that download (`SharePoint Site Usage: Graph returned page <N> of the report in a form that could not be read. Nothing from this report was saved; it is retried on a later cycle.`). Builds before 1856 requested an unreadable page again and again, indefinitely, which could hang the import cycle.
 
 The weekly report's next attempt is kept in the `ImportSchedule` partition of `AnalyticsState`, row `UserActivityReportNextAttemptUtc:SharePointSitesWeeklyUsageReportLoader`. Deleting that row lets it try again on the next cycle, unless it stored a report in the last 24 hours.
 
 ### Other usage-report messages
 
-* `<report>: Graph returned <N> extra row(s) for a user or group it had already reported for <date>. Kept the last row for each; the report is otherwise unaffected.` Information only. Graph sometimes sends two rows for the same person on one date: OneDrive, for example, identifies an owner by sign-in name alone, so a re-hired owner can appear twice. Released builds failed the whole report on every cycle when that happened.
+* `<report>: Graph returned <N> extra row(s) for a user or group it had already reported for <date>. Kept the last row for each; the report is otherwise unaffected.` Information only. Graph sometimes sends two rows for the same person on one date: OneDrive, for example, identifies an owner by sign-in name alone, so a re-hired owner can appear twice. Builds before 1856 failed the whole report on every cycle when that happened.
 * `Reading all activity reports from 25 days back (the UsageReportsDaysBack setting; the audit import's DaysBeforeNowToDownload window is separate)...` The daily usage reports now have their own look-back, `UsageReportsDaysBack`. See [Importer tuning reference → Tuning & advanced](Importer%20Tuning%20Reference#tuning--advanced).
 
 ### Sent emails: a mailbox is read again from the start, or its first read takes several cycles
 
-**A rejected checkpoint now recovers.** The sent-email import keeps a Microsoft Graph delta token per mailbox. When Graph refuses one as expired or reset, the fixed build discards it and reads that mailbox's Sent Items again from the start:
+**A rejected checkpoint now recovers.** The sent-email import keeps a Microsoft Graph delta token per mailbox. When Graph refuses one as expired or reset, the importer (from 1856) discards it and reads that mailbox's Sent Items again from the start:
 
 ```text
 Sent emails: Microsoft Graph rejected the stored sync checkpoint for 'user@contoso.com' (...): it has expired, or Graph has reset synchronisation. Discarding it and reading this mailbox's sent items again from the start; messages already imported are recognised by their Graph message id and skipped.
 ```
 
-Released builds kept the refused token, so that mailbox stopped importing for good; a `syncStateNotFound` refusal was even taken to mean the person had no mailbox, and they were skipped. Only a refusal of the stored checkpoint itself (HTTP `410`, `syncStateNotFound` or `Request_UnsupportedQuery`, or for a saved continuation link any `400` or `410`) discards it. Throttling, `401`/`403`, server errors and timeouts keep it.
+Builds before 1856 kept the refused token, so that mailbox stopped importing for good; a `syncStateNotFound` refusal was even taken to mean the person had no mailbox, and they were skipped. Only a refusal of the stored checkpoint itself (HTTP `410`, `syncStateNotFound` or `Request_UnsupportedQuery`, or for a saved continuation link any `400` or `410`) discards it. Throttling, `401`/`403`, server errors and timeouts keep it.
 
 **Reads are bounded.** One mailbox read returns at most **1,000 messages per import cycle**, or **200** when message bodies are read for sentiment scoring. So the first read of a large Sent Items folder, or a read from the start after a rejected checkpoint, is spread over several cycles. Each cycle saves its messages first, then records where it stopped, under `SentEmailsNextPage-<UPN>` in the `SentEmails` partition of `AnalyticsState`, and the next cycle carries on from there. The mailbox's delta token is only saved once the messages it covers are in SQL. Ordinary incremental reads fit in one cycle and are unaffected.
 
 ## Web traffic import issues (Application Insights)
 
-> **Unreleased.** Everything in this section is tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768), and ships in the first stable build after that PR reaches `main`.
+> **Since Stable 1856.** Everything in this section comes from [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768), which shipped in [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856).
 
 These concern the **AppInsightsImporter** web job, which copies SharePoint web-tracking data (page views, clicks, searches) from Application Insights into SQL.
 
 ### A day of web traffic failed to save
 
-The importer carries on from the newest page view it has stored. Released builds that failed to save a day logged `Failed saving data for day <date>: ... Skipping this day and continuing.` and moved on, so the next day's page views moved the starting point past the failed day, and it was never read again: even a brief SQL error left a permanent gap.
+The importer carries on from the newest page view it has stored. Builds before 1856 that failed to save a day logged `Failed saving data for day <date>: ... Skipping this day and continuing.` and moved on, so the next day's page views moved the starting point past the failed day, and it was never read again: even a brief SQL error left a permanent gap.
 
-The fixed build stops at the failed day, and the next cycle starts from it, before any later day:
+From 1856 the importer stops at the failed day, and the next cycle starts from it, before any later day:
 
 ```text
 Failed saving data for day 2026-10-20 (attempt 1 of 3): <error>. Stopping this run here; the day will be retried next cycle, before any later day.
@@ -499,9 +500,9 @@ Each line is followed by `Exception detail: ...` with the full error. The attemp
 
 ### Application Insights returned partial results
 
-An Application Insights query returns at most **500,000 rows, or about 100 MB**, and marks anything bigger as partial. When a busy day went over that, released builds stopped the import (`Application Insights returned an error or partial query results. The import is halted to avoid losing data; automatic query-window splitting is not implemented.`).
+An Application Insights query returns at most **500,000 rows, or about 100 MB**, and marks anything bigger as partial. When a busy day went over that, builds before 1856 stopped the import (`Application Insights returned an error or partial query results. The import is halted to avoid losing data; automatic query-window splitting is not implemented.`).
 
-The fixed build asks only for the columns and the event types it imports, which keeps most days well under the limit. When a day is still too big, it splits the query in half, and halves again, until every window comes back complete:
+From 1856 the importer asks only for the columns and the event types it imports, which keeps most days well under the limit. When a day is still too big, it splits the query in half, and halves again, until every window comes back complete:
 
 ```text
 Application Insights returned partial <type> results for 2026-10-20 00:00:00 to 2026-10-21 00:00:00 UTC (the query reached its row or size limit). Querying each half of that window instead.
@@ -512,18 +513,18 @@ It remembers how each day had to be split while the web job runs, so later cycle
 
 ### Clicks, or a second person's page views, are missing
 
-* **Clicks.** Released builds imported a click only if it was newer than the newest click already stored for the whole tenant. Click times come from each browser's clock, so a click that reached Application Insights late was dropped for good, and one browser with its clock set ahead stopped every click in the tenant being imported until real time caught up. The fixed build recognises a click it already has by its page view, link URL and time, so late clicks are imported and nothing is imported twice.
-* **Shared browser sessions.** The tracker's session ID is a browser session cookie, so everyone using the same browser profile (a shared device, or someone switching accounts) shares it. Released builds created a session only for a session ID they had never seen, so once one person's session was stored, the page views and searches of anyone else in that browser session were silently dropped. The fixed build keeps one session per session ID and person.
+* **Clicks.** Builds before 1856 imported a click only if it was newer than the newest click already stored for the whole tenant. Click times come from each browser's clock, so a click that reached Application Insights late was dropped for good, and one browser with its clock set ahead stopped every click in the tenant being imported until real time caught up. From 1856 the importer recognises a click it already has by its page view, link URL and time, so late clicks are imported and nothing is imported twice.
+* **Shared browser sessions.** The tracker's session ID is a browser session cookie, so everyone using the same browser profile (a shared device, or someone switching accounts) shares it. Builds before 1856 created a session only for a session ID they had never seen, so once one person's session was stored, the page views and searches of anyone else in that browser session were silently dropped. From 1856 the importer keeps one session per session ID and person.
 
 Both apply to what the importer reads from now on; days it has already finished with aren't read again.
 
 ### The web job keeps running after a failed cycle
 
-Released builds let an error escape a cycle, for example a SQL error loading the URL filters, end the **AppInsightsImporter** process, so the web job restarted. The fixed build logs `Import cycle failed: <error>. Trying again after the normal pause.` and carries on. That cycle doesn't record `FinishedImportCycle`.
+Builds before 1856 let an error escape a cycle, for example a SQL error loading the URL filters, end the **AppInsightsImporter** process, so the web job restarted. From 1856 the importer logs `Import cycle failed: <error>. Trying again after the normal pause.` and carries on. That cycle doesn't record `FinishedImportCycle`.
 
 ## Web portal messages
 
-> **Unreleased.** Tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768).
+> **Since Stable 1856** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)).
 
 | Where | What you see | What it means | What to do |
 |---|---|---|---|
@@ -533,9 +534,9 @@ Released builds let an error escape a cycle, for example a SQL error loading the
 | **Administration → User scope**, starting a purge | *UserGroupsFilter has changed since this page was loaded, so the purge did not start and nothing was removed. Check the filter and the new numbers, then confirm again.* | The filter changed after the page loaded (HTTP `409`). | Check the filter and the new numbers, then confirm again. |
 | **Administration → Prompt categories**, saving or resetting | *The prompt categorisation settings were changed after this page loaded them, so nothing was saved. Reload to see the current settings, then make your changes again.* and a **Reload** button | Another administrator saved or reset the settings in the meantime (HTTP `409`). | Select **Reload**, then make your changes again. |
 | **Administration → Service health** | *Couldn't load import liveness: Timed out after 40 seconds.* (or *exceptions*, or *component health*) | Application Insights or Service Bus didn't answer within 40 seconds. The section is shown as unavailable instead of holding up the page; it's tried again 20 seconds later. Component health that timed out counts as a failed check, never as *all checks passing*. | Reload after a short wait. If it persists, check Application Insights and Service Bus. |
-| **Administration → User import** | *Couldn't load the user import checkpoint (503).* or *Couldn't clear the user import checkpoint (503).* | If the web app's log says `User import checkpoint - couldn't read the configured user organisation types (...), so the checkpoint key cannot be worked out`, the database couldn't be read, so the page couldn't tell which row holds the checkpoint. **Nothing was cleared.** Released builds cleared a row they could work out and reported success, while the real checkpoint survived. | Try again once the database answers. |
-| **Insights → Teams Explorer**, exporting | *Couldn't export dormant (503).* (or *people*, *teams*, *channels*, *adoption*) | The query behind the file failed. Released builds downloaded a file with only its header row, which read as "nobody is dormant". | Try again later. If it persists, check the database's load. |
-| Any page, from a browser other than one on the web server itself | A generic error page with no exception details | The website's release configuration now sets `customErrors mode="RemoteOnly"`, and its API returns no exception details to remote callers. Released builds sent the exception type, message and stack trace to any caller, including anonymous ones. | Look the error up in the web app's Application Insights (the `exceptions` table), where it is still recorded. |
+| **Administration → User import** | *Couldn't load the user import checkpoint (503).* or *Couldn't clear the user import checkpoint (503).* | If the web app's log says `User import checkpoint - couldn't read the configured user organisation types (...), so the checkpoint key cannot be worked out`, the database couldn't be read, so the page couldn't tell which row holds the checkpoint. **Nothing was cleared.** Builds before 1856 cleared a row they could work out and reported success, while the real checkpoint survived. | Try again once the database answers. |
+| **Insights → Teams Explorer**, exporting | *Couldn't export dormant (503).* (or *people*, *teams*, *channels*, *adoption*) | The query behind the file failed. Builds before 1856 downloaded a file with only its header row, which read as "nobody is dormant". | Try again later. If it persists, check the database's load. |
+| Any page, from a browser other than one on the web server itself | A generic error page with no exception details | The website's release configuration now sets `customErrors mode="RemoteOnly"`, and its API returns no exception details to remote callers. Builds before 1856 sent the exception type, message and stack trace to any caller, including anonymous ones. | Look the error up in the web app's Application Insights (the `exceptions` table), where it is still recorded. |
 
 ## Enabling/Disabling Imports
 

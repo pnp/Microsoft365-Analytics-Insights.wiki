@@ -60,7 +60,7 @@ The lifecycle events carry the run's `RunId` as a dimension. Every event of the 
 | `HostStopping` | A graceful shutdown interrupted the run |
 | No terminal event, and the next run has a new `InstanceId` | Abrupt process loss (recycle, out-of-memory, crash) |
 
-**Unreleased** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): an analysis whose figures are incomplete (`FiguresIncomplete`, for example because a query timed out) is reused for **one minute**, not ten, so a reload soon after a passing database problem runs the analysis again instead of showing the incomplete figures for ten minutes. A complete analysis is still reused for ten minutes.
+**Since Stable 1856** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): an analysis whose figures are incomplete (`FiguresIncomplete`, for example because a query timed out) is reused for **one minute**, not ten, so a reload soon after a passing database problem runs the analysis again instead of showing the incomplete figures for ten minutes. A complete analysis is still reused for ten minutes.
 
 ### The completion event
 

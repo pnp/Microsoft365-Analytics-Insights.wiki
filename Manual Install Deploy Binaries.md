@@ -4,9 +4,9 @@
 
 Use the **matching `ControlPanelApp.zip` build's database upgrade** to apply EF migrations **and** SQL extensions before starting new importers. See [Forcing schema updates](SQL%20Upgrade%20Troubleshooting#forcing-schema-updates). For an existing database, back up first; never rerun a create script over it.
 
-The [1852 three-script chain](Upgrade%20to%20Build%201852#exact-migration-and-manual-script-order) follows `LicenceHistory`. **1854 adds no EF migrations from 1852**, but its binaries and reporting/maintenance SQL extensions must still match. Legacy `Create DB.sql` is not a complete substitute for migration-owned objects or refreshed procedures. Optional historical repair SQL is separate maintenance, not a migration.
+The [1852 three-script chain](Upgrade%20to%20Build%201852#exact-migration-and-manual-script-order) follows `LicenceHistory`. **1854 added no EF migrations from 1852**, but its binaries and reporting/maintenance SQL extensions still had to match. Legacy `Create DB.sql` is not a complete substitute for migration-owned objects or refreshed procedures. Optional historical repair SQL is separate maintenance, not a migration.
 
-**Unreleased** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): the next release adds three migrations after `202610080900001_AddPromptCategories`, each with a manual script. Its importer needs the first two before it starts. The third deletes duplicate Teams meeting rows and needs planning on a large database. See [Updating the solution → Next release](Upgrade%20to%20the%20Next%20Release#next-release-pr-768-unreleased).
+**Stable 1856** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768) and [PR #770](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/770)) adds four migrations after `202610080900001_AddPromptCategories`, each with a manual script attached to the release. Its importer needs the first two before it starts. The third deletes duplicate Teams meeting rows and needs planning on a large database. The fourth, `202610230900001_AddCopilotCostPreview`, only creates empty tables for the Copilot credit history preview. See [Upgrade to Stable 1856](Upgrade%20to%20the%20Next%20Release#stable-build-1856-upgrading-from-1854).
 
 Pause both WebJobs and scheduled report/profiling loads while doing this. Keep them paused during content/configuration deployment, then verify and resume; uploading binaries alone is not a completed upgrade.
 
@@ -83,7 +83,7 @@ AppServiceDeployment\
 
 Some release ZIP tools add an extra parent directory. If that happens, move the contents up so the structure matches the example before creating `AppServiceDeployment.zip`.
 
-> **Unreleased** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): from the first stable build after that PR, `Office365ActivityImporter.zip` and `AppInsightsImporter.zip` each contain a `settings.job` file next to the importer's `.exe`. It makes the WebJob a singleton, so it runs on only one instance when the App Service is scaled out; see [Architecture & costs → Scaling out the App Service](Architecture%20and%20Costs#scaling-out-the-app-service). The script above copies it with everything else; if you build the package another way, keep `settings.job` in each WebJob's folder.
+> **Since Stable 1856** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)), `Office365ActivityImporter.zip` and `AppInsightsImporter.zip` each contain a `settings.job` file next to the importer's `.exe`. It makes the WebJob a singleton, so it runs on only one instance when the App Service is scaled out; see [Architecture & costs → Scaling out the App Service](Architecture%20and%20Costs#scaling-out-the-app-service). The script above copies it with everything else; if you build the package another way, keep `settings.job` in each WebJob's folder.
 
 The deployment uses HTTPS/443 and does not require FTP credentials or passive FTP ports. Verify both continuous WebJobs appear in the App Service **WebJobs** blade.
 

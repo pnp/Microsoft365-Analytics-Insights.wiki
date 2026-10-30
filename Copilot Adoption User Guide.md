@@ -13,7 +13,7 @@ This entrypoint links to focused guides; detailed procedures, limitations and re
 
 How to use the **Copilot Adoption** area of the admin site to decide who should keep a Microsoft 365 Copilot licence, who should get one, and where to spend your enablement effort.
 
-> **Release status: Stable 1854 (Latest).** The practical walkthrough covers the released portal, including [governed settings](Copilot%20Adoption%20Settings) and [one-person licence diagnostics](User%20Licence%20Diagnostics). Screenshots illustrate the released UI with synthetic data; they do not prove backend imports, refreshes, model accuracy or deployment acceptance.
+> **Release status: written for Stable 1854; [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856) is now the Latest.** The practical walkthrough covers the released portal, including [governed settings](Copilot%20Adoption%20Settings) and [one-person licence diagnostics](User%20Licence%20Diagnostics). Screenshots illustrate the released UI with synthetic data; they do not prove backend imports, refreshes, model accuracy or deployment acceptance.
 
 > This is the practical guide. If you want to know *why* the tool is designed the way it is, or you are adding a feature to it, read [Copilot Adoption Tool](Copilot%20Adoption%20Tool) instead — that page is the specification.
 

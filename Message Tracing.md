@@ -36,7 +36,7 @@ It never captures:
 - anything from the **AppInsightsImporter** web job or the web app;
 - responses that aren't JSON, such as the Copilot usage reports, which Microsoft Graph normally returns as CSV files;
 - sign-in (token) responses, Azure Key Vault responses, or any response that contains an access or refresh token;
-- **Microsoft Graph change-notification subscriptions** (`/v1.0/subscriptions`, `/beta/subscriptions`), from the next release (**unreleased**, tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)). Their responses echo the Teams calls webhook's `clientState`, which on released builds is the runtime app registration's client secret, so a capture made by a released build can contain it: see [The calls webhook no longer sends the client secret](Troubleshooting#the-calls-webhook-no-longer-sends-the-client-secret);
+- **Microsoft Graph change-notification subscriptions** (`/v1.0/subscriptions`, `/beta/subscriptions`), since Stable 1856 ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)). Their responses echo the Teams calls webhook's `clientState`, which on builds before 1856 was the runtime app registration's client secret, so a capture made by such a build can contain it: see [The calls webhook no longer sends the client secret](Troubleshooting#the-calls-webhook-no-longer-sends-the-client-secret);
 - **Copilot AI interaction history.** Prompt and response text is never stored, by this or anything else in the solution.
 
 A capture is the **whole response**, not just the part that matched. One Activity API response can hold thousands of audit records about many people.

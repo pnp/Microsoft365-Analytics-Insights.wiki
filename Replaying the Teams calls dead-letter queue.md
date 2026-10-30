@@ -1,6 +1,6 @@
 # Replaying the Teams calls dead-letter queue
 
-> **Unreleased.** Tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768). The `--replayCallDeadLetters` mode of the **Office365ActivityImporter** WebJob ships in the first stable build after that PR reaches `main`. Until then, this page describes a tool that is not in any release.
+> **Since [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856)** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)). The `--replayCallDeadLetters` mode of the **Office365ActivityImporter** WebJob is in Stable 1856 and later; earlier builds don't have it.
 
 ## When to use it
 
@@ -268,8 +268,8 @@ traces
   when their locks lapse, within that minute.
   Each lock adds one to the message's delivery count; the dead-letter queue has no delivery limit, so this has no effect.
 - **Privacy.** The output never contains a notification's content - only message IDs, dead-letter reasons, times and
-  counts. A replayed copy keeps the original's content unchanged. Notifications queued by releases before this one still
+  counts. A replayed copy keeps the original's content unchanged. Notifications queued by releases before 1856 still
   carry the webhook's `clientState`, which on those releases was the runtime app registration's **client secret**; from
-  this release the web app removes it before queuing. See
+  1856 the web app removes it before queuing. See
   [Troubleshooting → The calls webhook no longer sends the client secret](Troubleshooting#the-calls-webhook-no-longer-sends-the-client-secret)
   for what to do with messages that still hold it.

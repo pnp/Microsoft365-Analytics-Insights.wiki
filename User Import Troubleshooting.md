@@ -48,15 +48,15 @@ Any other failure — `401`, `403`, `429`, `5xx` or a timeout — keeps the toke
 
 ### Leavers still show as enabled, or the number of enabled users drops after upgrading
 
-> **Unreleased.** Tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768). The fix ships in the first stable build after that PR reaches `main`.
+> **Fixed in [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856)** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)).
 
 **Affects:** every stable build up to and including 1854.
 
 **Symptom.** People who have left the organisation still count as enabled users (`dbo.users.account_enabled = 1`) long after their Microsoft Entra account was disabled or deleted. Copilot Adoption then can't suggest reclaiming their licences, and every figure that counts enabled accounts includes them.
 
-**Cause.** Microsoft Graph's `/users/delta` reports each change once. Released builds threw away the entries for disabled and deleted accounts before saving anything, and the stored checkpoint then moved past them, so those rows were never updated again.
+**Cause.** Microsoft Graph's `/users/delta` reports each change once. Builds before 1856 threw away the entries for disabled and deleted accounts before saving anything, and the stored checkpoint then moved past them, so those rows were never updated again.
 
-**What the fixed build does**
+**What the importer does from 1856**
 
 * An account Graph reports as **disabled** is still not added if it's new, but an existing row for it is updated like anyone else's, with `account_enabled = 0`.
 * An account Graph reports as **deleted** has its rows marked `account_enabled = 0`. Nothing else in the row changes: department, manager and the rest are kept, and the row isn't deleted.
@@ -92,7 +92,7 @@ A drop in the **total** number of users, rather than in enabled users, has a dif
 
 Each warning ends: `They are checked again on the next complete read (clearing the user checkpoint on the User import page forces one). Accounts Graph reports as disabled or deleted are still marked as usual.` So the check only holds back the catch-up of accounts that are missing from the read; accounts Graph reports as disabled or deleted are always marked.
 
-**Renamed users — unreleased follow-up ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)).** Earlier builds keep the old row and add a new one when a sign-in name changes, splitting the person's history between SQL user IDs. The follow-up instead renames the existing row **in place**, provided exactly one stored row carries the same Entra object ID and the new sign-in name is unused. Its SQL user ID, activity history and incoming manager links stay attached to the same person. No extra permission or schema migration is required.
+**Renamed users — since Stable 1856 ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)).** Builds before 1856 kept the old row and added a new one when a sign-in name changed, splitting the person's history between SQL user IDs. From 1856 the importer instead renames the existing row **in place**, provided exactly one stored row carries the same Entra object ID and the new sign-in name is unused. Its SQL user ID, activity history and incoming manager links stay attached to the same person. No extra permission or schema migration is required.
 
 Existing historical copies are **not merged or deleted**. When a row already has the current name and the same object ID, it remains the current row and the older copies remain intact. If the destination name belongs to another identity, or several historical rows could be the rename source, the importer logs `ambiguous user rename(s)` and pauses directory writes and checkpoint advancement. This can hold back other directory changes too; it does not silently pick a row or overwrite another person's identity. Use **Administration > User data lookup** and your DBA to compare the conflicting SQL identities with Graph, take a backup, and resolve the ambiguity without deleting history. Clearing the checkpoint does not resolve a conflict. The next successful run retries the rename.
 
