@@ -9,7 +9,7 @@ The new version can either be a stable build or a testing build if you need a fi
 
 - [Stable build 1857](#stable-build-1857)
 - [Stable build 1856](#stable-build-1856) ([detailed upgrade guide](Upgrade%20to%20the%20Next%20Release))
-- [Stable build 1854 (previous release)](#stable-build-1854)
+- [Stable build 1854](#stable-build-1854)
 - [Stable build 1852 (upgrading from 1850)](Upgrade%20to%20Build%201852#stable-build-1852-upgrading-from-1850)
 - [Installer upgrade](#installer-upgrade-method)
 - [Portal permissions](#portal-permissions-when-upgrading-to-stable-build-1846-or-later)
