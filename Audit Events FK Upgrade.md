@@ -1,10 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [Audit Events FK Upgrade Runbook](Audit%20Events%20FK%20Upgrade%20Runbook)
-
----
+<a id="guide-topics"></a>
+**In this section:** [Runbook](Audit%20Events%20FK%20Upgrade%20Runbook)
 
 This release includes two database migrations that restore the long-missing index and foreign key on `audit_events.operation_id`. They run automatically as part of the normal solution upgrade and are designed to be safe on customer databases with very large `audit_events` tables (100M+ rows), but on large tables the upgrade can take a long time. **Read this page before you run the upgrade.**
 

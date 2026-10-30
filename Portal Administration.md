@@ -75,7 +75,7 @@ Connection strings are never shown — only the resolved host names.
 
 **Since Stable 1856** ([PR #784](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/784)): connection management uses the existing **Portal.Administration** role, with no separate cost-connection operator role. The panel explains the four Microsoft Graph delegated read permissions and admin consent, the reader's active tenant-wide Global Reader role, the separate application permission for directory inventory, Table access and the callback registration.
 
-Select **Check connection**, then **Connect reader** or **Reconnect same reader**. A read-only probe and scheduled-collection status report coverage separately. These readings are credit quantities, not invoices or daily monetary spend; the connection does not modify policies or grant source permissions. See [Copilot credit connection](Experimental-Copilot-Credit-Connection) for setup and retention.
+Select **Check connection**, then **Connect reader** or **Reconnect same reader**. A read-only probe and scheduled-collection status report coverage separately. These readings are credit quantities, not invoices or daily monetary spend; the connection does not modify policies or grant source permissions. See [Copilot credit connection](Experimental%20Copilot%20Credit%20Connection) for setup and retention.
 
 ---
 

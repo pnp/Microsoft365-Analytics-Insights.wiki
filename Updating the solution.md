@@ -1,12 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [Upgrade to Stable 1856](Upgrade%20to%20the%20Next%20Release)
-- [Upgrade to Build 1852](Upgrade%20to%20Build%201852)
-- [Upgrade from Redis](Upgrade%20from%20Redis)
-
----
+<a id="guide-topics"></a>
+**In this section:** [Upgrade to Stable 1856](Upgrade%20to%20the%20Next%20Release) · [Upgrade to Build 1852](Upgrade%20to%20Build%201852) · [Upgrade from Redis](Upgrade%20from%20Redis)
 
 Occasionally it’s necessary to update the solution to a new version; either to resolve an issue or to take advantage of new capabilities.
 

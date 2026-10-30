@@ -1,10 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [Private Endpoint Manual Setup](Private%20Endpoint%20Manual%20Setup)
-
----
+<a id="guide-topics"></a>
+**In this section:** [Private Endpoint Manual Setup](Private%20Endpoint%20Manual%20Setup)
 
 >This is optional
 

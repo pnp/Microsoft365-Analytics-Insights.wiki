@@ -1,10 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [Prompt Category Evaluation and Operations](Prompt%20Category%20Evaluation%20and%20Operations)
-
----
+<a id="guide-topics"></a>
+**In this section:** [Prompt Category Evaluation and Operations](Prompt%20Category%20Evaluation%20and%20Operations)
 
 > **Availability:** optional prompt categorisation is available, **off by default, since [1852](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1852)**. **1854** adds bounded source-tree evaluation tooling and distinct failure outcomes; it does not establish real-model accuracy. This administrator taxonomy is not completion of #652's O*NET-specific classifier, and #686's acceptance remains open.
 

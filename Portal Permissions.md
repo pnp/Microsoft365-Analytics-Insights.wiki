@@ -1,10 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [Portal Permission Verification](Portal%20Permission%20Verification)
-
----
+<a id="guide-topics"></a>
+**In this section:** [Portal Permission Verification](Portal%20Permission%20Verification)
 
 Who can use the web portal, and what they can see there, is decided in Microsoft Entra ID on the **runtime** app registration — the one the portal signs in with. Three settings work together:
 

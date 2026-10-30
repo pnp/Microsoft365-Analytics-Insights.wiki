@@ -1,11 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [URL Shrink Upgrade Sizing](URL%20Shrink%20Upgrade%20Sizing)
-- [URL Shrink Upgrade Runbook](URL%20Shrink%20Upgrade%20Runbook)
-
----
+<a id="guide-topics"></a>
+**In this section:** [URL Shrink Upgrade Sizing](URL%20Shrink%20Upgrade%20Sizing) · [URL Shrink Upgrade Runbook](URL%20Shrink%20Upgrade%20Runbook)
 
 This release converts `dbo.urls.full_url` to **`nvarchar(850)`** and adds a non-clustered index `IX_urls_full_url`, plus snapshot-refresh migrations. They run automatically as part of the normal solution upgrade and are designed to be safe on customer databases with very large `urls` tables (tens of millions of rows), but on large tables the upgrade can take a long time. **Read this page before you run the upgrade.**
 

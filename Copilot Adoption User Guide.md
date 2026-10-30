@@ -1,15 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [Copilot Adoption Charts Guide](Copilot%20Adoption%20Charts%20Guide)
-- [Copilot Adoption People Guide](Copilot%20Adoption%20People%20Guide)
-- [Copilot Adoption Agents Guide](Copilot%20Adoption%20Agents%20Guide)
-- [Copilot Adoption Reviews and Exports](Copilot%20Adoption%20Reviews%20and%20Exports)
-- [Copilot Adoption Settings](Copilot%20Adoption%20Settings)
-- [Copilot Adoption Interpretation](Copilot%20Adoption%20Interpretation)
-
----
+<a id="guide-topics"></a>
+**In this section:** [Charts Guide](Copilot%20Adoption%20Charts%20Guide) · [People Guide](Copilot%20Adoption%20People%20Guide) · [Agents Guide](Copilot%20Adoption%20Agents%20Guide) · [Reviews and Exports](Copilot%20Adoption%20Reviews%20and%20Exports) · [Settings](Copilot%20Adoption%20Settings) · [Interpretation](Copilot%20Adoption%20Interpretation)
 
 How to use the **Copilot Adoption** area of the admin site to decide who should keep a Microsoft 365 Copilot licence, who should get one, and where to spend your enablement effort.
 

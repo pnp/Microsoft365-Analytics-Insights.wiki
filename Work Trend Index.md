@@ -1,14 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [WTI Evidence and Setup](WTI%20Evidence%20and%20Setup)
-- [WTI Habit and Engagement](WTI%20Habit%20and%20Engagement)
-- [WTI Agents and Leadership](WTI%20Agents%20and%20Leadership)
-- [WTI Prompts and Governance](WTI%20Prompts%20and%20Governance)
-- [WTI Outcomes and Comparisons](WTI%20Outcomes%20and%20Comparisons)
-
----
+<a id="guide-topics"></a>
+**In this section:** [Evidence and Setup](WTI%20Evidence%20and%20Setup) · [Habit and Engagement](WTI%20Habit%20and%20Engagement) · [Agents and Leadership](WTI%20Agents%20and%20Leadership) · [Prompts and Governance](WTI%20Prompts%20and%20Governance) · [Outcomes and Comparisons](WTI%20Outcomes%20and%20Comparisons)
 
 Use **Microsoft 365 Advanced Analytics** to investigate the questions raised by Microsoft's **2026 Work Trend Index**: is Copilot becoming a habit, are agents spreading into useful workflows, are managers participating, and what should an enablement programme do next?
 

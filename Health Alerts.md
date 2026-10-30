@@ -1,10 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [Health Alert Rules](Health%20Alert%20Rules)
-
----
+<a id="guide-topics"></a>
+**In this section:** [Health Alert Rules](Health%20Alert%20Rules)
 
 Once everything is running, we highly recommend creating alerts for the system to monitor health & be able to respond to problems, should they happen.
 

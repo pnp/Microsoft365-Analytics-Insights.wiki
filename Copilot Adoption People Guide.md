@@ -6,7 +6,7 @@ Screenshots use the released UI with local fictional fixtures, not real people o
 
 Everyone holding a Copilot licence, with their engagement score, band, and a recommended action tag.
 
-Filter by band, **recommended action**, department, Cowork use, or **Disabled accounts only** — a disabled account still holding a Copilot licence is the easiest reclaim there is. Sorting and filtering happen server-side, and **the CSV export is exactly what is on screen**.
+Filter by band, **recommended action**, department, Cowork use, or **Disabled accounts only** — a disabled account still holding a Copilot licence is the easiest reclaim there is. Sorting and filtering happen server-side, and **the CSV export contains the same filtered, sorted list**: every page of it, up to 100,000 rows, not just the page on screen.
 
 Arriving here by clicking a row of the enablement plan pre-sets the action filter. It is a normal filter in the toolbar, so you can widen it, narrow it further, or clear it.
 

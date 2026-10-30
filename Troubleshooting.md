@@ -1,13 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [Message Tracing](Message%20Tracing)
-- [User Import Troubleshooting](User%20Import%20Troubleshooting)
-- [SQL Upgrade Troubleshooting](SQL%20Upgrade%20Troubleshooting)
-- [Storage Firewall Troubleshooting](Storage%20Firewall%20Troubleshooting)
-
----
+<a id="guide-topics"></a>
+**In this section:** [Message Tracing](Message%20Tracing) · [User Import Troubleshooting](User%20Import%20Troubleshooting) · [SQL Upgrade Troubleshooting](SQL%20Upgrade%20Troubleshooting) · [Storage Firewall Troubleshooting](Storage%20Firewall%20Troubleshooting)
 
 Here are some common issues & resolutions for getting Microsoft 365 Advanced Analytics Engine setup.
 

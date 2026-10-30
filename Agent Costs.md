@@ -1,12 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [Agent Costs Billing Connection](Agent%20Costs%20Billing%20Connection)
-- [Agent Costs Import Configuration](Agent%20Costs%20Import%20Configuration)
-- [Agent Costs Verification and Troubleshooting](Agent%20Costs%20Verification%20and%20Troubleshooting)
-
----
+<a id="guide-topics"></a>
+**In this section:** [Billing Connection](Agent%20Costs%20Billing%20Connection) · [Import Configuration](Agent%20Costs%20Import%20Configuration) · [Verification and Troubleshooting](Agent%20Costs%20Verification%20and%20Troubleshooting)
 
 > **Separate preview, since Stable 1856:** [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection) describes the default-off Graph beta connection and daily-history collector added by [PR #770](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/770) for [#769](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/769). It does not add these figures to the Agent costs report or change either importer below.
 
@@ -75,7 +68,11 @@ A refusal can include:
 {"code":"ForbiddenAccess","message":"Caller is not an authorized app. Tenant '<your-tenant-id>'."}
 ```
 
-For app-only access, **Option A** below is the least-privilege starting point, and it is only needed for the **capacity** read: Microsoft refuses app-only access to every consumption route, so consumption needs the connected administrator below. Do not repeatedly recreate assignments or grant broader roles just because a consumption request returns 403.
+For app-only access, [Option A](Agent%20Costs%20Billing%20Connection#option-a--assign-a-power-platform-role-least-privilege-try-first) is the least-privilege starting point, and it is only needed for the **capacity** read: Microsoft refuses app-only access to every consumption route, so consumption needs the [connected billing administrator](Agent%20Costs%20Power%20Platform%20Access#consumption-connect-the-billing-administrator). Do not repeatedly recreate assignments or grant broader roles just because a consumption request returns 403.
+
+## Configuring Azure Cost Management access
+
+The Azure costs import needs the **Cost Management Reader** role on each scope it reads, and the `AzureCostScopes` app setting, which has no default. See [Configuring Azure Cost Management access](Agent%20Costs%20Import%20Configuration#configuring-azure-cost-management-access).
 
 ## Related
 

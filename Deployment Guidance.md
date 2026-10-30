@@ -4,6 +4,7 @@ This page covers installing the solution with the installer, which is the recomm
 
 Before you start, make sure the [prerequisites](Prerequisites) are in place: above all the two app registrations and their permissions, which usually take longest to agree.
 
+<a id="guide-topics"></a>
 **Contents:** [Installer](#getting-the-installer) · [Configure components](#configure-solution-components) · [Automatic setup](#solution-installation--automatic-setup) · [Additional solutions](#additional-solutions) · [Further reading](#further-reading)
 
 > **Which release?** Use the [latest stable release](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/latest) unless you have been asked to test a specific build. The release packages run on **Windows / .NET Framework 4.8**. Upgrading an existing installation? Read [Updating the solution](Updating%20the%20solution) first: some releases change the database and need a maintenance window.

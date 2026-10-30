@@ -1,10 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [Release Notes Archive 1169 to 1433](Release%20Notes%20Archive%201169%20to%201433)
-
----
+<a id="guide-topics"></a>
+**In this section:** [Archive 1169 to 1433](Release%20Notes%20Archive%201169%20to%201433)
 
 > **This page is a historical archive. It is not the current release notes.**
 >

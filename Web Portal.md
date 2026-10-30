@@ -1,12 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [Portal Administration](Portal%20Administration)
-- [User Scope and Purge](User%20Scope%20and%20Purge)
-- [Portal Workload Reports](Portal%20Workload%20Reports)
-
----
+<a id="guide-topics"></a>
+**In this section:** [Portal Administration](Portal%20Administration) · [User Scope and Purge](User%20Scope%20and%20Purge) · [Portal Workload Reports](Portal%20Workload%20Reports)
 
 The solution ships a web portal — the ASP.NET **Web** app service — that everyone signs in to with Entra ID (Azure AD). It serves two very different audiences, so it is split into two areas that you switch between in the header:
 
@@ -79,7 +72,7 @@ Stable 1852 requires a **shared delegated billing-administrator connection** for
 
 Everything in this area needs the **Administration** permission (the `Portal.Administration` app role); without it the area isn't offered at all. See [Portal permissions](Portal%20Permissions).
 
-The [Copilot credit history (preview)](Experimental-Copilot-Credit-Connection) connection, added in Stable 1856, uses that same Administration permission ([PR #784](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/784)); there is no separate connection-operator role. Its panel explains the required source permissions before you connect.
+The [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection) connection, added in Stable 1856, uses that same Administration permission ([PR #784](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/784)); there is no separate connection-operator role. Its panel explains the required source permissions before you connect.
 
 ### Monitoring
 

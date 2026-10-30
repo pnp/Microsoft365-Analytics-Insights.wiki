@@ -1,10 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [Agent Costs Power Platform Access](Agent%20Costs%20Power%20Platform%20Access)
-
----
+<a id="guide-topics"></a>
+**In this section:** [Power Platform Access](Agent%20Costs%20Power%20Platform%20Access)
 
 The **Agent costs** page in the [web portal](Web%20Portal) shows what Microsoft billed for your Copilot Studio agents (Copilot Credits), plus optional Azure spend. It stays empty until you switch on at least one of two **opt-in** imports and grant the permissions below.
 

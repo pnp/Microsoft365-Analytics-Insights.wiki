@@ -1,13 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [Database Activity and Web Schema](Database%20Activity%20and%20Web%20Schema)
-- [Database Collaboration Schema](Database%20Collaboration%20Schema)
-- [Database Copilot Schema](Database%20Copilot%20Schema)
-- [Database Reporting and Operations Schema](Database%20Reporting%20and%20Operations%20Schema)
-
----
+<a id="guide-topics"></a>
+**In this section:** [Database Activity and Web Schema](Database%20Activity%20and%20Web%20Schema) · [Database Collaboration Schema](Database%20Collaboration%20Schema) · [Database Copilot Schema](Database%20Copilot%20Schema) · [Database Reporting and Operations Schema](Database%20Reporting%20and%20Operations%20Schema)
 
 The result of the analytics imports is a single SQL Server database, which forms the basis for all the insights that can be extracted from the customers’ Microsoft 365 usage.
 

@@ -1,12 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [Runtime State Reference](Runtime%20State%20Reference)
-- [Importer Tuning Reference](Importer%20Tuning%20Reference)
-- [Optional Services Configuration](Optional%20Services%20Configuration)
-
----
+<a id="guide-topics"></a>
+**In this section:** [Runtime State Reference](Runtime%20State%20Reference) · [Importer Tuning Reference](Importer%20Tuning%20Reference) · [Optional Services Configuration](Optional%20Services%20Configuration)
 
 The **installer** writes core deployment settings. Some tuning/diagnostic settings are deliberately manual, and the score/taxonomy controls shipped in Stable 1852 are saved through the portal rather than as ordinary App Service flags. This page identifies those differences.
 

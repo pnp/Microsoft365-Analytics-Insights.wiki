@@ -4,7 +4,7 @@ The installer's **Hosting & services > Application Insights & Log Analytics** se
 
 ![Hosting and services health-monitoring configuration with a synthetic notification address](media/screenshots/installer-health-monitoring.png)
 
-For additional, manually configured data-flow alerts, see [Health Alerts](Health-Alerts). For investigation and telemetry queries, see [Monitoring](Monitoring) and [Monitoring system performance](Monitoring-System-Performance).
+For additional, manually configured data-flow alerts, see [Health Alerts](Health%20Alerts). For investigation and telemetry queries, see [Monitoring](Monitoring) and [Monitoring system performance](Monitoring%20System%20Performance).
 
 ## What does "Alert after no heartbeat (minutes)" mean?
 
@@ -56,7 +56,7 @@ Active checks cover SQL connectivity/schema compatibility and acquisition of the
 - **Client-secret expiry:** the runtime cannot determine its expiry date. Track and rotate it in Entra ID; the certificate-expiry warning must not be interpreted as secret-expiry coverage.
 - **No heartbeat received:** the importer may be stopped or crash-looping, but telemetry delivery/configuration can also be at fault.
 
-The service health page in the web portal complements notifications with an at-a-glance view. See [Web Portal](Web-Portal).
+The service health page in the web portal complements notifications with an at-a-glance view. See [Web Portal](Web%20Portal).
 
 ## Configure and verify notifications
 
@@ -94,4 +94,4 @@ Increasing the heartbeat threshold is not a substitute for a maintenance schedul
 
 Azure Monitor log/metric alerts, Application Insights telemetry and Log Analytics ingestion/retention can incur charges. Review your Azure pricing and retention settings; opting out of these alerts does not stop basic telemetry costs.
 
-When an alert fires, inspect its signal and affected resource first. A missing heartbeat, overdue cycle, SQL/schema error and credential failure are different conditions and need different investigations. For missing email, check the rule's fired/resolved state, action-group association, alert processing rules and recipient mail filtering. For slow imports or database pressure, see [Monitoring system performance](Monitoring-System-Performance).
+When an alert fires, inspect its signal and affected resource first. A missing heartbeat, overdue cycle, SQL/schema error and credential failure are different conditions and need different investigations. For missing email, check the rule's fired/resolved state, action-group association, alert processing rules and recipient mail filtering. For slow imports or database pressure, see [Monitoring system performance](Monitoring%20System%20Performance).

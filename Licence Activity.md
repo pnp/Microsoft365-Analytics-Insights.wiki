@@ -1,10 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [Licence Activity Diagnostics](Licence%20Activity%20Diagnostics)
-
----
+<a id="guide-topics"></a>
+**In this section:** [Diagnostics](Licence%20Activity%20Diagnostics)
 
 > **Availability:** in stable releases. The [measured scale limitations](Licence%20Activity%20Diagnostics#measured-scale-limitations-azure-sql-200-400-dtus) below still apply.
 

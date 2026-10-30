@@ -1,10 +1,5 @@
-## Guide topics
-
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
-
-- [SQL Entra Access](SQL%20Entra%20Access)
-
----
+<a id="guide-topics"></a>
+**In this section:** [SQL Entra Access](SQL%20Entra%20Access)
 
 A consolidated view of how the solution authenticates, what it can access, and how data is protected. The detailed, step-by-step grants live on [Prerequisites](Prerequisites) and [Deployment Guidance](Deployment%20Guidance); this page explains the model.
 
