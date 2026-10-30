@@ -15,7 +15,7 @@ Microsoft 365 Advanced Analytics is a free, open-source solution that you deploy
 - **Right-size Copilot licences.** See who holds a licence without really using it, graded rather than yes-or-no, and who uses Copilot Chat or Microsoft 365 heavily enough to deserve one.
 - **See how Copilot is really used**: in which apps, with which agents, against which files and resources, and whether use is turning into a habit.
 - **Plan and prove enablement.** Find where adoption drops off, target training by department or manager, and compare periods to show what changed.
-- **Understand agent costs**: billed Copilot Studio credits per agent and the Azure spend behind agent workloads.
+- **Understand Copilot costs**: billed Copilot Studio credits per agent, who is consuming credits, and a modelled return from your own cost figures.
 - **Keep the history.** Microsoft's reports roll off after weeks or months; your database keeps everything for as long as you choose.
 - **Go beyond Copilot** when you're ready: SharePoint, Teams, Outlook, OneDrive, Viva Engage and Power Platform activity, with [Power BI reports](Analytics) included.
 
@@ -39,6 +39,7 @@ Microsoft 365 Advanced Analytics is a free, open-source solution that you deploy
 | Run a Copilot licence review | [Copilot Adoption user guide](Copilot%20Adoption%20User%20Guide) |
 | Understand the Copilot data and its limits | [Copilot analytics](Copilot) |
 | Track what agents cost | [Agent costs](Agent%20Costs) |
+| Weigh what Copilot costs against its use | [Copilot investment](Copilot%20Investment) and [Copilot spend](Copilot%20Spend) |
 | Find my way around the portal | [The web portal](Web%20Portal) |
 | Know exactly what data is collected | [What data is collected](Data%20Collection) |
 | Estimate Azure costs | [Architecture & costs](Architecture%20and%20Costs) |

@@ -1,8 +1,6 @@
 [Copilot investment](Copilot%20Investment) → **Copilot Investment Assumptions**
 
-# Copilot investment assumptions
-
-> **Unreleased.** Tracked in [PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787). The page needs a build that contains that change; it is not in the current stable build.
+> **Available since [Stable 1857](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1857)** ([PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)).
 
 The [Copilot investment](Copilot%20Investment) report can show what Copilot costs and what the time it gives back may be worth, but only from **your organisation's own figures**: what you pay for a licence, and what an hour of your people's time is worth. The product cannot know either, so **nothing is set by default**. Every figure that needs a missing input says so instead of guessing, and the evidence of use is still shown without it. This page is where an administrator enters those figures once, for everyone who opens the report.
 

@@ -47,7 +47,7 @@ Several signals share a rule: there are up to two importer-health rules, one log
 
 Active checks cover SQL connectivity/schema compatibility and acquisition of the runtime authentication token. They do **not** exercise every downstream API permission. Capacity alerts apply to the **shared database or App Service plan**, not just this solution's contribution to their load.
 
-**Unreleased** ([PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)): for the Microsoft 365 Activity importer, the active checks also include the two Copilot cost connections. They report from the saved connection, not from a live call to the cost APIs, and trigger the rule only when **Unhealthy** or when their telemetry is missing for 30 minutes. A source that is switched off, has no connection saved, or has not yet read successfully does not trigger it. The statuses are in [Health alerts](Health%20Alerts#installer-managed-default-health-alerts).
+**Since Stable 1857** ([PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)): for the Microsoft 365 Activity importer, the active checks also include the two Copilot cost connections. They report from the saved connection, not from a live call to the cost APIs, and trigger the rule only when **Unhealthy** or when their telemetry is missing for 30 minutes. A source that is switched off, has no connection saved, or has not yet read successfully does not trigger it. The statuses are in [Health alerts](Health%20Alerts#installer-managed-default-health-alerts).
 
 ## What monitoring does not prove
 

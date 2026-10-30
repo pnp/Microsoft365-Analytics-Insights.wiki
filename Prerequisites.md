@@ -2,7 +2,7 @@ This page is the **complete** list of prerequisites, covering every feature the 
 
 > **Setting up Copilot analytics for the first time?** [Getting started](Getting%20Started) has the short list you need. Come back here when you add optional features, or when your security team wants the full picture.
 
-> **Check before you install.** The installer's **Test Configuration** button, in **Review & deploy**, checks most of these without changing anything. Run it before installing, and again whenever you change permissions. See [Getting the installer](Deployment%20Guidance#getting-the-installer).
+> **Check before you install.** The installer's **Test Configuration** button, in **Review & deploy**, checks most of these without changing anything. Run it before installing, and again whenever you change permissions. From Stable 1857 it also checks that the Azure resource providers are registered, and the installer's **Deployment → Prerequisites** section lists exactly what your chosen options need, as a report you can export. See [Getting the installer](Deployment%20Guidance#getting-the-installer).
 
 <a id="guide-topics"></a>
 ## At a glance

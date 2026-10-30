@@ -122,7 +122,7 @@ These identify a task-specific Azure OpenAI/Foundry-compatible deployment; **the
 
 The optional installer service writes endpoint/deployment and clears the key; disabling it clears **all three managed settings and the old aliases**, including manually supplied values. It does not delete the model resource or saved taxonomy/facts. Reapply a deliberate bring-your-own backend after such an upgrade, then verify readiness.
 
-Former `FoundryPromptEndpoint` / `FoundryPromptDeployment` / `FoundryPromptKey` values are read only if **all three** new names are absent; namespaces are never mixed. Saved installer JSON uses the separate `FoundryPrompt*` fields, introduced in schema **3.2.0**; 3.3 added deployment type, 1854 wrote 3.4.0 and **1856 writes 3.5.0**. See [Prompt categories](Prompt%20Categories#prerequisites-and-configuration) for durable consent, bounded costs, processing/retention and accuracy limits.
+Former `FoundryPromptEndpoint` / `FoundryPromptDeployment` / `FoundryPromptKey` values are read only if **all three** new names are absent; namespaces are never mixed. Saved installer JSON uses the separate `FoundryPrompt*` fields, introduced in schema **3.2.0**; 3.3 added deployment type, 1854 wrote 3.4.0, and **1856 and 1857 write 3.5.0**. See [Prompt categories](Prompt%20Categories#prerequisites-and-configuration) for durable consent, bounded costs, processing/retention and accuracy limits.
 
 <a id="copilot-adoption-tenant-settings-upcoming"></a>
 <a id="anonymous-usage-telemetry-optional-opt-in"></a>

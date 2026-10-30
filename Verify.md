@@ -42,7 +42,7 @@ If any check fails, start with [Troubleshooting](Troubleshooting) and [Known iss
 
 Check only the features you switched on.
 
-- [ ] The database has every migration up to the release you installed: for Stable 1856 that is `202610230900001_AddCopilotCostPreview`, and the saved installer configuration is **3.5.0**. Don't record standalone repair scripts as migrations.
+- [ ] The database has every migration up to the release you installed: for Stable 1856 and 1857 that is `202610230900001_AddCopilotCostPreview`, and the saved installer configuration is **3.5.0**. Don't record standalone repair scripts as migrations.
 - [ ] An Administration-only account cannot bypass a global filter; both independent roles are needed. Named lists/exports remain hidden without See PII.
 - [ ] Billing consumption shows a successful connected-administrator import, or an explicit **connection required/reconnect/failure** state; capacity is not a Cowork bill.
 - [ ] Prompt opt-in is durable and explicitly approved. Review classified/capped/failed counts and version; confirm the report is reachable with history enabled even if audit is off. Ten-person suppression and model-accuracy caveats are understood.

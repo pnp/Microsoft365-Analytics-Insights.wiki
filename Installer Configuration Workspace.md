@@ -2,7 +2,7 @@
 
 ### Fill in installer fields
 
-Since Stable 1852 the installer uses a **left-hand navigation tree**, not tabs, grouped into **Configuration**, **Infrastructure** and **Deployment**. Work through **Overview**, **Workloads**, **Accounts & permissions**, **Azure environment**, **Hosting & services**, **Azure AI**, **Database & storage**, **Networking**, **SharePoint**, **Release & packages**, then **Review & deploy**.
+Since Stable 1852 the installer uses a **left-hand navigation tree**, not tabs, grouped into **Configuration**, **Infrastructure** and **Deployment**. Work through **Overview**, **Workloads**, **Accounts & permissions**, **Azure environment**, **Hosting & services**, **Azure AI**, **Database & storage**, **Networking**, **Prerequisites** (from Stable 1857), **SharePoint**, **Release & packages**, then **Review & deploy**.
 
 > **Screenshot context:** the released native workspace is shown with synthetic Contoso configuration and explicitly labelled design-preview messages. A preview or simulated log is not a successful deployment, Azure permission test, consent operation or health-alert acceptance result. Historic `installer-tab-*.png` filenames are retained for link stability; the pictured UI is the current workspace.
 
@@ -80,6 +80,10 @@ If you want the solution's PaaS resources locked to a virtual network with priva
 
 See [Private endpoints](Private%20Endpoints) for the full private-networking guide and what still needs doing manually afterwards.
 
+#### Prerequisites
+
+From Stable 1857, **Deployment → Prerequisites** lists what the options you have chosen need: permissions, licences, Azure resources, and network and access requirements. Export it as Markdown to hand to whoever has to grant something. It works offline: it doesn't look at your tenant or change any permission.
+
 #### SharePoint (Advanced Analytics & Insights Only)
 
 > **Note:** SharePoint configuration applies when **Web sessions** or **Audit data (SharePoint)** is ticked under **Workloads** — the site list scopes both. But the SharePoint *install* (and its sign-in) only happens when **Web sessions** is on. With web tracking off, the site list is purely a URL filter: nothing is deployed to SharePoint and no SharePoint sign-in is requested.
@@ -113,6 +117,8 @@ Because this is a normal browser sign-in, **MFA, Conditional Access, passkeys an
 
 Before installing, click **Test configuration** to validate the settings and connectivity. It makes no changes and can auto-detect an existing SQL target. Resolve anything that fails before you install.
 
+From Stable 1857 it also checks, read-only, that the Azure resource providers the deployment needs are registered, and the deployment repeats the check before it changes anything in Azure. A provider confirmed as not registered stops the deployment, and the installer lists every missing one with the command to register it. *Registering* is only a warning, and a status the installer can't read is reported as unverified rather than missing. The installer never registers a provider itself.
+
 App Service content deployment uses Kudu over HTTPS/443. There is no separate FTP connectivity test or passive-port requirement.
 
 <a id="install"></a>
@@ -144,7 +150,7 @@ The **operation centre** tracks the selected operation's messages and outcome. A
 
 ![Installer operation centre with explicitly synthetic progress messages](media/screenshots/installer-operation-centre.png)
 
-Stable 1856 saves installer JSON schema **3.5.0**, which adds the default-off `CopilotCostManagement` switch for [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection). Schema 3.4.0 (Stable 1854) added optional health monitoring, Teams crawl budgeting and prospective network-creator provenance. Older files load with compatibility defaults and are upgraded when you save them; review every new opt-in before saving. Keep the encrypted file and its password private, retain a pre-upgrade copy, and never put real configuration into Git or support screenshots.
+Stable 1856 and later save installer JSON schema **3.5.0**, which adds the default-off `CopilotCostManagement` switch for [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection). Schema 3.4.0 (Stable 1854) added optional health monitoring, Teams crawl budgeting and prospective network-creator provenance. Older files load with compatibility defaults and are upgraded when you save them; review every new opt-in before saving. Keep the encrypted file and its password private, retain a pre-upgrade copy, and never put real configuration into Git or support screenshots.
 
 The installer may create missing resources and perform the actions you selected. A retry is **not risk-free**: inspect the failure and partial changes before rerunning the same target build. Keep importers stopped if schema/content deployment is incomplete. Finish with [Verify](Verify), not a screenshot of a green preview.
 

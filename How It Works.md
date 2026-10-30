@@ -91,7 +91,7 @@ A failure in one import is logged and tried again on the next cycle, without sto
 
 ## What people see
 
-- **The web portal.** Everyone signs in with their normal work account. The **Insights** area has an overview, in-app reports and pages grouped by workload: **Copilot** (including Copilot Adoption), **Agents** (agent costs), **Apps & licences** (licence activity), **SharePoint & OneDrive** and **Teams**, plus Activity analysis and DLP impact. The **Administration** area is for whoever runs the service: health, configuration, connections and settings. See [The web portal](Web%20Portal).
+- **The web portal.** Everyone signs in with their normal work account. The **Insights** area has an overview, in-app reports and pages grouped by workload: **Copilot** (including Copilot Adoption, Copilot investment and Copilot spend), **Agents** (agent costs), **Apps & licences** (licence activity), **SharePoint & OneDrive** and **Teams**, plus Activity analysis and DLP impact. The **Administration** area is for whoever runs the service: health, configuration, connections and settings. See [The web portal](Web%20Portal).
 - **Power BI.** Templates for the wider [Activity & Usage Analytics](Analytics) reports connect to the same database.
 - **SQL.** Everything is in ordinary tables, documented in [Database schema](Database%20Schema).
 

@@ -1,8 +1,6 @@
 [Web Portal](Web%20Portal) → **Copilot spend**
 
-# Copilot spend
-
-> **Unreleased.** Tracked in [PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787). The page needs a build that contains that change; it is not in the current stable build.
+> **Available since [Stable 1857](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1857)** ([PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)).
 
 **Copilot spend** answers one question: *who consumed Copilot credits, when, from which source, and where in the organisation?* It reports facts as the two sources state them and applies **no prices, no value and no recommendations**. To weigh what Copilot costs against what the evidence of use supports, use [Copilot investment](Copilot%20Investment), which reads the same sources.
 

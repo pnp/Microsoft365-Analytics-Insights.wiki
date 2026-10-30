@@ -1,8 +1,6 @@
 [Web Portal](Web%20Portal) → **Copilot investment**
 
-# Copilot investment
-
-> **Unreleased.** Tracked in [PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787), with contributor-threshold privacy hardening in [PR #791](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/791). The page needs a build that contains those changes; they are not in the current stable build.
+> **Available since [Stable 1857](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1857)** ([PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787), with contributor-threshold privacy hardening in [PR #791](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/791)).
 
 **Copilot investment** asks one question: *what does Microsoft 365 Copilot cost here, and what does the evidence of use support?* It sets the licence run rate, the billed Copilot Studio credits and the preview consumed-credit readings beside each licensed person's observed use, then models a return from **your organisation's own assumptions**: a licence price, an hourly cost, and the minutes of time Copilot gives back on a day someone uses it.
 

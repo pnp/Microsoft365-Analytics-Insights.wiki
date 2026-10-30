@@ -10,6 +10,8 @@ The [1852 three-script chain](Upgrade%20to%20Build%201852#exact-migration-and-ma
 
 Pause both WebJobs and scheduled report/profiling loads while doing this. Keep them paused during content/configuration deployment, then verify and resume; uploading binaries alone is not a completed upgrade.
 
+**Deploy the website's generated `Web.config` with it**, not only its DLLs. Since Stable 1857 it carries route-specific 16 KB query-string allowances for the Copilot investment and Copilot spend APIs; without them, IIS rejects a large user filter (`404.15`, query string too long) before the API can explain the problem. Deploying the whole `Website.zip`, as below, includes it.
+
 ## Standalone content-deployment script
 
 The repository also provides [`deploy/Deploy-AppServiceContent.ps1`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/dev/deploy/Deploy-AppServiceContent.ps1). Its updated behavior is **prospective until the Framework release is published**.

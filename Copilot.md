@@ -13,8 +13,8 @@ New to the solution? Read [Getting started](Getting%20Started) and [How it works
 | What do people use Copilot for? | [Prompt categories](Prompt%20Categories) (optional) | Prompt statistics, an Azure OpenAI deployment and an explicit opt-in |
 | Is data loss prevention blocking Copilot? How often are jailbreak attempts detected? | The **DLP impact** page: [DLP and governance](Copilot%20DLP%20and%20Governance) | Copilot interactions; nothing extra |
 | What do our Copilot Studio agents cost? | The **Agent costs** page: [Agent costs](Agent%20Costs) | The Copilot Studio credits and Azure costs imports |
-| What does Copilot cost here, and what does the evidence of use support? | The **Copilot investment** page (*Unreleased*, [PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)): [Copilot investment](Copilot%20Investment) | Copilot interactions and user metadata, plus [investment assumptions](Copilot%20Investment%20Assumptions) saved by an administrator; billed Studio credits and credit readings where those imports are on |
-| Who consumed Copilot credits, when, and from which source? | The **Copilot spend** page (*Unreleased*, [PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)): [Copilot spend](Copilot%20Spend) | The Copilot Studio credits import and/or the Copilot credit history preview |
+| What does Copilot cost here, and what does the evidence of use support? | The **Copilot investment** page (since Stable 1857): [Copilot investment](Copilot%20Investment) | Copilot interactions and user metadata, plus [investment assumptions](Copilot%20Investment%20Assumptions) saved by an administrator; billed Studio credits and credit readings where those imports are on |
+| Who consumed Copilot credits, when, and from which source? | The **Copilot spend** page (since Stable 1857): [Copilot spend](Copilot%20Spend) | The Copilot Studio credits import and/or the Copilot credit history preview |
 | How many Copilot credits has each person used this month? | [Copilot credit history](Experimental%20Copilot%20Credit%20Connection) (preview) | A delegated Microsoft Graph connection |
 | Which agent packages are available in our tenant? | [Agent 365 package catalog](Agent%20365%20Package%20Catalog) | `CopilotPackages.Read.All` and a Microsoft Agent 365 licence |
 | What happened before we installed? | [Copilot audit backfill](Copilot%20Backfill) (Preview) | `AuditLogsQuery.Read.All` |
@@ -27,7 +27,7 @@ The solution reports cost and value from separate sources that answer different 
 - **Billed Copilot Studio credits** and **Azure spend** need the optional [agent cost imports](Agent%20Costs). That is what Microsoft actually charged.
 - **Copilot credit history** (preview) holds Microsoft's month-to-date readings per person. Readings on different days overlap, so they [can't be summed](Experimental%20Copilot%20Credit%20Connection#are-these-todays-costs-or-month-to-date-consumption).
 - **Time saved** on the Copilot Adoption page is **modelled hours**, never currency or measured productivity. See [Time saved](Copilot%20Adoption%20Time%20Saved%20Reference).
-- **Copilot investment** (*Unreleased*, [PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)) models money from your organisation's own [saved assumptions](Copilot%20Investment%20Assumptions). It is never an invoice or a measured saving.
+- **Copilot investment** (since Stable 1857) models money from your organisation's own [saved assumptions](Copilot%20Investment%20Assumptions). It is never an invoice or a measured saving.
 
 How far back you can look depends on your own retention: the database keeps whatever you have imported until you remove it.
 

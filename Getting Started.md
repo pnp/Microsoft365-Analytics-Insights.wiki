@@ -41,7 +41,7 @@ The solution can import far more than Copilot data, and every import you switch 
 
 ## Step 2: Check you have what you need
 
-This is the complete list for the Copilot setup in step 1. The full [Prerequisites](Prerequisites) page covers every optional feature too; you don't need it yet.
+This is the complete list for the Copilot setup in step 1. The full [Prerequisites](Prerequisites) page covers every optional feature too; you don't need it yet. From Stable 1857, the installer can also list exactly what the options you choose need: see **Prerequisites** in step 5.
 
 ### People who need to help
 
@@ -71,7 +71,7 @@ All of these are **application** permissions, and all need admin consent. The so
 
 ### Azure
 
-- A subscription where these **resource providers** are registered: `Microsoft.Web`, `Microsoft.Sql`, `Microsoft.Storage`, `Microsoft.KeyVault`, `Microsoft.Insights` and `Microsoft.OperationalInsights`. Ticking **Usage reports** also needs `Microsoft.Automation`. See [Register a resource provider](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/resource-providers-and-types#register-resource-provider).
+- A subscription where these **resource providers** are registered: `Microsoft.Web`, `Microsoft.Sql`, `Microsoft.Storage`, `Microsoft.KeyVault`, `Microsoft.Insights` and `Microsoft.OperationalInsights`. Ticking **Usage reports** also needs `Microsoft.Automation`. See [Register a resource provider](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/resource-providers-and-types#register-resource-provider). From Stable 1857 the installer checks this for you.
 - Azure Policy that allows those resources to be created in your chosen region.
 
 ### A Windows machine to run the installer
@@ -108,9 +108,11 @@ That's all. The installer creates everything else, and gives the runtime app the
    - **Accounts & permissions**: enter both apps' client IDs and secrets, and your tenant.
    - **Azure environment**: subscription, region, resource group and a starting performance tier.
    - **Hosting & services** and **Database & storage**: resource names. Several must be unique across Azure, so choose a distinctive prefix.
-   - **Azure AI**, **Networking** and **SharePoint**: leave these alone for now. Networking is for [private endpoints](Private%20Endpoints), and SharePoint only applies to SharePoint page tracking.
+   - **Azure AI** and **Networking**: leave these alone for now. Networking is for [private endpoints](Private%20Endpoints).
+   - **Prerequisites** (Stable 1857 and later): a report of everything the options you've chosen need. Export it if someone else has to grant something.
+   - **SharePoint**: leave it alone; it only applies to SharePoint page tracking.
    - **Release & packages**: leave it on **Latest stable**.
-3. In **Review & deploy**, select **Test Configuration**. It changes nothing; it checks your accounts, permissions and settings. Fix anything it reports.
+3. In **Review & deploy**, select **Test Configuration**. It changes nothing; it checks your accounts, permissions and settings and, from Stable 1857, that the Azure resource providers are registered. Fix anything it reports.
 4. Select **Review deployment…**, check what will be created, then select **Deploy now**.
 5. When asked, **save the configuration** to a password-protected file. You will load it again for every upgrade.
 
@@ -165,6 +167,7 @@ Switch these on when you're ready. Each one has its own setup page.
 | [DLP impact](Copilot%20DLP%20and%20Governance) | Which agents and people data loss prevention policies blocked | Nothing extra |
 | [Prompt categories](Prompt%20Categories) | What people use Copilot for, by category | An Azure OpenAI deployment and an explicit opt-in |
 | [Agent costs](Agent%20Costs) | Billed Copilot Studio credits per agent, and Azure spend | Power Platform and Azure Cost Management access |
+| [Copilot spend](Copilot%20Spend) and [Copilot investment](Copilot%20Investment) | Who consumes Copilot credits, and a modelled return from your own cost figures | Credit data from the agent-cost imports or credit history; an administrator saving the [investment assumptions](Copilot%20Investment%20Assumptions) |
 | [Copilot credit history](Experimental%20Copilot%20Credit%20Connection) (preview) | Microsoft's month-to-date Copilot credit readings | A delegated Microsoft Graph connection |
 | [Agent 365 package catalog](Agent%20365%20Package%20Catalog) | Your organisation's agent inventory | `CopilotPackages.Read.All` and a Microsoft Agent 365 licence |
 | [Other Microsoft 365 workloads](Data%20Collection) | SharePoint page tracking, Teams, calls, sent email, Power Platform and the Power BI reports | Varies; see [Prerequisites](Prerequisites) |
@@ -179,6 +182,7 @@ Switch these on when you're ready. Each one has its own setup page.
 | No Copilot data after a few days | The **Copilot interactions** import is off, `ActivityFeed.Read` isn't consented, or Purview auditing is off |
 | Usage reports are refused | Concealed names are switched on in the Microsoft 365 admin centre |
 | The installer is blocked by SmartScreen | See [Run the installer](Deployment%20Guidance#run-the-installer) |
+| The deployment stops because a resource provider isn't registered | A subscription administrator has to register it; the installer lists the command. See [Tenant & subscription configuration](Prerequisites#tenant--subscription-configuration) |
 
 More answers: [Known issues](Known%20Issues) and [Troubleshooting](Troubleshooting).
 

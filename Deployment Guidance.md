@@ -114,6 +114,8 @@ There is an installer application to help setup everything, but it needs permiss
 
 Extract the complete control-panel ZIP to a dedicated local workspace and run `AnalyticsInstaller.exe`. If Windows blocks the downloaded file, first verify that the archive came from the intended official release and follow your organisation's application-control policy. Do not disable SmartScreen or other endpoint protection to run it. An approved administrator can review the downloaded file's **Properties → Unblock** where policy permits; see [Microsoft Defender SmartScreen](https://learn.microsoft.com/en-us/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/).
 
+> **Cancelling isn't a rollback.** From Stable 1857 you can cancel a running installation or update, but anything already changed in Azure stays changed. If you cancel after the WebJobs were stopped, they can stay stopped even though the website restarted: check them in the App Service and restart them, or run the update again.
+
 ### Verify resource group permissions
 
 All the Azure resources will be created in a single resource group. We recommend pre-creating this resource group and assigning `owner` rights to the installer account for this group only.

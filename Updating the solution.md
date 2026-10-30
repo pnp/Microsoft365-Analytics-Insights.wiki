@@ -7,6 +7,7 @@ The new version can either be a stable build or a testing build if you need a fi
 
 **On this page**
 
+- [Stable build 1857](#stable-build-1857)
 - [Stable build 1856](#stable-build-1856) ([detailed upgrade guide](Upgrade%20to%20the%20Next%20Release))
 - [Stable build 1854 (previous release)](#stable-build-1854)
 - [Stable build 1852 (upgrading from 1850)](Upgrade%20to%20Build%201852#stable-build-1852-upgrading-from-1850)
@@ -15,9 +16,24 @@ The new version can either be a stable build or a testing build if you need a fi
 - [Older Redis-based deployments](Upgrade%20from%20Redis#upgrading-from-a-release-that-used-redis)
 - [Earlier, potentially expensive schema changes](#schema-change-considerations)
 
+## Stable build 1857
+
+[Stable 1857](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1857) is the **Latest** customer release, published on 30 October 2026 (release #790). It adds the [Copilot investment](Copilot%20Investment) and [Copilot spend](Copilot%20Spend) reports, an installer **Deployment → Prerequisites** report, resource-provider checks in **Test Configuration**, clearer credit-connection health, and cancellation of a running installation. The customer component ZIPs still run on **Windows / .NET Framework 4.8**.
+
+| Starting point or concern | Required action |
+|---|---|
+| Already on 1856 | **No migrations, repair scripts or configuration-schema change**: saved installer JSON stays 3.5.0. Back up the database and the saved configuration, then run the new installer with **Update solution with latest release** |
+| On 1854 or older | Complete the [Stable 1856 upgrade](Upgrade%20to%20the%20Next%20Release) first. It has four migrations and needs a maintenance window |
+| Before deploying | Review **Deployment → Prerequisites** in the new installer, then run **Test Configuration**. It now checks, read-only, that the Azure resource providers the deployment needs are registered. A provider confirmed as not registered stops the deployment before anything changes in Azure; a subscription administrator has to register it. The installer never registers providers itself |
+| Packages | Update the website and both importer packages together. A manual deployment must include the website's generated `Web.config`, which now carries the query-string allowances for the new reports ([details](Manual%20Install%20Deploy%20Binaries)) |
+| Downtime | No schema maintenance window from 1856. Replacing the packages, and the website and WebJob restarts that follow, still interrupt service briefly |
+| Health alerts | On the first content upgrade from an older importer, the health rule can fire once while the new importer starts sending its cost-connection checks ([details](Health%20Alerts)) |
+| Cancelling | Cancelling an installation isn't a rollback. If you cancel after the WebJobs were stopped, check and restart them, or run the update again |
+| New reports | Optional: an administrator saves the [investment assumptions](Copilot%20Investment%20Assumptions) before the Copilot investment report shows money. Named people on both reports need **See PII** |
+
 ## Stable build 1856
 
-[Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856) is the **Latest** customer release, published on 26 October 2026 at code commit `4da2d3c5098dd352cc018d9028258884c20d800d` (release #782). It upgrades Stable 1854 and contains [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768) (data-loss and reliability fixes in the web app and both importers), [PR #770](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/770) (the default-off [Copilot credit history preview](Experimental%20Copilot%20Credit%20Connection)) and [PR #784](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/784) (that preview's connections are managed with the existing **Portal.Administration** role). The customer component ZIPs still run on **Windows / .NET Framework 4.8**. [Upgrade to Stable 1856](Upgrade%20to%20the%20Next%20Release) is the detailed guide.
+[Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856) was published on 26 October 2026, and was the **Latest** customer release until [Stable 1857](#stable-build-1857) superseded it on 30 October 2026. It was built from code commit `4da2d3c5098dd352cc018d9028258884c20d800d` (release #782). It upgrades Stable 1854 and contains [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768) (data-loss and reliability fixes in the web app and both importers), [PR #770](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/770) (the default-off [Copilot credit history preview](Experimental%20Copilot%20Credit%20Connection)) and [PR #784](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/784) (that preview's connections are managed with the existing **Portal.Administration** role). The customer component ZIPs still run on **Windows / .NET Framework 4.8**. [Upgrade to Stable 1856](Upgrade%20to%20the%20Next%20Release) is the detailed guide.
 
 | Starting point or concern | Required action |
 |---|---|

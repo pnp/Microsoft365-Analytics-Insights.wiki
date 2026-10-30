@@ -3,7 +3,7 @@
 
 This page is the **specification** for the Copilot Adoption area of the admin site (`/copilot-adoption`). It is not a how-to — it describes what the tool is *for*, what every figure on it means, and the rules any new feature has to satisfy.
 
-> **Release status: shipped in Stable 1854; [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856) is now the Latest.** 1854 includes manager modelling, agent breadth/depth/reach and settled growth, Microsoft's tenant prompt line, recursive Snapshot facts and the [33-field governed settings editor](Copilot%20Adoption%20Settings). Historical-period/time-saved features predate that release. #683 is completed; #684's operational activation-window portion remains open and is not a shipped control.
+> **Release status: shipped in Stable 1854; later releases build on it (see the [latest stable release](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/latest)).** 1854 includes manager modelling, agent breadth/depth/reach and settled growth, Microsoft's tenant prompt line, recursive Snapshot facts and the [33-field governed settings editor](Copilot%20Adoption%20Settings). Historical-period/time-saved features predate that release. #683 is completed; #684's operational activation-window portion remains open and is not a shipped control.
 
 > **Reporting direction (#261):** this portal replaces the requested Power BI adoption version, which is deprecated. Unrelated PBIT reports remain separate supported reporting solutions.
 

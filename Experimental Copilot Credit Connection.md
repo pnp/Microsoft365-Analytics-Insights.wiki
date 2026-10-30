@@ -4,7 +4,7 @@
 
 **Role simplification, since Stable 1856** ([PR #784](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/784)): connection management uses the existing **Portal.Administration** app role. A separate cost-connection operator role is no longer needed. If someone has only the old `CopilotCostConnection.Operator` assignment, assign Administration and have them sign out and back in before removing the obsolete assignment/role from Entra. Existing saved reader connections and history are retained. Administration does not imply See PII or grant Microsoft Graph permissions.
 
-**Separate unreleased reporting and connection warnings** ([PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)): the [Copilot spend](Copilot%20Spend) and [Copilot investment](Copilot%20Investment) reports use this history alongside, but never added to, dated Copilot Studio consumption. The reporting and failure-warning behaviour described below requires a build containing that change, not just the original connection preview.
+**Reporting and connection warnings, since Stable 1857** ([PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)): the [Copilot spend](Copilot%20Spend) and [Copilot investment](Copilot%20Investment) reports use this history alongside, but never added to, dated Copilot Studio consumption. The reporting and failure-warning behaviour described below needs Stable 1857 or later; Stable 1856 had only the original connection preview.
 
 Microsoft Graph Cost Management uses beta APIs whose contract may change. A successful connection or completed sweep is not proof of effective tenant-wide access, source freshness or uninterrupted refresh.
 
