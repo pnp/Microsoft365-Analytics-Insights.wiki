@@ -2,7 +2,7 @@
 
 # Copilot investment
 
-> **Unreleased.** Tracked in [PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787). The page needs a build that contains that change; it is not in the current stable build.
+> **Unreleased.** Tracked in [PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787), with contributor-threshold privacy hardening in [PR #791](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/791). The page needs a build that contains those changes; they are not in the current stable build.
 
 **Copilot investment** asks one question: *what does Microsoft 365 Copilot cost here, and what does the evidence of use support?* It sets the licence run rate, the billed Copilot Studio credits and the preview consumed-credit readings beside each licensed person's observed use, then models a return from **your organisation's own assumptions**: a licence price, an hourly cost, and the minutes of time Copilot gives back on a day someone uses it.
 
@@ -231,7 +231,7 @@ Two notices can replace the figures:
 
 Columns: *Group, Analysed licensed users, Active, Active days a holder a month, Modelled cost a month, Modelled value a month (base), Return, Consumed credits (latest reading), Studio credits (period)* and *Active without a licence*.
 
-**Small groups.** The minimum group size is **5**, or the larger **Minimum seats per segment** an administrator has set in [Copilot Adoption settings](Copilot%20Adoption%20Settings), which this report follows. Groups with fewer analysed licensed users than that are combined into one **Smaller groups combined** row, and the page says *{count} smaller groups are combined.* If that combined row is itself under the minimum, it shows *Fewer than {count} people: figures not shown* and no amounts (the Excel report says the same). When no group is large enough it says *No group has enough licensed users to show.*
+**Small groups.** The minimum group size is **5**, or the larger **Minimum seats per segment** an administrator has set in [Copilot Adoption settings](Copilot%20Adoption%20Settings), which this report follows. Groups with fewer people than that are combined into one **Smaller groups combined** row, and the page says *{count} smaller groups are combined.* A row also withholds every figure if fewer than the minimum contribute to any of its figures: for example, five people in a department do not make a one-person credit balance or one active holder safe to show. The page and workbook say *Fewer than {count} people contribute to at least one figure: figures not shown.* When no group is large enough it says *No group has enough licensed users to show.*
 
 **Manager grouping** names people, so it needs See PII: the option is not offered without it, and the server refuses the request (HTTP 403) if it is asked for anyway.
 
