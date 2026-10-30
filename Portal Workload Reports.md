@@ -25,7 +25,7 @@ Screenshots elsewhere in these guides use synthetic data. They illustrate contro
 | What was billed? | `/insights/agent-costs` | [Agent Costs](Agent%20Costs); delegated consumption and optional resource-scoped Azure costs |
 | Which policies/signals accompanied Copilot use? | `/insights/dlp` | [Copilot DLP and Governance](Copilot%20DLP%20and%20Governance); embedded and tenant-wide feeds stay separate |
 
-Rows marked **Unreleased** describe pages added by [PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787). They are not in Stable build 1854.
+Rows marked **Unreleased** describe pages added by [PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787). They are not in Stable 1856 or any earlier build.
 
 Standard report routes accept the page's **1, 3 or 6 month** selection (`?months=1`, `3` or `6`). That selector is not the same as Copilot Adoption's rolling/past range, an explorer's day window, or Activity analysis's compiled weeks. Record the actual dates/source and filter, not just “last quarter”.
 
