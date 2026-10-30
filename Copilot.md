@@ -1,47 +1,49 @@
-## Guide topics
+Microsoft 365 Copilot is the area this solution goes deepest on. Start here for anything Copilot: what you can find out and where, how the cost and value figures relate, and the reference for the Copilot data itself — what is collected, when it arrives and which permissions it needs.
 
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
+New to the solution? Read [Getting started](Getting%20Started) and [How it works](How%20It%20Works) first.
 
-- [Copilot Backfill](Copilot%20Backfill)
-- [Copilot Backfill Recovery](Copilot%20Backfill%20Recovery)
-- [Copilot Agent Evidence](Copilot%20Agent%20Evidence)
-- [Copilot Historical Evidence Repair](Copilot%20Historical%20Evidence%20Repair)
-- [Copilot Reports and Prompt History](Copilot%20Reports%20and%20Prompt%20History)
-- [Copilot DLP and Governance](Copilot%20DLP%20and%20Governance)
+## What you can find out
 
----
+| Question | Where to look | What it needs |
+|-|-|-|
+| Who should keep a Copilot licence, and who should get one? How engaged are licensed people, and is use becoming a habit? | The **Copilot Adoption** page: [user guide](Copilot%20Adoption%20User%20Guide) and [specification](Copilot%20Adoption%20Tool) | Copilot interactions and user metadata; Microsoft 365 usage reports to find people who would benefit from a licence. See [minimum permissions](Copilot%20Adoption%20permissions) |
+| How does our organisation compare with the patterns in Microsoft's Work Trend Index? | [Work Trend Index](Work%20Trend%20Index) | As for Copilot Adoption |
+| How much is Copilot used, in which apps, and how are prompts trending? | The **Copilot usage** and **Prompt insights** reports under **Insights → Copilot**: [Copilot reports and prompt history](Copilot%20Reports%20and%20Prompt%20History) | Copilot interactions; optionally Microsoft's usage reports and prompt statistics |
+| Which agents do people use, who made them, and what kind are they? | The Copilot Adoption **Agents** tab, and the **Copilot agents** report under **Insights → Agents**: [Copilot agent evidence](Copilot%20Agent%20Evidence) | Copilot interactions |
+| What do people use Copilot for? | [Prompt categories](Prompt%20Categories) (optional) | Prompt statistics, an Azure OpenAI deployment and an explicit opt-in |
+| Is data loss prevention blocking Copilot? How often are jailbreak attempts detected? | The **DLP impact** page: [DLP and governance](Copilot%20DLP%20and%20Governance) | Copilot interactions; nothing extra |
+| What do our Copilot Studio agents cost? | The **Agent costs** page: [Agent costs](Agent%20Costs) | The Copilot Studio credits and Azure costs imports |
+| How many Copilot credits has each person used this month? | [Copilot credit history](Experimental%20Copilot%20Credit%20Connection) (preview) | A delegated Microsoft Graph connection |
+| Which agent packages are available in our tenant? | [Agent 365 package catalog](Agent%20365%20Package%20Catalog) | `CopilotPackages.Read.All` and a Microsoft Agent 365 licence |
+| What happened before we installed? | [Copilot audit backfill](Copilot%20Backfill) (Preview) | `AuditLogsQuery.Read.All` |
 
-Microsoft 365 Copilot is the area this solution goes deepest on. This page is the **reference for the Copilot data itself** — what is tracked, how it is collected, when it arrives, and which tables it lands in.
+## Good to know about cost and value figures
 
-> **Release status:** agent Kind/Origin classification fixes, restored audit-derived credit estimates for newly processed records, one-turn pairing and the governance-signal section below shipped in **Stable build 1852**, published on **14 October 2026**. This does not include a whole-history repair of stored origins, estimates or turn pairs. Existing imports remain opt-in. Follow [Updating the solution](Updating%20the%20solution) for the required schema upgrade.
+The solution reports cost and value from separate sources that answer different questions. Never add them together:
 
-## The Copilot section
+- **Estimated Copilot Credits** come from the audit log. They are an estimate, [worked out from each interaction](Copilot%20Agent%20Evidence#credit-estimation), **not a bill**.
+- **Billed Copilot Studio credits** and **Azure spend** need the optional [agent cost imports](Agent%20Costs). That is what Microsoft actually charged.
+- **Copilot credit history** (preview) holds Microsoft's month-to-date readings per person. Readings on different days overlap, so they [can't be summed](Experimental%20Copilot%20Credit%20Connection#are-these-todays-costs-or-month-to-date-consumption).
+- **Time saved** on the Copilot Adoption page is **modelled hours**, never currency or measured productivity. See [Time saved](Copilot%20Adoption%20Time%20Saved%20Reference).
 
-| Page | What it is for |
+How far back you can look depends on your own retention: the database keeps whatever you have imported until you remove it.
+
+<a id="guide-topics"></a>
+## The Copilot data in depth
+
+The rest of this page is the reference for the Copilot data: [where it comes from](#data-source), [when it is imported](#import-schedule), [what is tracked](#what-is-tracked), [accessed resources](#accessed-resources), [interaction contexts](#interaction-contexts), [AI system plugins](#ai-system-plugins) and [required permissions](#required-permissions). These pages go further:
+
+| Page | Covers |
 |-|-|
-| **Copilot analytics** (this page) | What Copilot data the engine collects, the import schedule and how to backfill older history, credit estimation, prompt history, DLP impact and the database tables. |
-| **[Copilot Adoption Tool](Copilot%20Adoption%20Tool)** | The specification for the Copilot Adoption area of the portal — what every figure means and the rules a new feature has to satisfy. |
-| **[Copilot Adoption – User Guide](Copilot%20Adoption%20User%20Guide)** | The practical walkthrough: deciding who keeps a licence, who should get one, and where to spend enablement effort. |
-| **[Agent costs](Agent%20Costs)** | Copilot Studio credits and Azure spend per agent — what Microsoft charges you, and for what. |
-| **[Optional prompt categories](Prompt%20Categories)** | Explicit opt-in Foundry prompt categorisation: governance, customer taxonomies, cost caps, immutable versions and aggregate-only reporting (shipped in Stable 1852). |
-
-Copilot data also shows up elsewhere: [what data is collected](Copilot%20and%20Optional%20Data%20Collection#copilot-events) lists the Copilot feeds alongside every other workload, and the [database schema](Database%20Copilot%20Schema#copilot) documents the tables in full.
-
-### On this page
-
-* [Data source](#data-source) and [import schedule](#import-schedule)
-* [Backfilling older Copilot history](Copilot%20Backfill#backfilling-older-copilot-history-preview) (Preview) — importing interactions the live import could never reach
-* [What is tracked](#what-is-tracked) — chat, file and meeting interactions
-* [Accessed resources](#accessed-resources), [interaction contexts](#interaction-contexts) and [AI system plugins](#ai-system-plugins)
-* [Credit estimation](Copilot%20Agent%20Evidence#credit-estimation), [app hosts](Copilot%20Agent%20Evidence#app-hosts) and [agent type](Copilot%20Agent%20Evidence#agent-type-who-made-it-and-what-kind-it-is) — who made an agent, and what `is_custom_agent` means
-* [How a Copilot Studio agent's turns are counted](Copilot%20Agent%20Evidence#how-a-copilot-studio-agents-turns-are-counted) — one turn, one interaction, and maker testing
-* [Copilot usage reports](Copilot%20Reports%20and%20Prompt%20History#copilot-usage-reports) — Microsoft's own official figures, from Graph
-* [Copilot AI interaction history](Copilot%20Reports%20and%20Prompt%20History#copilot-ai-interaction-history-prompt-history) — prompt statistics, sentiment and keywords
-* [DLP impact on Copilot](Copilot%20DLP%20and%20Governance#dlp-impact-on-copilot), including the [Copilot governance signals](Copilot%20DLP%20and%20Governance#copilot-governance-signals) — jailbreak and XPIA rates, labelled content, models and plugins
-* [Database tables](Copilot%20Reports%20and%20Prompt%20History#database-tables) and [required permissions](#required-permissions)
+| [Copilot agent evidence](Copilot%20Agent%20Evidence) | Credit estimation, app hosts, what kind of agent each is and who made it, and how a Copilot Studio agent's turns are counted |
+| [Copilot reports and prompt history](Copilot%20Reports%20and%20Prompt%20History) | Microsoft's [Copilot usage reports](Copilot%20Reports%20and%20Prompt%20History#copilot-usage-reports), the optional [AI interaction history](Copilot%20Reports%20and%20Prompt%20History#copilot-ai-interaction-history-prompt-history) (prompt statistics, never the text) and the [database tables](Copilot%20Reports%20and%20Prompt%20History#database-tables) |
+| [Copilot DLP and governance](Copilot%20DLP%20and%20Governance) | [DLP impact on Copilot](Copilot%20DLP%20and%20Governance#dlp-impact-on-copilot) and the [governance signals](Copilot%20DLP%20and%20Governance#copilot-governance-signals): jailbreak and XPIA rates, labelled content, models and plugins |
+| [Copilot and optional data collection](Copilot%20and%20Optional%20Data%20Collection) | What each optional feed collects (usage reports, interaction history, prompt categories, DLP, agent costs, Power Platform and sent email), and how file and meeting details are retried when a lookup fails |
+| [Copilot audit backfill](Copilot%20Backfill) and [backfill recovery](Copilot%20Backfill%20Recovery) | Importing interactions older than the live import can reach (Preview), and recovering a backfill that stopped |
+| [Copilot historical evidence repair](Copilot%20Historical%20Evidence%20Repair) | An optional, bounded repair of the agent, credit and turn evidence that older builds stored |
+| [Database schema → Copilot](Database%20Copilot%20Schema#copilot) | Every Copilot table and column |
 
 ---
-
 ## Data Source
 
 Copilot events are collected from the **Office 365 Management Activity API** using the `Audit.General` content type. The workload identifier is `Copilot`.
@@ -131,7 +133,7 @@ For any interaction type, Copilot may reference documents and data sources to ge
 
 A Copilot interaction carries a *context* collection describing where the user was — a document, a Teams meeting, a channel, a chat. The engine resolves at most **one** file context and **one** meeting context into `copilot_event_files` / `copilot_event_meetings` for reporting.
 
-**Unreleased** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): released builds stored a Teams meeting in `online_meetings` again with every import batch that mentioned it, so one meeting could have many rows. The fixed importer looks a meeting up by its ID, and migration `202610221500003_UniqueOnlineMeetingIds` removes the copies already stored, keeping one row per meeting and moving its links onto it. See [Updating the solution → Migration 003](Upgrade%20to%20the%20Next%20Release#migration-003-duplicate-teams-meeting-rows-are-removed).
+Builds before Stable 1856 stored a Teams meeting in `online_meetings` again with every import batch that mentioned it, so one meeting could have many rows. From 1856 ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)) the importer looks a meeting up by its ID, and migration `202610221500003_UniqueOnlineMeetingIds` removes the copies already stored, keeping one row per meeting and moving its links onto it. See [Upgrade to Build 1856 → Migration 003](Upgrade%20to%20the%20Next%20Release#migration-003-duplicate-teams-meeting-rows-are-removed).
 
 Every context is additionally recorded verbatim in `copilot_event_contexts`, so nothing is lost when an interaction has several:
 
@@ -147,19 +149,26 @@ Where the audit payload reports them, the plugins and connectors that grounded a
 
 ## Required Permissions
 
-Copilot audit events are delivered through the Office 365 Management Activity API. The runtime application registration requires:
+All of these are **application** permissions on the runtime app registration. The installer grants none of them: an administrator adds each one and grants admin consent.
 
-- **Office 365 Management APIs** – `ActivityFeed.Read` (application permission).
-- **Microsoft Graph** – `OnlineMeetings.Read.All` and `Sites.Read.All` (application permissions) for resolving meeting and file metadata.
+| Permission | API | Needed for |
+|-|-|-|
+| `ActivityFeed.Read` | Office 365 Management APIs | **Required.** Copilot interactions, read from the audit log |
+| `User.Read.All` and `Organization.Read.All` | Microsoft Graph | **Required for Copilot Adoption.** People and their licences, and the licences you have bought (the user metadata import). See [minimum permissions for Copilot Adoption](Copilot%20Adoption%20permissions) |
+| `Sites.Read.All` | Microsoft Graph | Optional. The names and URLs of the files Copilot used |
+| `OnlineMeetings.Read.All` | Microsoft Graph | Optional. Meeting names and dates. Also needs a [Teams application access policy](#meeting-enrichment-also-needs-a-teams-application-access-policy) |
+| `Reports.Read.All` | Microsoft Graph | Optional. [Copilot usage reports](Copilot%20Reports%20and%20Prompt%20History#copilot-usage-reports) and the Microsoft 365 usage reports |
+| `AiEnterpriseInteraction.Read.All` | Microsoft Graph | Optional. [Copilot AI interaction history](Copilot%20Reports%20and%20Prompt%20History#copilot-ai-interaction-history-prompt-history) (prompt statistics) |
+| `AuditLogsQuery.Read.All` | Microsoft Graph | Optional. The [Copilot audit backfill](Copilot%20Backfill#backfilling-older-copilot-history-preview) (Preview). It can read your whole unified audit log, so consider removing it once you no longer need the backfill |
+| `ActivityFeed.ReadDlp` | Office 365 Management APIs | Optional. Only the tenant-wide DLP section; DLP impact on Copilot needs nothing extra |
 
-The Graph-based Copilot features need their own permissions on top:
+Admin consent for a Microsoft Graph application permission needs a Privileged Role Administrator or Global Administrator.
 
-- **`Reports.Read.All`** — for [Copilot usage reports](Copilot%20Reports%20and%20Prompt%20History#copilot-usage-reports).
-- **`AiEnterpriseInteraction.Read.All`** — for [Copilot AI interaction history](Copilot%20Reports%20and%20Prompt%20History#copilot-ai-interaction-history-prompt-history). **Not granted by the installer**; needs explicit admin consent.
-- **`AuditLogsQuery.Read.All`** — only for the optional [Copilot audit backfill](Copilot%20Backfill#backfilling-older-copilot-history-preview) (Preview). Microsoft Graph application permission. **Not granted by the installer**; needs explicit admin consent, which for a Microsoft Graph application permission means a Privileged Role Administrator. It can read your whole unified audit log, so consider removing it once you no longer need the backfill.
+<a id="three-prerequisites-all-required"></a>
+**Prompt statistics have three prerequisites, all required:** `AiEnterpriseInteraction.Read.All` with admin consent, the `M365_COPILOT_BUSINESS_CHAT` service plan on each person, and in practice a scope, because the import makes one Graph call per person. See [Three prerequisites, all required](Copilot%20Reports%20and%20Prompt%20History#three-prerequisites-all-required).
 
-Nothing extra is needed for [DLP impact on Copilot](Copilot%20DLP%20and%20Governance#dlp-impact-on-copilot) — it reads the Copilot audit records above. `ActivityFeed.ReadDlp` is only for the **optional** tenant-wide DLP section.
-
+<a id="the-optional-tenant-wide-half"></a>
+**DLP:** [DLP impact on Copilot](Copilot%20DLP%20and%20Governance#dlp-impact-on-copilot) reads the Copilot audit records and needs nothing extra. Only the optional tenant-wide section (Exchange, SharePoint, OneDrive and endpoint DLP activity) needs the `ImportDlp` import and `ActivityFeed.ReadDlp`. See [The optional tenant-wide half](Copilot%20DLP%20and%20Governance#the-optional-tenant-wide-half).
 ### Meeting enrichment also needs a Teams application access policy
 
 `OnlineMeetings.Read.All` on its own is **not enough** to read meeting details. Microsoft Graph additionally requires the tenant to grant the runtime application an **application access policy** for the users whose meetings should be readable. Without it, every meeting lookup is refused with:
