@@ -22,6 +22,7 @@ Screenshots elsewhere in these guides use synthetic data. They illustrate contro
 | What does Copilot cost, and what does the evidence of use support? | `/insights/copilot-investment` (since Stable 1857) | [Copilot investment](Copilot%20Investment); modelled money from [saved assumptions](Copilot%20Investment%20Assumptions), never an invoice or a measured saving |
 | Who consumed Copilot credits, from which source? | `/insights/copilot-spend` (since Stable 1857) | [Copilot spend](Copilot%20Spend); billed Copilot Studio credits and preview consumed-credit readings, kept apart, with no prices or assumptions |
 | Which licence holders have observed activity? | `/insights/licence-activity` | [Licence Activity](Licence%20Activity); its dates select activity, not historical seat membership |
+| How has weekly activity changed, and in which departments? | `/insights/activity-analysis` | [Activity analysis](Activity%20Analysis); weeks compiled by the profiling runbooks, not a live query |
 | What was billed? | `/insights/agent-costs` | [Agent Costs](Agent%20Costs); delegated consumption and optional resource-scoped Azure costs |
 | Which policies/signals accompanied Copilot use? | `/insights/dlp` | [Copilot DLP and Governance](Copilot%20DLP%20and%20Governance); embedded and tenant-wide feeds stay separate |
 
@@ -55,13 +56,13 @@ If the audit report is populated but web activity is empty, diagnose the tracker
 
 ## Analyse weekly activity
 
-Open **Activity analysis** (`/insights/activity-analysis`) for the compiled week-by-week view.
+Open **Activity analysis** (`/insights/activity-analysis`) for the compiled week-by-week view. The full guide, including definitions and who sees what, is [Activity analysis](Activity%20Analysis).
 
-1. Wait for the availability check. Available metrics come from the installed reporting/profiling data, not a fresh query to Microsoft services.
-2. Select the metrics and reporting weeks, then apply the intended organisational filters. Read the printed period/metric/filter summary.
+1. Wait for the availability check. Available metrics come from the compiled profiling data, not a fresh query to Microsoft services.
+2. Choose the period and metrics. Filters - people, licences and activity ranges - need **See PII**; without it, the page covers everyone with recorded activity in the period. A printout records the period, metrics and filters with the figures.
 3. If no metrics or weeks are available, an administrator should inspect **Administration → Profiling** and the [runbook schedules](Runbook%20Schedules). A report reader should request that check rather than rebuilding data.
 4. A repaired audit record or updated SQL procedure does not rewrite already compiled weeks. Use [Rebuilding Profiling Data](Rebuilding%20Profiling%20Data) only as an approved maintenance operation, then refresh the report.
-5. Match periods, definitions, filters and retention before comparing exports. Physical audit rows, counted Copilot turns and compiled weekly measures need not be numerically identical.
+5. Match periods, definitions, filters and retention before comparing its figures with other reports. Physical audit rows, counted Copilot turns and compiled weekly measures need not be numerically identical.
 
 ## Permission and interpretation checks
 

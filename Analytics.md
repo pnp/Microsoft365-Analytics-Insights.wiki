@@ -13,6 +13,8 @@ Using the Microsoft 365 Advanced Analytics database, this feature aims to allow 
 
 A new set of tables is created in the database that aggregate the data from the activity tables of the Microsoft 365 Advanced Analytics engine. These tables are then used in a Power BI report that allows to analyze the users' activity.
 
+The web portal reads the same tables: **Insights > Activity analysis** is the portal's version of this report's **Analytics** page (its *Activity Analysis* and *Filter Settings* views), so you can explore the weekly activity without Power BI. It still needs the runbooks below to compile the weeks. See [Activity analysis](Activity%20Analysis).
+
 Authorised report consumers can analyse weekly activity without being tenant administrators. **Per-user aggregation is still personal data**: restrict SQL/Power BI workspace access and configure any required report security. Portal app roles do not protect a separately published Power BI report or direct database access.
 
 ## Dependent Azure resources
