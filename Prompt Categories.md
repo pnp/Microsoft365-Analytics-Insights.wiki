@@ -25,7 +25,7 @@ The installer groups **Cognitive Services** and **Azure OpenAI** in its **Azure 
 
 ### Optional installer-managed service
 
-The installer option is **off by default**. Select **Enable prompt categorisation service**, supply a unique resource name, and review the deployment settings. The default deployment is `prompt-categories`, using `gpt-4o-mini`, the Azure default model version, regional `Standard` deployment SKU and capacity 1. Capacity units and throughput depend on the model; this is not a provisioned-throughput/PTU deployment. Regional availability, model availability, subscription access and quota can prevent deployment; the installer surfaces the Azure failure rather than substituting a different model or data boundary.
+The installer option is **off by default**. Select **Enable prompt categorisation service**, supply a unique resource name, and review the deployment settings. **Browse available models...** picks a model that Azure offers in your region; see [Choose the model and where prompts are processed](#choose-the-model-and-where-prompts-are-processed). The default deployment is `prompt-categories`, using `gpt-4o-mini`, the Azure default model version, regional `Standard` deployment SKU and capacity 1. Capacity units and throughput depend on the model; this is not a provisioned-throughput/PTU deployment. Regional availability, model availability, subscription access and quota can prevent deployment; the installer surfaces the Azure failure rather than substituting a different model or data boundary.
 
 Provisioning creates or updates the configured account/deployment, grants the existing runtime service principal **Cognitive Services OpenAI User**, and sets `FoundryPromptCategorisationEndpoint` and `FoundryPromptCategorisationDeployment` on the web app (which also hosts the importer WebJob). It clears `FoundryPromptCategorisationKey` so authentication uses the runtime Entra credential. These settings identify this task-specific deployment, leaving future deployments for other tasks separate. Existing accounts with the configured name must be OpenAI accounts.
 
@@ -34,6 +34,26 @@ Disabling this installer option and applying an upgrade clears the three install
 **Provisioning is not consent to send prompts.** The portal opt-in remains off on first use. Review governance, the taxonomy, sampling and costs, then enable it separately in Administration. Disabling/removing backend settings stops future model calls but does not rewrite a previously saved opt-in.
 
 For an installer-managed deployment, no manual Foundry endpoint, key or web-app configuration is needed. Select **Azure AI → Enable prompt categorisation service**, enable **Targets → Copilot AI interaction history**, and after installation enable and save **Administration → Prompt categories → Enable Foundry prompt categorisation**. The Targets checkbox **Copilot interactions** is a separate audit-log import; it does not provide prompt text and is not enough for categorisation. The interaction-history import's Graph permission and other prerequisites still apply.
+
+### Choose the model and where prompts are processed
+
+On **Azure AI**, **Browse available models...** lists the models that Azure offers in your subscription and region and that work with the categoriser. Fill in the installer identity, subscription and Azure region on the other pages first: the browser uses them to read Azure's model catalogue for that region. It creates nothing and sends no prompts, but the installer identity needs permission to read the catalogue at subscription scope, even if its other rights are limited to a resource group. If the lookup fails, or takes more than 90 seconds, the browser says so and offers **Error details**; you can still type the settings in by hand.
+
+- The list opens on the deployment type already configured (Regional Standard unless you've changed it), with **Small models for categorisation** ticked. A small model is enough to classify prompts. Where Azure lists them for the region, the small models are GPT-4.1 nano, GPT-4.1 mini and GPT-4o mini; untick the box to add the compatible larger models, GPT-4.1 and GPT-4o. Mini and nano are a size guide, not a price quote, so check [Azure OpenAI pricing](https://azure.microsoft.com/pricing/details/cognitive-services/openai-service/) and your subscription quota for the model you choose.
+- Only model versions known to work with the categoriser's request (Chat Completions with a strict JSON schema) are listed. Reasoning models, deprecated models and versions whose compatibility isn't known are left out, so the list is deliberately not every model Azure offers.
+- **Use selected model** fills in the model name, version and deployment type together, with a capacity that Azure accepts for that model. **Cancel** changes nothing. Capacity is a model-specific throughput (rate-limit) allowance, not provisioned throughput (PTUs) or a fixed monthly charge: you pay per token. The browser shows the capacity values Azure allows, when Azure reports them.
+
+**The deployment type decides where prompts are processed**, so choose it deliberately:
+
+| Deployment type | Saved value | Where prompts and responses may be processed |
+| --- | --- | --- |
+| Regional Standard (default) | `Standard` | In the resource's Azure geography. This can span regions within that geography. |
+| Data Zone Standard | `DataZoneStandard` | Anywhere in the resource's Microsoft-defined data zone, not just its region. |
+| Global Standard | `GlobalStandard` | In any Azure region worldwide. |
+
+Stored data stays in the resource's Azure geography whichever type you choose. If Azure lists no compatible model for the selected type, the browser says so and leaves the type alone: it never switches you to Data Zone or Global Standard. Check your data-residency requirements before choosing either, and see [Microsoft's deployment-type guidance](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/deployment-types).
+
+**Deployment checks the choice again.** Before it creates or changes the Azure OpenAI account, the installer re-reads Azure's catalogue and checks that the configured model, version, deployment type and capacity are offered. It checks the existing account's actual region if the account already exists, otherwise the configured region. Settings typed in by hand get the same check. If the combination isn't offered, the deployment stops with `Azure does not list this model/version/deployment type in the account's region. Use Browse available models on Azure AI; do not change processing geography without approval.`, or with a message that the capacity isn't supported. Being listed isn't a guarantee: Azure can still refuse the deployment because of quota, current capacity or policy.
 
 ## Prerequisites and configuration
 
@@ -56,7 +76,7 @@ For an installer-managed deployment, no manual Foundry endpoint, key or web-app 
 
    **Since Stable 1856** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): a save or **Reset** applies only to the settings the page loaded. If another administrator saved or reset them in the meantime, nothing is saved, the page shows *The prompt categorisation settings were changed after this page loaded them, so nothing was saved. Reload to see the current settings, then make your changes again.*, and **Reload** shows the settings now in force. Builds before 1856 let a page left open overwrite a later change, which could switch categorisation, and with it the sending of prompts to the model, back on, or undo a spending cap.
 
-The optional service adds persisted installer settings for enablement, resource name, deployment name, model name/version and capacity. Stable build 1852 uses installer schema **3.3.0**: **3.0.0 → 3.1.0** added the Agent 365 toggle; **3.1.0 → 3.2.0** added Foundry fields. Older files still load with both new services off, and re-saving with the 1852 installer stamps 3.3.0. The hosting requirement remains **Windows / .NET Framework 4.8**, not .NET 10.
+The optional service adds persisted installer settings for enablement, resource name, deployment name, model name and version, deployment type and capacity. Schema **3.2.0** added the Foundry fields and **3.3.0** (Stable build 1852) added the deployment type; files saved without one keep regional `Standard`. Older files load with the service off. Current installers (Stable 1856 and later) save schema **3.5.0**; see [Installer Configuration Workspace](Installer%20Configuration%20Workspace#install). The hosting requirement remains **Windows / .NET Framework 4.8**, not .NET 10.
 
 | Saved installer property | Default |
 |---|---|
@@ -65,6 +85,7 @@ The optional service adds persisted installer settings for enablement, resource 
 | `FoundryPromptDeploymentName` | `prompt-categories` |
 | `FoundryPromptModelName` | `gpt-4o-mini` |
 | `FoundryPromptModelVersion` | empty — Azure default |
+| `FoundryPromptDeploymentType` | `Standard` (Regional Standard); also `DataZoneStandard` or `GlobalStandard` |
 | `FoundryPromptCapacity` | `1` |
 
 ## Categories and versioning

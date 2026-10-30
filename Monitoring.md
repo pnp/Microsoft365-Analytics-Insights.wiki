@@ -218,6 +218,72 @@ Navigate to `C:\home\data\jobs\continuous` + name of web-job, to see the file-sy
 
 You can edit the file directly to see the contents or download to your local computer.
 
+> Kudu writes only a limited number of console lines from each run of a web-job to this file. When it reaches the limit it writes `Reached maximum allowed output lines for this run, to see all of the job's logs you can enable App Service Logs option in the Portal.` and drops the rest of that run's output. Use the file for what happened while the process was starting, or when Application Insights can't be reached; Application Insights has the complete log.
+
+## Reading an Importer Log Export
+
+Since Stable 1856 the importer web-jobs describe themselves in their logs. A log export from any environment shows which build and which process start wrote each line, what the importer was doing, and what failed. For the key log lines and a ready-made query for each import area, see the [importer log triage guide](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/.github/skills/importer-log-triage/SKILL.md) in the repository (written for GitHub Copilot, but readable on its own).
+
+**Every item** (`traces`, `exceptions` and `customEvents`) carries these `customDimensions`:
+
+| Dimension | Meaning |
+| --- | --- |
+| `BuildLabel` | The importer build that sent the item. |
+| `JobName` | `Office365ActivityImporter` or `AppInsightsImporter`. |
+| `RunId` | Different for every process start, and the same for everything that process sends. A restart is a new `RunId`. |
+| `ProcessStartedUtc` | When that process started. |
+
+**Heartbeat.** Each web-job sends an `ImporterHeartbeat` event every minute. As well as the dimensions above, it carries `CurrentStage` and `StageStartedUtc`, and `BackgroundStage` and `BackgroundStageStartedUtc` while the deferred background pass is running. No `CurrentStage` normally means the importer is idle between cycles. Stages nest, so `GraphMainPass/Teams import` means the Teams section of the main Graph pass, and a `BackgroundStage` of `GraphDeferredPass/Usage reports` means the usage reports are being imported in the background.
+
+```kql
+customEvents
+| where name == "ImporterHeartbeat"
+| where timestamp > ago(30m)
+| project timestamp, JobName=tostring(customDimensions.JobName), RunId=tostring(customDimensions.RunId),
+          Stage=tostring(customDimensions.CurrentStage), StageStartedUtc=todatetime(customDimensions.StageStartedUtc),
+          BackgroundStage=tostring(customDimensions.BackgroundStage)
+| order by timestamp desc
+```
+
+A stage whose `StageStartedUtc` stays the same across many heartbeats is where a slow or stuck cycle is spending its time.
+
+**Stage start and finish.** Each step of a cycle is a stage. In the Office 365 importer these include `CallQueueWebhook`, `GraphMainPass` (with each Graph section inside it), `ActivityImport` (the audit log), `AgentCosts`, `CopilotCosts` and `Stats`, with `GraphDeferredPass` running in the background; the App Insights importer has `AppInsightsImport`. Each stage writes an `ImportStage start: Stage=...; Slot=...` trace when it begins and an `ImportStage` custom event when it ends, **including when it fails**. The `FinishedSectionImport` event above is only sent on success. The `ImportStage` event has:
+
+- `Stage`, and `Slot` (`Cycle` for the main import, `Background` for the deferred pass).
+- `Outcome`: `Succeeded`, `Failed` or `Skipped`.
+- `Reason`, when there's no exception to explain the outcome. For example, `throttled` for a section that had nothing to do because its own throttle says it isn't due yet, `DidNotComplete` for a section that reported it didn't finish, or `NoOutcomeRecorded` for a stage that ended without recording one.
+- For a failure, `ExceptionType`, `RootExceptionType` (the innermost exception), `SqlErrorNumber` and `HttpStatus`, when they apply. These never contain message text.
+- The duration in the `DurationMs` measurement.
+
+A failed stage also writes an `ImportStage finish: Stage=...; Outcome=Failed` error trace with the exception chain. A Graph section that isn't due on its schedule, or is backing off after failed attempts, sends no stage event: it writes a `Skipping <section>: ...` trace saying when it will next run.
+
+```kql
+customEvents
+| where name == "ImportStage" and timestamp > ago(24h)
+| project timestamp, JobName=tostring(customDimensions.JobName), Stage=tostring(customDimensions.Stage),
+          Outcome=tostring(customDimensions.Outcome), Reason=tostring(customDimensions.Reason),
+          ExceptionType=tostring(customDimensions.ExceptionType), SqlErrorNumber=tostring(customDimensions.SqlErrorNumber),
+          HttpStatus=tostring(customDimensions.HttpStatus), DurationMs=todouble(customMeasurements.DurationMs)
+| where Outcome == "Failed"
+| order by timestamp desc
+```
+
+**Startup and shutdown messages** to search the `traces` for:
+
+| Message starts with | Meaning |
+| --- | --- |
+| `STARTUP-SQL-CHECK Failed` (Critical) | The web-job can't reach or log in to the SQL database, or the database hasn't been upgraded. It doesn't crash: it keeps running and tries again after 15 seconds, then 30 seconds, 1 minute, 2 minutes, and then every 5 minutes. The matching `SQL startup probe failed` error line, and its exception, carry the SQL error number. |
+| `STARTUP-SQL-CHECK Recovered` | The database answered after one or more failed attempts, and the import is starting. |
+| `STARTUP-SQL-CHECK Abandoned` (Warning) | App Service asked the web-job to stop while it was still waiting for SQL. |
+| `FATAL <job name>` (Critical) | An unhandled error is ending the process. The exception is in `exceptions`, the process exits with code 1, and App Service then restarts the web-job. |
+| `Shutdown requested by host` (Warning) | App Service asked the web-job to stop, for example for a restart, a deployment or a scale-in. The web-job starts no new work and sends its buffered telemetry. Each web-job's `settings.job` gives it 30 seconds (`stopping_wait_time`) before the process is ended. |
+
+**Console output**, which is what the Kudu file log and the App Service application logs contain, is one line per message: `2026-01-02T03:04:05.678Z [WRN] [op 1a2b3c4d] message`. The level is `DBG`, `INF`, `WRN`, `ERR`, `CRT`, or `EVT` for a custom event, and `op` is the first 8 characters of the operation ID of the cycle (or background run) that wrote the line; lines written outside a cycle have no `op`. Error and Critical lines go to **standard error**, so App Service marks them as errors, and when they have an exception they include its chain (with any SQL error number) and the stack trace.
+
+### Running the importer by hand
+
+When you run the Office 365 importer from the Kudu console, it reads its **whole** command line before it starts. Anything it doesn't recognise, such as a mistyped `--repair-dlp-history`, is refused with exit code `2` and the usage text, rather than starting a second import alongside the web-job. Outside a web-job, the continuous import also needs `--console-import`, so it can't be started by accident.
+
 ## Recommended: Setup Health Alerts
 
 Once everything is running, we highly recommend creating alerts for the system to monitor health & be able to respond to problems, should they happen.

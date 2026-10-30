@@ -58,6 +58,8 @@ A successful section emits `FinishedSectionImport`; a full job lap emits `Finish
 
 **User Teams apps refresh is retired**, not a missing healthy-job requirement. Optional Copilot/billing/catalog flows also have their own outcome/status records; inspect those rather than assuming a generic section completion proves their data is complete.
 
+A section that fails sends no `FinishedSectionImport`, so its absence doesn't say why. From Stable 1856 each step of a cycle (the audit-log import, the Graph import and each of its sections, the cost imports and so on, and the App Insights web-traffic import) also sends an `ImportStage` event when it ends, including when it fails, with the outcome and the kind of failure. The heartbeat shows which step is running now. See [Reading an importer log export](Monitoring#reading-an-importer-log-export).
+
 Check events in Application Insights:
 
 ```kql
