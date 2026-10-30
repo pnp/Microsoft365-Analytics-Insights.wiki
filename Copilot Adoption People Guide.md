@@ -27,7 +27,7 @@ It counts the Copilot actions that seat holders took in the period, from the Cop
 
 The Outlook and document credits are Microsoft's own Copilot assisted-hours credits. Microsoft credits a meeting summary by the meeting's length, which the import doesn't reliably carry, so meetings get a fixed 30 minutes instead. Agent and Cowork activity is left out altogether; Cowork has its own estimate.
 
-> **Unreleased.** Tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768). Released builds could store one Teams meeting several times, and a person whose Copilot use in one meeting was linked to different copies got a meeting credit for each copy. The upgrade merges the copies, so the **Teams meetings** figure, and the hours it adds, can go down afterwards. That's a correction, not lost data. See [Updating the solution → Migration 003](Upgrade%20to%20the%20Next%20Release#migration-003-duplicate-teams-meeting-rows-are-removed).
+> **Since Stable 1856** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)). Builds before 1856 could store one Teams meeting several times, and a person whose Copilot use in one meeting was linked to different copies got a meeting credit for each copy. The upgrade to 1856 merges the copies, so the **Teams meetings** figure, and the hours it adds, can go down afterwards. That's a correction, not lost data. See [Upgrade to Stable 1856 → Migration 003](Upgrade%20to%20the%20Next%20Release#migration-003-duplicate-teams-meeting-rows-are-removed).
 
 **What you see:**
 

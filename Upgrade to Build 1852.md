@@ -1,6 +1,6 @@
 [Updating the solution](Updating%20the%20solution) → **Upgrade to Build 1852**
 
-> **Historical prerequisite guide.** Current Latest is **1854**. Keep the exact migration order below for databases older than 1852, then follow the [1854 upgrade checklist](Updating%20the%20solution#1854-upgrade-checklist). 1852 → 1854 adds no EF migrations and saves installer schema 3.4.0. Do not downgrade to 1852 merely because this prerequisite page names its assets.
+> **Historical prerequisite guide.** Current Latest is **1856**. Keep the exact migration order below for databases older than 1852, then follow [Updating the solution → Stable build 1856](Updating%20the%20solution#stable-build-1856). 1852 → 1854 added no EF migrations; 1856 adds four after `202610080900001_AddPromptCategories` and saves installer schema 3.5.0. Do not downgrade to 1852 merely because this prerequisite page names its assets.
 
 ## Stable build 1852 (upgrading from 1850)
 

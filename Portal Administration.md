@@ -5,7 +5,7 @@
 #### Teams permissions
 Authorise (or de-authorise) individual teams for deep Teams analytics. The page lists your Teams through Microsoft Graph as you; when it has no Graph access for you yet, it offers **Connect to Microsoft Teams**, which asks Entra ID for the optional delegated permissions `Team.ReadBasic.All` and `ChannelMessage.Read.All`. Authorising a team stores your delegated refresh token for it in the `TeamsAuth` partition of the solution's `AnalyticsState` Azure table, for the importer to use. Teams that are not authorised here are not deeply analysed. See [Portal permissions → Teams deep analytics](Portal%20Permission%20Verification#teams-deep-analytics-delegated-graph-permissions).
 
-**Unreleased** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): if Microsoft Entra ID can't be reached to refresh your connection, the page says *Couldn't reach Microsoft Entra ID to refresh your Teams connection. Try again in a few minutes.* and offers **Try again** rather than **Connect to Microsoft Teams**, which would fail the same way. The importer also deletes a Team's stored authorisation far less often; see [Troubleshooting → when a Team's authorisation is kept or removed](Troubleshooting#teams-deep-analytics-when-a-teams-authorisation-is-kept-or-removed).
+**Since Stable 1856** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): if Microsoft Entra ID can't be reached to refresh your connection, the page says *Couldn't reach Microsoft Entra ID to refresh your Teams connection. Try again in a few minutes.* and offers **Try again** rather than **Connect to Microsoft Teams**, which would fail the same way. The importer also deletes a Team's stored authorisation far less often; see [Troubleshooting → when a Team's authorisation is kept or removed](Troubleshooting#teams-deep-analytics-when-a-teams-authorisation-is-kept-or-removed).
 
 #### Leadership group
 **Available in 1852; off by default.** Name the Entra group whose direct members the Analyst view compares with the tenant. Saving or requesting a read queues a **durable importer request**; the admin HTTP request does not query Graph membership or SQL. **Check status** reads the cached outcome. The importer refreshes after 6 hours on success or 1 hour after failure, with a 10,000-member cap. Storage/Table access is required. See [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison).
@@ -18,7 +18,7 @@ Authorise (or de-authorise) individual teams for deep Teams analytics. The page 
 
 **Available in 1852; off by default.** Review processing governance, choose an administrator taxonomy and per-cycle cap, then explicitly save durable opt-in. Provisioning an OpenAI service alone does not enable it. Saved versions remain immutable; the model does not infer Directing/Supervising metadata. Review run counters and failures, and pause the importer for immediate halt. See [Prompt categories](Prompt%20Categories).
 
-**Unreleased** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): **Save** and **Reset** apply only to the settings the page loaded. If another administrator saved or reset them in the meantime, nothing is saved, and the page says *The prompt categorisation settings were changed after this page loaded them, so nothing was saved. Reload to see the current settings, then make your changes again.* with a **Reload** button. Released builds let the later save silently overwrite the earlier one, which could switch categorisation back on or undo a spending cap.
+**Since Stable 1856** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): **Save** and **Reset** apply only to the settings the page loaded. If another administrator saved or reset them in the meantime, nothing is saved, and the page says *The prompt categorisation settings were changed after this page loaded them, so nothing was saved. Reload to see the current settings, then make your changes again.* with a **Reload** button. Builds before 1856 let the later save silently overwrite the earlier one, which could switch categorisation back on or undo a spending cap.
 
 #### Agent 365 catalogue
 
@@ -47,10 +47,10 @@ After its first full read, the user import saves a checkpoint, a Microsoft Graph
 
 It is safe to clear the checkpoint while a user import is running: that run does not save its checkpoint over yours, so the full read still happens on the next cycle.
 
-**Unreleased** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)):
+**Since Stable 1856** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)):
 
 - The full read that follows **Clear checkpoint** also marks as disabled every user whose Entra account no longer exists, after checking the read against Microsoft Graph's own count of the directory's users. The first one after upgrading catches up every leaver since the database began storing Entra object IDs, so expect a one-off drop in enabled users. See [Troubleshooting → Leavers still show as enabled](User%20Import%20Troubleshooting#leavers-still-show-as-enabled-or-the-number-of-enabled-users-drops-after-upgrading).
-- When [user organisation](#user-organisations) types are in use, the checkpoint's row key depends on them. If the database can't be read to find them (a timeout, say), the page now reports an error (*Couldn't clear the user import checkpoint (503).*) and clears nothing. Released builds cleared the row they could work out and reported success, while the checkpoint the importer actually uses survived.
+- When [user organisation](#user-organisations) types are in use, the checkpoint's row key depends on them. If the database can't be read to find them (a timeout, say), the page now reports an error (*Couldn't clear the user import checkpoint (503).*) and clears nothing. Builds before 1856 cleared the row they could work out and reported success, while the checkpoint the importer actually uses survived.
 
 Without Azure Storage (no `Storage` connection string) there is nothing to clear: the checkpoint is never saved, and every run already reads every user.
 
@@ -73,7 +73,7 @@ Connection strings are never shown — only the resolved host names.
 
 ##### Copilot credit history (preview)
 
-**Unreleased** ([PR #784](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/784)): connection management uses the existing **Portal.Administration** role, with no separate cost-connection operator role. The panel explains the four Microsoft Graph delegated read permissions and admin consent, the reader's active tenant-wide Global Reader role, the separate application permission for directory inventory, Table access and the callback registration.
+**Since Stable 1856** ([PR #784](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/784)): connection management uses the existing **Portal.Administration** role, with no separate cost-connection operator role. The panel explains the four Microsoft Graph delegated read permissions and admin consent, the reader's active tenant-wide Global Reader role, the separate application permission for directory inventory, Table access and the callback registration.
 
 Select **Check connection**, then **Connect reader** or **Reconnect same reader**. A read-only probe and scheduled-collection status report coverage separately. These readings are credit quantities, not invoices or daily monetary spend; the connection does not modify policies or grant source permissions. See [Copilot credit connection](Experimental-Copilot-Credit-Connection) for setup and retention.
 

@@ -17,7 +17,7 @@ These are what each table is used for & the data each one contains. No other sto
 
 Runtime configuration/checkpoints and delegated credentials are separate from these reporting facts: they live in **`AnalyticsState` Azure Table storage**, not Redis. See [Configuration reference](Runtime%20State%20Reference#runtime-state-in-azure-table-storage). Portal app roles do not restrict direct SQL/Storage access.
 
-> **Current stable: 1854.** Catalog, turn-pairing and prompt-taxonomy objects require the [1852 additive migration chain](Upgrade%20to%20Build%201852#exact-migration-and-manual-script-order). It has no existing-table index build, backfill or rewrite. **1852 → 1854 adds no EF migrations**; standalone optional repair SQL must not be recorded as a migration.
+> **Current stable: 1856.** Catalog, turn-pairing and prompt-taxonomy objects require the [1852 additive migration chain](Upgrade%20to%20Build%201852#exact-migration-and-manual-script-order). It has no existing-table index build, backfill or rewrite. 1852 → 1854 added no EF migrations. **1854 → 1856 adds four**: `202610221500001_CopilotAgentNameAndFlagRecency` (three NULLable `copilot_agents` columns), `202610221500002_EventFileExtensionUnicode` (`event_file_ext.extension_name` becomes `nvarchar`), `202610221500003_UniqueOnlineMeetingIds` (removes duplicate `online_meetings` rows and makes `meeting_id` unique) and `202610230900001_AddCopilotCostPreview` (empty `copilot_cost_*` tables for the Copilot credit history preview); see [Upgrade to Stable 1856](Upgrade%20to%20the%20Next%20Release). Standalone optional repair SQL must not be recorded as a migration.
 
 >**Important**: please only use the direct tables in the database schema, and not any of the views as some of the reports do.
 

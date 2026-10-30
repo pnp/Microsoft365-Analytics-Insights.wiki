@@ -77,7 +77,7 @@ It is shown in its own section, and is deliberately **never** combined with the 
 
 ### Correcting historical DLP records counted as file or mail activity
 
-**Unreleased follow-up ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)); operator-only and opt-in.** Earlier imports could save a `DLP.All` detection under the workload where it happened, creating SharePoint or Exchange activity metadata and inflating file/mail activity. Correct routing fixes new imports; it does not rewrite retained history.
+**Since Stable 1856 ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)); operator-only and opt-in.** Earlier imports could save a `DLP.All` detection under the workload where it happened, creating SharePoint or Exchange activity metadata and inflating file/mail activity. Correct routing fixes new imports; it does not rewrite retained history.
 
 The repair recognises only an exact documented DLP operation (`DlpRuleMatch`, `DlpRuleUndo`, `DlpInfo`) or an event with retained `dlp_rule_matches` evidence. It does not assume that an operation starting with `Dlp` is a policy event, or that `audit_events.event_data` retains the original `RecordType`. Unrecognised events without positive evidence are left untouched.
 

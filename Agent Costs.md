@@ -8,7 +8,7 @@ This entrypoint links to focused guides; detailed procedures, limitations and re
 
 ---
 
-> **Unreleased, separate preview:** [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection) describes the default-off Graph beta connection and daily-history collector tracked in [#769](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/769). It does not add these figures to the Agent costs report or change either importer below.
+> **Separate preview, since Stable 1856:** [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection) describes the default-off Graph beta connection and daily-history collector added by [PR #770](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/770) for [#769](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/769). It does not add these figures to the Agent costs report or change either importer below.
 
 Reports what Microsoft charges you for **Copilot Studio agents**, and what agent workloads cost in **Azure**. Both imports are optional and off by default.
 
@@ -27,11 +27,11 @@ For guided setup, including manual application settings, finding the correct ent
 
 ## Copilot credit history (preview)
 
-**Unreleased, off by default.** The installer's separate preview switch enables delegated Graph beta collection of per-user/service credits, documented by Microsoft as month-to-date in UTC under the selected service context. It is not the billed Copilot Studio credit feed or an Azure currency charge. Its API and behaviour may change in future builds, and Microsoft does not support the beta API for production applications.
+**Preview since Stable 1856, off by default.** The installer's separate preview switch enables delegated Graph beta collection of per-user/service credits, documented by Microsoft as month-to-date in UTC under the selected service context. It is not the billed Copilot Studio credit feed or an Azure currency charge. Its API and behaviour may change in future builds, and Microsoft does not support the beta API for production applications.
 
 **Daily readings are not daily spend.** The collector saves balance observations; it must not add them across days. Microsoft documents a current-UTC-month measure, but the payload does not explicitly identify an individual reading's accounting month, and this project's live reset timing remains unverified. A token outage cannot be backfilled as dated Graph balance history; Studio's separate dated ledger can be re-read within its configured window and upstream retention. See [what the figures mean, monthly resets and recovery](Experimental%20Copilot%20Credit%20Connection#what-the-figures-mean).
 
-Enabling the switch requires Azure Table storage, a manual operator app-role assignment, explicit delegated consent and a connected reader. It does not grant permissions or connect an account automatically. See [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection) for setup, the separate SQL history migration, collection status, retention and known unproven live-readiness boundaries.
+Enabling the switch requires Azure Table storage, an administrator holding the existing **Portal.Administration** app role ([PR #784](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/784)), explicit delegated consent and a connected reader. It does not grant permissions or connect an account automatically. See [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection) for setup, the separate SQL history migration, collection status, retention and known unproven live-readiness boundaries.
 
 ---
 

@@ -14,7 +14,7 @@ Use **Microsoft 365 Advanced Analytics** to investigate the questions raised by 
 
 This page connects those questions to the portal's actual measurements and explains how the solution produces them. It is an operator guide, **not a tenant edition of Microsoft's report, a readiness index, or a productivity score**. You do not need to read the source code to use it.
 
-> **Release status: 1854 is published Latest.** It retains the 1850/1852 capabilities below and adds [33 governed settings](Copilot%20Adoption%20Settings), [per-person licence diagnostics](User%20Licence%20Diagnostics) and importer/agent/backfill fixes. Customer ZIPs remain .NET Framework 4.8; no new EF migrations from 1852, installer JSON **3.3 → 3.4.0**. Follow [Updating the solution](Updating%20the%20solution); publishing a guide does not install features.
+> **Release status: written for Stable 1854; [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856) is now the published Latest.** 1854 retained the 1850/1852 capabilities below and added [33 governed settings](Copilot%20Adoption%20Settings), [per-person licence diagnostics](User%20Licence%20Diagnostics) and importer/agent/backfill fixes, with no new EF migrations from 1852 and installer JSON **3.3 → 3.4.0**. 1856 adds four EF migrations and installer JSON **3.5.0**. Customer ZIPs remain .NET Framework 4.8. Follow [Updating the solution](Updating%20the%20solution); publishing a guide does not install features.
 
 | Available in 1850 | Added in Stable 1852 |
 |---|---|

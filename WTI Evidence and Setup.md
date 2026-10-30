@@ -34,7 +34,7 @@ See [Portal Permissions](Portal%20Permissions) and [Report Filter](Report%20Filt
 <a id="upgrade-before-enabling-upcoming-feeds"></a>
 ### Upgrade before enabling 1852 feeds
 
-The current **1854** customer release remains **Windows / .NET Framework 4.8**, with saved installer configuration **3.4.0** (1852 wrote 3.3.0). It adds no EF migration from 1852 and does not introduce Redis. The chain below is for installations that have not yet applied the **1852** schema, not a new 1854 requirement.
+The current **1856** customer release remains **Windows / .NET Framework 4.8**, with saved installer configuration **3.5.0** (1854 wrote 3.4.0 and 1852 wrote 3.3.0). Neither 1854 nor 1856 introduces Redis. 1854 added no EF migration from 1852; 1856 adds four of its own ([upgrade guide](Upgrade%20to%20the%20Next%20Release)). The chain below is for installations that have not yet applied the **1852** schema, not a new 1854 or 1856 requirement.
 
 After `202610021200001_LicenceHistory`, apply these **three purely additive migrations in order**:
 

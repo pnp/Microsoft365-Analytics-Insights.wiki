@@ -54,6 +54,6 @@ Enable these separately, only after their prerequisites are ready:
 
 - [Copilot usage reports and prompt history](Copilot#required-permissions) have separate Graph permissions and opt-in flags.
 - [Agent costs setup](Agent%20Costs%20Setup) covers billing access and Azure Cost Management scopes.
-- The current **1854 .NET Framework release** includes optional [Agent 365 catalog](Agent%20365%20Package%20Catalog) and [prompt categories](Prompt%20Categories), introduced in 1852. Both default off; model provisioning is not prompt-processing permission. See the [1854 upgrade checklist](Updating%20the%20solution#1854-upgrade-checklist) for saved schema 3.4.0 and no new EF migrations from 1852.
+- The current **1856 .NET Framework release** includes optional [Agent 365 catalog](Agent%20365%20Package%20Catalog) and [prompt categories](Prompt%20Categories), introduced in 1852, and the [Copilot credit history preview](Experimental%20Copilot%20Credit%20Connection), introduced in 1856. All three default off; model provisioning is not prompt-processing permission. See [Stable build 1856](Updating%20the%20solution#stable-build-1856) for saved schema 3.5.0 and its four EF migrations.
 
 Use [Updating the solution](Updating%20the%20solution) for the exact migration chain and saved-configuration changes. This manual inventory is not an instruction to enable every import.

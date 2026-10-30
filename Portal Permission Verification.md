@@ -66,7 +66,7 @@ Choose **Delegated permissions**, not **Application permissions**. Both names ex
 
 The connection is held in the portal session. When the session ends, or the token stops working, the page offers **Connect to Microsoft Teams** again; Teams that are already authorised keep their own stored token. Teams deep analytics also needs the `Storage` connection string, which the installer sets. Without it the page says so, and nothing can be authorised.
 
-**Unreleased** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)):
+**Since Stable 1856** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)):
 
 - If the web app can't reach Microsoft Entra ID to refresh your connection (Entra ID unreachable, a timeout, throttling or a server error), the page says *Couldn't reach Microsoft Entra ID to refresh your Teams connection. Try again in a few minutes.* and offers **Try again** instead of **Connect to Microsoft Teams**. Connecting again wouldn't help: it ends by asking the same Entra ID endpoint, from the same server. **Connect to Microsoft Teams** is still offered when your connection has expired, been revoked, or needs you to sign in again (for example for MFA or a Conditional Access policy).
 - The importer keeps each Team's stored token unless Entra ID or Microsoft Graph shows the token itself is no good: a Conditional Access block, an outage, throttling, or the importer's own expired client secret no longer delete it. It also stores each renewed refresh token, so an authorisation no longer lapses about 90 days after it was given. See [Troubleshooting → when a Team's authorisation is kept or removed](Troubleshooting#teams-deep-analytics-when-a-teams-authorisation-is-kept-or-removed).
@@ -97,7 +97,7 @@ The admin comes back to the page, still signed in, with *"Microsoft Teams isn't 
 | *"Portal permissions could not be checked, so administration features and individual details are hidden."* | The portal couldn't read `/api/PortalAccess` | Reload. If it persists, check the web app's Application Insights |
 | *"Role checks are switched off for this deployment (EnforcePortalRoles=false)…"* | `EnforcePortalRoles` is `false` | Remove the setting once the roles are assigned |
 | *"Microsoft Teams isn't connected"* | The delegated Teams permissions are missing or not consented | See [If Entra ID refuses](#if-entra-id-refuses) |
-| *"Couldn't reach Microsoft Entra ID to refresh your Teams connection. Try again in a few minutes."* (**unreleased**) | The web app couldn't reach Microsoft Entra ID, or Entra ID timed out, throttled or failed | Wait, then select **Try again**. If it persists, check the web app's outbound access to Microsoft Entra ID |
+| *"Couldn't reach Microsoft Entra ID to refresh your Teams connection. Try again in a few minutes."* (since Stable 1856) | The web app couldn't reach Microsoft Entra ID, or Entra ID timed out, throttled or failed | Wait, then select **Try again**. If it persists, check the web app's outbound access to Microsoft Entra ID |
 | A report is refused with a message about *"the filter a portal administrator set"*, or with the See PII message while a report filter applies | The administrator's report filter can't be applied, or it leaves a reader without See PII fewer than five people | See [Report filter → When reports are refused or empty](Report%20Filter#when-reports-are-refused-or-empty) |
 | `AADSTS50011` at sign-in | The reply URL doesn't match | See [Runtime app reply URLs](Runtime%20App%20Reply%20URLs) |
 
