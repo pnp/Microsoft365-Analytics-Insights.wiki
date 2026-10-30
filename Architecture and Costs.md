@@ -8,7 +8,7 @@ Runtime state that used to require a cache now lives in the solution storage acc
 
 | Element | Role and whether it is needed | Starting tier / cost model |
 |---|---|---|
-| Azure App Service (Windows) + App Service plan | **Required for the Azure-hosted deployment.** Hosts the importer WebJobs and the administration/notification website on the **same plan**, not a separate plan per WebJob. **Unreleased** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): each importer WebJob ships a `settings.job` file that makes it a singleton, so scaling the App Service out to more instances runs one copy of each importer, not one per instance; see [Scaling out the App Service](#scaling-out-the-app-service). | **B1 for a small PoC**; **B2 or higher for production**, starting with at least 3.5 GB RAM. Enable **Always On**. [Windows pricing](https://azure.microsoft.com/en-us/pricing/details/app-service/windows/). |
+| Azure App Service (Windows) + App Service plan | **Required for the Azure-hosted deployment.** Hosts the importer WebJobs and the administration/notification website on the **same plan**, not a separate plan per WebJob. Since Stable 1856 ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)), each importer WebJob ships a `settings.job` file that makes it a singleton, so scaling the App Service out to more instances runs one copy of each importer, not one per instance; see [Scaling out the App Service](#scaling-out-the-app-service). | **B1 for a small PoC**; **B2 or higher for production**, starting with at least 3.5 GB RAM. Enable **Always On**. [Windows pricing](https://azure.microsoft.com/en-us/pricing/details/app-service/windows/). |
 | Azure SQL logical server | Endpoint and administration boundary for the database; not a separate SQL Server VM. | No separate compute charge for the logical server; the database is billed. |
 | Azure SQL Database | **Required.** Single source of reporting data; usually the main resource to scale as the dataset grows. | **Basic (5 DTUs, 2 GB maximum)** for a tiny PoC; **S0 (10 DTUs, 250 GB)** gives more room. The installer's production starting point is **S2 (50 DTUs)**; larger datasets and enhanced usage profiling can need more. [SQL pricing](https://azure.microsoft.com/en-us/pricing/details/azure-sql-database/single/). |
 | Storage account | **Required.** Used by the WebJobs and for blob/table storage, including logs and optional PowerShell SQL extensions. | Standard, locally redundant storage (**LRS**) for a PoC. Capacity and transactions are metered even without detailed logging; usually a small cost at low volume. [Storage pricing](https://azure.microsoft.com/en-us/pricing/details/storage/blobs/). |
@@ -27,11 +27,9 @@ Automation is not needed simply to collect Microsoft 365 usage reports. Leave th
 
 ### Scaling out the App Service
 
-> **Unreleased.** Tracked in [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768).
+App Service starts a continuous WebJob on **every** instance of a scaled-out App Service unless the WebJob is marked as a singleton. Builds before Stable 1856 weren't, so scaling the plan out to two or more instances, by hand or with autoscale, ran each importer once per instance. The copies interfered with each other's saves through the fixed-name SQL staging tables the importers use, and duplicated usage-report rows. On those builds, keep the App Service at **one instance**, and scale **up** rather than out if the importers need more resources.
 
-App Service starts a continuous WebJob on **every** instance of a scaled-out App Service unless the WebJob is marked as a singleton. Released builds weren't, so scaling the plan out to two or more instances, by hand or with autoscale, ran each importer once per instance. The copies interfered with each other's saves through the fixed-name SQL staging tables the importers use, and duplicated usage-report rows. On released builds, keep the App Service at **one instance**, and scale **up** rather than out if the importers need more resources.
-
-From the first stable build after that PR, `Office365ActivityImporter` and `AppInsightsImporter` each ship a `settings.job` file containing `{"is_singleton": true}`, so App Service runs one copy of each, on one instance, however many instances the website has. The website itself still runs on every instance.
+From Stable 1856 ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)), `Office365ActivityImporter` and `AppInsightsImporter` each ship a `settings.job` file containing `{"is_singleton": true}`, so App Service runs one copy of each, on one instance, however many instances the website has. The website itself still runs on every instance.
 
 The singleton applies to one App Service. A **deployment slot**, or another App Service pointed at the same database, still runs importers of its own, so stop the WebJobs there. When App Service stops a WebJob, for example during a deployment, it can start the replacement before the old process has exited, so two copies can still overlap briefly.
 
@@ -91,6 +89,13 @@ For upgrade cleanup and one-off import effects, see [Upgrading from a release th
 
 ## Architecture diagram
 
-The older diagram illustrates the original SharePoint/audit data path. It predates current runtime-state/Copilot/optional AI features; its **Continuous Export/blob-retention** depiction is not the current importer's direct query path or a shopping list. Use the component table and current [data-collection map](Data%20Collection) as the operating reference. A replacement diagram is a separate documentation decision.
+The current architecture, showing every component above and how data flows between them, is on **[How it works](How%20It%20Works#the-big-picture)**.
 
-![Architecture diagram](media/architecture.jpg)
+<details>
+<summary>The original architecture diagram (historical)</summary>
+
+The original diagram shows the first SharePoint and audit data path. It predates runtime state in Table storage, Copilot and the optional AI features, and its Continuous Export and blob-retention path isn't how the importers work today.
+
+![The original architecture diagram](media/architecture.jpg)
+
+</details>

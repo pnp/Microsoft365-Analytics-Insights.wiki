@@ -1,41 +1,27 @@
-## Guide topics
+This page covers installing the solution with the installer, which is the recommended way. Prefer to do it by hand? See [Manual installation](Installation-%E2%80%93-Manual-Setup).
 
-This entrypoint links to focused guides; detailed procedures, limitations and reference material are retained in the pages below.
+> **New to the solution?** [Getting started](Getting%20Started) walks through the whole process for a Copilot-focused deployment, step by step. Use this page for the detail behind each step.
 
-- [Installer Configuration Workspace](Installer%20Configuration%20Workspace)
-
----
-
-The following sections document the steps required to deploy the Microsoft 365 Advanced Analytics Engine solution components.
-
-The deployment can be done automatically or manually - but installation is highly recommended to be done with the installer/control-panel application if possible.
-
-First, go ahead and read the [prerequisites page](Prerequisites). Then come back here once you have understood them.
+Before you start, make sure the [prerequisites](Prerequisites) are in place: above all the two app registrations and their permissions, which usually take longest to agree.
 
 **Contents:** [Installer](#getting-the-installer) · [Configure components](#configure-solution-components) · [Automatic setup](#solution-installation--automatic-setup) · [Additional solutions](#additional-solutions) · [Further reading](#further-reading)
 
-> **Current stable release: 1854 (Latest).** Customer ZIPs remain **Windows / .NET Framework 4.8**. The installer saves schema **3.4.0**; there are **no new EF migrations from 1852**. Use [Updating the solution](Updating%20the%20solution) for the exact starting-version path. `net10.demo` is a proof of concept, not the customer release.
+> **Which release?** Use the [latest stable release](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/latest) unless you have been asked to test a specific build. The release packages run on **Windows / .NET Framework 4.8**. Upgrading an existing installation? Read [Updating the solution](Updating%20the%20solution) first: some releases change the database and need a maintenance window.
 
-> **Useful references while you configure:** the [Configuration reference](Configuration%20Reference) (every app setting and connection string) and the [Security & permissions model](Security%20Model) (how the runtime account authenticates and what it can access).
-
+> **Useful references while you configure:** the [installer configuration workspace](Installer%20Configuration%20Workspace) (every section of the installer), the [Configuration reference](Configuration%20Reference) (every app setting and connection string) and the [Security & permissions model](Security%20Model) (how the runtime account authenticates and what it can access).
 ## Getting the installer
 
-Solution assets are available on the GitHub Releases page: <https://github.com/pnp/Microsoft365-Analytics-Insights/releases>
+Download the solution from [GitHub Releases](https://github.com/pnp/Microsoft365-Analytics-Insights/releases), which has the latest stable and testing builds.
 
-This page contains the latest stable & testing builds.
-
-The primary package you will need is the installer/control-panel application which is what installs the solution. The installer will install or update an install but can also test the readiness of the configuration loaded without making any changes.
-
-Copy the Microsoft 365 Advanced Analytics Engine solution component build assets provided to a machine that complies with the installer machines prerequisites.
+You only need **`ControlPanelApp.zip`**. It contains the installer, `AnalyticsInstaller.exe`, which is sometimes called the control panel because it was originally meant to do more than install. The installer downloads the other packages itself, and it can also test your configuration without changing anything. Copy it to a machine that meets the [installer machine prerequisites](Prerequisites#installer-machine).
 
 ![Release and packages section in the released installer workspace, with synthetic settings](media/screenshots/installer-tab-sources.png)
 
-To deploy via the installer, you need only download that which will then download the other assets automatically. The installer is in `ControlPanelApp`; download, extract and run `AnalyticsInstaller.exe` (note: it's called "Control Panel" as it was originally intended to do more than just install the solution).
-
-If you are deploying manually or you're installing a specific build via the installer, you will need to download the assets manually:
+If you are deploying manually, or installing a specific build with the installer, download the packages yourself:
 
 Package | Description
 -|-
+ControlPanelApp.zip|The installer, `AnalyticsInstaller.exe`.
 AITrackerInstaller.zip|JavaScript + PowerShell to insert into SPO sites to track web-usage.
 AppInsightsImporter.zip|This is the web-job binaries to import data from Application Insights
 Office365ActivityImporter.zip|This is the web-job binaries to import activity from Microsoft 365.
@@ -45,7 +31,7 @@ The installer can install a specific build if needed:
 
 ![Release and packages section with manually selected component archives from one build](media/installer-tab-sources-manual.png)
 
-Unless otherwise requested, use **Latest stable (1854)**. The installer is a left-tree workspace: see [Installer Configuration Workspace](Installer%20Configuration%20Workspace) for the released section labels. Screenshots use synthetic configuration and are not proof of deployment.
+Unless you've been asked to test a specific build, use **Latest stable**. The installer is a left-tree workspace: see [Installer Configuration Workspace](Installer%20Configuration%20Workspace) for the released section labels. Screenshots use synthetic configuration and are not proof of deployment.
 
 ### Configuration Settings
 
@@ -64,10 +50,10 @@ Subscription details | The ID + Name of the subscription to be used. Can be auto
 Tags | Some organizations need to create resources with tags.
 Application Insights name | Name of resource to create.
 App service & app service plan names | Names of App Service to create + plan. App Service name must be unique.
-Azure cognitive services app (optional) | Endpoint + key
-Automation Account name | Name of automation account to create.
-Blob storage account name | Name of storage account to create. Must be unique.
-Azure Service Bus | Connection string
+Azure AI Language (optional) | Name of the resource to create, if you want sentiment, language and keyword detection.
+Automation account name | Name of the account to create. Only used when the **Usage reports** import is on.
+Storage account name | Name of the storage account to create. Must be unique.
+Service Bus namespace (optional) | Name of the namespace to create. Only needed for the Teams calls import.
 SQL Server name, admin username and password | Configuration for the database server to create. Must be a unique name.
 SQL Database name | Name of the database to create on the SQL Server.
 
@@ -101,14 +87,13 @@ If you just want a quick overview of the installation process:
 
 Before installing, please check the following is verified:
 
-1.  Runtime service account is created with permissions added and approved (see "**Prerequisite Permissions**").
-2.  Azure service providers enabled (see "**Prerequisite Azure & Microsoft 365 Configuration**").
-3.  HTTPS access to the App Service SCM endpoint and SQL port 1433 are open from the installer machine (see "**Prerequisite Firewall Rules**").
-4.  Microsoft 365 reports anonymisation is **disabled** - <https://learn.microsoft.com/en-us/microsoft-365/troubleshoot/miscellaneous/reports-show-anonymous-user-name>
-5.  **Recommended**: run a "test configuration" from installer before attempting any installation:
+1.  The runtime app has the permissions you need, and an administrator has granted admin consent (see [Permissions](Prerequisites#permissions)).
+2.  The resource providers are registered on the subscription (see [Tenant & subscription configuration](Prerequisites#tenant--subscription-configuration)).
+3.  HTTPS access to the App Service SCM endpoint and SQL port 1433 are open from the installer machine (see [Network & firewall rules](Prerequisites#network--firewall-rules)).
+4.  If you import usage reports, concealed names are switched off in Microsoft 365 reports (see [Tenant & subscription configuration](Prerequisites#tenant--subscription-configuration)).
+5.  **Recommended**: run **Test Configuration** in the installer's **Review & deploy** section before installing anything. It makes no changes.
 
-
-When no errors are seen here, there's a good chance the installer will work. Any errors should be reviewed before installing.
+When it reports no errors, there's a good chance the installation will work. Review any error before installing.
 
 ### Prepare the app registrations
 
@@ -166,7 +151,7 @@ If the page says **Microsoft Teams isn't connected**, it says why, and shows Ent
 
 Note: the page can take a few seconds to load the 1st time.
 
-Teams that have access given will be crawled next import cycle; usually 3-4 of hours later latest.
+Teams you authorise are crawled by the next Teams import. That runs on every import cycle by default, or once a day with the Balanced and Gentle [tuning presets](Importer%20Tuning%20Reference).
 
 ### Enable Access to Yammer
 

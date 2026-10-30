@@ -24,13 +24,11 @@ When all three stages are complete, [verify the deployment](Verify). Do not star
 | `KeyVaultUrl` | `https://contosoanalytics.vault.azure.net/` | Runtime credential store; grant the documented vault access |
 | `WebAppURL` | `https://contosoanalytics.azurewebsites.net/` | Exact HTTPS portal root, including its trailing slash |
 | `ImportJobSettings` | `GraphUsersMetadata=True;Copilot=True;WebTraffic=False;Calls=False` | Explicitly list the imports you want; every omitted flag defaults off |
-| `AppInsightsConnectionString` | `InstrumentationKey=00000000-0000-0000-0000-000000000000;IngestionEndpoint=https://<regional-ingestion-host>/;ApplicationId=00000000-0000-0000-0000-000000000000` | Solution diagnostics |
-| `AppInsightsAppId` | `00000000-0000-0000-0000-000000000000` | Application Insights query access |
-| `AppInsightsApiKey` | `<app-insights-query-api-key>` | Application Insights query access |
+| `AppInsightsConnectionString` | `InstrumentationKey=00000000-0000-0000-0000-000000000000;IngestionEndpoint=https://<regional-ingestion-host>/;ApplicationId=00000000-0000-0000-0000-000000000000` | Solution diagnostics, and the web-traffic import's query access: the importer reads the `ApplicationId` from this string and signs in with the runtime app |
 | `CognitiveEndpoint` | `https://contosolanguage.cognitiveservices.azure.com/` | Optional Azure AI Language enrichment |
 | `CognitiveKey` | `<language-service-key>` | Optional; [RBAC fallback](Configuration%20Reference#cognitive-services-optional) is supported |
 
-The importer's Application Insights connection string does not remove the client tracker's separate **instrumentation-key** requirement. Keep the instrumentation key for AITracker and any legacy WebJob logging settings that use it.
+`AppInsightsAppId` and `AppInsightsApiKey` are no longer read: since build 1543 the importer queries Application Insights with the runtime app's Entra ID credentials instead of an API key, so you can delete them. The SharePoint tracker uses the same **connection string**, not the instrumentation key.
 
 ### Connection strings
 

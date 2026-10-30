@@ -20,30 +20,16 @@ Copy the connection string for this storage account; they will be needed to conf
 
 ### Create & Configure Application Insights
 
-Application Insights is what Microsoft 365 Advanced Analytics Engine uses to build user session data.
+Application Insights holds the solution's own logs and, if you track SharePoint pages, the page views that the tracker sends.
 
-Create Application Insights app to receive telemetry data from SharePoint. Use the same region as your storage account to avoid unnecessary data transfer fees.
+Create a **workspace-based** Application Insights resource and select its Log Analytics workspace. Use the same region as your storage account to avoid unnecessary data-transfer charges. See [Application Insights overview](https://learn.microsoft.com/en-us/azure/azure-monitor/app/app-insights-overview).
 
+Copy the resource's **connection string** from its **Overview** page. You need it in two places:
 
-Create a **workspace-based** Application Insights resource and select its Log Analytics workspace. See [Application Insights overview](https://learn.microsoft.com/en-us/azure/azure-monitor/app/app-insights-overview).
+- the **`AppInsightsConnectionString`** app setting, which the WebJobs and the website use for their logs. The web-traffic import also reads the `ApplicationId` it queries from this string; and
+- the tracker's configuration file, if you deploy the SharePoint tracker yourself (see [stage 3](Manual%20Install%20Web%20Tracking%20and%20Config)).
 
-1. Take note of the Application Insights **instrumentation key**, from properties blade.
-
-
-    You also will need this instrumentation key later to configure the client-side code (AITracker.js) for Microsoft 365 Advanced Analytics Engine.
-
-    The instrumentation key is also the "**AppInsightsInstrumentationKey**" value used for web-job trace logging, and optionally "**APPINSIGHTS_INSTRUMENTATIONKEY**" configuration value used for Azure app-service general runtime logging.
-
-2. Configure API access to Application Insights. Create a new API called "O365 Adv Analytics" and add permissions "Read telemetry" only. Click "generate key"
-3. Copy the key value of the new permission:
-
-
-    The key value is the "**AppInsightsApiKey**" configuration value for the app-service.
-
-4. Back in the previous screen, copy the "Application ID" value. This is the "AppInsightsAppId" configuration value.
-
-    Application Insights is now fully configured.
-
+The web-traffic import queries Application Insights as the runtime app, with its Entra ID credentials; [Runtime permissions](Runtime%20Permissions) lists the access it needs. No API key is involved: builds since 1543 don't read the old `AppInsightsApiKey` and `AppInsightsAppId` settings.
 ### Create & Configure App Service Deployment Credentials
 
 An Azure App Service is needed to host the web-jobs that perform the data processing in Microsoft 365 Advanced Analytics Engine: both to import the data from Application Insights, and to import activity data from Microsoft 365.

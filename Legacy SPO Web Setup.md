@@ -68,7 +68,7 @@ Once Application Insights is set up & you have the AITrackerInstaller source, de
 3. Change mandatory values in your new configuration file:
     1. **TargetSites** – a JSon array of the root sites (all sub-sites will be included automatically) to deploy to. **Important** – URL is the root-site URL only, with no trailing backslashes or pages/lists. See example config files shipped with the script.
     2. **AdminUsername** – a user ID with site-collection admin rights to the target site-collection (not needed for PnP PowerShell version)
-    3. **ApplicationInsightsKey** – the "instrumentation key" for the Application Insights application created.
+    3. **ApplicationInsightsConnectionString** – the Application Insights **connection string**, from the resource's **Overview** page. The SharePoint Online scripts have required it instead of the instrumentation key since September 2023, and stop with `FATAL ERROR: No property value with name 'ApplicationInsightsConnectionString'` without it. Only `InstallSPOInsightsTracker-OnPrem.ps1` still takes the instrumentation key, as **ApplicationInsightsKey**.
     4. The other keys can be changed if desired but aren’t critical.
 
 >**Note**: you may need to unblock the script for the script to run:

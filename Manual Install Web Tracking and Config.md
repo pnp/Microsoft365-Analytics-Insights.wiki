@@ -19,7 +19,7 @@ Download `AITrackerInstaller.zip` from the builds website, and extract to your P
 2. Create/edit the install json config file used by the PowerShell install script (DevConfig.json for example – edit or create your own).
 3. Change mandatory values in your new configuration file:
     1. **TargetSites** – a JSon array of the root sites (all sub-sites will be included automatically) to deploy to. **Important** – URL is the root-site URL only, with no trailing backslashes or pages/lists. See example config files shipped with the script.
-    2. **ApplicationInsightsKey** – the "instrumentation key" for the Application Insights application created.
+    2. **ApplicationInsightsConnectionString** – the Application Insights **connection string**, from the resource's **Overview** page (see `NewConfig.json` in the package). Without it the script stops with `FATAL ERROR: No property value with name 'ApplicationInsightsConnectionString'`. Only the on-premises script, `InstallSPOInsightsTracker-OnPrem.ps1`, still takes an instrumentation key, as **ApplicationInsightsKey**.
     3. The other keys can be changed if desired but aren’t critical.
 4. Run the script for your target, passing the config filename as a parameter:
 

@@ -9,7 +9,9 @@ These Microsoft 365 API permissions belong on the solution's **runtime app regis
 | Office 365 Management APIs | `ActivityFeed.Read` | Reads the audit feed, including Copilot `Audit.General` events. These events provide the core interaction history used to analyse licensed and unlicensed Copilot use. |
 | Microsoft Graph | `User.Read.All` | Imports user identities and metadata so audit events can be matched to people and the page can classify and segment users. |
 
-Also enable the `ActivityLog` import and include `Audit.General` in `ContentTypesListAsString` (included by default), and keep the user import enabled so identities and licence data are present. See [Copilot analytics](Copilot) for the audit-feed configuration.
+In the installer's **Workloads** section, tick **Copilot interactions** (the `Copilot` import, which subscribes the importer to the `Audit.General` feed) and **User Entra ID extended metadata** (the `GraphUsersMetadata` user import, which supplies identities and licences). You don't need **Audit data (SharePoint)** (`ActivityLog`): it only subscribes to SharePoint audit events and brings in no Copilot data. See [Copilot analytics → Data source](Copilot#data-source).
+
+> **Test Configuration and `Directory.Read.All`.** In current builds, the installer's **Test Configuration** also checks for `Directory.Read.All` when the user import is ticked, and reports an error if it isn't granted. The import itself reads people with `User.Read.All`, and group members (only when you [limit imports to Entra groups](Importer%20Tuning%20Reference#restricting-imports-to-entra-groups-usergroupsfilter)) with `Group.Read.All`, so whether to grant the broader permission is your decision.
 
 The standard user import also reads the tenant's subscribed SKU list to classify licences. `Organization.Read.All` allows that efficient tenant-wide lookup. If it is not granted, the importer can fall back to per-user licence lookups using `User.Read.All`, but that is much slower, especially in large tenants. **For a production deployment, grant `Organization.Read.All` unless the additional import time is acceptable.**
 
