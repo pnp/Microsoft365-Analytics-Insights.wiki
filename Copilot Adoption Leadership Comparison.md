@@ -36,7 +36,7 @@ The comparison stays on its own **Leadership comparison** workbook sheet. It is 
 You need the portal's **Administration** permission ([Portal permissions](Portal%20Permissions)). See PII is not needed, and it doesn't change what the report shows.
 
 1. In Entra ID, create a security or Microsoft 365 group (or choose an existing one) whose **direct** members are the leadership team. Copy its **Object ID**.
-2. In the portal, go to **Administration → Manage → Leadership group** (`#/admin/leadership-cohort`).
+2. In the portal, go to **Administration → Copilot & reporting → Leadership group** (`#/admin/leadership-cohort`).
 3. Paste the object ID and select **Save and request membership read**. This saves the setting durably; it does **not** wait for Graph or SQL. Keep the Office 365 activity importer running.
 4. After the importer's next available cycle, select **Check status**. This retrieves the outcome without requesting another read: the group's name, the number of direct members, how many matched users the solution has imported, and the time of the read.
 5. Open **Copilot Adoption → Analyst view**. The card appears for every report reader.

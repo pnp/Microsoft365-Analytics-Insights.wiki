@@ -585,7 +585,7 @@ Select the view that’s got the same name and click "OK". You’ll have to clos
 
 ## SharePoint Install Sign-in Errors
 
-The installer signs you in to SharePoint by opening your **default web browser**. This only happens when "Track web traffic" is enabled on the Targets tab — with web tracking off, the SharePoint site list is used purely as a URL filter for the audit-log import and no sign-in is requested.
+The installer signs you in to SharePoint by opening your **default web browser**. This only happens when **Web sessions** is ticked under **Workloads** — with web tracking off, the SharePoint site list is used purely as a URL filter for the audit-log import and no sign-in is requested.
 
 ### The browser doesn't open, or the install hangs at sign-in
 

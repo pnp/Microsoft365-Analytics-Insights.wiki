@@ -31,6 +31,8 @@ Office 365 Management | ActivityFeed.Read | Reading audit data for SharePoint On
 Office 365 Management | ActivityFeed.ReadDlp | **(Optional, and not granted by the installer.)** Reading Data Loss Prevention policy events (the `DLP.All` feed). Required **only** when `ImportDlp` is enabled. This is a **separate grant from `ActivityFeed.Read`** with its own admin consent. **You do not need it for Copilot DLP reporting** — see [Data Loss Prevention import is optional, and is not what powers Copilot DLP reporting](#data-loss-prevention-import-is-optional-and-is-not-what-powers-copilot-dlp-reporting) below.
 Application Insights API | Data.Read | Reading Application Insights data. Only needed for web-traffic imports.
 
+> **`Directory.Read.All` and Test Configuration.** Current builds' **Test Configuration** reports an error if the runtime app doesn't hold `Directory.Read.All` while the user metadata import (`GraphUsersMetadata`) is on. The import itself doesn't use it: it reads people with `User.Read.All` and, only when `UserGroupsFilter` is set, group members with `Group.Read.All`. Whether to grant the broader permission just to clear that one test result is your decision.
+
 > **No longer required:** `TeamsAppInstallation.ReadForUser.All`. It existed for per-user Teams app-install tracking, which was **removed** in Stable build 1807. If it is still granted you can revoke it; nothing reads it any more. See [Data Collection → Per-user Teams apps tracking (removed)](https://github.com/pnp/Microsoft365-Analytics-Insights/wiki/Data-Collection#per-user-teams-apps-tracking-removed).
 
 ##### Copilot AI interaction history needs its own consent

@@ -2,7 +2,7 @@
 
 ## Changing the score weights and adoption levels
 
-**Stable build 1854 ships 33 governed fields**, extending the six weights/band thresholds introduced in 1852. Open **Administration → Manage → Copilot Adoption settings** (`/admin/copilot-adoption-settings`). The editor requires **Administration** (`Portal.Administration`); report readers do not need that role. These are tenant-wide decision rules, not per-reader preferences or App Service settings.
+**Stable build 1854 ships 33 governed fields**, extending the six weights/band thresholds introduced in 1852. Open **Administration → Copilot & reporting → Copilot Adoption settings** (`/admin/copilot-adoption-settings`). The editor requires **Administration** (`Portal.Administration`); report readers do not need that role. These are tenant-wide decision rules, not per-reader preferences or App Service settings.
 
 ![Released adoption settings editor populated with local synthetic defaults and governance controls](media/portal-copilot-settings.png)
 

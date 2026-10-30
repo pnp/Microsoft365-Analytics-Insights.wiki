@@ -64,7 +64,7 @@ Retain at least **392 days of the relevant audit and billing facts** for the ful
 
 ### Distinguish an agent that exists from one that ran
 
-The usage inventory lists agents evidenced by activity, not every package that exists. The optional **Administration → Manage → Agent 365 catalogue** supplies the complementary package-management view, subject to its Agent 365 licence and application consent.
+The usage inventory lists agents evidenced by activity, not every package that exists. The optional **Administration → Copilot & reporting → Agent 365 catalogue** supplies the complementary package-management view, subject to its Agent 365 licence and application consent.
 
 In that catalog, an explicitly provided `lastUsedDateTime: null` means **Never used** as reported by Microsoft. An absent usage field means **Usage not reported**, not never used or zero. Active-user/session values keep the API's own units and coverage; do not merge them with audit turns or billed credits.
 
@@ -93,7 +93,7 @@ The relationship is **association, not causation**. Role, department, seniority,
 
 ### An explicitly chosen leadership cohort
 
-An administrator can configure **Administration → Manage → Leadership group**, save it and request a membership read. The activity importer performs that read; the portal does not call Graph for it. The request and its acknowledged outcome are durable. Scheduled reads are due six hours after success or one hour after failure; a manual request queues the next available cycle. The web app caches membership/status for up to 60 seconds, so another instance can briefly show its preceding state.
+An administrator can configure **Administration → Copilot & reporting → Leadership group**, save it and request a membership read. The activity importer performs that read; the portal does not call Graph for it. The request and its acknowledged outcome are durable. Scheduled reads are due six hours after success or one hour after failure; a manual request queues the next available cycle. The web app caches membership/status for up to 60 seconds, so another instance can briefly show its preceding state.
 
 The cohort contains **current direct user members** of the configured Entra group, matched to imported directory users, then restricted to scored Copilot seat holders. It does not expand nested groups, infer leaders from job titles or reconstruct historic membership.
 

@@ -18,7 +18,7 @@ A portal administrator can set conditions that **every report in Insights applie
 
 ## Who can set it
 
-The filter is edited on **Administration → Manage → Report filter**; the page itself is titled *Global report filter*. Editing it needs **both** portal permissions:
+The filter is edited on **Administration → Copilot & reporting → Report filter**; the page itself is titled *Global report filter*. Editing it needs **both** portal permissions:
 
 | Permission | Why |
 |---|---|

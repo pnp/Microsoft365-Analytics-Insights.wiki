@@ -2,7 +2,7 @@
 
 ### Fill in installer fields
 
-Stable **1854** uses a **left-hand navigation tree**, not tabs. Work through **Overview**, **Workloads**, **Accounts & permissions**, **Azure environment**, **Hosting & services**, **Azure AI**, **Database & storage**, **Networking**, **SharePoint**, **Release & packages**, then **Review & deploy**.
+Since Stable 1852 the installer uses a **left-hand navigation tree**, not tabs, grouped into **Configuration**, **Infrastructure** and **Deployment**. Work through **Overview**, **Workloads**, **Accounts & permissions**, **Azure environment**, **Hosting & services**, **Azure AI**, **Database & storage**, **Networking**, **SharePoint**, **Release & packages**, then **Review & deploy**.
 
 > **Screenshot context:** the released native workspace is shown with synthetic Contoso configuration and explicitly labelled design-preview messages. A preview or simulated log is not a successful deployment, Azure permission test, consent operation or health-alert acceptance result. Historic `installer-tab-*.png` filenames are retained for link stability; the pictured UI is the current workspace.
 
@@ -82,7 +82,7 @@ See [Private endpoints](Private%20Endpoints) for the full private-networking gui
 
 #### SharePoint (Advanced Analytics & Insights Only)
 
-> **Note:** SharePoint configuration applies when **Track web traffic** or the **audit log** import is enabled under **Workloads** — the site list scopes both. But the SharePoint *install* (and its sign-in) only happens when **Track web traffic** is on. With web tracking off, the site list is purely a URL filter: nothing is deployed to SharePoint and no SharePoint sign-in is requested.
+> **Note:** SharePoint configuration applies when **Web sessions** or **Audit data (SharePoint)** is ticked under **Workloads** — the site list scopes both. But the SharePoint *install* (and its sign-in) only happens when **Web sessions** is on. With web tracking off, the site list is purely a URL filter: nothing is deployed to SharePoint and no SharePoint sign-in is requested.
 
 This page lists the site collections where AITracker is to be installed, and the app-catalogue URL to install the SharePoint Framework Extension package to.
 
@@ -144,7 +144,7 @@ The **operation centre** tracks the selected operation's messages and outcome. A
 
 ![Installer operation centre with explicitly synthetic progress messages](media/screenshots/installer-operation-centre.png)
 
-The release saves installer JSON schema **3.4.0** (upgrading 3.3 files on re-save). It adds optional health monitoring, Teams crawl budgeting and prospective network-creator provenance. Existing files retain compatibility defaults; review every new opt-in before saving. Keep the encrypted file and its password private, retain a pre-upgrade copy, and never put real configuration into Git or support screenshots.
+Stable 1856 saves installer JSON schema **3.5.0**, which adds the default-off `CopilotCostManagement` switch for [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection). Schema 3.4.0 (Stable 1854) added optional health monitoring, Teams crawl budgeting and prospective network-creator provenance. Older files load with compatibility defaults and are upgraded when you save them; review every new opt-in before saving. Keep the encrypted file and its password private, retain a pre-upgrade copy, and never put real configuration into Git or support screenshots.
 
 The installer may create missing resources and perform the actions you selected. A retry is **not risk-free**: inspect the failure and partial changes before rerunning the same target build. Keep importers stopped if schema/content deployment is incomplete. Finish with [Verify](Verify), not a screenshot of a green preview.
 

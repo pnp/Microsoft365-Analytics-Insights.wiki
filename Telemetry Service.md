@@ -16,7 +16,7 @@ It is **not** a tenant-facing analytics report. It is the back-office dashboard 
 
 ## What gets sent to the service
 
-Each deployed analytics engine can optionally post an [`AnonUsageStatsModel`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/dev/src/AnalyticsEngine/Common/UsageReporting/AnonUsageStatsModel.cs) payload (defined in the existing `UsageReporting` library and shared with the Telemetry Service via a project reference). The payload contains:
+Unless an administrator has switched usage reporting off (see [Privacy](#privacy)), each deployed analytics engine posts an [`AnonUsageStatsModel`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/dev/src/AnalyticsEngine/Common/UsageReporting/AnonUsageStatsModel.cs) payload (defined in the existing `UsageReporting` library and shared with the Telemetry Service via a project reference). The payload contains:
 
 | Field | Description |
 |-|-|
@@ -31,7 +31,7 @@ Each deployed analytics engine can optionally post an [`AnonUsageStatsModel`](ht
 
 Current reporters create a **random opaque ID**, carry it forward from `sys_telemetry_reports`, and retire the old unsalted tenant-derived ID once. That can split the receiver's history; clearing stored reports rotates the ID again. Older telemetry should not be assumed anonymous merely because its ID looked hashed.
 
-This flow still sends **aggregate operational metadata** (including table sizes/counts), not “only a version.” Review opt-in and retention accordingly. It is separate from Azure AI prompt processing.
+This flow still sends **aggregate operational metadata** (including table sizes/counts), not “only a version.” Review the setting and retention accordingly. It is separate from Azure AI prompt processing.
 
 Payloads are signed with a shared `TelemetrySecret` (verified server-side via `AnonUsageStatsModel.IsValidSecretForThisObject`) so unauthenticated traffic is rejected. **Wire format compatibility with already-deployed importers must be preserved** when the model evolves.
 
@@ -80,4 +80,4 @@ Cosmos DB stores two containers:
 
 * No tenant identifiers, user identifiers, domains, email addresses, file/site URLs, or audit event content are ever sent.
 * The `AnonClientId` is generated locally by the engine and is not correlatable to any tenant by the project maintainers.
-* Reporting is **opt-in** at the engine side; nothing is sent unless an operator configures the uploader.
+* Reporting is **on by default, and can be switched off**. Official release builds include the service's address, and the installer's **Allow anonymous usage reporting to help improve the product** option, under **Review & deploy**, starts ticked. Untick it and deploy again, and the importer stops sending reports: it checks the most recently applied configuration before each upload.

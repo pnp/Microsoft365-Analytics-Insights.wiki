@@ -60,6 +60,7 @@ ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHi
 | `CopilotStudioCredits` | Copilot Studio consumption/capacity from the licensing API, separate from Power Platform authoring/activity audit. **Consumption in 1852 is delegated only**, derived from attributed user/resource reads; capacity stays app-only. | [Billing administrator connection](Agent%20Costs%20Power%20Platform%20Access#consumption-connect-the-billing-administrator), delegated Power Platform consent and shared Storage/Table access; Power Platform Reader for app-only capacity. No app-only consumption fallback. |
 | `AzureCostManagement` | **Daily Azure spend** from Microsoft Cost Management, for the scopes and meters you configure. Resource-scoped, so it can never be attributed per user. | `Cost Management Reader` on each scope (**not granted by the installer**) plus the `AzureCostScopes` app setting. See [Agent costs](Agent%20Costs). |
 | `Agent365PackageCatalog` | **Available in 1852; off by default.** Daily catalog/aggregate usage snapshot, not billed usage. Missing metrics remain unknown; explicit null last-used means Never used. | `CopilotPackages.Read.All` with application admin consent, Agent 365 licence and global cloud. See [Agent 365 package catalog](Agent%20365%20Package%20Catalog). |
+| `CopilotCostManagement` | **Preview; off by default (Stable 1856).** Microsoft 365 Copilot credit history from the Microsoft Graph **beta** cost-management APIs, read with a separately connected **delegated** reader account rather than the runtime app's application permissions. The installer mirrors it into the `CopilotCostConnectionEnabled` app setting, so the web app and the importer agree whether the preview is on. | A portal administrator (`Portal.Administration`) connects the reader on **Administration → Connections → Copilot credit history (preview)**. Needs the `Storage` connection string; there is no in-memory fallback. See [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection). |
 
 For a step-by-step permissions walkthrough and a rerunnable PowerShell script, see [Agent costs setup](Agent%20Costs%20Setup).
 
@@ -128,14 +129,15 @@ These identify a task-specific Azure OpenAI/Foundry-compatible deployment; **the
 
 The optional installer service writes endpoint/deployment and clears the key; disabling it clears **all three managed settings and the old aliases**, including manually supplied values. It does not delete the model resource or saved taxonomy/facts. Reapply a deliberate bring-your-own backend after such an upgrade, then verify readiness.
 
-Former `FoundryPromptEndpoint` / `FoundryPromptDeployment` / `FoundryPromptKey` values are read only if **all three** new names are absent; namespaces are never mixed. Saved installer JSON uses the separate `FoundryPrompt*` fields, introduced in schema **3.2.0**; 3.3 added deployment type and **1854 writes 3.4.0**. See [Prompt categories](Prompt%20Categories#prerequisites-and-configuration) for durable consent, bounded costs, processing/retention and accuracy limits.
+Former `FoundryPromptEndpoint` / `FoundryPromptDeployment` / `FoundryPromptKey` values are read only if **all three** new names are absent; namespaces are never mixed. Saved installer JSON uses the separate `FoundryPrompt*` fields, introduced in schema **3.2.0**; 3.3 added deployment type, 1854 wrote 3.4.0 and **1856 writes 3.5.0**. See [Prompt categories](Prompt%20Categories#prerequisites-and-configuration) for durable consent, bounded costs, processing/retention and accuracy limits.
 
 <a id="copilot-adoption-tenant-settings-upcoming"></a>
-## Anonymous usage telemetry (optional, opt-in)
+<a id="anonymous-usage-telemetry-optional-opt-in"></a>
+## Anonymous usage telemetry
+
+The importer reports anonymous, aggregate usage statistics to the project's [Telemetry Service](Telemetry%20Service) unless an administrator switches it off. The switch is the installer's **Allow anonymous usage reporting to help improve the product** option, under **Review & deploy**, which starts ticked. The importer checks the most recently applied configuration before each upload. No names, identities or content are sent; the [Telemetry Service](Telemetry%20Service#what-gets-sent-to-the-service) page lists exactly what is.
 
 | Setting | Purpose |
 |---|---|
-| `StatsApiUrl` | Endpoint of the [Telemetry Service](Telemetry%20Service) to report anonymous, opt-in usage stats to. Leave blank to disable. |
-| `StatsApiSecret` | Shared secret used to sign the telemetry payload. |
-
-No tenant data is ever sent — see [Telemetry Service](Telemetry%20Service).
+| `StatsApiUrl` | Address of the Telemetry Service. Official release builds include it. |
+| `StatsApiSecret` | Shared secret used to sign the telemetry payload. Official release builds include it. |
