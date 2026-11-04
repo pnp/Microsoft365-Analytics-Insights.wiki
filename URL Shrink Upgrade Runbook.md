@@ -1,4 +1,6 @@
-[URLs Full URL Shrink Upgrade](URLs%20Full%20URL%20Shrink%20Upgrade) → **URL Shrink Upgrade Runbook**
+[Updating the solution](Updating%20the%20solution) → [URLs Full URL Shrink Upgrade](URLs%20Full%20URL%20Shrink%20Upgrade) → **URL Shrink Upgrade Runbook**
+
+This page is for administrators running the URL-column upgrade from a build before 1634. It lists what to do before, during and after the upgrade, and what to do if the migration stops. Size your maintenance window first, with the [sizing page](URL%20Shrink%20Upgrade%20Sizing).
 
 ## 5. Pre-upgrade recommendations
 
@@ -22,7 +24,7 @@ Open the dataset(s) in the Power BI Service, **disable scheduled refresh** (or c
 
 ### 5.3 Free up disk / data-file headroom
 
-This migration is **storage-intensive**. Post-migration `urls` grows because the URLs move from LOB pages into the clustered PK leaf pages **and** are now stored as 2-byte-per-char `nvarchar`. On the superseded `varchar(1700)` form this measured ~2.5× the pre-migration size; for `nvarchar(850)` budget **roughly 3.5–4×** (the benchmark figures elsewhere on this page were measured on `varchar`). Before kicking off:
+This migration is **storage-intensive**. Post-migration `urls` grows because the URLs move from LOB pages into the clustered PK leaf pages **and** are now stored as 2-byte-per-char `nvarchar`. On the superseded `varchar(1700)` form this measured ~2.5× the pre-migration size; for `nvarchar(850)` budget **roughly 3.5–4×** (the [benchmark figures](URL%20Shrink%20Upgrade%20Sizing#2-measured-baseline-performance) were measured on `varchar`). Before kicking off:
 
 - **Data file:** ensure the data file (or auto-grow) has headroom for ~`4 × current urls size`. Example: a 30 GB `urls` table can need ~120 GB total post-migration, so ~90 GB free in the data file (or in the volume the data file can grow into).
 - **Transaction log:** allow free log space on the order of `2–3 × urls data size`. On SIMPLE recovery the log auto-truncates between steps; on FULL recovery take a log backup before the upgrade and another straight after.
@@ -36,7 +38,7 @@ A reasonable pattern:
 
 1. Scale up to **S9 (1600 DTU)** or a **Premium P2 / P4** tier just before starting.
 2. Apply the migration.
-3. Verify the new column type and index are present (see §7).
+3. Verify the new column type and index are present (see [§8](#8-after-the-upgrade--quick-sanity-check)).
 4. Scale back down to your normal tier.
 
 > Scaling Azure SQL DB up or down is **online** — your DB stays available during the resize, with a brief (single-digit-second) reconnect at the end. Plan to do the scale-up at least a few minutes before kicking off the migration so it's settled in.
@@ -47,7 +49,7 @@ Azure SQL DB takes automatic backups, but **confirm the most recent backup is re
 
 ### 5.6 Allow plenty of time in your maintenance window
 
-Use the estimates in §3 and §4 and **multiply by 2** when picking the maintenance window. Things you don't want to discover at the 90% mark:
+Use the estimates in [§3](URL%20Shrink%20Upgrade%20Sizing#3-expected-upgrade-time-vs-table-size) and [§4](URL%20Shrink%20Upgrade%20Sizing#4-expected-upgrade-time-on-azure-sql-db-dtu-model-standard-tier) of the sizing page and **multiply by 2** when picking the maintenance window. Things you don't want to discover at the 90% mark:
 
 - The DB was busier than you thought.
 - A long-running query held a lock on `urls` and the `ALTER COLUMN` was waiting on it.
@@ -118,7 +120,7 @@ SELECT
     -- should be 0
 ```
 
-Expected: `full_url_type = 'nvarchar(850)'`, `ix_present = 1`, `still_too_long = 0`, `urls_total` unchanged from before.
+Expected: `full_url_type = 'nvarchar(850)'`, `ix_present = 1`, `still_too_long = 0`, `urls_total` unchanged from before. If the same upgrade also ran Stable 1830's `UniqueUrlsFullUrlIndex`, as an upgrade from before 1626 to a current build does, `urls_total` falls by the number of duplicate URL rows it removed: see [What it does NOT do](URLs%20Full%20URL%20Shrink%20Upgrade#what-it-does-not-do).
 
 Then check that the `IX_urls_full_url` index is **actually being used** by the staging merges (this is the whole reason for the migration). After the first importer run completes, the plan for the staging-merge join should show an index seek on `IX_urls_full_url` rather than a clustered-index scan. The simplest way to confirm:
 
@@ -143,4 +145,4 @@ Once that's confirmed:
 
 [Return to URLs Full URL Shrink Upgrade](URLs%20Full%20URL%20Shrink%20Upgrade) · [All topics in this guide](URLs%20Full%20URL%20Shrink%20Upgrade#guide-topics)
 
-[Previous: URL Shrink Upgrade Sizing](URL%20Shrink%20Upgrade%20Sizing)
+[Previous: URL Shrink Upgrade Sizing](URL%20Shrink%20Upgrade%20Sizing) · [Next: Audit Events FK Upgrade](Audit%20Events%20FK%20Upgrade)

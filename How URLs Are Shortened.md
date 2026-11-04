@@ -1,15 +1,19 @@
+This page is for anyone who reads the reports or queries the database and wonders why a stored link
+can be shorter than the one that was clicked. It explains, in plain language, **which** web addresses
+the solution shortens and **how**.
+
 The solution records the web address (the **URL**) of every file, page and link it sees, so that
 reports can group activity by location. Each address is kept in a field that holds **up to 850
 characters**. Almost every real address is far shorter than that — but a handful are much longer, so
 the solution **tidies them up before saving** so they fit.
 
-This page explains, in plain language, **which** addresses get shortened and **how**. The short
-version: ordinary oversized Teams links usually retain their page/file identity after the transient
-token is removed. **The last-resort truncation case is lossy**: it can leave an incomplete path and
-must not be described as an always-working link or an unaffected grouping key.
+The short version: ordinary oversized Teams links usually retain their page/file identity after the
+transient token is removed. **The last-resort truncation case is lossy**: it can leave an incomplete
+path and must not be described as an always-working link or an unaffected grouping key.
 
 > Looking for the database / upgrade side of this (why the field is 850 characters, how the upgrade
-> runs)? See **[URLs Full URL shrink upgrade](URLs%20Full%20URL%20Shrink%20Upgrade)**.
+> runs)? See **[URLs Full URL shrink upgrade](URLs%20Full%20URL%20Shrink%20Upgrade)**, one of the
+> guides for [upgrading from an older build](Updating%20the%20solution#upgrading-from-an-older-build).
 
 ---
 

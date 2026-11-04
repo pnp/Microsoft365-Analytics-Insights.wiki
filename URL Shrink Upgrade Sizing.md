@@ -1,4 +1,6 @@
-[URLs Full URL Shrink Upgrade](URLs%20Full%20URL%20Shrink%20Upgrade) → **URL Shrink Upgrade Sizing**
+[Updating the solution](Updating%20the%20solution) → [URLs Full URL Shrink Upgrade](URLs%20Full%20URL%20Shrink%20Upgrade) → **URL Shrink Upgrade Sizing**
+
+This page is for administrators planning the URL-column upgrade from a build before 1634. It gives the measured timings, a query to size your own `urls` table, and estimates by table size and by Azure SQL tier. The steps are in the [runbook](URL%20Shrink%20Upgrade%20Runbook).
 
 ## 2. Measured baseline performance
 
@@ -67,9 +69,9 @@ FROM dbo.urls WHERE LEN(full_url) > 850;
 
 What to do with the numbers:
 
-- **`urls` `estimated_row_count`** → pick the corresponding row in §3 (if you self-host SQL on a VM) or §4 (if you're on Azure SQL DB).
+- **`urls` `estimated_row_count`** → pick the corresponding row in [§3](#3-expected-upgrade-time-vs-table-size) (if you self-host SQL on a VM) or [§4](#4-expected-upgrade-time-on-azure-sql-db-dtu-model-standard-tier) (if you're on Azure SQL DB).
 - **`column_already_nvarchar850 = 1` AND `index_already_present = 1`** → the migration will detect this and exit in seconds. No action needed.
-- **`urls_longer_than_850_chars` > 0** → fix the offending rows **before** kicking off the upgrade; otherwise the migration will abort (safely, without changing anything) and you'll have to fix them and re-run. See §6.
+- **`urls_longer_than_850_chars` > 0** → fix the offending rows **before** kicking off the upgrade; otherwise the migration will abort (safely, without changing anything) and you'll have to fix them and re-run. See [§6 of the runbook](URL%20Shrink%20Upgrade%20Runbook#6-if-the-migration-aborts-urls-longer-than-850-chars).
 
 ---
 
@@ -122,7 +124,7 @@ For context: the 10M-row baseline writes roughly **6 GB of transaction log** (3.
 | 250M | ~20 – 30 h | ~10 – 15 h | ~5 – 7 h | ~2.5 – 3.5 h |
 | 500M | **~1.5 – 2.5 days** | ~20 – 30 h | ~10 – 14 h | ~5 – 7 h |
 
-**How to read this table:** if you're seeing hours-on-end (let alone days), that's a strong signal to scale up before the upgrade — see §5. The cost of running on a higher tier for a few hours is trivial compared to a multi-day outage window.
+**How to read this table:** if you're seeing hours-on-end (let alone days), that's a strong signal to scale up before the upgrade — see [§5.4 of the runbook](URL%20Shrink%20Upgrade%20Runbook#54-temporarily-scale-up-your-azure-sql-database). The cost of running on a higher tier for a few hours is trivial compared to a multi-day outage window.
 
 > **Premium tier is dramatically faster.** If your `urls` table is in the 50M+ range, scaling temporarily to **Premium (P2 / P4 / P6)** is the best move. Premium has order-of-magnitude better IOPS (P2 = 4,000 IOPS, P6 = 16,000 IOPS) and log throughput. As a rough guide, **P2 will finish the upgrade in roughly half the time of S7, and P6 in roughly a quarter** — and you can scale back down immediately afterwards.
 
@@ -130,4 +132,4 @@ For context: the 10M-row baseline writes roughly **6 GB of transaction log** (3.
 
 [Return to URLs Full URL Shrink Upgrade](URLs%20Full%20URL%20Shrink%20Upgrade) · [All topics in this guide](URLs%20Full%20URL%20Shrink%20Upgrade#guide-topics)
 
-[Next: URL Shrink Upgrade Runbook](URL%20Shrink%20Upgrade%20Runbook)
+[Previous: URLs Full URL Shrink Upgrade](URLs%20Full%20URL%20Shrink%20Upgrade) · [Next: URL Shrink Upgrade Runbook](URL%20Shrink%20Upgrade%20Runbook)

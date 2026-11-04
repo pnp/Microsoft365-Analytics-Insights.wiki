@@ -1,4 +1,6 @@
-[Audit Events FK Upgrade](Audit%20Events%20FK%20Upgrade) → **Audit Events FK Upgrade Runbook**
+[Updating the solution](Updating%20the%20solution) → [Audit Events FK Upgrade](Audit%20Events%20FK%20Upgrade) → **Audit Events FK Upgrade Runbook**
+
+This page is for administrators running the audit-events foreign-key upgrade from a build before 1604. It lists what to do before, during and after the upgrade, with a check that it worked. Size your maintenance window first, with the estimates in [Audit Events FK Upgrade](Audit%20Events%20FK%20Upgrade#3-expected-upgrade-time-vs-table-size).
 
 ## 5. Pre-upgrade recommendations
 
@@ -39,7 +41,7 @@ Azure SQL DB takes automatic backups, but **confirm the most recent backup is re
 
 ### 5.5 Allow plenty of time in your maintenance window
 
-Use the estimates in §3 and §4 and **multiply by 2** when picking the maintenance window. Things you don't want to discover at the 90% mark:
+Use the estimates in [§3](Audit%20Events%20FK%20Upgrade#3-expected-upgrade-time-vs-table-size) and [§4](Audit%20Events%20FK%20Upgrade#4-expected-upgrade-time-on-azure-sql-db-dtu-model-standard-tier) of the main page and **multiply by 2** when picking the maintenance window. Things you don't want to discover at the 90% mark:
 
 - The DB was busier than you thought.
 - A long-running query held a lock on `audit_events` and the FK validation was waiting on it.
@@ -113,3 +115,5 @@ Once that's confirmed:
 ---
 
 [Return to Audit Events FK Upgrade](Audit%20Events%20FK%20Upgrade) · [All topics in this guide](Audit%20Events%20FK%20Upgrade#guide-topics)
+
+[Previous: Audit Events FK Upgrade](Audit%20Events%20FK%20Upgrade)

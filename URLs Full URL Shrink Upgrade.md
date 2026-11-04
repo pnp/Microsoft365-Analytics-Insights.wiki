@@ -1,13 +1,11 @@
 <a id="guide-topics"></a>
-**In this section:** [URL Shrink Upgrade Sizing](URL%20Shrink%20Upgrade%20Sizing) · [URL Shrink Upgrade Runbook](URL%20Shrink%20Upgrade%20Runbook)
+**In this section:** [URL Shrink Upgrade Sizing](URL%20Shrink%20Upgrade%20Sizing) (sections 2–4) · [URL Shrink Upgrade Runbook](URL%20Shrink%20Upgrade%20Runbook) (sections 5–8) · Related: [How URLs are shortened](How%20URLs%20Are%20Shortened)
 
-This release converts `dbo.urls.full_url` to **`nvarchar(850)`** and adds a non-clustered index `IX_urls_full_url`, plus snapshot-refresh migrations. They run automatically as part of the normal solution upgrade and are designed to be safe on customer databases with very large `urls` tables (tens of millions of rows), but on large tables the upgrade can take a long time. **Read this page before you run the upgrade.**
+This guide is for administrators and DBAs upgrading a database from a build before 1634. Three migrations, first shipped in builds 1626 and 1634, convert `dbo.urls.full_url` to **`nvarchar(850)`**, add a non-clustered index, `IX_urls_full_url`, and refresh the model snapshot. They run automatically as part of the normal solution upgrade and are designed to be safe on customer databases with very large `urls` tables (tens of millions of rows), but on large tables the upgrade can take a long time. This page explains what the migrations do; the [sizing page](URL%20Shrink%20Upgrade%20Sizing) estimates how long they take on your database, and the [runbook](URL%20Shrink%20Upgrade%20Runbook) gives the steps before, during and after. You don't need to be a SQL specialist to follow them, but some technical background helps. **Read them before you run the upgrade.**
 
-> **Applies only if you are upgrading from a build before 1634.** From a build before 1626 the full conversion on this page runs; from 1626, which shipped the column as `varchar(1700)`, only the conversion to `nvarchar(850)` runs. The installer applies these migrations: they have no manual SQL scripts. Later releases' migrations, including the [1852 additive chain](Upgrade%20to%20Build%201852#exact-migration-and-manual-script-order), don't rebuild this URL index, but Stable 1830's `UniqueUrlsFullUrlIndex` does: see [What it does NOT do](#what-it-does-not-do).
+> **Applies only if you are upgrading from a build before 1634.** From a build before 1626 the full conversion on this page runs; from 1626, which shipped the column as `varchar(1700)`, only the conversion to `nvarchar(850)` runs. The installer applies these migrations: they have no manual SQL scripts. Stable 1830's `UniqueUrlsFullUrlIndex` later rebuilds this index and deletes duplicate URL rows: see [What it does NOT do](#what-it-does-not-do).
 
 > **Why `nvarchar`, not `varchar`?** An earlier build shipped this column as `varchar(1700)`, which stores only a single code page and silently corrupted non-Latin (e.g. **Greek**) SharePoint URLs to `?` — for example `…/Καλημέρα κόσμε.pdf` became `…/?a??µ??a ??sµe.pdf`. The column is now **`nvarchar(850)`**: `nvarchar` holds the full Unicode range, and 850 Unicode characters = 1700 bytes = the SQL Server non-clustered index-key limit, so the column stays index-seekable. Both supported upgrade-from states reach `nvarchar(850)` **losslessly** and preserve Greek URLs (see §1).
-
-The same information is intended for operators / admins with some technical background but who aren't SQL specialists.
 
 > **Want the plain-English version of what happens to long URLs when data is imported** (which links get shortened, and how)? See **[How URLs are shortened](How%20URLs%20Are%20Shortened)**.
 
@@ -63,18 +61,24 @@ All steps stream live progress + per-step timing via `RAISERROR ... WITH NOWAIT`
 
 ## 9. Quick reference summary
 
-- **What changes:** `urls.full_url` becomes `nvarchar(850) NOT NULL` (Unicode-safe — preserves Greek and any non-Latin URLs) and gets a new non-clustered index `IX_urls_full_url`. Row count is identical before and after.
+- **What changes:** `urls.full_url` becomes `nvarchar(850) NOT NULL` (Unicode-safe — preserves Greek and any non-Latin URLs) and gets a new non-clustered index `IX_urls_full_url`. These migrations delete no rows; Stable 1830's `UniqueUrlsFullUrlIndex`, which an upgrade to a current build also runs, then removes duplicate URL rows.
 - **Companion migrations:** `UrlFullUrlVarcharMapping` (empty, superseded) and `UrlFullUrlNvarchar` (refreshes the EF model snapshot to `nvarchar(850)`). Both are millisecond no-ops — **except** when upgrading from the old `varchar(1700)` build, where `UrlFullUrlNvarchar` performs the `varchar(1700) → nvarchar(850)` conversion.
 - **Time:** ~37 µs per row when the table fits in memory; **significantly worse once it doesn't** on slow storage like Standard HDD. Azure SQL DB (all tiers use SSD) degrades much more gracefully.
-- **Storage cost:** post-migration `urls` grows because URLs move from LOB pages into the clustered PK leaf pages **and** are stored as 2-byte `nvarchar`. Budget **~3.5–4× current `urls` size** in data-file headroom (the ~2.5× figure elsewhere on this page was measured on the old `varchar(1700)` form).
+- **Storage cost:** post-migration `urls` grows because URLs move from LOB pages into the clustered PK leaf pages **and** are stored as 2-byte `nvarchar`. Budget **~3.5–4× current `urls` size** in data-file headroom (the ~2.5× figure on the [sizing page](URL%20Shrink%20Upgrade%20Sizing#2-measured-baseline-performance) was measured on the old `varchar(1700)` form).
 - **Worst-case time:** ~2 days for 500M rows on S3 (100 DTU), or longer on a Standard HDD VM. Scale up.
 - **Best ROI tweak:**
     - **Azure SQL DB customers:** temporarily scale to **S7 or Premium (P2 / P4 / P6)** for the upgrade — the runtime drops several-fold.
     - **VM-hosted SQL customers:** if your data disk is Standard HDD or Standard SSD and you have 25M+ rows, **switch the data disk to Premium SSD** before the upgrade.
 - **Before:** stop web jobs, disable Power BI refresh, free up data-file headroom, scale up, confirm backup, **check for URLs longer than 850 chars so the migration doesn't abort** (non-Latin / Greek URLs are fine — only length matters).
 - **During:** watch the SQL session messages; safe to leave running for as long as it takes — the installer's EF migration command timeout is infinite, so it won't abort mid-rewrite.
-- **After:** verify `full_url` is `nvarchar(850)`, `IX_urls_full_url` is present, row count is unchanged, then scale back and re-enable jobs.
+- **After:** verify `full_url` is `nvarchar(850)`, `IX_urls_full_url` is present, row count is unchanged (or lower only by the duplicates 1830's migration removed), then scale back and re-enable jobs.
 
 ---
 
 *Based on a controlled benchmark of `DatabaseUpgrader.CheckDbUpgraded` against a freshly seeded database with 10,000,000 `urls` rows (avg URL 152 chars) on an Azure VM with Standard HDD disks and SQL Server 2025 Standard Developer Edition (the offline-index case). The benchmark was measured on the superseded `varchar(1700)` form (total 6 min 6 sec, including a ~41 sec "lossy varchar" scan that no longer runs). The `nvarchar(850)` operation is the same shape, with somewhat larger storage / log because nvarchar is 2 bytes/char.*
+
+---
+
+[Return to Updating the solution](Updating%20the%20solution) · [All topics in this guide](Updating%20the%20solution#guide-topics)
+
+[Previous: Upgrade from Redis](Upgrade%20from%20Redis) · [Next: URL Shrink Upgrade Sizing](URL%20Shrink%20Upgrade%20Sizing)

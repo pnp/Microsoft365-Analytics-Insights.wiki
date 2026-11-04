@@ -1,11 +1,9 @@
 <a id="guide-topics"></a>
-**In this section:** [Runbook](Audit%20Events%20FK%20Upgrade%20Runbook)
+**In this section:** [Audit Events FK Upgrade Runbook](Audit%20Events%20FK%20Upgrade%20Runbook) (sections 5–8)
 
-This release includes two database migrations that restore the long-missing index and foreign key on `audit_events.operation_id`. They run automatically as part of the normal solution upgrade and are designed to be safe on customer databases with very large `audit_events` tables (100M+ rows), but on large tables the upgrade can take a long time. **Read this page before you run the upgrade.**
+This guide is for administrators and DBAs upgrading a database from a build before 1604. Build 1604 added two database migrations that restore the long-missing index and foreign key on `audit_events.operation_id`. They run automatically as part of the normal solution upgrade and are designed to be safe on customer databases with very large `audit_events` tables (100M+ rows), but on large tables the upgrade can take a long time. This page explains what the migrations do and how long they take; the [runbook](Audit%20Events%20FK%20Upgrade%20Runbook) gives the steps before, during and after, including the checks. You don't need to be a SQL specialist to follow them, but some technical background helps. **Read both before you run the upgrade.**
 
-> **Applies only if you are upgrading from a build before 1604**, which introduced these two migrations. The installer applies them: they have no manual SQL scripts. Don't use the large-table estimates here for later releases' migrations, such as the [1852 three-migration chain](Upgrade%20to%20Build%201852#exact-migration-and-manual-script-order), which is purely additive.
-
-The same information is intended for operators / admins with some technical background but who aren't SQL specialists.
+> **Applies only if you are upgrading from a build before 1604**, which introduced these two migrations. The installer applies them: they have no manual SQL scripts. The estimates on this page are for these two migrations only; for the others, see [Migrations that need a maintenance window](Updating%20the%20solution#migrations-that-need-a-maintenance-window).
 
 ---
 
@@ -110,7 +108,7 @@ SELECT
 
 What to do with the numbers:
 
-- **`audit_events` estimated_row_count** → pick the corresponding row in §3 (if you self-host SQL on a VM) or §4 (if you're on Azure SQL DB).
+- **`audit_events` estimated_row_count** → pick the corresponding row in [§3](#3-expected-upgrade-time-vs-table-size) (if you self-host SQL on a VM) or [§4](#4-expected-upgrade-time-on-azure-sql-db-dtu-model-standard-tier) (if you're on Azure SQL DB).
 - **`orphan_operation_id_rows`** → roughly proportional to the orphan-cleanup time. In the benchmark ~3% of rows were orphans and the cleanup took only seconds; if yours is ≪ 10% you can mostly ignore this step in the timing.
 - **`fk_already_present` and `index_already_present`** → existing relationships/indexes can make this migration skip work, but **presence alone is not a health check**. The FK migration leaves an already-existing relationship in place even if it is legacy-named, disabled or untrusted. Inspect its column mapping, `is_disabled` and `is_not_trusted`; do not assume it was revalidated.
 
@@ -173,8 +171,12 @@ The work the upgrade does is essentially linear in the number of rows in `audit_
 | 250M | ~16 – 24 h | ~8 – 12 h | ~4 – 6 h | ~2 – 3 h |
 | 500M | **~1.5 – 2 days** | ~16 – 24 h | ~8 – 12 h | ~4 – 6 h |
 
-**How to read this table:** if you're seeing hours-on-end (let alone days), that's a strong signal to scale up before the upgrade — see §5. The cost of running on a higher tier for a few hours is trivial compared to a multi-day outage window.
+**How to read this table:** if you're seeing hours-on-end (let alone days), that's a strong signal to scale up before the upgrade — see [§5.3 of the runbook](Audit%20Events%20FK%20Upgrade%20Runbook#53-temporarily-scale-up-your-azure-sql-database). The cost of running on a higher tier for a few hours is trivial compared to a multi-day outage window.
 
 > **Premium tier is dramatically faster.** If your `audit_events` table is in the 100M+ range, scaling temporarily to **Premium (P2 / P4 / P6)** is the best move. Premium has order-of-magnitude better IOPS (P2 = 4,000 IOPS, P6 = 16,000 IOPS) and log throughput. As a rough guide, **P2 will finish the upgrade in roughly half the time of S7, and P6 in roughly a quarter** — and you can scale back down immediately afterwards.
 
 ---
+
+[Return to Updating the solution](Updating%20the%20solution) · [All topics in this guide](Updating%20the%20solution#guide-topics)
+
+[Previous: URL Shrink Upgrade Runbook](URL%20Shrink%20Upgrade%20Runbook) · [Next: Audit Events FK Upgrade Runbook](Audit%20Events%20FK%20Upgrade%20Runbook)

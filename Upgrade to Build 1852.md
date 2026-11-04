@@ -1,6 +1,6 @@
 [Updating the solution](Updating%20the%20solution) → **Upgrade to Build 1852**
 
-> **Historical prerequisite guide.** Current Latest is **1857**. Keep the exact migration order below for databases older than 1852, then follow [Updating the solution](Updating%20the%20solution). 1852 → 1854 added no EF migrations; 1856 adds four after `202610080900001_AddPromptCategories` and saves installer schema 3.5.0; 1857 adds none. Do not downgrade to 1852 merely because this prerequisite page names its assets.
+This page is for administrators whose deployment is on Stable 1850 or older. Stable 1852 added three migrations and several optional services, so read this page before you upgrade to 1852 or any later build. It lists what changes, the exact order of the three manual scripts, how long they take, and the checks specific to 1852. You don't have to install 1852 itself: a later build's installer applies these migrations too. For the general method, and for skipping several releases in one upgrade, see [Updating the solution](Updating%20the%20solution).
 
 ## Stable build 1852 (upgrading from 1850)
 
@@ -46,17 +46,17 @@ These are **size-independent metadata/empty-table estimates**, not measured prod
 
 ### Upgrade checklist
 
-1. Record the current build, applied migration IDs, effective config and report/retention settings. Confirm a backup/restore plan, and retain any baseline workbooks you need.
-2. Obtain **one matching build's** `ControlPanelApp.zip`, `Website.zip`, `Office365ActivityImporter.zip`, `AppInsightsImporter.zip` and, if used, `AITrackerInstaller.zip`. Do not mix stable/testing component versions.
-3. Schedule a quiet window. Pause both continuous WebJobs and scheduled reporting/profiling activity; account for App Service stop/start. The standard installer needs the documented Azure management grants. If using `Deploy-AppServiceContent.ps1` for website content, supply its resource-group/subscription target and **ARM read/stop/start rights**—a publish profile alone is insufficient.
-4. Load the existing configuration with the target installer, review defaults and optional Azure AI provisioning, and re-save it as schema **3.3.0** for 1852. Keep new services off unless their governance, licences, consent and cost/quota requirements are ready.
-5. Apply the target schema upgrade, or the matching manual-script chain, before letting new importers run. The standard schema upgrade also refreshes reporting/maintenance SQL extensions; manual migration scripts alone do not replace that step, so after them run [Forcing schema updates](SQL%20Upgrade%20Troubleshooting#forcing-schema-updates).
-6. Deploy the matching binaries/configuration. If ZIP extraction/deployment fails part-way, keep the maintenance window open and **rerun the same target build** after fixing the cause; a partial extraction is not success.
-7. Verify the final migration stamp, portal sign-in/app roles and **Administration → Service configuration / Service health**, using [Verify the upgrade](Updating%20the%20solution#verify-the-upgrade). Re-enable the WebJobs and wait for a completed cycle. An informational **billing connection required** state is expected until a delegated administrator is connected; it is not evidence of zero consumption.
-8. Re-enable report/profiling schedules after schema and imports are healthy. Check [known upgrade effects](Copilot%20Agent%20Evidence#how-a-copilot-studio-agents-turns-are-counted): paired-turn counts and maker-testing exclusions can lower agent figures without adoption falling. Old credit estimates and discarded prompt text are not retroactively rebuilt.
+Follow the general steps in [Upgrade with the installer](Updating%20the%20solution#upgrade-with-the-installer), or the [manual (DBA) path](Updating%20the%20solution#manual-dba-upgrade-the-full-script-chain). For 1852, also:
+
+1. **Plan for the website restart.** Pause both continuous WebJobs and scheduled reporting/profiling activity for a quiet window, and account for App Service stop/start. If you deploy the website content with `Deploy-AppServiceContent.ps1` rather than the installer, supply its resource-group/subscription target and **ARM read/stop/start rights**—a publish profile alone is insufficient.
+2. **Keep the new services off until they are ready.** When you re-save the configuration (the 1852 installer saves schema **3.3.0**; a later installer saves its own, later schema), review the defaults and the optional Azure AI provisioning. Keep [Agent 365](Agent%20365%20Package%20Catalog), [prompt categories](Prompt%20Categories) and the [billing connection](Agent%20Costs%20Setup) off unless their governance, licences, consent and cost/quota requirements are ready. Provisioning a model does not enable prompt processing.
+3. **Apply the schema before the new importers run.** Use the installer's schema upgrade, or the three manual scripts above. The standard schema upgrade also refreshes the reporting/maintenance SQL extensions that 1852's fixes use; manual migration scripts alone do not replace that step, so after them run [Forcing schema updates](SQL%20Upgrade%20Troubleshooting#forcing-schema-updates).
+4. **If deployment fails part-way,** for example during ZIP extraction, keep the maintenance window open and **rerun the same target build** after fixing the cause; a partial extraction is not success.
+5. **After deploying,** sign in to the portal and check that people with **Administration** and **See PII** still have the access they need: bypassing a report filter now needs both roles. Expect an informational **billing connection required** state until a delegated administrator is connected. It is not evidence of zero consumption.
+6. **Compare figures with care.** Keep any baseline workbooks you need before upgrading. Check [known upgrade effects](Copilot%20Agent%20Evidence#how-a-copilot-studio-agents-turns-are-counted): paired-turn counts and maker-testing exclusions can lower agent figures without adoption falling. Old credit estimates and discarded prompt text are not retroactively rebuilt.
 
 ---
 
 [Return to Updating the solution](Updating%20the%20solution) · [All topics in this guide](Updating%20the%20solution#guide-topics)
 
-[Next: Upgrade from Redis](Upgrade%20from%20Redis)
+[Previous: Upgrade to Build 1856](Upgrade%20to%20Build%201856) · [Next: Upgrade from Redis](Upgrade%20from%20Redis)

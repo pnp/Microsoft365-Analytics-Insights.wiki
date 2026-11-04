@@ -1,4 +1,6 @@
-[Updating the solution](Updating%20the%20solution) → **Upgrade from Redis**
+[Updating the solution](Updating%20the%20solution) → [Upgrading from an older build](Updating%20the%20solution#upgrading-from-an-older-build) → **Upgrade from Redis**
+
+This page is for administrators upgrading a deployment last installed with a build before 1846, which kept its runtime state in Azure Cache for Redis. It explains what changes, the one-off effects on imports, and how to remove the old cache. If your deployment is on 1846 or later, you don't need it.
 
 ## Upgrading from a release that used Redis
 
@@ -6,7 +8,7 @@ From Stable build 1846, the solution no longer uses Azure Cache for Redis / Azur
 
 ### What changes immediately
 
-- The installer no longer creates a cache, access policy, cache firewall/private endpoint or `privatelink.redis.*` DNS zone, nor grants **Redis Cache Contributor**. The retirement introduced schema **3.0.0** from 2.6.0. Older files load; `RedisName` and `NetworkConfig.CustomEndpointNames.Redis` are ignored/dropped on re-save. The saved copy uses the saving installer's schema: 3.0.0 in 1850, 3.3.0 in 1852, 3.4.0 in 1854 and **3.5.0 from 1856** (1857 keeps it).
+- The installer no longer creates a cache, access policy, cache firewall/private endpoint or `privatelink.redis.*` DNS zone, nor grants **Redis Cache Contributor**. The retirement introduced schema **3.0.0** from 2.6.0. Older files load; `RedisName` and `NetworkConfig.CustomEndpointNames.Redis` are ignored/dropped on re-save. The saved copy uses the saving installer's schema: 3.0.0 in 1850, 3.3.0 in 1852, 3.4.0 in 1854 and **3.5.0 from 1856**.
 - The installer UI no longer asks for a cache name or cache private-endpoint name. The web app and WebJobs no longer read a `Redis` connection string. Installer upgrades remove that connection string from App Service because the full connection-string collection is rewritten.
 - The replacement state table is created automatically in the existing storage account named by the `Storage` connection string. If shared-key storage access is disabled, the runtime service principal must have **Storage Table Data Contributor** on the storage account. The installer already grants it; **Storage Blob Data Contributor** alone is not enough for tables.
 - Private deployments use the storage account's `table` private endpoint and `privatelink.table.core.windows.net` DNS zone, which the installer has created since **Stable build 1716**. If your private deployment was last installed with an earlier build, running the current installer for this upgrade adds them. No other new resource, role or network rule is needed.
@@ -39,4 +41,4 @@ On **private deployments**, also make sure the storage account has a `table` pri
 
 [Return to Updating the solution](Updating%20the%20solution) · [All topics in this guide](Updating%20the%20solution#guide-topics)
 
-[Previous: Upgrade to Build 1852](Upgrade%20to%20Build%201852)
+[Previous: Upgrade to Build 1852](Upgrade%20to%20Build%201852) · [Next: URLs Full URL Shrink Upgrade](URLs%20Full%20URL%20Shrink%20Upgrade)

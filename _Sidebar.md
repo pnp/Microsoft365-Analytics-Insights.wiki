@@ -80,14 +80,21 @@
 
 ### Operate
 * [Updating the solution](Updating%20the%20solution)
-  * [Upgrade to Build 1856](Upgrade%20to%20the%20Next%20Release)
+  * [Upgrade to Build 1856](Upgrade%20to%20Build%201856)
   * [Upgrade to Build 1852](Upgrade%20to%20Build%201852)
-  * [Upgrade from Redis](Upgrade%20from%20Redis)
-  * [URLs full URL shrink upgrade](URLs%20Full%20URL%20Shrink%20Upgrade)
-    * [URL shrink upgrade sizing](URL%20Shrink%20Upgrade%20Sizing)
-    * [URL shrink upgrade runbook](URL%20Shrink%20Upgrade%20Runbook)
-  * [Audit events FK upgrade](Audit%20Events%20FK%20Upgrade)
-    * [Audit events FK upgrade runbook](Audit%20Events%20FK%20Upgrade%20Runbook)
+
+<details>
+<summary>Upgrading from an older build</summary>
+
+* [Upgrade from Redis (before 1846)](Upgrade%20from%20Redis)
+* [URLs full URL shrink upgrade (before 1634)](URLs%20Full%20URL%20Shrink%20Upgrade)
+  * [Sizing](URL%20Shrink%20Upgrade%20Sizing)
+  * [Runbook](URL%20Shrink%20Upgrade%20Runbook)
+* [Audit events FK upgrade (before 1604)](Audit%20Events%20FK%20Upgrade)
+  * [Runbook](Audit%20Events%20FK%20Upgrade%20Runbook)
+
+</details>
+
 * [Monitoring](Monitoring)
   * [Health alerts](Health%20Alerts)
     * [Health alert rules](Health%20Alert%20Rules)

@@ -1,9 +1,10 @@
-[Updating the solution](Updating%20the%20solution) → **Upgrade to Stable 1856**
+[Updating the solution](Updating%20the%20solution) → **Upgrade to Build 1856**
 
-<a id="next-release-pr-768-unreleased"></a>
+This page is for administrators whose deployment is on Stable 1854 or older. Stable 1856 changes the database more than most releases, so read this page before you upgrade to 1856 or any later build. It explains each of its four migrations, how long they take and what they lock, the order for a manual (DBA) upgrade, and what to do before and after you deploy. For the general method, and for skipping several releases in one upgrade, see [Updating the solution](Updating%20the%20solution).
+
 ## Stable build 1856 (upgrading from 1854)
 
-> **Released.** [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856) was published on 26 October 2026 and upgrades Stable 1854. It contains [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768) (data-loss and reliability fixes in the web app and both importers), [PR #770](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/770) (the default-off [Copilot credit history preview](Experimental%20Copilot%20Credit%20Connection)) and [PR #784](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/784) (that preview's connections are managed with the existing **Portal.Administration** role). This page is the detailed upgrade guide for that build; [Updating the solution](Updating%20the%20solution#stable-build-1856) has the summary.
+[Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856) was published on 26 October 2026 and upgrades Stable 1854. It contains [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768) (data-loss and reliability fixes in the web app and both importers), [PR #770](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/770) (the default-off [Copilot credit history preview](Experimental%20Copilot%20Credit%20Connection)) and [PR #784](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/784) (that preview's connections are managed with the existing **Portal.Administration** role).
 
 | Upgrade question | What changes |
 |---|---|
@@ -143,10 +144,9 @@ The `removed` line comes every 100 batches and at the end of each pass. If a con
 
 Reversing the migrations doesn't get you back either. `202610221500002`'s `Down` deliberately does nothing, because converting the column back would turn every extension outside the code page into question marks again. `202610221500003`'s `Down` drops the unique index and widens `meeting_id` back to `nvarchar(max)`, but the duplicate meeting rows it removed aren't restored. Rolling back to an older build also brings back the client secret in the calls webhook's `clientState`; see [Teams and calls troubleshooting → After upgrading from a build before 1856](Teams%20and%20Calls%20Troubleshooting#after-upgrading-from-a-build-before-1856).
 
-<a id="upgrade-checklist-for-pr-768"></a>
 ### Upgrade checklist for Stable 1856
 
-1. Use one build's components, take a backup, and plan a quiet window, as for any release (see the [1854 upgrade checklist](Updating%20the%20solution#1854-upgrade-checklist)). Migration 003 deletes rows, so make sure the backup is recent.
+1. Use one build's components, take a backup, and plan a quiet window, as for any release (see [Before you start](Updating%20the%20solution#before-you-start)). Migration 003 deletes rows, so make sure the backup is recent.
 2. Before you deploy anything:
    * load your saved configuration in the 1856 installer and save it again (schema 3.5.0). Leave **Copilot credit history (preview)** off unless you are deliberately piloting it ([details](Experimental%20Copilot%20Credit%20Connection));
    * decide whether to keep the usage-report rows of concealed identities. To keep them, set the `CleanUpConcealedIdentityUsers` app setting to `false` now ([why](Usage%20Reports%20and%20Email%20Troubleshooting#placeholder-users-from-concealed-usage-reports-are-deleted-after-upgrading));
@@ -157,3 +157,9 @@ Reversing the migrations doesn't get you back either. `202610221500002`'s `Down`
 6. **Rotate the client secret**, then delete what may still hold the old one: dead-lettered call notifications (replay the ones you still want first, see [Replaying the Teams calls dead-letter queue](Replaying%20the%20Teams%20calls%20dead-letter%20queue)) and message-tracing captures from before the upgrade. See [Teams and calls troubleshooting → After upgrading from a build before 1856](Teams%20and%20Calls%20Troubleshooting#after-upgrading-from-a-build-before-1856).
 7. Expect the one-off effects in the table above. To get the enabled-user catch-up done at a time you choose, use **Administration → User import → Clear checkpoint**. The placeholder-user cleanup logs each run as `Concealed-identity user cleanup: …`.
 8. Optionally, once the upgrade is done, rebuild `online_meetings` to get back the space the column change left behind (`ALTER INDEX ALL ON dbo.online_meetings REBUILD;`). This only saves space; it isn't needed for performance.
+
+---
+
+[Return to Updating the solution](Updating%20the%20solution) · [All topics in this guide](Updating%20the%20solution#guide-topics)
+
+[Next: Upgrade to Build 1852](Upgrade%20to%20Build%201852)
