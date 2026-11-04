@@ -26,19 +26,13 @@ Your own infrastructure may have different requirements.
 
 In this guide, we assume that you have a working system created by either the installer or the manual configuration method.
 
-> **Note**: If you used the installer with VNet enabled, private endpoints and DNS zones for the services below (SQL, App Service, Storage, Key Vault, Service Bus, Cognitive Services and — if Graph usage reports are enabled — the Automation Account) are already created. You may still need to disable public access on each resource.
+> **Note**: If you used the installer with VNet enabled, private endpoints and DNS zones for the services below (SQL, App Service, Storage, Key Vault, Service Bus, Cognitive Services and — if Graph usage reports are enabled — the Automation Account) are already created. To make those resources private-only, clear **Allow public network access on Azure PaaS resources** in the installer's **Networking** section and run it again, rather than disabling public access by hand: while that setting is ticked, every installer run, including upgrades, tries to re-enable public access. See [Private endpoints → What you still need to do manually](Private%20Endpoints#what-you-still-need-to-do-manually-after-the-installer).
 
 ### App Service
 
-Add a private endpoint so access to it is restricted. In the "networking" blade of the app service:
+Add a private endpoint so access to it is restricted: in the App Service's **Networking** blade, add a private endpoint in your VNet. See [What is a private endpoint?](https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview)
 
-
-<https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview>
-
-Next, we need to integrate the app service into our VNet so the web-jobs can access private resources. Back in the networking blade click "VNet integration"
-
-
-
+Next, we need to integrate the app service into our VNet so the web-jobs can access private resources. Back in the networking blade click "VNet integration".
 > **Note**: When using the installer with VNet enabled, this outbound VNet integration is configured automatically against a dedicated `app-integration` subnet (delegated to `Microsoft.Web/serverFarms`). The `WEBSITE_VNET_ROUTE_ALL` and `WEBSITE_DNS_SERVER` app settings are also set automatically. The steps below only apply when configuring an existing environment manually.
 
 #### VNet Integration Subnet Requirement
@@ -67,17 +61,7 @@ Now, any HTTP calls from outside the private network will not arrive at the app 
 
 ### SQL Server
 
-Restrict public access and enable a private endpoint.
-
-
-
-This will create a network interface for the private endpoint:
-
-
-Select the same VNet.
-
-
-You may wish to create a specific IP address. We're going for automatic configuration.
+Restrict public access and enable a private endpoint: in the SQL server's **Networking** blade, disable public network access and add a private endpoint for the `sqlServer` sub-resource in the same VNet. The endpoint gets a network interface with a private IP address; you can choose a specific address or let Azure assign one.
 
 
 Keep the SQL connection's **normal `<server>.database.windows.net` FQDN** and make it resolve privately. Do not substitute a private IP or `<server>.privatelink.database.windows.net`; [Azure SQL requires the normal FQDN](https://learn.microsoft.com/en-us/azure/azure-sql/database/private-endpoint-overview).

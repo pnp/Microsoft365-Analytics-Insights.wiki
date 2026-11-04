@@ -42,7 +42,7 @@ Microsoft's **own** official Copilot usage figures, from the Graph reporting API
 | copilot_usage_report_import_log | One row per import run, so the Health page can show whether the last run succeeded.                          |
 | cowork_usage_user_activity_log | **Always empty.** Created for a per-user Cowork usage report not supplied by the supported Graph API. The attempted import was removed in Stable 1849; the table remains for schema compatibility. See [Known issues](Known%20Issues#daily-graphhttp-400-exceptions-for-getmicrosoft365copilotcoworkusageuserdetail). |
 
-> **Retention:** these tables had no age bound before and grew forever. `Clean Old Data Data.sql` now purges them in 10,000-row batches. That script is **not** deployed by the installer — see [Updating the solution](Updating%20the%20solution).
+> **Retention:** these tables had no age bound before and grew forever. `Clean Old Data Data.sql` now purges them in 10,000-row batches. That script is **not** deployed by the installer — see [System performance → Clean-up script for growing data](Monitoring%20System%20Performance#4-clean-up-script-for-growing-data) for what it deletes and how to run it.
 
 ### Copilot AI interaction history / prompt history (optional)
 

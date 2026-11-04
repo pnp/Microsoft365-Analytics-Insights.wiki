@@ -5,8 +5,6 @@
 
 If you need to ensure that all endpoints are private, you can integrate with a virtual network and restrict access to each resource via the same VNet.
 
-Example network:
-
 The resources in Azure should be accessible only via private IP addresses, accessible optionally via another private, on-premises network.
 
 ## Automated Setup (Installer)

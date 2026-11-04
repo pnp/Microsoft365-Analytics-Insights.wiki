@@ -64,17 +64,13 @@ On a site not targeted by the PowerShell/installer stage, you will see no messag
 
 ## Configure Reply URLs for Azure AD Runtime Application
 
-Part of the solution is an ASP.Net administration website that is protected with Azure AD. So that access to the administration website login works, the reply URLs need to be set in your runtime account in Azure AD.
+Part of the solution is an ASP.NET web portal that people sign in to with Entra ID. So that sign-in works, the runtime app registration needs the portal's reply URL.
 
 > For the full walkthrough — exact URL format, token settings, multiple environments and troubleshooting — see **[Runtime app reply URLs](Runtime%20App%20Reply%20URLs)**.
 
-Under the runtime account in Azure AD, in "authentication" settings of the application registration ensure the URL matches exactly the root address of your app-service URL:
+On the runtime app registration's **Authentication** page, add a **Web** redirect URI that matches the root address of your App Service exactly, over HTTPS and with a trailing slash, for example `https://contosoanalytics.azurewebsites.net/`. It must also match the `WebAppURL` app setting.
 
-
-This value needs to be set to what was picked for your service-app URL:
-
-
-**Important:** enable **ID tokens** for hybrid sign-in. Access-token implicit grant is not required for the server-side code redemption used by optional connections. If enabling billing, also register its separate `/signin-agent-costs` **Web** callback; keep the root URI. Use [Runtime App Reply URLs](Runtime%20App%20Reply%20URLs) for the exact platform, URI and validation procedure.
+**Important:** enable **ID tokens** for hybrid sign-in. Access-token implicit grant is not required for the server-side code redemption used by optional connections. If enabling billing, also register its separate `/signin-agent-costs` **Web** callback, and for the Copilot credit history preview, `/copilot-cost/callback`; keep the root URI. Use [Runtime App Reply URLs](Runtime%20App%20Reply%20URLs) for the exact platform, URI and validation procedure.
 
 See below to check if these settings are correct & valid.
 
