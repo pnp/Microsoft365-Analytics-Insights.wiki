@@ -68,7 +68,7 @@ Runtime state uses the existing **Storage/Table** account, not Redis. Table perm
 <a id="azure-ai-upcoming"></a>
 #### Azure AI
 
-Azure AI Language and optional OpenAI provisioning are under **Azure AI**. **Enable prompt categorisation service** defaults off; choose/review its model, version, capacity/quota and actual processing boundary. It writes task-specific endpoint/deployment settings and grants inference access, but **does not authorise sending prompts**. Enable the separate interaction-history import/consent and explicit durable portal opt-in only after governance approval. See [Prompt categories](Prompt%20Categories).
+Azure AI Language and optional OpenAI provisioning are under **Azure AI**. **Enable prompt categorisation service** defaults off; choose/review its model, version, capacity/quota and actual processing boundary. **Browse available models...** lists the compatible models Azure offers in your subscription and region, and fills in the model, version, deployment type and capacity together; enter the installer identity, subscription and region first. See [Choose the model and where prompts are processed](Prompt%20Categories#choose-the-model-and-where-prompts-are-processed). It writes task-specific endpoint/deployment settings and grants inference access, but **does not authorise sending prompts**. Enable the separate interaction-history import/consent and explicit durable portal opt-in only after governance approval. See [Prompt categories](Prompt%20Categories).
 
 ![Azure AI section with optional synthetic model configuration, not prompt-processing consent](media/screenshots/installer-azure-ai.png)
 
@@ -125,6 +125,8 @@ App Service content deployment uses Kudu over HTTPS/443. There is no separate FT
 #### Release & packages, then Review & deploy
 
 When everything's filled out, you should be ready to install. You can specify what tasks are to be done by the installer, from complete install & validation to just updating the solution components if needed.
+
+On **Release & packages**, **Check latest version** opens the latest stable release and its upgrade notes on GitHub in your browser. It doesn't download anything or change which release you've selected.
 
 ![Review and deploy section showing selected deployment tasks, before any real action](media/screenshots/installer-tab-install.png)
 

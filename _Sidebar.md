@@ -53,6 +53,7 @@
   * [User licence diagnostics](User%20Licence%20Diagnostics)
 * [Licence activity](Licence%20Activity)
   * [Licence activity diagnostics](Licence%20Activity%20Diagnostics)
+* [Activity analysis](Activity%20Analysis)
 * [Portal permissions](Portal%20Permissions)
   * [Permission verification](Portal%20Permission%20Verification)
 
