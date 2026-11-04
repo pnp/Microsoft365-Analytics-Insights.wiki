@@ -43,17 +43,20 @@ There are several import flows in the system involved in any given import cycle:
     * Usage reports (all)
     * Teams/channels
 
-Each channel will report when it is successfully finished importing with a "FinishedSectionImport" custom event name in Application Insights, along with how long it took. When the importer has finished a whole cycle is a "FinishedImportCycle" event is logged; also with the total time taken.
+A successful section emits `FinishedSectionImport`, with how long it took; a full job lap emits `FinishedImportCycle`, with the total time taken. Expect events only for enabled work, at its cadence—not every section on every cycle:
 
-
-A successful section emits `FinishedSectionImport`; a full job lap emits `FinishedImportCycle`. Expect events only for enabled work, at its cadence—not every section on every cycle:
-
-* FinishedSectionImport - Hits import
-  * FinishedImportCycle – **AppInsightsImporter**
-* FinishedSectionImport - Usage reports
-* FinishedSectionImport - Teams import
-* FinishedSectionImport - Audit events
-* FinishedSectionImport - User metadata refresh
+* **AppInsightsImporter**
+  * FinishedSectionImport - Hits import, plus Hit updates, Searches, Page updates and Clicks when a day had any
+  * FinishedImportCycle - **AppInsightsImporter**
+* **Office365ActivityImporter**
+  * FinishedSectionImport - User metadata refresh
+  * FinishedSectionImport - Copilot usage reports
+  * FinishedSectionImport - Agent 365 package catalog
+  * FinishedSectionImport - Teams import
+  * FinishedSectionImport - Sent emails import
+  * FinishedSectionImport - Copilot interaction history import
+  * FinishedSectionImport - Audit events import
+  * FinishedSectionImport - Usage reports (once a day, in the background, so it can arrive after the cycle's own event)
   * FinishedImportCycle - **Office365ActivityImporter**
 
 **User Teams apps refresh is retired**, not a missing healthy-job requirement. Optional Copilot/billing/catalog flows also have their own outcome/status records; inspect those rather than assuming a generic section completion proves their data is complete.
@@ -90,17 +93,13 @@ If the imports finish but the data looks wrong, [message tracing](Message%20Trac
 
 ## Teams, Calls, Events Data Issues
 
-This data is all imported with the "Office365ActivityImporter" web-job. It imports data in the following order:
+This data is all imported by the "Office365ActivityImporter" web-job. Each cycle runs in this order, skipping whatever isn't switched on or isn't due yet:
 
-* Teams
-  * User activity – usage & device reports
-  * Teams, channels: apps installed, members, etc, per day
-  * Deep analytics if enabled: channel chat metadata processing
-    * Keywords
-    * Sentiment score
-    * Languages spoken
-* Activity import
-  * Audit-log import for SharePoint, and other enabled workloads.
+1. **Teams calls.** The web-job listens to the calls Service Bus queue all the time, separately from the cycle.
+2. **The Graph import:** user metadata, Copilot usage reports, the Agent 365 package catalog, Teams (teams, channels, owners, members and tabs, plus deep analytics of channel messages for authorised Teams: keywords, sentiment and languages), sent emails, and Copilot interaction history.
+3. **The audit log** (Office 365 Management Activity API): SharePoint, Copilot, Power Platform and DLP events, as enabled.
+4. Agent and Copilot costs, the Copilot Adoption leadership group, and the [placeholder-user cleanup](#placeholder-users-from-concealed-usage-reports-are-deleted-after-upgrading).
+5. **The Microsoft 365 usage reports**, including Teams user activity and device usage, once a day. They start in the background at the end of the cycle, so the next cycles don't wait for them.
 
 <a id="no-teams-channels-or-membership-data-fixed-in-the-next-release"></a>
 ### No Teams, channels or membership data (fixed in Stable 1856)
@@ -134,8 +133,8 @@ This data is all imported with the "Office365ActivityImporter" web-job. It impor
 | Log line | What it means | What to do |
 |---|---|---|
 | `Team '<name>': <N> member(s) weren't found in Entra ID (deleted, or not a user account), so their membership isn't recorded.` | Information only. A reaction by someone Entra ID can't find is still counted, against *Unknown User*. | Nothing. |
-| `Teams import: <N> of <M> Team(s) couldn't be loaded or saved this cycle and will be tried again next cycle; the error for each is logged above. The other Teams were imported.` | Some Teams failed. Each failure is logged just before this line, starting `Couldn't load team from Group` or `Couldn't save Group`. | Read the error for each Team. Those Teams are retried at the next Teams crawl. |
-| `Teams import: all <N> Team(s) failed to load or save this cycle - most likely an outage rather than a problem with any one Team (the error for each is logged above). The Teams import is not counted as run, so it is tried again next cycle.` | Every Team failed, which usually means Microsoft Graph or SQL was unavailable. | Check the errors logged before it. Nothing to do if they were transient. |
+| `Teams import: <N> of <M> Team(s) couldn't be loaded or saved this cycle and will be tried again next cycle (most common: <failure>); the error for each is logged above. The other Teams were imported.` | Some Teams failed. Each failure is logged just before this line, starting `Couldn't load team from Group` or `Couldn't save Group`. | Read the error for each Team. Those Teams are retried at the next Teams crawl. |
+| `Teams import: all <N> Team(s) failed to load or save this cycle - most likely an outage rather than a problem with any one Team (the error for each is logged above; most common: <failure>). The Teams import is not counted as run, so it is tried again later, after a back-off that grows from one hour up to the normal interval.` | Every Team failed, which usually means Microsoft Graph or SQL was unavailable. | Check the errors logged before it. Nothing to do if they were transient: the Teams import is retried after a back-off, starting at one hour. |
 
 ### Teams deep analytics: when a Team's authorisation is kept or removed
 
@@ -169,8 +168,8 @@ Call records are pushed from Graph into the solution via a webhook notification 
 If call records aren’t being imported into SQL, you need to:
 
 * Verify the Graph webhook is available.
-  * Go-to the app-service webpage.
-  * Click the "test webhook with validation POST" link to simulate a web-hook call.
+  * In the web portal, go to **Administration → Service configuration → Teams calls**.
+  * Select **test webhook with validation POST** to simulate a web-hook call.
 
 
 * Verify the subscription for Graph calls is created.
@@ -178,7 +177,7 @@ If call records aren’t being imported into SQL, you need to:
     * To see if the webhook subscription was created ok from the importer web-job:
 
 ```kql
-traces | where operation_Name == "Office365ActivityImporter" and (message contains "Verifying call webhook subscription" or message contains "[Calls Webhook]")
+traces | where operation_Name == "Office365ActivityImporter" and message contains "[Calls Webhook]"
 ```
 
 Every line about the subscription starts `[Calls Webhook]`: `Created subscription id '<id>' …`, `Renewed subscription id '<id>' … New expiry: <time>.`, and, from Stable 1856, the replacement lines described in [The calls webhook no longer sends the client secret](#the-calls-webhook-no-longer-sends-the-client-secret).
@@ -197,11 +196,11 @@ traces
 | where operation_Name == "CallRecordWebhookController"
 ```
 
-Check for service-bus processing messages.
+Check the calls importer's processing of the service-bus queue. It runs inside the importer web-job, but logs under its own operation name:
 
 ```kql
 traces
-| where message contains "ServiceBus"
+| where operation_Name == "Office365CallsImporter"
 ```
 
 This data will tell you where in the chain the call records are failing.
@@ -214,11 +213,13 @@ This data will tell you where in the chain the call records are failing.
 
 **Large meetings are now complete.** Microsoft Graph returns a call record's sessions (one per connected participant) at most 60 at a time. Builds before 1856 read only the first 60, so a larger meeting was saved without the rest of its attendees. From 1856 the importer follows Graph's continuation links until it has every session, up to 500 pages (30,000 sessions). If any page of sessions can't be read, the call isn't saved at all, rather than saved with attendees missing, and it is retried as below.
 
-**How a failed call is retried.** Builds before 1856 handed a failed call notification straight back to Service Bus, which redelivered it at once. After the queue's ten deliveries it was dead-lettered, so a SQL failover lasting a minute or two could lose every call that arrived during it. From 1856 the importer re-queues a copy of the notification to arrive later instead, after 1, 2, 4, 8 ... minutes, at most an hour apart, and logs:
+**How a failed call is retried.** Builds before 1856 handed a failed call notification straight back to Service Bus, which redelivered it at once. After the queue's ten deliveries it was dead-lettered, so a SQL failover lasting a minute or two could lose every call that arrived during it. From 1856 the importer re-queues a copy of the notification to arrive later instead, after 1, 2, 4, 8 ... minutes, at most an hour apart, and logs a warning:
 
 ```text
-Call '<call id>' was not imported (Transient; failed attempts used: 1 of 10 for this call, 0 of 30 outage-type). Retry 1 queued for <time>. Last error: <error>
+CallImport outcome: call='<call id>' outcome=Retry:Transient failure=<failure code> elapsedMs=<n>. Not imported (Transient; failed attempts used: 1 of 10 for this call, 0 of 30 outage-type). Retry 1 queued for <time>. Last error: <error>
 ```
+
+Each attempt to import a call ends with one line starting `CallImport outcome:`, with the call ID in `call='...'` and the outcome in `outcome=...`: `Saved`; `NotSaved:<reason>` when the call was read but deliberately not stored, for example `NotSaved:OutOfScope` when nobody on it is in `UserGroupsFilter`, or `NotSaved:OrganiserNotResolved` when its organiser isn't a user of this tenant; `Retry:Transient` or `Retry:Systemic` (outage-type) as above; or `DeadLettered:<reason>`, below.
 
 The re-queued copy carries its retry count in Service Bus message properties whose names start `CallImport`, such as `CallImportRetries` and `CallImportLastError`. Because the importer now **sends** to the calls queue as well as reading from it, its runtime principal needs both, which **Azure Service Bus Data Owner** already gives (see [Prerequisites → Azure RBAC roles](Runtime%20Permissions#azure-rbac-roles-data-plane)).
 
@@ -230,7 +231,7 @@ Teams calls import paused for 1 minute(s): more than one call has failed in a wa
 
 When a pause ends, one call is let through to test the way (`Teams calls import paused: trying message '<message id>' to see whether calls import again.`). The queue resumes once a call is saved: `Teams calls import resumed: a call was saved after the pause.`
 
-**Dead-letter reasons.** A notification that can never be imported, or has run out of retries, is dead-lettered with one of these reasons, which you can see in the Azure portal's Service Bus Explorer on the queue's dead-letter sub-queue. The importer also logs `Dead-lettering ServiceBus message ID '<message id>' (<reason>): <description>`.
+**Dead-letter reasons.** A notification that can never be imported, or has run out of retries, is dead-lettered with one of these reasons, which you can see in the Azure portal's Service Bus Explorer on the queue's dead-letter sub-queue. The importer also logs an error, `CallImport outcome: call='<call id>' outcome=DeadLettered:<reason> failure=<failure code> elapsedMs=<n>. Dead-lettering ServiceBus message ID '<message id>': <description>` (for a message with no readable call, `call='(unknown)'` and no `failure` or `elapsedMs`).
 
 | Reason | Meaning |
 |---|---|
@@ -240,6 +241,7 @@ When a pause ends, one call is let through to test the way (`Teams calls import 
 | `CallImportRetriesExhausted` | 10 failed attempts for a reason about this call. |
 | `CallImportSystemicRetriesExhausted` | 30 failures of the outage kind. If other calls imported meanwhile, the problem is with this call. |
 | `CallImportRetryWindowExpired` | Still not imported 3 days after its first failure. |
+| `NoOrganiserIdentity` | Microsoft Graph returned the call record without an organiser (neither `organizer_v2` nor `organizer`) on every attempt, so it couldn't be saved. Each attempt also logs a warning, `Call record '<call id>' has no organiser identity in the payload ...`. If every call does this, Graph's call record format has changed: report it as a GitHub issue. |
 
 *Replaying dead-lettered calls:* after fixing the cause of an outage, put the dead-lettered calls back on the queue with the importer's `--replayCallDeadLetters` mode (since Stable 1856, same PR). See [Replaying the Teams calls dead-letter queue](Replaying%20the%20Teams%20calls%20dead-letter%20queue).
 
@@ -249,10 +251,13 @@ To find these events in Application Insights:
 traces
 | where timestamp > ago(7d)
 | where operation_Name == "Office365CallsImporter"
-| where message startswith "Call '" or message startswith "Teams calls import" or message startswith "Dead-lettering ServiceBus message"
-| project timestamp, message
+| where message startswith "CallImport outcome:" or message startswith "Teams calls import"
+| extend CallId = extract(@"call='([^']+)'", 1, message), Outcome = extract(@"outcome=([^ .]+)", 1, message)
+| project timestamp, severityLevel, CallId, Outcome, message
 | order by timestamp desc
 ```
+
+Add `| where Outcome startswith "Retry" or Outcome startswith "DeadLettered"` for just the failures.
 
 #### The calls webhook no longer sends the client secret
 
@@ -322,7 +327,7 @@ Check webjobs are running and any exceptions in Application Insights.
 
 #### "Office365ActivityImporter" Web-Job Restarts
 
-**Older builds** could abort with `FATAL ERROR: No org URLs found in database!`. Current builds continue non-SharePoint workloads when **`dbo.org_urls`** is empty and treat SharePoint/OneDrive audit data as out of scope.
+**Older builds** could abort with `FATAL ERROR: No org URLs found in database!`. Current builds continue non-SharePoint workloads when **`dbo.org_urls`** is empty and treat SharePoint/OneDrive audit data as out of scope. With `ActivityLog` (SharePoint audit) switched on, each audit import then logs this warning: `No org URLs found in database. SharePoint/OneDrive audit events will be treated as out of scope; non-SharePoint Activity API workloads can still import.`
 
 For missing SharePoint activity, configure the genuine intended site roots and `exact_match` behavior; do not insert a dummy row merely to get Copilot/Power Platform to run. See [URL scope](Manual%20Install%20Web%20Tracking%20and%20Config#configure-filtered-urls).
 
@@ -331,6 +336,8 @@ For missing SharePoint activity, configure the genuine intended site roots and `
 If importer telemetry is absent, inspect its WebJob log under `C:\home\data\jobs\continuous` and its configured Application Insights connection. A model/schema mismatch can prevent startup before logging initialises, but absent telemetry alone does not establish that cause. Verify the matching build's schema and the first exception.
 
 ## User Data Issues
+
+User import problems, such as leavers who still show as enabled, renamed users, licence discrepancies and the user import checkpoint, are covered on [User Import Troubleshooting](User%20Import%20Troubleshooting).
 
 ## A Microsoft Graph page has no value collection
 
@@ -409,17 +416,23 @@ WHERE DATALENGTH(u.user_name) = 32
 **How it runs**
 
 * Automatically, in each cycle of the activity importer (the `Office365ActivityImporter` WebJob): after that cycle's user, audit and other imports, and before the once-a-day usage-report import starts. It runs whether or not the usage-report import is turned on, so a tenant that has since turned that import off is cleaned up too.
-* In batches. Each batch is one transaction, so it deletes all of its users and their usage-report rows, or nothing. Batches are auto-sized with a 30-second planning limit and a 90-second command timeout. The 30 seconds is what the sizing aims for, not a guarantee: an occasional slow batch can take longer. A batch that reaches 90 seconds is cancelled and rolled back. Each run has a **2-minute budget**: no new batch starts after 2 minutes, but a batch that is already running is allowed to finish. The checks before the first batch, which find the placeholders and the data that refers to them, aren't limited by the budget, and the first batch always runs. So a run can take longer than 2 minutes, and a large backlog is spread over several cycles. Each run starts again from the rules above, so an interrupted run simply carries on next time.
+* In batches. Each batch is one transaction, so it deletes all of its users and their usage-report rows, or nothing. Batches are auto-sized: the sizing aims for about 10 seconds a batch, plans against a 30-second limit, and has a 90-second command timeout. Neither figure is a guarantee: an occasional slow batch can take longer. A batch that reaches 90 seconds is cancelled and rolled back. Each run has a **2-minute budget**: no new batch starts after 2 minutes, but a batch that is already running is allowed to finish, and the first batch always runs. The checks before the first batch, which find the placeholders and the data that refers to them, have a separate **10-minute budget**: if they run out of it, the run stops before any batch, changes nothing, and tries again an hour later. So a run can take longer than 2 minutes, and a large backlog is spread over several cycles. Each run starts again from the rules above, so an interrupted run simply carries on next time.
 * It takes the users-and-licences lock without waiting for it. If another writer holds the lock (the user import, perhaps on another instance, or a one-person refresh), it skips that cycle. It also waits while the once-a-day usage-report import runs in the background, because that import is the only other writer of the rows it deletes.
 * When nothing is left to delete, it looks again once every 24 hours. After a failed batch, it tries again an hour later, with smaller batches for a while. A batch that times out halves the largest batch the cleanup will plan, and so does a step up to a much larger batch that overruns the 30-second limit. That limit doubles back once every 24 hours without another size-related failure. Batches that keep overrunning at a size that used to fit can set the limit too.
 
 **How long it takes.** As an illustration, not a promise, here is one synthetic test of the cleanup in Stable 1856: a directory of 200,000 users with 5,000 placeholders, each with 30 days of rows in all nine tables. The cleanup deleted all 5,000 placeholders in 33.9 seconds, in 8 batches: about 148 users a second. The batches took between 1 and 6.4 seconds each (median 5.7), and their size settled at 1,000 users. Your rate depends on how many rows each placeholder has, and on the database's disk and transaction-log capacity. A busy or small database can be much slower. Whatever the rate, a large backlog is cleared a slice at a time, over as many cycles as it needs.
 
-**Turning it off.** On the App Service, under **Configuration → Application settings**, add **`CleanUpConcealedIdentityUsers`** with the value `false` before the new build's WebJobs start. See [Importer tuning reference → Tuning & advanced](Importer%20Tuning%20Reference#tuning--advanced). Only `false` (in any letter case) turns it off. A missing or empty setting, or any other value, including `0` and `no`, leaves it on. It's a runtime setting, not part of the installer's saved configuration. The installer keeps it when you upgrade, because the installer keeps app settings it doesn't manage. The importer reads it when it starts, so if you change it while the importer is running, restart the WebJob. Turning the cleanup off stops further deletions; it doesn't bring back what was already deleted. Once the importer has started, it logs this the first time it reaches the cleanup:
+**Turning it off.** On the App Service, under **Configuration → Application settings**, add **`CleanUpConcealedIdentityUsers`** with the value `false` before the new build's WebJobs start. See [Importer tuning reference → Tuning & advanced](Importer%20Tuning%20Reference#tuning--advanced). `false` turns it off, and `true`, or a missing or empty setting, leaves it on; letter case doesn't matter. Any other value, such as `0`, `no`, `off` or a typo, isn't understood: because the delete can't be undone, the cleanup then **fails closed** and stays off, and the importer logs an error about it (below). So set exactly `true` or `false`. It's a runtime setting, not part of the installer's saved configuration. The installer keeps it when you upgrade, because the installer keeps app settings it doesn't manage. The importer reads it when it starts, so if you change it while the importer is running, restart the WebJob. Turning the cleanup off stops further deletions; it doesn't bring back what was already deleted. Once the importer has started, it logs one of these the first time it reaches the cleanup:
 
 ```text
 Concealed-identity user cleanup is turned off by the CleanUpConcealedIdentityUsers=false app setting: placeholder users that older versions created from concealed usage-report identities are left in the database.
 ```
+
+```text
+Concealed-identity user cleanup is turned OFF: the CleanUpConcealedIdentityUsers app setting is '<value>', which is neither true nor false, so it is ignored and the irreversible delete fails closed. Set it to true to run the cleanup, or to false to switch it off for good (and silence this message).
+```
+
+The second is an error, logged once each time the importer starts, when the value isn't `true` or `false`.
 
 **Messages.** Each run writes at most one line to the activity importer's log (see [Getting Problem Logs](#getting-problem-logs)). Numbers are shown as `<N>`.
 
@@ -431,9 +444,11 @@ Concealed-identity user cleanup is turned off by the CleanUpConcealedIdentityUse
 | `Concealed-identity user cleanup: no placeholder users from concealed usage-report identities in the database. Checked again every 24 hours.` | There is nothing to do. This is logged once after the importer starts. | Nothing. |
 | `Concealed-identity user cleanup is waiting for the usage-report import running in the background to finish; it carries on in a later cycle.` | The once-a-day usage-report import is running. | Nothing. |
 | `Concealed-identity user cleanup skipped this cycle: another writer of users and licences (the user import, possibly on another instance, or a one-person refresh) holds the users-and-licences lock. It tries again next cycle.` | Another writer holds the lock, as the message says. | Nothing, unless it appears on every cycle. If it does, check that only one activity importer is running against the database. |
-| `Concealed-identity user cleanup could not run (<error type>): <message> Nothing was changed; it tries again in 60 minutes.` (a warning) | It failed before deleting anything, for example because the database couldn't be reached. | Fix what the message reports. The cleanup retries by itself. |
-| A run's line containing `Stopped by an error (<error type>): <message> That batch was rolled back as a whole; the cleanup tries again in 60 minutes.` (a warning) | A batch failed and was rolled back, so none of its users or rows were deleted. It may have timed out, waited too long for a lock, or hit a deadlock. Whatever earlier batches deleted stays deleted. The cleanup tries again an hour later, with smaller batches for a while. | Nothing, unless it keeps happening. If it does, look for long-running work that blocks `dbo.users` or the usage-report tables, and check the database's disk and log capacity. |
+| `Concealed-identity user cleanup: could not run - failed at step '<step>' (<error type>, SQL error <N>): <message> Nothing was changed; it tries again in 60 minutes.` (an error; `SQL error <N>` only for a SQL error) | It failed before deleting anything, for example because the database couldn't be reached. | Fix what the message reports. The cleanup retries by itself. |
+| A run's line containing `Stopped before any batch: reading the tables that refer to users ran out of its time budget after <N> minutes, so nothing was changed; the cleanup tries again in 60 minutes.` (a warning) | The checks before the first batch took longer than their 10-minute budget, so nothing was deleted. | Nothing, unless it keeps happening. If it does, check the database's load and size, or turn the cleanup off. |
+| A run's line containing `Stopped by an error at step '<step>' (<error type>, SQL error <N>): <message> That batch (<N> users, <N> s) was rolled back as a whole; the cleanup tries again in 60 minutes.` (an error) | A batch failed and was rolled back, so none of its users or rows were deleted. It may have timed out, waited too long for a lock, or hit a deadlock. Whatever earlier batches deleted stays deleted. The cleanup tries again an hour later, with smaller batches for a while. | Nothing, unless it keeps happening. If it does, look for long-running work that blocks `dbo.users` or the usage-report tables, and check the database's disk and log capacity. |
 | A run's line containing `Stopped: the users-and-licences lock was lost part-way (its database connection dropped).` (a warning) | The connection holding the lock dropped, so the run stopped before its next batch. | Nothing. It carries on next cycle. |
+| `Concealed-identity user cleanup is turned OFF: the CleanUpConcealedIdentityUsers app setting is '<value>', which is neither true nor false, so it is ignored and the irreversible delete fails closed. ...` (an error, once after each start) | The setting has a value other than `true` or `false`, so the cleanup is off. | Set it to `true` or `false`, then restart the WebJob. |
 
 ### SharePoint site usage (weekly report) isn't updating
 
@@ -472,36 +487,53 @@ These concern the **AppInsightsImporter** web job, which copies SharePoint web-t
 
 ### A day of web traffic failed to save
 
-The importer carries on from the newest page view it has stored. Builds before 1856 that failed to save a day logged `Failed saving data for day <date>: ... Skipping this day and continuing.` and moved on, so the next day's page views moved the starting point past the failed day, and it was never read again: even a brief SQL error left a permanent gap.
+**How the import keeps its place.** From Stable 1856 the importer reads what Application Insights has *ingested* since its last cycle, whatever day the page views are dated, and keeps its place in an ingestion-time cursor, in the `AppInsightsImport` partition of the `AnalyticsState` table (see [Runtime state reference](Runtime%20State%20Reference#runtime-state-in-azure-table-storage)). The cursor moves only when a cycle gets to the end. Until there is a cursor, for example on the first run, it reads whole days from the newest page view it has stored. Builds before 1856 always carried on from the newest stored page view. One that failed to save a day logged `Failed saving data for day <date>: ... Skipping this day and continuing.` and moved on, so the failed day was never read again: even a brief SQL error left a permanent gap.
 
-From 1856 the importer stops at the failed day, and the next cycle starts from it, before any later day:
-
-```text
-Failed saving data for day 2026-10-20 (attempt 1 of 3): <error>. Stopping this run here; the day will be retried next cycle, before any later day.
-```
-
-If later page views have already moved the starting point past that day, the next cycle says it is going back for it: `Day 2026-10-20 failed to save in an earlier cycle; starting from it so it is retried before any later day.`
-
-A cycle that stops early doesn't record `FinishedSectionImport` for the hits import. After **3 failures in a row** it gives up on the day, so one bad day can't hold up the import indefinitely, and records the gap:
+**A failed day stops the cycle.** When a day fails to download or to save, the importer stops there, and the next cycle retries it before any later day:
 
 ```text
-Failed saving data for day 2026-10-20 again (3 failed attempts in a row): <error>. Giving up on it and continuing with later days. Whatever that day did not save is a permanent gap in the web-traffic data for 2026-10-20.
+Failed saving data for day 2026-10-20 (attempt 1 of 3). Stopping this run here; the day will be retried next cycle, before any later day. AppInsightsDay: Day=2026-10-20; Outcome=Failed; Stage=<stage>; Attempt=1/3; ...
 ```
 
-Each line is followed by `Exception detail: ...` with the full error. The attempt count is kept in memory, so restarting the web job starts it again from zero. Search Application Insights for `permanent gap in the web-traffic data` to find given-up days, and fix the cause shown in the exception detail: the importer doesn't go back for that day by itself.
+It says `Failed downloading data` when the download failed. The line ends with the chain of errors, and the exception itself is in the `exceptions` table. A cycle that stops early records neither `FinishedSectionImport` for the hits import nor `FinishedImportCycle`. Before there is a cursor, a cycle whose starting point has moved past the failed day says it is going back for it: `Day 2026-10-20 failed in an earlier cycle; starting from it so it is retried before any later day.`
+
+**After 3 failures in a row** the importer stops forcing retries of that day, so one bad day can't hold up the import indefinitely, and carries on with later days:
+
+```text
+Failed saving data for day 2026-10-20 again (3 failed attempts in a row). Stopped forced retries of this day and continuing with later days. What this cycle read for the day and did not save may not be read again automatically; ReadHitsDaysBeforeToday re-reads it. AppInsightsDay: Day=2026-10-20; Outcome=RetriesStopped; ...
+```
+
+It also sends one `AppInsightsDayGivenUp` custom event for that day. The attempt count is kept in memory, so restarting the web job starts it again from zero. This doesn't have to leave a gap: rows for that day that Application Insights ingests later are still read. But what the failed cycles read and didn't save isn't read again by itself. To find days given up on:
+
+```kql
+customEvents
+| where name == "AppInsightsDayGivenUp"
+| project timestamp, Day = tostring(customDimensions.Day), FailedStage = tostring(customDimensions.FailedStage),
+          Attempts = todouble(customMeasurements.Attempts)
+| order by timestamp desc
+```
+
+**To recover a day the importer gave up on:**
+
+1. Fix the cause shown in the error.
+2. On the App Service, set the application setting `ReadHitsDaysBeforeToday` to the number of days back to that day, for example `5` for a day five days ago. Changing the setting restarts the web jobs. While it's set, every cycle re-reads whole days from that many days ago and leaves the cursor where it is. Days that were already saved aren't duplicated.
+3. Wait for a cycle to finish: an `AppInsightsImportCycle` custom event with `Outcome` `Succeeded` and `Mode` `Backfill`.
+4. Remove the setting, so that later cycles go back to reading from the cursor.
+
+Only data that Application Insights still holds can be re-read, so a day older than its retention period can't be recovered.
 
 ### Application Insights returned partial results
 
 An Application Insights query returns at most **500,000 rows, or about 100 MB**, and marks anything bigger as partial. When a busy day went over that, builds before 1856 stopped the import (`Application Insights returned an error or partial query results. The import is halted to avoid losing data; automatic query-window splitting is not implemented.`).
 
-From 1856 the importer asks only for the columns and the event types it imports, which keeps most days well under the limit. When a day is still too big, it splits the query in half, and halves again, until every window comes back complete:
+From 1856 the importer asks only for the columns and the event types it imports, and plans its queries from an hourly count of what there is to read, in windows meant to hold at most 20,000 rows each. When a window still comes back partial, it splits that window in half, and halves again, until every piece comes back complete:
 
 ```text
-Application Insights returned partial <type> results for 2026-10-20 00:00:00 to 2026-10-21 00:00:00 UTC (the query reached its row or size limit). Querying each half of that window instead.
-Read 2026-10-20's <type>s in 6 windows, as the whole day is over the Application Insights query limits.
+Application Insights returned partial <type> results for <window> (the query reached its row or size limit). Querying each half of that window instead.
+Read the <type>s for <window> in <N> pieces, as the window is over the Application Insights query limits.
 ```
 
-It remembers how each day had to be split while the web job runs, so later cycles start from those windows. Windows are never smaller than one minute: if even the smallest window comes back partial, the day's import stops with `Application Insights returned partial <type> results even for the <N>-second window from <time> UTC, the smallest it is split into. The import is halted to avoid losing data.`, rather than save part of it.
+`<window>` reads like `2026-10-20 09:00:00 to 2026-10-20 10:00:00 UTC`, followed by the ingestion times it covers when the importer is reading from its cursor. Windows are never smaller than one minute: if even the smallest window comes back partial, the day's import stops with `Application Insights returned partial <type> results even for the <N>-second window from <time> UTC, the smallest it is split into. The import is halted to avoid losing data.`, rather than save part of it.
 
 ### Clicks, or a second person's page views, are missing
 
@@ -532,21 +564,20 @@ Builds before 1856 let an error escape a cycle, for example a SQL error loading 
 
 ## Enabling/Disabling Imports
 
-The system can be set to only import certain data with a "ImportJobSettings" app-service configuration setting:
+Which imports run is set by the `ImportJobSettings` app setting: a `;`-separated list of flags, such as `GraphUsersMetadata=True;Copilot=True;GraphUsageReports=True`. A flag that's missing, or set to `False`, is off. There are 16 flags: `ActivityLog`, `Copilot`, `ImportPowerPlatform`, `ImportDlp`, `WebTraffic`, `GraphUsersMetadata`, `GraphUsageReports`, `GraphTeams`, `GraphCopilotUsageReports`, `CopilotInteractionHistory`, `Calls`, `SentEmails`, `CopilotStudioCredits`, `AzureCostManagement`, `Agent365PackageCatalog` and `CopilotCostManagement`. See [Configuration reference → What to import](Configuration%20Reference#what-to-import--importjobsettings) for what each one does and what it needs.
 
-**Calls**=True;**GraphUsersMetadata**=True;**GraphUsageReports**=True;**GraphTeams**=True;**ActivityLog**=True;**WebTraffic**=True
+**Change them in the installer.** Choose the imports in the [Installer Configuration Workspace](Installer%20Configuration%20Workspace) and run the installer. It writes `ImportJobSettings`, together with the two settings that depend on it:
 
-Setting any category as "false" will mean that part is skipped.
+* `ContentTypesListAsString`: the Office 365 Management Activity API feeds the importer subscribes to. `ActivityLog` needs `Audit.SharePoint`; `Copilot` and `ImportPowerPlatform` need `Audit.General`; `ImportDlp` needs `DLP.All`. The importer subscribes only to the feeds this setting lists, and doesn't check it against the flags.
+* `CopilotCostConnectionEnabled`: `true` when `CopilotCostManagement` is on, so the web app and the importer agree whether the Copilot credit history preview is on.
 
-These options are also set on the installer:
+**Change them by hand in App Service** only for a temporary change, such as pausing one import during an incident:
 
-Review import switches in [Installer Configuration Workspace](Installer%20Configuration%20Workspace) before installing.
+1. Open **App Service → Settings → Environment variables → ImportJobSettings**. Change only the flag you need, and keep the rest of the semicolon-separated value. Applying the setting restarts the app; see [App Service settings](https://learn.microsoft.com/en-us/azure/app-service/configure-common).
+2. If you switch on `ActivityLog`, `Copilot`, `ImportPowerPlatform` or `ImportDlp`, also add its feed, as listed above, to `ContentTypesListAsString`, separated by `;`. Otherwise that feed isn't subscribed and its data doesn't arrive, and nothing reports an error. If you switch on `CopilotCostManagement`, also set `CopilotCostConnectionEnabled` to `true`.
+3. Make the same change in the installer's configuration before the installer next runs. Every installer run, including every upgrade, writes these three settings again from its saved configuration, and so undoes a change made only in App Service.
 
-If you want to change them later, you can change them in the app service configuration:
-
-Open **App Service → Settings → Environment variables → ImportJobSettings**. Change only the intended flag and preserve the rest of the **semicolon-separated** configuration. Applying the setting restarts the app; see [App Service settings](https://learn.microsoft.com/en-us/azure/app-service/configure-common).
-
-Save configuration, and the next import cycle will skip whatever’s not enabled.
+The next import cycle skips whatever isn’t enabled.
 
 ## Network Restrictions for App Service HTTPS Deployment and SQL
 

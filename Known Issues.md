@@ -99,9 +99,9 @@ but not necessarily.
 
 ## SQL Server Persist Security Info Requirement
 
-Because of the connection-reuse design of some of the code,
-"persist security info=True;" is required for the connection-strings used. Without
-this, you will see unexpected SQL login failures during web-job execution.
+Because of the connection-reuse design of some of the code, connection strings that sign in with a **SQL login** (a `user id` and password) need
+"persist security info=True;". Without
+this, you will see unexpected SQL login failures during web-job execution. The installer writes it into the SQL-login connection strings it creates. Connection strings that use **Microsoft Entra ID** carry no password, so they don't need it: the installer writes them with "persist security info=False;".
 
 ## User Data Won’t Refresh Correctly
 
@@ -165,7 +165,7 @@ Current releases update friendly-name mappings when user/licence import complete
 
 ## Daily `GraphHttp 400` exceptions for `getMicrosoft365CopilotCoworkUsageUserDetail`
 
-**Affects** Stable builds 1833 to 1846 with `GraphCopilotUsageReports` on. **Fixed in current stable** by removing the unsupported Cowork Graph report request; audit-derived Cowork reporting remains.
+**Affects** Stable builds 1833 to 1846 with `GraphCopilotUsageReports` on. **Fixed in [Stable 1849](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1849)** by removing the unsupported Cowork Graph report request; audit-derived Cowork reporting remains.
 
 **Symptom.** Every daily Copilot usage-report run logs four exceptions in Application Insights, one for each URL the import tries:
 

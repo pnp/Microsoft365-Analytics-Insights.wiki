@@ -19,7 +19,16 @@ Separately, and only if you use it, Teams deep analytics needs two *delegated* M
 
 **With neither permission**, a signed-in user sees the **Insights** area's aggregate figures: overview counts, reports, adoption and usage trends, and department or country breakdowns. The service-health snapshot on the Insights overview is part of the administrative side, so only holders of Administration see it.
 
-**Administration** (`Portal.Administration`) unlocks the **Administration** area: Service health, Install log, Profiling, Teams permissions (including **Connect to Microsoft Teams**), User organisations, User import, User scope (including its purge), [Copilot audit backfill](Copilot%20Backfill#backfilling-older-copilot-history-preview) and Service configuration. **Since Stable 1857** ([PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)), it also unlocks [Copilot investment assumptions](Copilot%20Investment%20Assumptions), where the figures behind the Copilot investment report's money are saved. Two pages in that area need See PII as well: User data lookup, because it is about one person, and [Report filter](Report%20Filter), because its value picker lists people.
+**Administration** (`Portal.Administration`) unlocks the **Administration** area. The portal groups its pages like this:
+
+| Group | Pages |
+|---|---|
+| **Service** | Service health, Service configuration, Install log, Profiling |
+| **Connections** | Teams permissions (including **Connect to Microsoft Teams**), [Copilot Studio billing connection](Agent%20Costs%20Billing%20Connection), [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection) |
+| **Users & scope** | User import, User scope (including its purge), User organisations, User data lookup |
+| **Copilot & reporting** | [Report filter](Report%20Filter), [Copilot Adoption settings](Copilot%20Adoption%20Settings), [Copilot investment assumptions](Copilot%20Investment%20Assumptions) (since Stable 1857, [PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)), [Leadership group](Copilot%20Adoption%20Leadership%20Comparison), [Prompt categories](Prompt%20Categories), [Copilot audit backfill](Copilot%20Backfill#backfilling-older-copilot-history-preview), [Agent 365 catalogue](Agent%20365%20Package%20Catalog) |
+
+So Administration includes decisions that reach beyond the portal. Its holders can switch on **prompt categorisation**, which sends Copilot users' prompts to your Azure AI Foundry model, and can **connect the accounts that read billing data**: a billing administrator for Copilot Studio, and a reader for Copilot credit history. Administration doesn't include See PII, and it grants no permission in Microsoft Graph or the other source APIs: each connection needs its own sign-in and consent. Two pages in the area need See PII as well: User data lookup, because it is about one person, and Report filter, because its value picker lists people.
 
 > **Current permission rule (since 1852):** bypassing the global report filter requires **Administration AND See PII**. Neither alone is sufficient; direct exports/API calls follow the same check. Older 1850 behaviour allowed Administration alone. Upgrading tightens the check without changing role assignments.
 
@@ -30,6 +39,7 @@ Separately, and only if you use it, Teams deep analytics needs two *delegated* M
 | Copilot Adoption | The **Licensed users** tab, including its detail of the time already saved by seat holders (the headline card still shows that estimate, without a link to the tab); the people lists for licence opportunities and Cowork readiness; their CSV exports; the *Direct manager* breakdown; the page-wide user filter; the per-person sheets of the Excel report |
 | Copilot Adoption → Agents | **Heaviest agent users**, a targeted named ranking for licence/advocate review; not a general employee-performance score |
 | Licence activity | The **People** tab (ranking, search and paging) and the people in its Excel export |
+| Activity analysis | Every filter (people, licence and activity range), because any of them can narrow the figures to one person; a department's people; and **Top people**, the champions |
 | Teams Explorer | Named lists (top meeting organisers and attendees, champions, dormant users) and the people sections of its export |
 | DLP impact | The table of people affected |
 | Agent costs | **Who is spending the credits** |
@@ -38,7 +48,9 @@ Separately, and only if you use it, Teams deep analytics needs two *delegated* M
 | User data lookup (Administration area) | The whole page. It needs **both** permissions |
 | Report filter (Administration area) | The whole page. It needs **both** permissions |
 
-Without See PII those parts are hidden: Copilot Adoption's **Licensed users** tab and Licence activity's **People** tab disappear, and other sections say *"Individual details are hidden"* in their place. The aggregate figures on the same page are unaffected. The user filter needs See PII even though it only narrows aggregate figures, because a narrow enough filter can single out a handful of people.
+Without See PII those parts are hidden: Copilot Adoption's **Licensed users** tab and Licence activity's **People** tab disappear, and other sections say *"Individual details are hidden"* in their place. The aggregate figures on the same page are unaffected. The user filter needs See PII even though it only narrows aggregate figures, because a narrow enough filter can single out a handful of people. For the same reason, Activity analysis withholds figures that describe fewer than five people from readers without See PII, and Copilot Adoption leaves out segments of fewer than five seats for every reader (see [Portal permission verification](Portal%20Permission%20Verification)).
+
+> **Unreleased** ([PR #805](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/805), [PR #806](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/806), [PR #807](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/807)): the next release withholds more figures that describe fewer than five people from readers without See PII: in Licence activity and Teams Explorer, which fold small groups into one combined row; in Copilot spend and Copilot investment; and in Copilot Adoption's department and manager breakdowns, there for every reader. Licence activity's department and country filters will then need See PII.
 
 The same reasoning applies to the [report filter](Report%20Filter) an administrator sets for everyone. A reader without See PII never sees the sign-in names it uses, and their reports are refused while it leaves them fewer than five people. See [Report filter → Readers without See PII](Report%20Filter#readers-without-see-pii).
 

@@ -1,6 +1,6 @@
 This page covers how to monitor the **performance** of the analytics engine itself: how quickly imports complete, how to compare today's run against historical baselines, and how to keep the SQL database from slowing down as it grows.
 
-If you are looking for general health alerting (DTU%, CPU, "no recent data" rules, etc.), see the [Monitoring](Monitoring) page instead.
+If you are looking for general health alerting (DTU%, CPU, "no recent data" rules, etc.), see [Health Alerts](Health%20Alerts) instead, and [Monitoring](Monitoring) for the logs and events the importers write.
 
 ## 1. Why monitor performance?
 
@@ -13,15 +13,35 @@ If a single import cycle starts taking longer than 24 hours, the backlog from Mi
 
 ## 2. Monitor how quickly imports are completing
 
-### 2.1 The "Finished activity import" log line
+### 2.1 How long each cycle takes: the `FinishedImportCycle` event
 
-At the end of every Microsoft 365 activity import cycle, `ProgramTasks.DownloadActivityData` writes a single Application Insights trace that includes the wall-clock duration:
+At the end of every import cycle, each importer sends a `FinishedImportCycle` custom event with the cycle's duration in its `ElapsedSeconds` measurement. This is the easiest signal to track. Run this in your App Insights / Log Analytics workspace to see a time series of the Microsoft 365 importer's cycle durations:
+
+```kql
+customEvents
+| where name == "FinishedImportCycle" and operation_Name == "Office365ActivityImporter"
+| extend MinutesTaken = todouble(customMeasurements.ElapsedSeconds) / 60
+| project timestamp, MinutesTaken
+| order by timestamp desc
+```
+
+Render it as a chart to spot the trend:
+
+```kql
+customEvents
+| where name == "FinishedImportCycle" and operation_Name == "Office365ActivityImporter"
+| extend MinutesTaken = todouble(customMeasurements.ElapsedSeconds) / 60
+| summarize avg(MinutesTaken), max(MinutesTaken) by bin(timestamp, 1d)
+| render timechart
+```
+
+Use `operation_Name == "AppInsightsImporter"` for the web-traffic importer. If `avg(MinutesTaken)` is creeping up week-on-week without a corresponding rise in tenant activity, that is the signal to investigate database performance (see section 4). The once-a-day usage reports run in the background, so they aren't part of the cycle's time; see [Monitoring](Monitoring#confirm-import-cycles--sections-are-finishing-custom-events) for each section's own events.
+
+**The audit import on its own.** When an audit-based import (`ActivityLog`, `Copilot`, `ImportPowerPlatform` or `ImportDlp`) is on, `ProgramTasks.DownloadActivityData` also writes a trace at the end of the audit-log stage, with that stage's duration:
 
 ```text
 Finished activity import. Time taken in = 12.43 minutes. Stats: ...
 ```
-
-This is the easiest signal to track. Run this in your App Insights / Log Analytics workspace to see a time series of cycle durations:
 
 ```kql
 traces
@@ -32,57 +52,47 @@ traces
 | order by timestamp desc
 ```
 
-Render it as a chart to spot the trend:
-
-```kql
-traces
-| where operation_Name == "Office365ActivityImporter"
-| where message startswith "Finished activity import"
-| extend MinutesTaken = toreal(extract(@"Time taken in = ([0-9\.]+) minutes", 1, message))
-| summarize avg(MinutesTaken), max(MinutesTaken) by bin(timestamp, 1d)
-| render timechart
-```
-
-If `avg(MinutesTaken)` is creeping up week-on-week without a corresponding rise in tenant activity, that is the signal to investigate database performance (see section 4).
+It times the audit import only, not the Graph imports, the costs or the usage reports, and a deployment with only Graph imports never writes it.
 
 ### 2.2 Cycle-to-cycle frequency
 
 The default pause is **10 minutes**, or **20 at Gentle**, and `ImportCyclePauseMinutes` can override it. The gap between completion entries includes **work plus pause**, not just the pause:
 
 ```kql
-traces
-| where operation_Name == "Office365ActivityImporter"
-| where message startswith "Finished activity import"
+customEvents
+| where name == "FinishedImportCycle" and operation_Name == "Office365ActivityImporter"
 | order by timestamp asc
 | extend GapMinutes = datetime_diff('minute', timestamp, prev(timestamp))
 | project timestamp, GapMinutes
 ```
 
-### 2.3 Per-stage timings (App Insights importer & Graph saves)
+### 2.3 Per-stage timings
 
-Several inner stages also log their own elapsed time. These are useful when a cycle is slow and you want to know *which* step is the bottleneck:
+When a cycle is slow, these show *which* step is the bottleneck.
 
-| Log message (contains) | What it measures |
-|-|-|
-| `Day {yyyy-MM-dd} completed in ...s` | A single day of App Insights data (page-views + events) |
-| `API fetch completed in ...s` | Pulling raw data from the App Insights API |
-| `Page-views SQL save completed in ...s` | Staging + merge of page-views (hits) |
-| `Events SQL save completed in ...s` | Staging + merge of custom events |
-| `Hits batch imported and merged in ...s` | Single hits batch end-to-end |
-| `Search merge completed in ...s` | Searches merge step |
-| `Startup: duplicate-hit cleanup completed in ...s` | Once-per-startup hit de-duplication |
-
-Example query - average SQL save time per day:
+**Every stage of a cycle.** From Stable 1856, each step of a cycle sends an `ImportStage` custom event when it ends, with its outcome and its duration in the `DurationMs` measurement. The Microsoft 365 importer's stages include the Graph import (`GraphMainPass`) and each of its sections, such as `Teams import`, the audit import (`ActivityImport`), `AgentCosts` and `CopilotCosts`, and the usage reports in the background (`GraphDeferredPass`); the web-traffic importer's is `AppInsightsImport`:
 
 ```kql
-traces
-| where message startswith "Page-views SQL save completed"
-| extend Seconds = toreal(extract(@"in ([0-9\.]+)s", 1, message))
-| summarize avg(Seconds), max(Seconds) by bin(timestamp, 1d)
+customEvents
+| where name == "ImportStage" and timestamp > ago(7d)
+| summarize Runs = count(), p95Minutes = percentile(todouble(customMeasurements.DurationMs), 95) / 60000
+    by Job = operation_Name, Stage = tostring(customDimensions.Stage), Outcome = tostring(customDimensions.Outcome)
+| order by p95Minutes desc
+```
+
+**Each day of web traffic.** The web-traffic importer sends an `AppInsightsDay` custom event for each day it reads, with the time spent downloading from Application Insights (`FetchSeconds`) and saving to SQL (`SaveSeconds`):
+
+```kql
+customEvents
+| where name == "AppInsightsDay"
+| extend Fetch = todouble(customMeasurements.FetchSeconds), Save = todouble(customMeasurements.SaveSeconds)
+| summarize avg(Fetch), max(Fetch), avg(Save), max(Save) by bin(timestamp, 1d)
 | render timechart
 ```
 
-If `Page-views SQL save` or `Hits batch imported and merged` is the stage that is growing, the database is the bottleneck. If `API fetch` is the slow stage, the Microsoft 365 / App Insights API is the bottleneck and the SQL cleanup below will not help.
+The same figures are in its trace, `AppInsightsDay: Day=<date>; Outcome=Saved; Mode=<mode>; Windows=<N>; PageViews=<N>; Events=<N>; FetchMs=<N>; SaveMs=<N>; ElapsedMs=<N>.` Two save steps also log their own time: `Hits batch imported and merged in <N>s.` and `Search merge completed in <N>s - <N> new rows.`
+
+If `SaveSeconds`, or the time in `Hits batch imported and merged`, is what's growing, the database is the bottleneck. If `FetchSeconds` is the slow part, the Application Insights API is the bottleneck and the SQL cleanup below will not help.
 
 ## 3. Compare to previous metrics
 
@@ -194,15 +204,14 @@ Running it weekly is usually enough; running it more often than the importer cyc
 For the rarer one-off cases, the repo also ships:
 
 * [`src/Clean Data By User StoredProc.sql`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/Clean%20Data%20By%20User%20StoredProc.sql) - delete all activity associated with a specific user (e.g. for GDPR / right-to-be-forgotten requests). Not a performance tool.
-* `src/AnalyticsEngine/Common/Entities/Migrations/Clean Duplicate Urls.sql` and `Clean Duplicate Sessions.sql` - one-off de-duplication scripts that were used when fixing past bugs. Only run these if you are following specific guidance for a known issue.
 
 ## 5. Quick checklist
 
 | Symptom | First check | Action |
 |-|-|-|
-| Import cycle taking longer over time | KQL `Finished activity import` trend (2.1) | Run table-size query (3.1); run [Clean Old Data Data.sql](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/Clean%20Old%20Data%20Data.sql) (4) |
-| `Page-views SQL save` / `Hits batch ... merged` slow | Per-stage timings / Query Store (2.3) | Investigate database waits/plans; retention or targeted maintenance only after evidence |
-| `API fetch` slow | Per-stage timings (2.3) | Not a DB issue - check Microsoft 365 / App Insights API throttling |
+| Import cycle taking longer over time | KQL `FinishedImportCycle` trend (2.1) | Run table-size query (3.1); run [Clean Old Data Data.sql](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/Clean%20Old%20Data%20Data.sql) (4) |
+| `SaveSeconds` / `Hits batch ... merged` slow | Per-stage timings / Query Store (2.3) | Investigate database waits/plans; retention or targeted maintenance only after evidence |
+| `FetchSeconds` slow | Per-stage timings (2.3) | Not a DB issue - check Application Insights API throttling |
 | App Service CPU spiking to 100% during imports | Azure Portal App Service metrics | Ease up the importers via [`ImportAggressiveness`](Importer%20Tuning%20Reference#reducing-importer-cpu-usage-aggressiveness) (set `Gentle`) and/or scale the plan up |
 | DTU% pinned at 100% | Azure Portal SQL metrics and concurrent workload | Tune contention/query load and size SQL appropriately; see [Monitoring](Monitoring) |
 | Cycle interval > 24h | KQL gap query (2.2) | Cleanup + upscale - data loss risk |

@@ -7,29 +7,18 @@ Schedules are pre-created in the automation account; they just need linking to t
 
 Find the runbooks and click on `Database_Maintenance`.
 
-
-Link the runbook to a schedule – we’ll add this runbook to two schedules, one by one. First one is `activitylog` maintenance, every `Sunday at 1pm`:
-
-
-Now set the parameter to start. Click "configure parameters and run settings" and enter `activitylog` in the MAINTENANCETYPE parameter box:
-
-Set the runbook input **MAINTENANCETYPE** to `activitylog` exactly, select the intended schedule and confirm the time zone. See [schedule an Azure Automation runbook](https://learn.microsoft.com/en-us/azure/automation/shared-resources/schedules).
-
-Click OK to confirm parameters. Click OK to confirm this schedule.
-
-Now link another schedule for this runbook to create one for weekly DB maintenance:
+Link the runbook to a schedule:
 
 * Schedule: `Weekly Sunday 11pm`
 * Parameters:
 
   * MAINTENANCETYPE = `weekly`
 
+Select **Link to schedule**, choose the schedule, then **Configure parameters and run settings**, and enter `weekly` in the **MAINTENANCETYPE** box exactly. Select **OK** to confirm the parameters, and **OK** again to save the link. See [schedule an Azure Automation runbook](https://learn.microsoft.com/en-us/azure/automation/shared-resources/schedules).
 
-Click OK to save.
+`weekly` maintains every index and the statistics of the whole database, including the `*_activity_log` usage tables. The runbook's other mode, `activitylog`, is a legacy run for just those usage tables, kept for older set-ups; it isn't needed, because `weekly` already covers them. If an earlier version of this guide had you link `Database_Maintenance` to `Weekly Sunday 1pm` with `activitylog`, you can unlink that schedule: it repeats, ten hours earlier, part of the index and statistics work that `weekly` does anyway.
 
-Confirm you see both schedules for the maintenance runbook:
-
-The linked schedules should show the intended `activitylog` and `weekly` parameter values. Check the schedule's **time zone** and next-run time; “Sunday 1pm/11pm” is not automatically your local time. Avoid overlapping maintenance and importer/report peaks.
+The linked schedule should show the `weekly` parameter value. Check the schedule's **time zone** and next-run time; “Sunday 11pm” is not automatically your local time. Avoid overlapping maintenance and importer/report peaks.
 
 
 ## Create schedule for Weekly Update

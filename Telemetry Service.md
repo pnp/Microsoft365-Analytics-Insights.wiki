@@ -1,4 +1,4 @@
-> **Status:** initial scaffold under `src/TelemetryService/`. The service is being built out — the API endpoint and Cosmos persistence are in place, the visualisation UI and MSAL sign-in are still a work in progress. Tracking issues and PRs will reference this page as it lands.
+> **Status:** the API endpoint, Cosmos DB persistence and the maintainers' dashboard, behind Microsoft Entra sign-in, are in place. Setup and deployment steps are in the service's [README](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/dev/src/TelemetryService/README.md).
 
 The Telemetry Service is a small companion web app, shipped alongside the analytics engine in this repository, that **receives anonymous usage telemetry** from running Microsoft365-Analytics-Insights deployments and **visualises it** for the project maintainers.
 
@@ -33,7 +33,7 @@ Current reporters create a **random opaque ID**, carry it forward from `sys_tele
 
 This flow still sends **aggregate operational metadata** (including table sizes/counts), not “only a version.” Review the setting and retention accordingly. It is separate from Azure AI prompt processing.
 
-Payloads are signed with a shared `TelemetrySecret` (verified server-side via `AnonUsageStatsModel.IsValidSecretForThisObject`) so unauthenticated traffic is rejected. **Wire format compatibility with already-deployed importers must be preserved** when the model evolves.
+Payloads are signed with a shared `TelemetrySecret` (verified server-side via `AnonUsageStatsModel.IsValidSecretForThisObject`), so payloads that aren't signed with it are rejected. Official release builds all carry the same secret, so it filters out casual or malformed traffic; it doesn't prove which deployment sent a report. **Wire format compatibility with already-deployed importers must be preserved** when the model evolves.
 
 ## Architecture
 
@@ -49,7 +49,7 @@ Components under `src/TelemetryService/`:
 | Folder | Description |
 |-|-|
 | `Web.Server/` | ASP.NET Core (`net10.0`) host. Exposes `POST /api/telemetry`, validates the shared-secret hash, and persists via `StatsSaveService` + `CosmosTelemetrySaveAdaptor` from the shared `UsageReporting` project. |
-| `web.client/` | React 19 + Vite SPA that will surface the dashboards (versions in use, enabled workloads, table-size distributions, AI usage). |
+| `web.client/` | React 19 + Vite SPA with the maintainers' dashboard: **Overview**, **Clients**, **Tables**, **Copilot** and **Adoption** tabs. |
 | `TelemetryService.slnx` | Slim solution wiring the SPA, the server, and the shared `UsageReporting` project. |
 
 Cosmos DB stores two containers:
@@ -59,9 +59,9 @@ Cosmos DB stores two containers:
 
 ## Authentication
 
-* **Inbound telemetry (engine → service)** is authenticated by the per-install shared secret signed into each payload.
+* **Inbound telemetry (engine → service)** is checked against the shared secret signed into each payload: one secret, carried by every official release build.
 * **Cosmos DB access (service → data)** uses Microsoft Entra ID (`DefaultAzureCredential`) — the Cosmos account has local key authorisation disabled, and the service signs in with the developer's Visual Studio / Azure CLI credentials locally and with a managed identity when running in Azure. Set `AZURE_TENANT_ID` if the Cosmos account is in a different tenant than your default sign-in.
-* **Dashboard sign-in (user → UI)** will be MSAL-protected (work in progress). Only members of the project maintainer group can load the SPA or query the read APIs.
+* **Dashboard sign-in (user → UI)** uses Microsoft Entra ID (MSAL). The dashboard's read APIs need both the `Telemetry.Read` delegated scope and the `Telemetry.Dashboard.Read` app role, so only people assigned that role can query them.
 
 ## Configuration
 
@@ -74,10 +74,17 @@ Cosmos DB stores two containers:
 | `CosmosDb:DatabaseName` | yes | Database name. |
 | `CosmosDb:ContainerNameCurrent` | yes | Container for the latest snapshot per client. |
 | `CosmosDb:ContainerNameHistory` | yes | Container for historical snapshots. |
+| `CosmosDb:ContainerNameAnnotations` | optional | Container for maintainers' notes on which organisation a client ID belongs to (see [Privacy](#privacy)). Defaults to `annotations`. |
+| `AzureAd:Instance` | yes | Microsoft Entra sign-in authority, e.g. `https://login.microsoftonline.com/`. |
+| `AzureAd:TenantId` | yes | Tenant that holds the dashboard's app registration. |
+| `AzureAd:ClientId` | yes | Client ID of the dashboard's single-tenant SPA/API app registration. |
+| `AzureAd:Scopes` | yes | The delegated scope the dashboard requests: `Telemetry.Read`. |
+| `MaxDashboardItems` | optional | The most client records one dashboard request reads from Cosmos DB. Defaults to 5000. |
+| `DashboardCacheSeconds` | optional | How long the dashboard caches its Cosmos DB reads. Defaults to 60; `0` turns caching off. |
 | `AZURE_TENANT_ID` | optional | Override when the Cosmos account is in a different Entra tenant than the developer's default sign-in. |
 
 ## Privacy
 
-* No tenant identifiers, user identifiers, domains, email addresses, file/site URLs, or audit event content are ever sent.
-* The `AnonClientId` is generated locally by the engine and is not correlatable to any tenant by the project maintainers.
+* Current builds send no tenant identifiers, user identifiers, domains, email addresses, file/site URLs, or audit event content. Earlier builds identified each deployment by an unsalted ID derived from the tenant ID; current builds replace it with a random one (see [What gets sent to the service](#what-gets-sent-to-the-service)).
+* The `AnonClientId` is generated locally by the engine, so the project maintainers can't tell from the telemetry which organisation a client is. A maintainer records that only when a customer asks for their reports to be recognised and gives the client ID from their own importer logs.
 * Reporting is **on by default, and can be switched off**. Official release builds include the service's address, and the installer's **Allow anonymous usage reporting to help improve the product** option, under **Review & deploy**, starts ticked. Untick it and deploy again, and the importer stops sending reports: it checks the most recently applied configuration before each upload.

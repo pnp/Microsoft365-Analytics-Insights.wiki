@@ -35,7 +35,7 @@ How to tell there is something to replay:
   `Teams calls queue '<queue>': N active, M dead-lettered.`;
 - Azure portal → your Service Bus namespace → **Queues** → the calls queue → *Dead-letter message count*;
 - Application Insights traces from the importer such as
-  `Dead-lettering ServiceBus message ID '…' (CallImportSystemicRetriesExhausted): …`.
+  `CallImport outcome: call='…' outcome=DeadLettered:CallImportSystemicRetriesExhausted … Dead-lettering ServiceBus message ID '…': …`.
 
 ## What gets replayed, skipped or deleted
 
@@ -46,6 +46,7 @@ Every dead-lettered message has a **dead-letter reason**. The replay uses it as 
 | `CallImportRetriesExhausted` | 10 failed attempts that were about this call | **Replayed** |
 | `CallImportSystemicRetriesExhausted` | 30 failures of a kind that usually means an outage (Graph 401/403/429/503/504, SQL unreachable) | **Replayed** |
 | `CallImportRetryWindowExpired` | Still failing 3 days after its first failure | **Replayed** |
+| `NoOrganiserIdentity` | Microsoft Graph returned the call record without an organiser on every attempt | **Replayed**. Unless Graph now returns the organiser, the call is retried and dead-lettered again. To leave these out, replay the other reasons one at a time with `--reason` |
 | `MaxDeliveryCountExceeded` | Service Bus gave up after 10 deliveries (older versions, or the importer stopping mid-import repeatedly) | **Replayed** |
 | *(no reason)* | Dead-lettered by older versions because the message was not a Graph notification | **Replayed** - the importer re-checks it and, if it is still invalid, dead-letters it again as `InvalidCallNotification` |
 | `InvalidCallNotification` | The message is not a Graph change notification | Skipped. `--include-invalid` replays it; `--purge-invalid` deletes it |
@@ -239,8 +240,11 @@ traces
 
 ## After replaying
 
-- Watch the importer import the calls: traces `Added call ID '…' to database from ServiceBus.` A call that fails again is
-  retried with back-off as a new notification would be; look for `Teams calls import paused …` if the cause is not fixed.
+- Watch the importer import the calls: traces starting `CallImport outcome:` with `outcome=Saved` for each call
+  imported (or `outcome=NotSaved:<reason>` for a call it read but deliberately didn't store). A call that fails again is
+  retried with back-off as a new notification would be (`outcome=Retry:<kind>`); look for `Teams calls import paused …`
+  if the cause is not fixed. See [Troubleshooting → Calls that fail to import](Troubleshooting#calls-that-fail-to-import-retries-pauses-and-dead-letters)
+  for a query.
 - Re-check **Service health** or the queue's dead-letter count.
 - What the replay skips stays in the DLQ. Delete what can never be imported with `--purge-unimportable` and
   `--purge-invalid` (dry run first). Look into the calls replayed 3 times before deleting them yourself with
