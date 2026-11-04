@@ -28,7 +28,7 @@ User delta token store is unavailable and this process has no last committed che
 Import cadence: state store read failed for '...' (...); treating as not-yet-run so the import proceeds.
 ```
 
-The portal's **Health** page shows the **BlobCheckpoint** component as *Degraded*: "The audit blob checkpoint is degraded because the storage account firewall rejected the Table request (HTTP 403 AuthorizationFailure)…".
+In the web portal, **Administration → Service health** shows the **BlobCheckpoint** component under **Component health** as *Degraded*: "The audit blob checkpoint is degraded because the storage account firewall rejected the Table request (HTTP 403 AuthorizationFailure)…".
 
 ### What it breaks
 
@@ -79,7 +79,7 @@ So adding the App Service's outbound addresses to the storage firewall changes n
    ```
 
    Re-run it after your change and confirm the warning has gone.
-5. Restart the **Office365ActivityImporter** WebJob, so it opens the durable checkpoint and the state table again. When it starts, the importer logs `Blob checkpoint: durable Azure Table store initialised (processed blobs persist across restarts).`, and the Health page's BlobCheckpoint component goes back to *Healthy* ("Durable Azure Table checkpoint active.").
+5. Restart the **Office365ActivityImporter** WebJob, so it opens the durable checkpoint and the state table again. When it starts, the importer logs `Blob checkpoint: durable Azure Table store initialised (processed blobs persist across restarts).`, and the BlobCheckpoint component on **Service health** goes back to *Healthy* ("Durable Azure Table checkpoint active.").
 
 > **The installer never loosens your storage firewall for you.** When it finds public network access *Disabled*, or a firewall default action of *Deny*, it logs a warning and leaves the setting alone ("The installer will not re-enable it automatically" / "The installer will not change the storage firewall rules automatically"), because that setting is often deliberate and enforced by policy.
 
