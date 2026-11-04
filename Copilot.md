@@ -5,7 +5,7 @@ New to the solution? Read [Getting started](Getting%20Started) and [How it works
 **Start here, by role:**
 
 - **Programme leads** deciding who keeps, gets or gives back a Copilot licence: read the [Copilot Adoption user guide](Copilot%20Adoption%20User%20Guide), then [Interpretation](Copilot%20Adoption%20Interpretation) for the glossary and warnings, and [Reviews and exports](Copilot%20Adoption%20Reviews%20and%20Exports) for worked scenarios.
-- **Administrators** setting it up and keeping it running: grant the [Copilot Adoption permissions](Copilot%20Adoption%20permissions), review the [settings and reclaim exclusions](Copilot%20Adoption%20Settings), and use [Telemetry](Copilot%20Adoption%20Telemetry) and [Diagnostic queries](Copilot%20Adoption%20Diagnostic%20Queries) when something looks wrong. The [permissions for all Copilot data](#required-permissions) are at the end of this page.
+- **Administrators** setting it up and keeping it running: grant the [Copilot Adoption permissions](Copilot%20Adoption%20permissions) and [check that the data is arriving](Copilot%20Adoption%20permissions#check-that-the-data-is-arriving), review the [settings and reclaim exclusions](Copilot%20Adoption%20Settings), and use [Telemetry](Copilot%20Adoption%20Telemetry) and [Diagnostic queries](Copilot%20Adoption%20Diagnostic%20Queries) when something looks wrong. The [permissions for all Copilot data](#required-permissions) are at the end of this page.
 - **Anyone checking the method:** the [Copilot Adoption specification](Copilot%20Adoption%20Tool) and its [scoring reference](Copilot%20Adoption%20Scoring%20Reference).
 
 ## What you can find out

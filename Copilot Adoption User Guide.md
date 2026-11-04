@@ -55,7 +55,7 @@ Everything on the page serves one of those, or justifies a number that does.
 
 ## Before you start
 
-The tool needs data. Check **Administration → Service health** (needs the Administration permission) if anything looks empty.
+The tool needs data. Check **Administration → Service health** (needs the Administration permission) if anything looks empty. An administrator can confirm what each import has actually stored with the checks in [Copilot Adoption permissions → Check that the data is arriving](Copilot%20Adoption%20permissions#check-that-the-data-is-arriving).
 
 | Import | What you lose without it |
 |---|---|

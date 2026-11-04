@@ -164,6 +164,7 @@ Selecting a person opens their detail (`api/CopilotSpend/person/{id}`, See PII, 
 | An environment's figures | The reader lacks See PII and the environment is small: *Other environments (N)* or *Too few people to show figures* |
 | Individual amounts in the spread | The reader lacks See PII (bands of at least 5 people; fewer than 5 consumers shows no spread) |
 | The People tab, person detail, a user filter, the manager grouping | The reader lacks See PII. The server answers **403** rather than an emptied result, and the page hides what the server would refuse |
+| **Unreleased** ([PR #807](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/807)): one source's figures for a group, section totals, ledger days, trend points and balance categories that describe one to four people, plus further groups or days that would reveal them by subtraction | The reader lacks See PII |
 
 | Endpoint | Who may call it |
 |---|---|
@@ -193,6 +194,8 @@ Each message below is the page's own wording.
 | *Copilot credits consumed could not be read just now.* | The readings query failed | Try again; check SQL health |
 
 Errors loading the page itself read *The Copilot spend report could not be loaded ({status}).*, *The consumption readings could not be loaded*, *The people could not be loaded* and *This person's consumption could not be loaded*.
+
+**HTTP 404.15 (query string too long) when a filter is applied** comes from IIS, not from the page. The website was deployed without its generated `Web.config`, which allows this API longer query strings. Redeploy the whole `Website.zip`: see [Manual install: deploy the binaries](Manual%20Install%20Deploy%20Binaries).
 
 ## Try it with the Contoso demo
 

@@ -48,6 +48,8 @@
 - **Licensed and unlicensed side by side** — the reallocation view.
 - **Adoption by country** — for organisations that run enablement regionally.
 
+> **Unreleased** ([PR #806](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/806)): unlicensed use, licence candidates and agent use by department leave out departments with fewer people than the segment minimum (5 by default), for every reader. In **Licensed and unlicensed side by side**, a side with one to four people is blank, and so are that department's agent columns.
+
 ![Weekly active licensed users](media/copilot-adoption-overview-11-weekly-active-licensed-users.png)
 
 ![Weekly Copilot volume, including unlicensed use](media/copilot-adoption-overview-12-weekly-copilot-volume.png)
