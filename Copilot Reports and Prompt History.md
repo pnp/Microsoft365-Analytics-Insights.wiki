@@ -69,7 +69,7 @@ Imports Copilot prompt history from `/copilot/users/{id}/interactionHistory/getA
 
 ### What it powers
 
-The Copilot tab in Reports gains three visuals when Cognitive Services is configured: a keyword word cloud, weekly prompt sentiment, and a prompt-language breakdown. Without it the three are hidden and the page explains why.
+The **Prompt insights** report (**Insights → Copilot → Prompt insights**) shows three more visuals when Cognitive Services is configured: a keyword word cloud, weekly prompt sentiment, and a prompt-language breakdown. Without it the three are hidden and the page explains why.
 
 ### Tables
 

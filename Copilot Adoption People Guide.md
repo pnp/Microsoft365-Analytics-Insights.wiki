@@ -6,7 +6,7 @@ Screenshots use the released UI with local fictional fixtures, not real people o
 
 Everyone holding a Copilot licence, with their engagement score, band, and a recommended action tag.
 
-Filter by band, **recommended action**, department, Cowork use, or **Disabled accounts only** — a disabled account still holding a Copilot licence is the easiest reclaim there is. Sorting and filtering happen server-side, and **the CSV export contains the same filtered, sorted list**: every page of it, up to 100,000 rows, not just the page on screen.
+Search by name, email, department, job title or manager, and filter by engagement band, **recommended action**, **reclaim tier** (**All reclaim tiers**, **Certain reclaim**, **Probable reclaim**, **Review before reclaim** or **Excluded from reclaim**; see [Reclaim tiers](Copilot%20Adoption%20Scoring%20Reference#reclaim-tiers)), **Cowork users only** or **Disabled accounts only** — a disabled account still holding a Copilot licence is the easiest reclaim there is. The list opens with the least engaged first, and every column sorts from its header. Expand a row (or select **Expand all**) for the full assessment: where the signal came from, apps, Cowork, the reclaim tier and its reason, and the score's components. Sorting and filtering happen server-side, and **the CSV export contains the same filtered, sorted list**: every page of it, up to 100,000 rows, not just the page on screen.
 
 Arriving here by clicking a row of the enablement plan pre-sets the action filter. It is a normal filter in the toolbar, so you can widen it, narrow it further, or clear it.
 
@@ -62,11 +62,16 @@ Two further cards show where that unlicensed demand is coming from — which sur
 
 Unlicensed users ranked by how strong the case for a licence is, each with a written justification you can paste into a request. Unlike the licensed list, the justification genuinely differs per person.
 
+The tab opens with **Potential time back from licensing**, a modelled range of hours a month, and then has two sub-tabs:
+
+- **Candidates**: the ranked list, which names people, so it needs **See PII**. Tick **Recommended only** to keep just the people above the recommendation score, or **Already using Copilot** for people already using Copilot Chat without a licence. Each candidate's **Justification** is in the row's detail: expand the row (**Show the full assessment**), or select **Expand all**. It is also written out in full in the **Export CSV** and the Excel report.
+- **Time saved**: how the licensing estimate works, and the assumptions behind it (minutes saved per meeting, email and document, and the conservative share). You can change them for your own session, as for [time already saved by seat holders](#time-already-saved-by-seat-holders). This sub-tab opens first for readers without See PII.
+
 ![The Licence opportunities tab, ranked by business case with the strongest first](media/copilot-adoption-tab-opportunities.png)
 
-> **The Justification column sits off the right-hand edge.** This table is wider than the panel holding it, so at a typical window width the justification is only reachable by scrolling the table sideways — and it is squeezed into a narrow column when you get there, which is what makes the rows so tall. It is written out in full in the **Export CSV** and in the Excel report, so exporting is usually the faster way to read it.
+![The Time saved sub-tab of Licence opportunities, below the Potential time back from licensing estimate](media/copilot-adoption-opportunities-justification.png)
 
-![The Justification column, revealed by scrolling the table to the right](media/copilot-adoption-opportunities-justification.png)
+*The minutes per meeting, email and document quoted in both captures are fixture values, not the product defaults (5 minutes per meeting, 0.5 per email and 1 per document).*
 
 ### Cowork
 

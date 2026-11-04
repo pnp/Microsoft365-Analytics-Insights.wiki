@@ -14,16 +14,18 @@ Licence classification is **listed in full on the page**, including the SKUs tha
 
 ### Cowork comes from the Copilot audit log only
 
-Every Cowork figure comes from **Cowork interactions in the Copilot audit log**, labelled as interactions, never tasks. Microsoft's per-user Cowork usage report is a Microsoft 365 admin-centre page (**Copilot → Cowork → Usage**) with CSV export, not a supported Graph report function in this release. The product does not import it. Where the guide names a manually readable admin-centre figure, it identifies that separate source.
+Every figure about Cowork **use** comes from **Cowork interactions in the Copilot audit log**, labelled as interactions, never tasks. Microsoft's per-user Cowork usage report is a Microsoft 365 admin-centre page (**Copilot → Cowork → Usage**) with CSV export, not a supported Graph report function in this release. The product does not import it. Where the guide names a manually readable admin-centre figure, it identifies that separate source.
 
-Builds from Stable 1833 to 1846 tried to import the report from a Graph function that doesn't exist (see [Known issues](Known%20Issues#daily-graphhttp-400-exceptions-for-getmicrosoft365copilotcoworkusageuserdetail)). No tenant ever received a row from it, so every Cowork figure ever shown was already audit-derived, and no real figure changes. Everything that only the report could have supplied is removed:
+Builds from Stable 1833 to 1846 tried to import the report from a Graph function that doesn't exist (see [Known issues](Known%20Issues#daily-graphhttp-400-exceptions-for-getmicrosoft365copilotcoworkusageuserdetail)). No tenant ever received a row from it, so every figure about Cowork use ever shown was already audit-derived, and no real figure changes. Everything that only the report could have supplied is removed:
 
 - Cowork task counts, the scheduled versus user-initiated split, and the automation ratio;
 - 7-day retention, report active days and report last activity;
 - credits per Cowork task, the report's snapshot date and period, and the matching CSV columns and workbook rows;
 - in the Cowork time-saved model, the "tasks already running" row and the minutes-per-task input. Everyone in the estimate, including people already using Cowork, is modelled from the work they already do by hand.
 
-Cowork readiness is audit-only too. A person has used Cowork when the audit log shows at least one Cowork interaction, and is established when those interactions fall on at least `CoworkRegularMinActiveDays` (3) active days.
+**Observed Cowork use** and its regular-use tiers come only from the Copilot audit log. A person has used Cowork when the audit log shows at least one Cowork interaction, and is established when those interactions fall on at least `CoworkRegularMinActiveDays` (3) active days.
+
+**Predicted readiness and the modelled time saved are not audit-only.** They also use the ordinary Microsoft 365 usage reports (Teams messages and meetings, email, and files viewed or edited) to measure each person's coordination load, alongside their Copilot fluency from the audit log. They don't use a Cowork-specific report. Without the Microsoft 365 usage-report import, nobody can be identified as a Cowork candidate; see [Copilot Adoption permissions](Copilot%20Adoption%20permissions).
 
 **API change.** The Copilot Adoption API's JSON no longer contains these 22 properties. None was added or renamed:
 

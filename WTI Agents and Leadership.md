@@ -10,10 +10,10 @@ The additions in this section require **Stable 1852**. Start on **Copilot Adopti
 
 The classifier uses recognised identifier shapes and a conservative vetted first-party list. A stored `is_custom_agent = 1` can settle an otherwise unrecognised origin; an old `0` or `NULL` cannot prove it is Microsoft's. In particular, a SharePoint/declarative shape does not prove customer origin. Never use “not Microsoft” or a flag's negation as a customer-built definition. See [agent classification](Copilot%20Agent%20Evidence#agent-type-who-made-it-and-what-kind-it-is).
 
-**One user-initiated turn can have several audit records.** The importer preserves runtime/client records and Teams echoes, but records known duplicate constituents so agent-use reports count the logical turn once:
+**One user-initiated turn can have several audit records.** The importer preserves runtime and client records, but records known duplicate constituents so agent-use reports count the logical turn once:
 
 - Microsoft 365 Copilot and Copilot Studio runtime twins are paired by agent, user and conversation with a bounded timing match, one-to-one. The client record is the counted record; an unpaired runtime turn remains counted.
-- Teams runtime echoes within the documented ten-second rule are treated as part of the previous turn. A genuine very fast second prompt can therefore be merged too.
+- Records from the same app a few seconds apart, such as a second Teams runtime record, are **not** merged on timing alone: they can be distinct prompts, and both count. Stable 1852 merged Teams records logged within ten seconds; 1854 removed that rule, and the importer restores those old mappings itself over its next import cycles.
 - **Copilot Studio maker testing is retained but excluded from agent adoption, reach, growth and verdicts.** It can still be Copilot use for the maker's own overall activity.
 
 Records imported before conversation IDs were captured are **not retrospectively paired by the migration**. Only revisited look-back records can acquire that information. An upgrade can lower counts through a counting correction, not an adoption decline. Read [turn-counting and historical limits](Copilot%20Agent%20Evidence#how-a-copilot-studio-agents-turns-are-counted) before comparing builds.

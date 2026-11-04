@@ -5,7 +5,7 @@
 Run through this for **every** change to the Copilot Adoption area.
 
 **Purpose**
-- [ ] Does this change help answer "who is wasting a licence" or "who needs a licence"? If not, does it belong in Reports → Copilot instead?
+- [ ] Does this change help answer "who is wasting a licence" or "who needs a licence"? If not, does it belong in the Copilot reports (**Insights → Copilot → Usage** or **Prompt insights**) instead?
 - [ ] Does it change a decision, or is it interesting-but-inert?
 
 **Explainability**
@@ -70,7 +70,7 @@ Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot das
 
 **The good news:** most of the raw signal is already imported and simply not surfaced.
 
-**Status of the older ideas below.** This is an ideas archive, not a promise that every item ships in this release. Model/plugin mix and labelled-resource share are surfaced in 1852's [DLP governance section](Copilot%20DLP%20and%20Governance#copilot-governance-signals). Actual attributed credits have their own [Agent costs](Agent%20Costs) view; automatic reconciliation with audit estimates is not established. Currency-based ideas would change the tool's current **hours-only** contract and need a separate product decision.
+**Status of the older ideas below.** This is an ideas archive, not a promise that every item ships in this release. Model/plugin mix and labelled-resource share are surfaced in 1852's [DLP governance section](Copilot%20DLP%20and%20Governance#copilot-governance-signals). Actual attributed credits have their own [Agent costs](Agent%20Costs) view; automatic reconciliation with audit estimates is not established. **Ideas 1–3 are largely delivered, since Stable 1857, on separate pages:** [Copilot spend](Copilot%20Spend) shows who consumed Copilot credits, by person and by organisation group, and [Copilot investment](Copilot%20Investment) models the licence cost per active holder and the licence cost freed by reclaiming idle seats, from administrator-saved assumptions. Putting currency on the Copilot Adoption page itself would still change its **hours-only** contract and needs a separate product decision.
 
 ### Tier 1 — high value, data already captured
 
@@ -97,7 +97,7 @@ Assessed against Microsoft's own 2026 tooling (the M365 admin-centre Copilot das
 
 - **AI-generated narrative summaries.** Microsoft is adding a natural-language analyst agent. This breaches design principle 2.1 outright: prose that reads authoritatively and cannot be verified. Our template-based per-user justifications are deterministic and traceable, which is the *better* answer, not a lesser one.
 - **A named-user fluency leaderboard.** Microsoft's Readiness Report ranks individuals to find "natural champions". Ranking named individuals against each other is a stated non-goal (§1). A department- or cohort-level wave-planning version is fine; a per-person ranking is not.
-- **Generic usage reporting.** Prompts, trends and per-app breakdowns for their own sake belong in Reports → Copilot. Anything here must be framed around licence spend, cost drivers or value.
+- **Generic usage reporting.** Prompts, trends and per-app breakdowns for their own sake belong in the Copilot reports (**Insights → Copilot → Usage** and **Prompt insights**). Anything here must be framed around licence spend, cost drivers or value.
 
 ### Still open from earlier reviews
 

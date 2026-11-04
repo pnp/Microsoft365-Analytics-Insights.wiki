@@ -44,7 +44,7 @@ Design decisions worth preserving:
 
 The Champion, Established and Developing thresholds (default 75 / 50 / 25) are tenant-configurable by an administrator, with 1 ≤ Developing < Established < Champion ≤ 100 (issue #684). The report, the method text and the Excel export always quote the thresholds actually used.
 
-Users with no activity in the period are **never scored**, because a zero score would put two completely different problems in the same bucket. Dormant + Never used = **reclaimable licences**.
+Users with no activity in the period are **never scored**, because a zero score would put two completely different problems in the same bucket. Dormant + Never used = **idle seats**. The **reclaimable licences** figure is narrower: only the Certain and Probable [reclaim tiers](#reclaim-tiers).
 
 ### 3.3 How often people open Copilot (unweighted frequency)
 
@@ -67,25 +67,45 @@ daysPerMonth = round(activeDays x 28 / windowDays)
 
 Without the normalisation, "11+ active days" would mean a near-daily user over a 28-day period and a once-a-fortnight user over a 180-day one — the same tile silently changing meaning when the reader changed the period drop-down. The rounding is what makes the printed captions ("1–5 active days a month") describe the comparison exactly rather than approximately. Any activity at all rounds up to at least one day, so a single interaction in a 180-day window is Infrequent rather than unbucketed.
 
-Habit percentages are a share of **active** users, not of all licences: someone who never opened Copilot is not an "infrequent" user, they are a reclaimable licence, and merging the two hides the more expensive problem.
+Habit percentages are a share of **active** users, not of all licences: someone who never opened Copilot is not an "infrequent" user, they are an idle seat, assessed by the [reclaim tiers](#reclaim-tiers), and merging the two hides the more expensive problem.
 
 ### 3.4 Recommended actions
 
-Every licensed user gets **exactly one** action, so the counts sum to the whole licensed population.
+Every licensed user who holds a seat today gets **exactly one** action, so the counts sum to that licensed population. In a past date range, someone who held a seat during the range but no longer holds one gets no action; the CSV says *"No reclaim action - this person no longer holds a Copilot licence."*
 
 Each label names **the step to take**, not the state the user is in. Earlier drafts used "Coach" and "Grow", which read as synonyms unless the reader had memorised the band thresholds — two rows needing genuinely different interventions looked like the same instruction. `CopilotAdoptionTests.EveryActionLabel_IsDistinctAndNamesTheStepToTake` pins this: labels must be unique, multi-word, and never a substring of one another.
 
+There are nine actions, listed in the order the enablement plan works through them:
+
 | Action | Applies to | Meaning |
 |---|---|---|
-| Reclaim or onboard | Never used | Licence has produced nothing; confirm it is needed before renewal |
-| Win back | Dormant | Ask what stopped; refresh or reassign |
+| Reclaim or onboard | A disabled account that still holds a seat, whatever its band; or **Never used**, with an enabled account created longer ago than the reclaim grace period | The disabled account is the clearest reclaim there is. For the rest, the licence has produced nothing in the history the tool reads; confirm it is needed before renewal |
+| Win back | Dormant | Ask what stopped; refresh or reassign. For reclaim the seat is review-only: talk to the person or their manager first |
 | Build a first habit | Trialling | One repeatable habit in the app they already live in |
-| Add a second app | Developing/Established with low breadth | Habit confined to one surface — cheapest remaining gain |
+| Add a second app | Developing/Established with low breadth (in practice, one Copilot surface) | Habit confined to one surface — cheapest remaining gain |
 | Deepen to daily use | Developing with adequate breadth | Scenario-based session aimed at their actual job |
-| No action needed | Established | Paying for itself |
-| Recruit as advocate | Champion | Run a peer session for their department |
+| No action needed | Established with adequate breadth | Paying for itself |
+| Recruit as advocate | Champion | Run a peer session for their department. A Champion who uses only one surface gets *"Recruit as an advocate, and broaden"* in the CSV |
+| Review before reclaim | **Never used**, but the account is younger than the reclaim grace period, or its account status or creation date is unknown | Don't reclaim yet. A person must check first: leave, part-time work, service accounts and shared mailboxes are not visible in usage data |
+| Excluded from reclaim | An administrator has [excluded the person from reclaim](Copilot%20Adoption%20Settings#excluding-people-from-reclaim) | Already reviewed. The seat stays in the licensed population but out of the reclaimable figure. The CSV gives the reason and the review date |
 
-**Every row of the enablement plan is a drill-through.** Clicking one opens the *Licensed users* tab pre-filtered to exactly the people that number counted, and its CSV export contains exactly that list. The filter is on the **action code**, not on the band, because an action such as "Add a second app" spans two bands — filtering by band would land the reader on a *different* set of people from the number they just clicked, which is worse than having no link at all.
+**Every row of the enablement plan is a drill-through** for readers with **See PII**. Clicking one opens the *Licensed users* tab pre-filtered to exactly the people that number counted, and its CSV export contains exactly that list. The filter is on the **action code**, not on the band, because an action such as "Add a second app" spans two bands — filtering by band would land the reader on a *different* set of people from the number they just clicked, which is worse than having no link at all.
+
+#### Reclaim tiers
+
+The **reclaim tier** is a seat decision, separate from the action. It is shown in each person's detail on the **Licensed users** tab, which can be filtered by it (**All reclaim tiers**, **Certain reclaim**, **Probable reclaim**, **Review before reclaim**, **Excluded from reclaim**), and it is in the CSV. Only people who hold a Copilot seat today get a tier. The rules are checked in this order:
+
+| Tier | Rule | Safe to act on? |
+|---|---|---|
+| **Excluded from reclaim** | An administrator has an active [exclusion](Copilot%20Adoption%20Settings#excluding-people-from-reclaim) for the person | No: an administrator has already decided to keep the seat |
+| **Certain reclaim** | The Entra account is disabled but still holds a Copilot licence, whatever it did before it was disabled | Yes |
+| **Probable reclaim** | **Never used** (no Copilot use observed in the imported history), with an enabled account created longer ago than the reclaim grace period (30 days by default) | Yes, after confirming the imports cover the period: no *observed* use is not proof of no use |
+| **Review before reclaim** | **Never used**, but the account is inside the grace period or its account status or creation date is unknown; or **Dormant** | Talk to the person or their manager first |
+| *(no tier)* | Everyone else: people who used Copilot in the period, unless their account is disabled | Not a reclaim candidate |
+
+**Reclaimable licences** on the headline card is Certain + Probable only. Review and Excluded seats stay in the licensed population. When Microsoft's usage-report period doesn't match the selected period, a Probable seat that was scored from that report (rather than from the audit log) is also held back. The **ⓘ** on the card reconciles the figure with the bands: never used + dormant + disabled-but-active = reclaimable + held back.
+
+**The grace period counts from when the Entra account was created, not from when the Copilot licence was assigned.** The tenure signal is the account's age; licence assignment history isn't used for it. Giving an existing employee a Copilot licence doesn't restart the grace period: a long-standing employee who received a licence last week and hasn't used Copilot yet can already be **Probable**. Check when the licence was assigned before acting, and use an administrator [exclusion](Copilot%20Adoption%20Settings#excluding-people-from-reclaim) to protect a recently assigned seat.
 
 ### 3.5 Licence opportunity ("business case") score
 

@@ -2,7 +2,7 @@
 
 ## What work are people asking AI to do?
 
-Optional **Prompt categories** is available in 1852 under **Reports → Copilot**, with configuration in **Administration → Prompt categories**. It can support a local question such as “which goals appear in the imported sample?”, not “which share of our workforce delegates successfully?”
+Optional **Prompt categories** (since 1852) appear on **Insights → Copilot → Prompt insights**, and are configured on **Administration → Copilot & reporting → Prompt categories**. It can support a local question such as “which goals appear in the imported sample?”, not “which share of our workforce delegates successfully?”
 
 **Categorisation is off by default**, independently of history import and model provisioning.
 
@@ -36,7 +36,7 @@ The default cycle allows **1,000 prompts**, configurable 1–10,000 independentl
 
 **No historic recategorisation or replay:** discarded text cannot be reprocessed after a taxonomy change, cap or failed call. The usual watermark overlap de-duplicates already-imported interactions; it does not recover missing classifications. Disabling preserves historical facts and stops future opted-in cycles, not calls already submitted. Stop the importer if a current cycle must be halted.
 
-The Copilot report is reachable with **history import on and audit import off**, without requesting audit/agent charts in that configuration. Reachability is not opt-in and does not remove the history permission/service-plan prerequisites.
+**Prompt insights** is reachable with **history import on and audit import off**; in that configuration it shows the categories without the audit-based phrase, sentiment and language charts. Reachability is not opt-in and does not remove the history permission/service-plan prerequisites.
 
 Model accuracy is **not verified by the product's mocked fixtures**. Evaluate approved synthetic, hand-labelled examples on the actual model/deployment, including the languages and ambiguous goals you intend to use. See [Prompt Categories](Prompt%20Categories) for governance, versioning, cap/failure behaviour and evaluation guidance.
 
