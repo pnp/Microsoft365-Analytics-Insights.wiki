@@ -10,6 +10,7 @@ On this page:
 * [Application Insights returned partial results](#application-insights-returned-partial-results)
 * [Clicks, or a second person's page views, are missing](#clicks-or-a-second-persons-page-views-are-missing)
 * [A web-traffic import cycle fails](#a-web-traffic-import-cycle-fails)
+* [Repairing page load times stored by older builds](#repairing-page-load-times-stored-by-older-builds)
 * [SharePoint install sign-in errors](#sharepoint-install-sign-in-errors)
 * [Unexpected SharePoint page properties](#unexpected-sharepoint-page-properties)
 
@@ -67,6 +68,7 @@ Read the <type>s for <window> in <N> pieces, as the window is over the Applicati
 
 * **Clicks.** Click times come from each browser's clock, so a click can reach Application Insights late, and a browser's clock can be wrong. The importer recognises a click it already has by its page view, link URL and time, so late clicks are imported and nothing is imported twice.
 * **Shared browser sessions.** The tracker's session ID is a browser session cookie, so everyone using the same browser profile (a shared device, or someone switching accounts) shares it. The importer keeps one session per session ID and person, so everyone's page views and searches are kept.
+* **Untracked sites.** **Unreleased** ([PR #810](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/810)): AITracker 1.6.4 collects nothing while a modern page shows a site collection that the tracking extension isn't enabled on. SharePoint moves between site collections without reloading the page, so earlier versions kept sending that site's link clicks, and its address with the last tracked page's exit, to Application Insights. After upgrading, expect fewer clicks where people often browse from tracked sites to untracked ones.
 
 Builds before 1856 dropped both. The fixes apply to what the importer reads from 1856 on; days it had already finished with aren't read again. See [Known issues → Fixed issues](Known%20Issues#fixed-issues-upgrade-to-resolve).
 
@@ -75,6 +77,20 @@ Builds before 1856 dropped both. The fixes apply to what the importer reads from
 <a id="the-web-job-keeps-running-after-a-failed-cycle"></a>
 
 If an error escapes a cycle, for example a SQL error loading the URL filters, the importer logs `Import cycle failed: <error>. Trying again after the normal pause.` and carries on: the **AppInsightsImporter** WebJob keeps running. That cycle doesn't record `FinishedImportCycle`. Fix the error it reports, especially if it repeats on every cycle.
+
+## Repairing page load times stored by older builds
+
+**Unreleased** ([PR #817](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/817)). Released builds, up to and including 1857, store every page load time (`dbo.hits.page_load_time`) at a tenth of its real value: a page that took 2.5 seconds to load is stored as 0.25. Web activity, the SQL views and the Power BI reports all read that column, so they show pages loading ten times faster than they did. The next release stores the real time in seconds, so load times jump about tenfold for page views imported after the upgrade. That jump is the fix, not a slowdown.
+
+Page views stored before the upgrade keep their old values until a DBA runs `Repair Page Load Times.sql`, once, by hand. It will be attached to the next release as a standalone script; until then it is [`src/Repair Page Load Times.sql`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/dev/src/Repair%20Page%20Load%20Times.sql) on the `dev` branch. It isn't a migration: nothing in the product runs it, and it doesn't change the schema. Its header is the full guide. In outline:
+
+1. **Upgrade first**, so that new page views are stored correctly. Optionally, just before upgrading, stop the **AppInsightsImporter** WebJob and note the result of `SELECT MAX(id) FROM dbo.hits;`. Use it as `@LastLegacyHitId`, and the time you stopped the importer as `@CutoffUtc`, for an exact boundary between old and new page views.
+2. **Connect as the database's administrator** (`db_owner`): the script records its progress in extended properties on the database.
+3. **Dry run.** Set `@CutoffUtc` to the start of the UTC hour in which the upgrade started (if unsure, earlier rather than later), leave `@DryRun = 1`, and run the script. It changes nothing. It reports how many page views it would repair, and the median load time per hour for the 24 hours either side of the cutoff. The median should jump about tenfold at the cutoff. If it jumps earlier, move `@CutoffUtc` back to the start of that hour; if it jumps later, move it forward.
+4. **Repair.** Set `@DryRun = 0` and run the script again. It works in short batches and reports progress every 10 seconds, and the importers and the portal can keep running. If it stops part-way, run it again with the same `@CutoffUtc`: it carries on after the last batch it completed.
+5. **Refresh the Power BI datasets** that read the database. Web activity shows the repaired times straight away.
+
+The script multiplies by 10 each load time stored before the cutoff, so repaired times are accurate to 0.1 second. It leaves 0 (not measured), NULL and later page views alone. It runs only once: after it has completed, it refuses to run again, because a second run would make the times ten times too large. On a developer machine it repaired a table of 10 million page views in 42 seconds. On Azure SQL Database the service tier's log rate usually sets the pace: 100 million page views can take from about 17 minutes to an hour and a half. It needs no maintenance window.
 
 ## SharePoint install sign-in errors
 
@@ -102,6 +118,8 @@ Fix it either way:
 The signed-in account must be a **SharePoint Administrator** (or Global Administrator) to upload and tenant-deploy to the app catalog, and a **Site Collection Administrator** on every target site. Sign in with an account holding both, or perform the app-catalog step manually — see [Deploy Modern UI Extension to App Catalog](Manual%20Install%20Web%20Tracking%20and%20Config#deploy-modern-ui-extension-to-app-catalog).
 
 If you administer the tenant as a **guest (B2B) account**, a 401/403 here usually means you were signed in against your *home* tenant rather than the target one. Set **Sign-in tenant** on the installer's SharePoint tab to the target tenant's directory ID or domain.
+
+**Unreleased** ([PR #808](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/808)): a site that fails, for example with a 403 because the account isn't a Site Collection Administrator there, no longer stops the installation. Released builds end the run at the first failing site with `FATAL: Unexpected error of type 'SpoRestException'`, and skip the remaining sites, the App Service warm-up and the WebJob checks. From the next release the installer logs an error naming the site and SharePoint's reason, carries on with the other sites and the rest of the run, then lists every site it missed: *The AITracker was installed on 2 of 4 SharePoint site collection(s). It was NOT installed on: …*. The run ends *Completed with N error(s), M warning(s)*. Fix the problem logged for each of those sites, then run the installer again.
 
 ### `AADSTS50194` after entering your own sign-in app ID
 

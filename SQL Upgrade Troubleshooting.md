@@ -81,6 +81,17 @@ This window performs the same operation as the installer's **Upgrade SQL Databas
 
 >**Important**: only do this if you are absolutely certain the installer you are running is the right build: it migrates the database to **its own** schema.
 
+### "The control-panel app downloaded for this release is older than this installer"
+
+**Unreleased** ([PR #814](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/814)). From the next release, the installer passes the database credentials (the SQL administrator password or the installer's client secret) to the downloaded copy of itself in a temporary file that only your account can open. Released builds put them on its command line, where process auditing such as Microsoft Defender for Endpoint, Sysmon or Security event 4688 records them. A release older than the installer can only take them on its command line, so the installer stops before the schema upgrade, and nothing in the database changes:
+
+```
+The control-panel app downloaded for this release is older than this installer, and can only receive the
+database credentials on its command line, ... so the schema upgrade was not run and nothing was changed in the database.
+```
+
+You usually see this when a newer installer, such as a testing build, deploys an older stable release. **Fix:** deploy a release at least as new as the installer (with **Local downloads**, use the `ControlPanelApp.zip` from the installer's own release), or deploy the older release with the installer from that release. See [Before you start](Updating%20the%20solution#before-you-start): every package must come from one build.
+
 ---
 
 [Return to Troubleshooting](Troubleshooting) · [All topics in this guide](Troubleshooting#guide-topics)

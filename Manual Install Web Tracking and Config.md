@@ -62,6 +62,8 @@ Messages from this solution can be seen in the JavaScript console in sites where
 
 On a site not targeted by the PowerShell/installer stage, you will see no messages of this type.
 
+> **Unreleased** ([PR #810](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/810)): AITracker 1.6.4 collects nothing while a modern page shows a site collection that the extension isn't enabled on. SharePoint moves between site collections without reloading the page, so a tracker started on a tracked site stays loaded; it now sends no clicks, page views or page exits from the untracked site, and the time spent there isn't added to the time on the page left. The console says *Not on a tracked site, so nothing is tracked until SharePoint shows a page of one*, and *On a tracked site again* on return. Classic pages behave as before.
+
 ## Configure Reply URLs for Azure AD Runtime Application
 
 Part of the solution is an ASP.NET web portal that people sign in to with Entra ID. So that sign-in works, the runtime app registration needs the portal's reply URL.

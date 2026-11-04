@@ -111,7 +111,7 @@ When the licensed-user detail hits its row cap, some leaders may not have been s
 | **Permission missing: grant Group.Read.All or GroupMember.Read.All** (Graph 401/403) | The runtime app has neither permission with admin consent. See [Permissions it needs](#permissions-it-needs). |
 | **Group not found in Entra ID** (Graph 404) | The object ID is wrong, or the group was deleted. Copy the **Object ID**, not the group's email or display name. |
 | **Group too large to compare** | The group has more than 10,000 direct members. Use a smaller group. |
-| **Failed**, *Microsoft Graph returned an error* | Graph returned another error, such as throttling or an outage. The read is retried an hour later. |
+| **Failed**, *Microsoft Graph returned an error* | Graph returned another error, such as throttling or an outage. The read is retried an hour later. **Unreleased** ([PR #812](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/812)): also when Graph returns a page of members blank or without its list of members. Released builds save the members read up to that page as the whole group, and report **Succeeded** |
 | **Failed**, *Microsoft Graph couldn't be reached* | The importer couldn't get a Graph token or connection. Check the runtime credentials and outbound network rules. |
 | **Failed**, *The members couldn't be matched to users in the database* | The SQL lookup failed. Check the database is reachable. |
 | **Succeeded**, but *matched* is well below *direct members* | Those members haven't been imported as users yet, for example because a user-import filter excludes them. See [Configuration Reference](Configuration%20Reference). |

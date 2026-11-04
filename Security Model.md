@@ -114,7 +114,7 @@ Three controls are worth knowing about:
 |---|---|
 | Leave Azure AI Language unconfigured **and** Foundry categorisation disabled | No prompt-analysis call to either enrichment service. History statistics remain; Language-only charts are hidden. |
 | `UserGroupsFilter` | Scopes the import to named groups. **Without it the import is tenant-wide**, so set it if you intend a pilot. |
-| `Clean Data By User StoredProc.sql` | Per-user erasure. It deletes that user's interactions, sessions, watermarks, extracted keywords and usage-report rows. **Re-run the `CREATE OR ALTER` after upgrading** — an older deployed copy predates these tables and will leave the data behind. |
+| `Clean Data By User StoredProc.sql` | Per-user erasure. It deletes that user's interactions, sessions, watermarks, extracted keywords and usage-report rows. **Re-run the `CREATE OR ALTER` after upgrading** — an older deployed copy predates these tables and will leave the data behind. **Unreleased** ([PR #815](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/815)): the released procedure fails part-way for most people with web-tracking data and leaves them half-erased. The next release's copy matches the portal's [User scope purge](User%20Scope%20and%20Purge#purging-people-outside-the-scope): it runs in one transaction, and it anonymises rather than deletes shared Teams calls and other people's replies. Re-run its `CREATE OR ALTER` after that upgrade too. |
 
 <a id="upcoming-foundry-categorisation"></a>
 ### Foundry categorisation

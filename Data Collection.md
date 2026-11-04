@@ -40,6 +40,8 @@ Usage focused on web-traffic & file usage activity.
 
 > Link clicks tracked where possible. Some links suppress click events so cannot be seen by our tracking code.
 
+> **Unreleased** ([PR #810](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/810)): only tracked site collections are collected from. SharePoint moves between site collections without reloading the page, and released versions of AITracker keep collecting after it moves to a site that isn't tracked: that site's link clicks (text and address), and its address in the exit of the last tracked page. AITracker 1.6.4 collects nothing there. See [Web tracking setup](Manual%20Install%20Web%20Tracking%20and%20Config#deploy-modern-ui-extension-to-app-catalog).
+
 > **Since Stable 1856** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): clicks that reach Application Insights late are no longer dropped, and when two people use the same browser session (a shared device, or switching accounts) both people's page views and searches are kept. A day of web traffic that fails to save is tried again on the next cycle, before any later day, and is only given up on, and logged as a gap, after three failed attempts in a row. Earlier builds skipped it at the first failure. See [Web tracking troubleshooting](Web%20Tracking%20Troubleshooting).
 
 ## SharePoint Usage

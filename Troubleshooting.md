@@ -26,6 +26,7 @@ This page is for administrators who run Microsoft 365 Advanced Analytics and nee
 | *The model backing the 'AnalyticsEntitiesContext' context has changed*, or the portal says the database is behind this build | [Database schema/context model error](SQL%20Upgrade%20Troubleshooting#database-schemacontext-model-error); [The database is behind this build](SQL%20Upgrade%20Troubleshooting#the-database-is-behind-this-build---run-the-upgrader) |
 | *You don't have access to this database* when you query SQL yourself | [SQL upgrade troubleshooting](SQL%20Upgrade%20Troubleshooting#you-dont-have-access-to-this-database-when-querying-the-sql-database-yourself) |
 | An upgrade stops part-way, a manual script fails, or the WebJobs stay stopped afterwards | [Updating the solution → If the upgrade fails](Updating%20the%20solution#if-the-upgrade-fails) |
+| **Unreleased** ([PR #814](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/814)): an upgrade stops with *The control-panel app downloaded for this release is older than this installer* | [SQL upgrade troubleshooting](SQL%20Upgrade%20Troubleshooting#the-control-panel-app-downloaded-for-this-release-is-older-than-this-installer) |
 
 ### Imports in general
 
@@ -79,6 +80,7 @@ This page is for administrators who run Microsoft 365 Advanced Analytics and nee
 | `Application Insights returned partial <type> results` | [Web tracking → Partial results](Web%20Tracking%20Troubleshooting#application-insights-returned-partial-results) |
 | Clicks, or a second person's page views, are missing | [Web tracking → Clicks and shared sessions](Web%20Tracking%20Troubleshooting#clicks-or-a-second-persons-page-views-are-missing) |
 | `Import cycle failed: <error>. Trying again after the normal pause.` | [Web tracking → A web-traffic import cycle fails](Web%20Tracking%20Troubleshooting#a-web-traffic-import-cycle-fails) |
+| **Unreleased** ([PR #817](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/817)): page load times look ten times too fast, or jump about tenfold after upgrading | [Web tracking → Repairing page load times](Web%20Tracking%20Troubleshooting#repairing-page-load-times-stored-by-older-builds) |
 | SharePoint page properties don't arrive in SQL | [Web tracking → Unexpected SharePoint page properties](Web%20Tracking%20Troubleshooting#unexpected-sharepoint-page-properties) |
 | The tracker script is blocked on SharePoint pages | [Enable CSP for AITracker](For-Web-Tracking-Only-Enable-AITracker-in-CSP) |
 

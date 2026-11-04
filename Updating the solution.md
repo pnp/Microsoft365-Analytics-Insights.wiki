@@ -35,7 +35,7 @@ Before every upgrade:
 1. **Read what changes.** Find each release after yours in [Upgrading across several releases](#upgrading-across-several-releases), and do the admin actions that must come before you deploy.
 2. **Back up**, and note the build you're on: rolling back needs its packages. See [Backing up and restoring](#backing-up-and-restoring).
 3. **Plan the window.** It must be long enough for the slowest migration you cross. See [Plan the downtime](#plan-the-downtime).
-4. **Use one build.** Every package must come from the build you're upgrading to: `ControlPanelApp.zip` (the installer), `Website.zip`, `Office365ActivityImporter.zip`, `AppInsightsImporter.zip`, and `AITrackerInstaller.zip` if you track SharePoint pages. Don't mix builds.
+4. **Use one build.** Every package must come from the build you're upgrading to: `ControlPanelApp.zip` (the installer), `Website.zip`, `Office365ActivityImporter.zip`, `AppInsightsImporter.zip`, and `AITrackerInstaller.zip` if you track SharePoint pages. Don't mix builds. **Unreleased** ([PR #814](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/814)): from the next release, the installer refuses to upgrade the database with an older release's packages; see [SQL upgrade troubleshooting](SQL%20Upgrade%20Troubleshooting#the-control-panel-app-downloaded-for-this-release-is-older-than-this-installer).
 
 ## Upgrading across several releases
 
@@ -52,6 +52,11 @@ What you can't skip is the **admin actions** of each release you pass. Work thro
 | <a id="stable-build-1854"></a><a id="upcoming-framework-release-after-stable-build-1850"></a>[1854](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1854) | None | → 3.4.0 | Decide whether you want [health alerts](Installer-health-monitoring); configurations saved before 1854 stay opted out. Optional: the standalone [historical Copilot evidence repair](Copilot%20Historical%20Evidence%20Repair), which is not a migration |
 | <a id="stable-build-1856"></a>[1856](Upgrade%20to%20Build%201856) | 4; one deletes duplicate rows | → 3.5.0 | **Before deploying,** decide on `CleanUpConcealedIdentityUsers`. **Afterwards,** rotate the runtime client secret, and delete dead-lettered call notifications and message-tracing captures from before the upgrade |
 | <a id="stable-build-1857"></a>[1857](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1857) | None | No change (3.5.0) | A manual website deployment must include the generated `Web.config` ([details](Manual%20Install%20Deploy%20Binaries)). On the first content upgrade from an older importer, the health rule can fire once while the new importer starts sending its cost-connection checks ([details](Health%20Alerts)). Optional: an administrator saves the [investment assumptions](Copilot%20Investment%20Assumptions) before the Copilot investment report shows money |
+
+> **Unreleased** (merged for the next release, not in 1857). After upgrading to it:
+>
+> - If your DBAs deployed `Clean Data By User StoredProc.sql`, re-run its `CREATE OR ALTER`: the released copy fails part-way for most people with web-tracking data ([PR #815](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/815); see [Security model](Security%20Model#copilot-prompt-content)).
+> - If you track SharePoint pages, older page load times are a tenth of their real value. Repair them once with `Repair Page Load Times.sql`, then refresh the Power BI datasets ([PR #817](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/817); see [Repairing page load times](Web%20Tracking%20Troubleshooting#repairing-page-load-times-stored-by-older-builds)).
 
 For a manual (DBA) upgrade instead, run every pending script in order, each from the release it is attached to: see [the full script chain](#manual-dba-upgrade-the-full-script-chain) below.
 
@@ -131,6 +136,8 @@ Two releases also attach a standalone repair script. Neither is a migration or p
 
 - `repair_historical_copilot_evidence.sql` (1854) is an optional, bounded repair that you run only if you need it: see [Copilot historical evidence repair](Copilot%20Historical%20Evidence%20Repair).
 - `repair_split_copilot_agents.sql` (1856) is attached so that a DBA can inspect it. The importer runs the same repair itself every cycle, so normally there is nothing to do.
+
+**Unreleased** ([PR #817](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/817)): the next release will also attach `Repair Page Load Times.sql`, which isn't a migration either. Run it once, by hand, after upgrading: see [Repairing page load times stored by older builds](Web%20Tracking%20Troubleshooting#repairing-page-load-times-stored-by-older-builds).
 
 Each script records itself in `__MigrationHistory` only if its predecessor is already recorded there; otherwise it stops with a severity-16 error. Some scripts check that before they change anything, and some only at that final step, so an error doesn't always mean nothing changed. The scripts are safe to re-run: fix the order and run them again. Don't edit `__MigrationHistory` by hand.
 

@@ -23,6 +23,8 @@ Lists that name people need the **See PII** permission; the aggregate figures do
 - **Adoption by department** — worst first. This is your running order.
 - **Where the unmet demand is** — departments you could rebalance licences into rather than buy for.
 
+> **Unreleased** ([PR #821](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/821)): the **Department league table**, on both views, gives each department its own count of licence candidates. Released builds took the count from the departments with the most candidates, so most rows showed 0 candidates, with a reassignment signal worked out from that 0. A zero is then a real zero. A dash means the count isn't shown: fewer candidates than the segment minimum (5 by default), or none found in a candidate list that stopped at its limit. A row with a dash has no reassignment signal. The workbook's *Habit by department* table gains a **Licence candidates** column.
+
 ![The enablement plan: how many people need each intervention](media/copilot-adoption-overview-03-enablement-plan.png)
 
 ![Adoption by department, worst first](media/copilot-adoption-overview-04-adoption-by-department.png)

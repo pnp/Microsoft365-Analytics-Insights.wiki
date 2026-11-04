@@ -387,6 +387,7 @@ In the table below, a caveat is *worth knowing* unless it is marked otherwise.
 | The **People** sheet of the Excel report | The reader lacks See PII |
 | The assumptions' change history, which names who changed what | The reader is not an administrator: it is on the Administration page |
 | **Unreleased** ([PR #807](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/807)): concentration curves (and the findings that quote them) for small populations, quadrants of one to four people, balance categories of one to four accounts, and further groups that would reveal a withheld one by subtraction | The reader lacks See PII |
+| **Unreleased** ([PR #818](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/818)): the report's own figures that one to four people are behind: the Copilot Studio and credit-balance totals and their parts, the figures for people without a seat, adoption-band rows, and the amounts and days that actions and findings quote about one to four people. When one to four analysed seat holders were billed for Copilot Studio and a Studio price is set, the modelled cost, net, return and break-even are withheld too, because value minus net gives the cost back. Further figures that would reveal a withheld one by subtraction are withheld with it. The page shows a dash that says why, and the workbook gives the reason in the cell | The reader lacks See PII |
 
 | Endpoint | Who may call it |
 |---|---|

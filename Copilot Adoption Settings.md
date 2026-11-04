@@ -26,7 +26,7 @@ There are **33 governed settings** (Stable 1854 or later; Stable 1852 has only t
 | **Working days per week** (`workingDaysPerWeek`) | 5 | Scales expected active days, not actual days observed |
 | **Depth target interactions per active day** (`depthTargetInteractionsPerActiveDay`) | 5 | Intensity target; not a task-completion target |
 | **Depth minimum active days** (`depthMinActiveDays`) | 3 | Evidence needed for full intensity credit |
-| **Breadth target apps** (`breadthTargetApps`) | 3 | Distinct supported app surfaces for full breadth credit |
+| **Breadth target apps** (`breadthTargetApps`) | 3 | Distinct supported app surfaces for full breadth credit. **Unreleased** ([PR #821](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/821)): it also decides who is told to **Add another app**: people in no more than half these apps ([details](Copilot%20Adoption%20Metrics%20Reference#34-recommended-actions)) |
 | **Moderate / Frequent / Daily minimum active days** | 6 / 11 / 20 | Strictly ordered bucket boundaries; normalization remains fixed at 28 days |
 
 At the defaults, a 28-day frequency target is `28 × 5/7 × 0.6 = 12` active days before applicable observation/seat-held-day adjustments. Habit buckets are **unweighted frequency**, not the weighted engagement bands. Moving Established changes the headline habit rate; changing a raw frequency bucket does not redefine Established.
