@@ -23,7 +23,7 @@ What this can and cannot show:
 
 - **Pay-as-you-go only.** Microsoft: *"Azure Cost Management doesn't show consumption against Capacity Packs."* Credits drawn from a capacity pack never reach this import.
 - **A pre-purchase plan (P3) appears as a purchase, not spread over usage.** This import reads *actual* cost, which shows a P3 when it is charged — once if paid up front, otherwise monthly. Only Cost Management's *amortized* view distributes it over the credits consumed, so while a P3 covers your usage, daily figures here understate what that usage consumed.
-- **Tenant-wide.** Azure has no per-user attribution. The per-user Copilot Credits view is in the **Microsoft 365 admin center → Copilot → Cost Management**, as a UI and CSV only, with no public API.
+- **Tenant-wide.** Azure has no per-user attribution, and this import never adds any. Per-person Copilot credit consumption is a separate source: Microsoft Graph's beta cost-management API, also shown in the **Microsoft 365 admin center → Copilot → Cost Management**. The optional [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection) collects it and [Copilot spend](Copilot%20Spend) reports it, separately from these Azure costs and never added to them.
 - The Copilot Adoption **Cowork** tab does not use this data. Its Copilot Credits block comes from the Copilot Studio credits import, and is labelled as the shared pool.
 
 ---
@@ -59,7 +59,12 @@ ORDER BY usage_date DESC, cost DESC;
 
 The **Agent costs** page surfaces the same information in plain English, and the [Health](Monitoring) page lists which imports are enabled.
 
-> **Testing a new setting today?** An import that has run — even one that was refused — waits `AzureCostIntervalHours` / `CopilotStudioCreditsIntervalHours` (24 by default) before running again. Set the interval to `1` while you test, then put it back. An import that failed *transiently* (a timeout, a throttle) is not counted as having run, so it is retried on the next cycle whatever the interval says. The exception is the per-person credits read: it is best-effort and kept out of that decision, so when only it fails, the per-agent figures are recorded as up to date and the per-person read waits for the normal interval.
+> **Testing a new setting today?** An import that has run — even one that was refused — waits `AzureCostIntervalHours` / `CopilotStudioCreditsIntervalHours` (24 by default) before running again. Set the interval to `1` while you test, then put it back. An import that failed *transiently* (a timeout, a throttle) is not counted as having run, so it is retried before the interval is up:
+>
+> - **Azure costs** are retried on the next cycle. Once the import has kept failing for an hour, it is retried hourly instead.
+> - **Copilot Studio credits** are retried after a back-off of up to an hour (never longer than the interval), because a retry repeats the per-person reads. On the retry, days whose per-agent figures were already stored in full are not read again.
+>
+> The per-agent figures are worked out from the per-person reads. If the per-person read fails, the per-agent figures fail for that run too, and both log rows record the error. If the per-person read succeeds and the per-agent read fails later, the per-person figures are kept.
 
 ---
 

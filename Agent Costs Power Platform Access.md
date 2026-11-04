@@ -187,3 +187,5 @@ Per-agent consumption is derived from permitted per-user/resource reads and cove
 ---
 
 [Return to Agent Costs Setup](Agent%20Costs%20Setup) · [All topics in this guide](Agent%20Costs%20Setup#guide-topics)
+
+[Previous: Agent Costs Setup](Agent%20Costs%20Setup) · [Next: Agent Costs Billing Connection](Agent%20Costs%20Billing%20Connection)

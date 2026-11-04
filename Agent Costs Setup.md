@@ -30,6 +30,13 @@ Save, then restart the App Service so the importer picks it up. See [Configurati
 
 Until one flag is on, the portal page says neither import is switched on.
 
+## 2. Copilot Studio credits
+
+Skip this step if you only want Azure costs. Copilot Studio credits need two separate grants, both described on [Agent Costs Power Platform Access](Agent%20Costs%20Power%20Platform%20Access#2-copilot-studio-credits):
+
+- **Consumption** (credits used per agent and per person) needs a billing administrator connected through the portal's delegated connection. There is no app-only alternative. See [Consumption: connect the billing administrator](Agent%20Costs%20Power%20Platform%20Access#consumption-connect-the-billing-administrator).
+- **Capacity** (the tenant's entitlement and remaining credits) needs the Power Platform **Reader** role for the runtime enterprise application, which is app-only. See [Capacity: grant the runtime enterprise application Reader](Agent%20Costs%20Power%20Platform%20Access#capacity-grant-the-runtime-enterprise-application-reader).
+
 ## 3. Azure costs
 
 ### 3a. Choose the scope
@@ -87,3 +94,9 @@ After one import cycle, open **Insights → Agent costs**. If the page is empty 
 | Import ran but found no billed agent usage | Normal for a tenant with no Copilot Studio agents, or none that have used credits yet. |
 | Azure cost import is failing, or has not stored anything yet | Check the role in step 3b and `AzureCostScopes` in step 3c. |
 | Query matched no spend | The meter filter matches nothing. Compare it with a cost export from the same scope. |
+
+---
+
+[Return to Agent Costs](Agent%20Costs) · [All topics in this guide](Agent%20Costs#guide-topics)
+
+[Next: Agent Costs Power Platform Access](Agent%20Costs%20Power%20Platform%20Access)

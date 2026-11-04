@@ -6,7 +6,7 @@
 
 Money on this page is **modelled** from those assumptions over observed activity. It is not an invoice, it is not a measured saving, and the page never claims that Copilot caused a change. Until an administrator saves the assumptions (or you try your own with [What-if](#what-if-try-your-own-figures)), the page still shows the evidence of use and says that money is not modelled.
 
-[Copilot spend](Copilot%20Spend) is the companion page: facts from the billing sources only, with no prices and no assumptions.
+[Copilot spend](Copilot%20Spend) is the companion page: facts from the billing sources only, with no prices and no assumptions. For how each cost and value figure relates to the others, and which ones must never be added together, see the [cost and value map](Copilot#good-to-know-about-cost-and-value-figures).
 
 | | |
 |---|---|

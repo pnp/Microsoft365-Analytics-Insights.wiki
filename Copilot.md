@@ -2,6 +2,12 @@ Microsoft 365 Copilot is the area this solution goes deepest on. Start here for 
 
 New to the solution? Read [Getting started](Getting%20Started) and [How it works](How%20It%20Works) first.
 
+**Start here, by role:**
+
+- **Programme leads** deciding who keeps, gets or gives back a Copilot licence: read the [Copilot Adoption user guide](Copilot%20Adoption%20User%20Guide), then [Interpretation](Copilot%20Adoption%20Interpretation) for the glossary and warnings, and [Reviews and exports](Copilot%20Adoption%20Reviews%20and%20Exports) for worked scenarios.
+- **Administrators** setting it up and keeping it running: grant the [Copilot Adoption permissions](Copilot%20Adoption%20permissions), review the [settings and reclaim exclusions](Copilot%20Adoption%20Settings), and use [Telemetry](Copilot%20Adoption%20Telemetry) and [Diagnostic queries](Copilot%20Adoption%20Diagnostic%20Queries) when something looks wrong. The [permissions for all Copilot data](#required-permissions) are at the end of this page.
+- **Anyone checking the method:** the [Copilot Adoption specification](Copilot%20Adoption%20Tool) and its [scoring reference](Copilot%20Adoption%20Scoring%20Reference).
+
 ## What you can find out
 
 | Question | Where to look | What it needs |
@@ -21,13 +27,16 @@ New to the solution? Read [Getting started](Getting%20Started) and [How it works
 
 ## Good to know about cost and value figures
 
-The solution reports cost and value from separate sources that answer different questions. Never add them together:
+The solution reports cost and value from separate sources that answer different questions. **Never add them together.** This table is the map; the cost pages link back to it.
 
-- **Estimated Copilot Credits** come from the audit log. They are an estimate, [worked out from each interaction](Copilot%20Agent%20Evidence#credit-estimation), **not a bill**.
-- **Billed Copilot Studio credits** and **Azure spend** need the optional [agent cost imports](Agent%20Costs). That is what Microsoft actually charged.
-- **Copilot credit history** (preview) holds Microsoft's month-to-date readings per person. Readings on different days overlap, so they [can't be summed](Experimental%20Copilot%20Credit%20Connection#are-these-todays-costs-or-month-to-date-consumption).
-- **Time saved** on the Copilot Adoption page is **modelled hours**, never currency or measured productivity. See [Time saved](Copilot%20Adoption%20Time%20Saved%20Reference).
-- **Copilot investment** (since Stable 1857) models money from your organisation's own [saved assumptions](Copilot%20Investment%20Assumptions). It is never an invoice or a measured saving.
+| Figure | What it is | Source, and what it needs | Shown on | Unit | Add up across days? |
+|-|-|-|-|-|-|
+| **Copilot Studio billed credits** | What Microsoft billed for Copilot Studio agents, per agent, environment and day, and per person where Microsoft attributes it | The Power Platform licensing API, through the optional [Copilot Studio credits import](Agent%20Costs) (`CopilotStudioCredits`). Consumption needs a connected billing administrator; capacity needs the app-only Power Platform Reader role | [Agent costs](Agent%20Costs), [Copilot spend](Copilot%20Spend) and [Copilot investment](Copilot%20Investment) | Credits. Copilot investment turns them into money only when a Studio credit price is set | **Yes**: a daily ledger |
+| **Azure costs** | Pay-as-you-go charges on the Azure scopes you choose. Cowork, Copilot Studio and Work IQ API credits all appear under the `Microsoft Copilot Studio` service | Azure Cost Management, through the optional [Azure costs import](Agent%20Costs%20Import%20Configuration) (`AzureCostManagement` and `AzureCostScopes`), with Cost Management Reader on each scope | [Agent costs](Agent%20Costs) only | Currency, estimated until the billing period closes. Never per person | **Yes** |
+| **Copilot credit readings** (preview) | Each person's month-to-date credits consumed, per service | Microsoft Graph's beta cost-management API, through the delegated [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection) connection (`CopilotCostManagement` and `CopilotCostConnectionEnabled`) | [Copilot spend](Copilot%20Spend), and [Copilot investment](Copilot%20Investment) beside the return, never inside it | Credits | **No**: readings on different days overlap, so they [can't be summed](Experimental%20Copilot%20Credit%20Connection#are-these-todays-costs-or-month-to-date-consumption) |
+| **Estimated Copilot Credits** | The importer's estimate for each audited interaction, [worked out from the interaction](Copilot%20Agent%20Evidence#credit-estimation). **Not a bill** | The Copilot audit log (the `Copilot` import) | A person's detail on [Copilot spend](Copilot%20Spend), and the Copilot Power BI reports | Credits (an estimate) | Yes, but never add them to billed credits or readings |
+| **Licence cost and modelled value** | Licence price × licence holders, and time given back × your hourly cost. **Never an invoice or a measured saving** | Your organisation's [saved assumptions](Copilot%20Investment%20Assumptions), applied to the Copilot Adoption evidence of use | [Copilot investment](Copilot%20Investment) | Modelled money | Not applicable |
+| **Time saved** | Modelled hours that Copilot use may save. **Never currency or measured productivity** | The Copilot audit log and the Microsoft 365 usage reports | Copilot Adoption: see [Time saved](Copilot%20Adoption%20Time%20Saved%20Reference) | Modelled hours | Not applicable |
 
 How far back you can look depends on your own retention: the database keeps whatever you have imported until you remove it.
 
@@ -60,8 +69,8 @@ For Copilot events to be imported, the **`Copilot` flag must be enabled in `Impo
 Copilot events are imported as part of the **Office365ActivityImporter** web-job. This runs continuously:
 
 - Each import cycle scans the Activity API for events from the last several days (configured by `DaysBeforeNowToDownload`, default 6 days).
-- After each cycle completes, the web-job waits **10 minutes** before starting the next cycle.
-- Events already processed are skipped (tracked via the `ignored_audit_events` table).
+- After each cycle completes, the web-job waits `ImportCyclePauseMinutes` before starting the next one: **10 minutes** by default, or 20 with the Gentle import preset.
+- Events already processed are skipped: imported ones are looked up in `audit_events`, and deliberately ignored ones in `ignored_audit_events`.
 
 There is typically a **2–3 day delay** between a Copilot interaction occurring and the event appearing in the Activity API.
 
@@ -157,7 +166,8 @@ All of these are **application** permissions on the runtime app registration. Th
 | Permission | API | Needed for |
 |-|-|-|
 | `ActivityFeed.Read` | Office 365 Management APIs | **Required.** Copilot interactions, read from the audit log |
-| `User.Read.All` and `Organization.Read.All` | Microsoft Graph | **Required for Copilot Adoption.** People and their licences, and the licences you have bought (the user metadata import). See [minimum permissions for Copilot Adoption](Copilot%20Adoption%20permissions) |
+| `User.Read.All` | Microsoft Graph | **Required for Copilot Adoption.** People and their licences (the user metadata import). See [minimum permissions for Copilot Adoption](Copilot%20Adoption%20permissions) |
+| `Organization.Read.All` | Microsoft Graph | **Recommended for Copilot Adoption; Test Configuration checks it**, as it does `Directory.Read.All`, when the user import is ticked. The licences you have bought. Without it, purchased and unassigned seats show as Unknown and licence lookups fall back to one Graph call per user. See [minimum permissions for Copilot Adoption](Copilot%20Adoption%20permissions) |
 | `Sites.Read.All` | Microsoft Graph | Optional. The names and URLs of the files Copilot used |
 | `OnlineMeetings.Read.All` | Microsoft Graph | Optional. Meeting names and dates. Also needs a [Teams application access policy](#meeting-enrichment-also-needs-a-teams-application-access-policy) |
 | `Reports.Read.All` | Microsoft Graph | Optional. [Copilot usage reports](Copilot%20Reports%20and%20Prompt%20History#copilot-usage-reports) and the Microsoft 365 usage reports |
