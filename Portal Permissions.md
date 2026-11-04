@@ -134,3 +134,8 @@ The portal reads the roles from the person's sign-in. A new assignment reaches t
 Removals work the same way: a portal session that is already open keeps the role for up to about an hour.
 
 To withdraw a permission, **remove the assignment**. Disabling the app role is not enough: Entra ID keeps issuing a disabled role to everyone who is still assigned it. See [Add app roles and get them from a token](https://learn.microsoft.com/en-us/entra/identity-platform/howto-add-app-roles-in-apps).
+
+## Teams deep analytics permissions (moved)
+
+<a id="teams-deep-analytics-delegated-graph-permissions"></a><a id="connect-and-authorise-teams"></a>
+The delegated Graph permissions for Teams deep analytics, and the **Connect to Microsoft Teams** steps, are now on [Portal permission verification](Portal%20Permission%20Verification#teams-deep-analytics-delegated-graph-permissions): see [Add the permissions](Portal%20Permission%20Verification#add-the-permissions) and [Connect and authorise Teams](Portal%20Permission%20Verification#connect-and-authorise-teams).
