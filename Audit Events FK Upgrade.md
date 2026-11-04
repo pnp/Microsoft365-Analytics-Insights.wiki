@@ -3,7 +3,7 @@
 
 This release includes two database migrations that restore the long-missing index and foreign key on `audit_events.operation_id`. They run automatically as part of the normal solution upgrade and are designed to be safe on customer databases with very large `audit_events` tables (100M+ rows), but on large tables the upgrade can take a long time. **Read this page before you run the upgrade.**
 
-> **Historical upgrade note**, not a new migration in 1854. The [1852 three-migration chain](Upgrade%20to%20Build%201852#exact-migration-and-manual-script-order) is purely additive; do not use the large-table scan estimates here for that DDL. There are no new EF migrations from 1852 to 1854.
+> **Applies only if you are upgrading from a build before 1604**, which introduced these two migrations. The installer applies them: they have no manual SQL scripts. Don't use the large-table estimates here for later releases' migrations, such as the [1852 three-migration chain](Upgrade%20to%20Build%201852#exact-migration-and-manual-script-order), which is purely additive.
 
 The same information is intended for operators / admins with some technical background but who aren't SQL specialists.
 

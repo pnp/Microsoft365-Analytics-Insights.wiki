@@ -22,10 +22,10 @@ What Microsoft charges you for **Copilot Studio agents**, and what agent workloa
 
 | Table Name                       | Comments                                                                                                                  |
 | -| -|
-| copilot_studio_credit_daily      | Agent/environment/day/billing-slice credits, derived from delegated user/resource reads. `distinct_users` counts contributing people per slice and must **not** be summed across slices/days. Model/tool/knowledge/channel columns are not a claim that the current API reports them; the displayed feature/harness reflects returned billing evidence. |
+| copilot_studio_credit_daily      | Agent/environment/day/billing-slice credits, derived from delegated user/resource reads: environment, agent, harness, feature, billed and non-billed credits, `distinct_users`, `dimension_hash` and the refresh/import times. `distinct_users` counts contributing people per slice and must **not** be summed across slices/days. The model, tool, knowledge-source and channel columns were dropped in Stable 1833 because the billing API never supplied them; the displayed feature/harness reflects returned billing evidence. |
 | copilot_studio_credit_user_daily | **Per person, per agent, per day**: billed credits, identified by Entra object ID and resolved to `user_id` where the directory match succeeds. Unresolved people still have their credits counted, and are retried on later import cycles. |
 | copilot_studio_credit_capacity   | Tenant credit capacity snapshots – entitled, consumed, allocated, available, pay-as-you-go consumed, and status.           |
-| azure_cost_daily                 | Daily Azure spend for the subscriptions and meters you point it at – scope, subscription, resource, resource group, service, meter category/sub-category/name, cost, currency, quantity and whether the figure is still an estimate. Deduplicated on `row_hash`. |
+| azure_cost_daily                 | Daily Azure spend for the subscriptions and meters you point it at – scope, subscription, resource, resource group, service, meter category/sub-category/name, cost, currency, quantity and whether the figure is still an estimate, plus `tag_key` and `tag_value` when the `AzureCostGroupBy` app setting groups by a tag (since Stable 1833). Deduplicated on `row_hash`. |
 | agent_cost_import_log            | One row per import run – name, window, rows read/saved and any error, for the Health page.                                 |
 
 > **Consumption is delegated; capacity stays app-only.** Derived agent/person rows cover only consumption Microsoft attributes to people; a capacity total can include more. Copilot Studio capacity is not Cowork funding. Azure is resource-scoped, so `azure_cost_daily` cannot attribute a charge to an individual.
@@ -66,7 +66,7 @@ Settings that portal administrators make in the web portal, kept in the analytic
 
 | Table Name            | Comments                                                                                                  |
 | -| -|
-| portal_global_filters | The administrator's [report filter](Report%20Filter): at most one row, holding `filter_json`, a concurrency `revision`, and `modified_utc`/`modified_by`. Created empty by `202610011330001_PortalGlobalFilter`, shipped after 1846. No row, or empty `filter_json`, means no filter. |
+| portal_global_filters | The administrator's [report filter](Report%20Filter): at most one row, holding `filter_json`, a concurrency `revision`, and `modified_utc`/`modified_by`. Created empty by `202610011330001_PortalGlobalFilter`, in Stable 1849. No row, or empty `filter_json`, means no filter. |
 
 ## Miscellaneous Tables
 These tables are for any other use.

@@ -3,9 +3,9 @@
 
 > **This page is a historical archive. It is not the current release notes.**
 >
-> **Current Latest: [1857](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1857)**, published on 30 October 2026 and released through #790. It upgrades 1856 with the [Copilot investment](Copilot%20Investment) and [Copilot spend](Copilot%20Spend) reports, an installer prerequisites report, resource-provider checks and clearer credit-connection health (PRs #785, #786, #787, #791 and #792). Customer ZIPs remain net48; there are no EF migrations from 1856, and saved installer JSON stays 3.5.0. Use [Updating the solution](Updating%20the%20solution#stable-build-1857). The previous Latest, [1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856), published on 26 October 2026, added four EF migrations, each with a manual SQL script attached to that release; build 1853 was an obsolete draft, not a customer upgrade target. Standalone repair SQL attached to a release is not a migration.
+> **Current Latest: [1857](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1857)**, published on 30 October 2026 and released through #790. It upgrades 1856 with the [Copilot investment](Copilot%20Investment) and [Copilot spend](Copilot%20Spend) reports, an installer prerequisites report, resource-provider checks and clearer credit-connection health (PRs #785, #786, #787, #788, #789, #791 and #792). Customer ZIPs remain net48; there are no EF migrations from 1856, and saved installer JSON stays 3.5.0. Use [Updating the solution](Updating%20the%20solution#stable-build-1857). The previous Latest, [1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856), published on 26 October 2026, added four EF migrations, each with a manual SQL script attached to that release; build 1853 was an obsolete draft, not a customer upgrade target. Standalone repair SQL attached to a release is not a migration.
 >
-> Current, operator-facing release notes live on **[GitHub Releases](https://github.com/pnp/Microsoft365-Analytics-Insights/releases)** — that is the authoritative source, and it is where every build from **1604 onwards** is documented, including the schema migrations each one carries and the upgrade steps they need.
+> Current, operator-facing release notes live on **[GitHub Releases](https://github.com/pnp/Microsoft365-Analytics-Insights/releases)** — that is the authoritative source. It keeps the **published stable releases**, from **1427** onwards; testing builds and drafts are removed once they are superseded. From 1604 the notes include the schema migrations each release carries and the upgrade steps they need.
 >
 > The newest entry below describes changes that shipped in **build 1604**. Anything after that — the Copilot usage reports, prompt history, Copilot Adoption Tool, Licence activity, agent costs, DLP impact on Copilot, Entra ID authentication for Azure SQL, and the audit/Yammer/Stream table retirement — is on GitHub Releases, and the resulting schema is documented in [Database schema](Database%20Schema) and [What data is collected](Data%20Collection).
 
@@ -61,7 +61,7 @@ Both audit-event migrations are idempotent — re-running the upgrade is safe an
 
 ### Component versions
 
-* Build: TBD (set at release time)
+* Build: 1604
 * SPOInsights ModernUI: (unchanged)
 * AI Tracker: (unchanged)
 

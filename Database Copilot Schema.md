@@ -40,7 +40,7 @@ Microsoft's **own** official Copilot usage figures, from the Graph reporting API
 | copilot_user_count_log         | Copilot user-count summary **and** trend reports.                                                             |
 | copilot_usage_user_activity_log | Per-user Copilot usage detail.                                                                               |
 | copilot_usage_report_import_log | One row per import run, so the Health page can show whether the last run succeeded.                          |
-| cowork_usage_user_activity_log | **Always empty.** Created for a per-user Cowork usage report not supplied by the supported Graph API. The attempted import was removed after 1846; the table remains for schema compatibility. See [Known issues](Known%20Issues#daily-graphhttp-400-exceptions-for-getmicrosoft365copilotcoworkusageuserdetail). |
+| cowork_usage_user_activity_log | **Always empty.** Created for a per-user Cowork usage report not supplied by the supported Graph API. The attempted import was removed in Stable 1849; the table remains for schema compatibility. See [Known issues](Known%20Issues#daily-graphhttp-400-exceptions-for-getmicrosoft365copilotcoworkusageuserdetail). |
 
 > **Retention:** these tables had no age bound before and grew forever. `Clean Old Data Data.sql` now purges them in 10,000-row batches. That script is **not** deployed by the installer — see [Updating the solution](Updating%20the%20solution).
 
@@ -83,6 +83,28 @@ Processing opt-in/configuration and the latest ten run counters are in `Analytic
 | `copilot_agent_package_elements` | Documented package element type/ID relationships within that snapshot |
 
 An incomplete run does not replace the last completed snapshot. Catalog counts are **not per-person analytics or billed usage**, and unverified package/audit IDs are not owner/billing joins. See [Agent 365 package catalog](Agent%20365%20Package%20Catalog).
+
+### Copilot credit history (preview)
+
+Created empty by `202610230900001_AddCopilotCostPreview` (Stable 1856), whether or not you turn the preview on, and filled only by the optional [Copilot credit history](Experimental%20Copilot%20Credit%20Connection) collector. Its history is kept until a DBA purges it explicitly with `dbo.copilot_cost_purge_preview`, a dry-run-first procedure the same migration creates; see [Database upgrade and explicit purge](Experimental%20Copilot%20Credit%20Connection#database-upgrade-and-explicit-purge).
+
+| Table | Comments |
+|---|---|
+| copilot_cost_observations | One row per person (Entra object ID) per observation date: when it was read, its quality, the source month and the period status. `user_id` links to `users` when the person is an in-scope user. |
+| copilot_cost_services | For each observation, one row per service category: consumed quantity and unit, the selected spending policy, whether it was allowed and why, and the limits, capacity and remaining amounts Microsoft returned. |
+| copilot_cost_unevaluated | For each observation, the service categories Microsoft didn't evaluate, with the reason. |
+| copilot_cost_history | A copy of each observation bundle as it was published (`bundle`, JSON), one row per publication. |
+| copilot_cost_context | Tenant and policy context documents read during a run; not per person. |
+| copilot_cost_runs | One row per collection run and inventory date: inventory progress, the worker's lease, the last attempt and completion, and the outcome. |
+| copilot_cost_work | For each run, one work item per directory user: attempts, next attempt and outcome. |
+| copilot_cost_pages | For each run, the Microsoft Graph pages queued for the directory inventory and the context reads. |
+| copilot_cost_control | A single row: the collector's current generation, and whether collection is blocked. |
+
+### Copilot Adoption reclaim exclusions
+
+| Table Name | Comments |
+| -| -|
+| copilot_adoption_reclaim_exclusions | People an administrator has excluded from Copilot Adoption's licence-reclaim recommendations, for cases the data can't detect, such as long-term leave, part-time roles, service accounts and shared mailboxes: `user_id`, `reason`, an optional `note`, `excluded_by`, `excluded_utc` and an optional `review_after_utc`. An exclusion applies until `review_after_utc` passes, or indefinitely if that is empty; the newest one that applies wins. There is no portal page for it: maintain it with SQL. Created by `202609131940001_CopilotReclaimEligibilityInputs` (Stable 1832). |
 
 ---
 

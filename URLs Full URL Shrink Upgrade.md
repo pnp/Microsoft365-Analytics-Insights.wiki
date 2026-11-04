@@ -3,7 +3,7 @@
 
 This release converts `dbo.urls.full_url` to **`nvarchar(850)`** and adds a non-clustered index `IX_urls_full_url`, plus snapshot-refresh migrations. They run automatically as part of the normal solution upgrade and are designed to be safe on customer databases with very large `urls` tables (tens of millions of rows), but on large tables the upgrade can take a long time. **Read this page before you run the upgrade.**
 
-> **Historical upgrade note**, not a new size-of-data change in 1854. Use it only when these older migrations are pending. The [1852 additive chain](Upgrade%20to%20Build%201852#exact-migration-and-manual-script-order) does not rebuild this URL index; there are no new EF migrations from 1852 to 1854.
+> **Applies only if you are upgrading from a build before 1634.** From a build before 1626 the full conversion on this page runs; from 1626, which shipped the column as `varchar(1700)`, only the conversion to `nvarchar(850)` runs. The installer applies these migrations: they have no manual SQL scripts. Later releases' migrations, including the [1852 additive chain](Upgrade%20to%20Build%201852#exact-migration-and-manual-script-order), don't rebuild this URL index, but Stable 1830's `UniqueUrlsFullUrlIndex` does: see [What it does NOT do](#what-it-does-not-do).
 
 > **Why `nvarchar`, not `varchar`?** An earlier build shipped this column as `varchar(1700)`, which stores only a single code page and silently corrupted non-Latin (e.g. **Greek**) SharePoint URLs to `?` — for example `…/Καλημέρα κόσμε.pdf` became `…/?a??µ??a ??sµe.pdf`. The column is now **`nvarchar(850)`**: `nvarchar` holds the full Unicode range, and 850 Unicode characters = 1700 bytes = the SQL Server non-clustered index-key limit, so the column stays index-seekable. Both supported upgrade-from states reach `nvarchar(850)` **losslessly** and preserve Greek URLs (see §1).
 
@@ -55,7 +55,7 @@ All steps stream live progress + per-step timing via `RAISERROR ... WITH NOWAIT`
 
 ### What it does NOT do
 
-- **It does not delete any rows.** If pre-flight finds offending rows it **aborts the whole migration** — the operator fixes the data and re-runs. It will never silently truncate or corrupt URLs.
+- **It does not delete any rows.** If pre-flight finds offending rows it **aborts the whole migration** — the operator fixes the data and re-runs. It will never silently truncate or corrupt URLs. A later migration does delete rows: Stable 1830's `UniqueUrlsFullUrlIndex` removes duplicate `urls` rows, repointing their references, and rebuilds `IX_urls_full_url` as a unique index. An upgrade from before 1626 to a current build runs it in the same installer run, and it isn't safe with the importers running: see [Migrations that need a maintenance window](Updating%20the%20solution#migrations-that-need-a-maintenance-window).
 - **It does not touch `hits`, `event_meta_sharepoint`, or any other table** that references `urls(id)` via `url_id`. Foreign-key references continue to point at the same `urls.id` rows.
 - **It is not reversible without losing the index.** A `Down` migration is provided (drops the index, widens the column back to `nvarchar(MAX)`), but there is no data to undo because nothing about row identity was changed.
 
