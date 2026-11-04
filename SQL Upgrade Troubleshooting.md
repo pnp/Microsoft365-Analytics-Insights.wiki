@@ -85,4 +85,4 @@ This window performs the same operation as the installer's **Upgrade SQL Databas
 
 [Return to Troubleshooting](Troubleshooting) · [All topics in this guide](Troubleshooting#guide-topics)
 
-[Previous: User Import Troubleshooting](User%20Import%20Troubleshooting) · [Next: Storage Firewall Troubleshooting](Storage%20Firewall%20Troubleshooting)
+[Previous: Storage Firewall Troubleshooting](Storage%20Firewall%20Troubleshooting) · [Next: Message Tracing](Message%20Tracing)

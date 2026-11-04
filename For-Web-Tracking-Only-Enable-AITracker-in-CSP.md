@@ -17,6 +17,6 @@ If SharePoint's enforced **Content Security Policy (CSP)** blocks an AITracker s
 - [ ] Browser telemetry can reach Application Insights; private ingestion also needs the client's network/DNS path.
 - [ ] The importer subsequently writes the enabled web-traffic facts, allowing for its cycle.
 
-If the script loads but facts remain absent, follow [web tracking/config](Manual%20Install%20Web%20Tracking%20and%20Config) and [Troubleshooting](Troubleshooting), not a blanket CSP bypass.
+If the script loads but facts remain absent, follow [web tracking/config](Manual%20Install%20Web%20Tracking%20and%20Config) and [Web tracking troubleshooting](Web%20Tracking%20Troubleshooting), not a blanket CSP bypass.
 
 More information: [Managing the Content Security Policy rules in SharePoint Online](https://learn.microsoft.com/en-us/sharepoint/dev/spfx/content-securty-policy-trusted-script-sources#managing-the-content-security-policy-rules-in-sharepoint-online).

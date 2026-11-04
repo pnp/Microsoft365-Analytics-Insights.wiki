@@ -1,4 +1,4 @@
-# Replaying the Teams calls dead-letter queue
+[Troubleshooting](Troubleshooting) → [Teams and Calls Troubleshooting](Teams%20and%20Calls%20Troubleshooting) → **Replaying the Teams calls dead-letter queue**
 
 > **Since [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856)** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)). The `--replayCallDeadLetters` mode of the **Office365ActivityImporter** WebJob is in Stable 1856 and later; earlier builds don't have it.
 
@@ -10,7 +10,7 @@ App Service connection string `ServiceBus`). The **Office365ActivityImporter** W
 each call from Graph into SQL.
 
 When an import fails, the importer retries it with an increasing delay (1, 2, 4 … minutes, at most an hour) and pauses the
-whole queue during an outage (see [Troubleshooting → Calls that fail to import](Troubleshooting#calls-that-fail-to-import-retries-pauses-and-dead-letters)).
+whole queue during an outage (see [Teams and calls troubleshooting → Calls that fail to import](Teams%20and%20Calls%20Troubleshooting#calls-that-fail-to-import-retries-pauses-and-dead-letters)).
 When a call has used up its retries - or can never be imported - the notification is moved to the queue's
 **dead-letter queue (DLQ)**. **Nothing takes notifications back out of the DLQ automatically**, so after an outage the calls
 in it are never imported unless you replay them - and nothing ever deletes the ones that can't be.
@@ -243,7 +243,7 @@ traces
 - Watch the importer import the calls: traces starting `CallImport outcome:` with `outcome=Saved` for each call
   imported (or `outcome=NotSaved:<reason>` for a call it read but deliberately didn't store). A call that fails again is
   retried with back-off as a new notification would be (`outcome=Retry:<kind>`); look for `Teams calls import paused …`
-  if the cause is not fixed. See [Troubleshooting → Calls that fail to import](Troubleshooting#calls-that-fail-to-import-retries-pauses-and-dead-letters)
+  if the cause is not fixed. See [Teams and calls troubleshooting → Calls that fail to import](Teams%20and%20Calls%20Troubleshooting#calls-that-fail-to-import-retries-pauses-and-dead-letters)
   for a query.
 - Re-check **Service health** or the queue's dead-letter count.
 - What the replay skips stays in the DLQ. Delete what can never be imported with `--purge-unimportable` and
@@ -275,5 +275,5 @@ traces
   counts. A replayed copy keeps the original's content unchanged. Notifications queued by releases before 1856 still
   carry the webhook's `clientState`, which on those releases was the runtime app registration's **client secret**; from
   1856 the web app removes it before queuing. See
-  [Troubleshooting → The calls webhook no longer sends the client secret](Troubleshooting#the-calls-webhook-no-longer-sends-the-client-secret)
+  [Teams and calls troubleshooting → After upgrading from a build before 1856](Teams%20and%20Calls%20Troubleshooting#after-upgrading-from-a-build-before-1856)
   for what to do with messages that still hold it.

@@ -1,5 +1,7 @@
 [Troubleshooting](Troubleshooting) → **Storage Firewall Troubleshooting**
 
+This page is for administrators whose importer can't reach the solution's storage account, typically after a storage firewall was tightened by hand or by Azure Policy. It explains the symptoms, what breaks, why allow-listing IP addresses doesn't help, and the supported fixes.
+
 ## Storage firewall blocks the importer (`403 AuthorizationFailure`)
 
 The solution's storage account does more than hold files. Its **Table** service holds:
@@ -87,4 +89,4 @@ So adding the App Service's outbound addresses to the storage firewall changes n
 
 [Return to Troubleshooting](Troubleshooting) · [All topics in this guide](Troubleshooting#guide-topics)
 
-[Previous: SQL Upgrade Troubleshooting](SQL%20Upgrade%20Troubleshooting)
+[Previous: Web Portal Troubleshooting](Web%20Portal%20Troubleshooting) · [Next: SQL Upgrade Troubleshooting](SQL%20Upgrade%20Troubleshooting)

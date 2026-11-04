@@ -1,8 +1,12 @@
-## Known Issues & Common Errors
+<a id="known-issues--common-errors"></a>
+This page is for anyone checking whether a problem is already known, before troubleshooting it. **Open issues and common errors** can happen on current builds, and each comes with a workaround. **Fixed issues** affected earlier builds and are resolved by upgrading: the table says which build fixed each one. For anything else, start at [Troubleshooting](Troubleshooting).
 
-At the time of writing, these are the known issues with the solution.
+* [Open issues and common errors](#open-issues-and-common-errors)
+* [Fixed issues: upgrade to resolve](#fixed-issues-upgrade-to-resolve)
 
-## This subscription cannot create TextAnalytics until you agree to Responsible AI terms for this resource
+## Open issues and common errors
+
+### This subscription cannot create TextAnalytics until you agree to Responsible AI terms for this resource
 
 **Reason:** the subscription/resource creation request requires the relevant Azure AI terms to be accepted. This error is specific evidence about that request, not a reason to consent to unrelated services or enable prompt processing.
 
@@ -13,7 +17,7 @@ At the time of writing, these are the known issues with the solution.
 
 See [Azure AI Language](https://learn.microsoft.com/en-us/azure/ai-services/language-service/overview) and [responsible AI terms](https://go.microsoft.com/fwlink/?linkid=2164190). Model provisioning and the portal's durable prompt-category opt-in remain separate governance decisions.
 
-## AADSTS65001: The user or administrator has not consented to use the application with ID
+### AADSTS65001: The user or administrator has not consented to use the application with ID
 
 Where you see this message depends on the build:
 
@@ -64,46 +68,22 @@ of the permissions/scopes the web application requests from Entra ID:
 * When connecting to Microsoft Teams — and, before build 1846, at every sign-in: `openid`, `email`,
 `profile`, `offline_access`, `Team.ReadBasic.All` (delegated), `ChannelMessage.Read.All` (delegated)
 
-## Database Schema Migration Errors
+### Database Schema Migration Errors
 
-Sometimes it may be necessary to manually migrate the database schema outside of the
-installer. This is especially so if the target is very large – databases with several
-hundred-thousand hits may take some hours to migrate, especially when on performance
-levels of \< 100 DTUs.
+A schema migration of a very large database can take hours: a database with several hundred thousand hits can take some hours to migrate, especially below 100 DTUs. Because of Entity Framework's limitations, there's little progress reporting until the migration finishes or fails. For a large database:
 
-Recommendation for larger databases:
+1. Scale the database up, for example to a Premium tier, for the migration.
+2. Run the migration on its own, outside an install: see [SQL upgrade troubleshooting → Forcing schema updates](SQL%20Upgrade%20Troubleshooting#forcing-schema-updates). You need the database's connection string, which is in the App Service configuration; keep it private.
 
-1. Upscale database tier to Premium.
-2. Run the database migration manually.
+Use the **matching target release's installer**: it migrates the database to the schema of the installer you run, not necessarily the version you downloaded. Follow [Updating the solution](Updating%20the%20solution) for release-specific migration prerequisites, or use the matching manual SQL assets under DBA control; do not stamp a standalone repair as a migration.
 
-This should significantly speed up the migration time.
-
-**Steps to manually apply a database migration**:
-
-You can perform the migration in the installer application manually. You need the
-connection-string first – get this from the app service configuration:
-
-
-Use the **matching target release's installer** and review its schema-update operation against the intended database. Keep connection strings private. Follow [Updating the solution](Updating%20the%20solution) for release-specific migration prerequisites, or use the matching manual SQL assets under DBA control; do not stamp a standalone repair as a migration.
-
-
-The migration can take several hours if the database is an old schema & very large.
-Unfortunately, due to Entity Framework limitations there’s little reporting possible
-about the progress until it either finishes or fails.
-
-**Important**: this method upgrades the schema to the version that the current
-installer/control-panel application knows of, as opposed to the downloaded version.
-Make sure it’s the right version of this application – usually the installer that
-applies the schema update is the same version as the installer running the install,
-but not necessarily.
-
-## SQL Server Persist Security Info Requirement
+### SQL Server Persist Security Info Requirement
 
 Because of the connection-reuse design of some of the code, connection strings that sign in with a **SQL login** (a `user id` and password) need
 "persist security info=True;". Without
 this, you will see unexpected SQL login failures during web-job execution. The installer writes it into the SQL-login connection strings it creates. Connection strings that use **Microsoft Entra ID** carry no password, so they don't need it: the installer writes them with "persist security info=False;".
 
-## User Data Won’t Refresh Correctly
+### User Data Won’t Refresh Correctly
 
 Users are read from Microsoft Graph and then updated by Graph delta queries. If this is the first run after upgrading from a release that used Redis, see [Upgrading from a release that used Redis](Upgrade%20from%20Redis#upgrading-from-a-release-that-used-redis) before treating the full read as a fault. If updates are not being applied correctly, force a full read of users by clearing the user import checkpoint.
 
@@ -113,47 +93,17 @@ Manual method: open the solution storage account in Azure Storage Explorer or th
 
 The next user import performs a full read and then writes a fresh delta checkpoint. This can take a few hours on a very large tenant, but existing users are updated rather than duplicated. Restarting the WebJob does not clear the persisted checkpoint.
 
-> **Since [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856)** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)), a full read also marks as disabled every user whose Microsoft Entra account no longer exists, so expect the number of enabled users to drop once after upgrading. See [Troubleshooting → Leavers still show as enabled](User%20Import%20Troubleshooting#leavers-still-show-as-enabled-or-the-number-of-enabled-users-drops-after-upgrading).
+> **Since [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856)** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)), a full read also marks as disabled every user whose Microsoft Entra account no longer exists, so expect the number of enabled users to drop once after upgrading. See [User import troubleshooting → Leavers still show as enabled](User%20Import%20Troubleshooting#leavers-still-show-as-enabled-or-the-number-of-enabled-users-drops-after-upgrading).
 
-If no new users or user changes have arrived for weeks and the logs show a `Request_UnsupportedQuery` error for `/users/delta` on every run, the stored token has expired: see [Troubleshooting → New users and user changes stop arriving](User%20Import%20Troubleshooting#new-users-and-user-changes-stop-arriving-expired-user-delta-token).
+If no new users or user changes have arrived for weeks and the logs show a `Request_UnsupportedQuery` error for `/users/delta` on every run, the stored token has expired: see [User import troubleshooting → New users and user changes stop arriving](User%20Import%20Troubleshooting#new-users-and-user-changes-stop-arriving-expired-user-delta-token).
 
-## Teams data stopped importing from Stable build 1626
-
-**Affects** Stable builds 1626 to 1854 with the Teams import (`GraphTeams`) switched on. **Fixed** in [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856) ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)).
-
-**Symptom.** Teams, channel, owner, membership and tab data, and Teams deep analytics, stopped updating after upgrading to build 1626 or later. Nothing is logged as an error, and the Teams import still appears to complete. The Teams **usage reports** (user activity and device usage) are a separate import and kept working.
-
-**Cause.** Build 1626 moved to a newer Microsoft Graph SDK, which returns each group's provisioned workloads in a different place. The Teams import kept reading the old place, concluded that no group had a Team, and crawled none.
-
-**Workaround.** None on an affected build. Upgrade to Stable 1856 or later. The first Teams crawl after upgrading reads every Team in the tenant, so it takes far longer than usual. The days the crawl missed can't be filled in afterwards, because each crawl records a snapshot of the day it runs. Details and the new log lines: [Troubleshooting → No Teams, channels or membership data](Troubleshooting#no-teams-channels-or-membership-data-fixed-in-stable-1856).
-
-## Leavers stay enabled in the users table
-
-**Affects** every stable build up to and including 1854. **Fixed** in [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856) ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)).
-
-**Symptom.** People whose Microsoft Entra account has been disabled or deleted keep `account_enabled = 1` in `dbo.users`, so they still count as enabled users, and Copilot Adoption can't recommend reclaiming their licences.
-
-**Workaround.** None on an affected build. After upgrading, the first complete read of the directory marks them disabled; see [Troubleshooting → Leavers still show as enabled](User%20Import%20Troubleshooting#leavers-still-show-as-enabled-or-the-number-of-enabled-users-drops-after-upgrading) for what to expect and how to trigger it.
-
-## Teams calls stop arriving after the client secret is rotated
-
-**Affects** every stable build up to and including 1854 with the Teams calls import (`Calls`) switched on. **Fixed** in [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856) ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)).
-
-**Symptom.** After a new client secret is put in place for the runtime app registration, no new rows arrive in `call_records`. Nothing fails loudly: the importer still renews its subscription (`[Calls Webhook] Renewed subscription id '<id>' …`), and the web app logs `CallRecordWebhookController invoked. 0 valid changes; <N> invalid changes.` for every notification Graph sends.
-
-**Cause.** The webhook's Graph subscription carries a `clientState` value that the webhook checks on every notification, and on these builds that value is the client secret the subscription was created with. Graph can't change it, and the importer can't read it back, so it keeps renewing the old subscription, and the webhook, now expecting the new secret, refuses all of its notifications.
-
-**Proposed workaround on an affected build — not yet tested end to end.** Validate this in a non-production deployment before using it: deleting the call-records subscription should make the importer create a new one, with the current secret, on its next cycle. Microsoft Graph lists and deletes a subscription only for the app that created it, so sign in **as the runtime app registration** with its new secret, for example with the Microsoft Graph PowerShell SDK (`Connect-MgGraph -TenantId <tenant id> -ClientSecretCredential <credential>`). Find the subscription whose resource is `/communications/callRecords` and whose notification URL is your web app's `/api/CallRecordWebhook` (`Get-MgSubscription`), and delete it (`Remove-MgSubscription -SubscriptionId <id>`). Do not delete another workload's subscription. Calls that ended while notifications were refused aren't imported.
-
-**Fix.** Upgrade to Stable 1856 or later. From 1856 the importer records which secret it created the subscription with, notices a rotation on its next cycle and replaces the subscription by itself. See [Troubleshooting → The calls webhook no longer sends the client secret](Troubleshooting#the-calls-webhook-no-longer-sends-the-client-secret), which also explains why you should rotate the secret once after upgrading.
-
-## Unexpected Error Installing App Service Contents
+### Unexpected Error Installing App Service Contents
 
 App Service content is deployed through the SCM/Kudu endpoint over HTTPS. If this stage fails, check outbound HTTPS/proxy access to `https://<app-name>.scm.azurewebsites.net` and any App Service SCM access restrictions.
 
 Do not delete/recreate the App Service as the first remedy. Although reporting facts are in SQL, the site carries configuration, identities, roles, networking, callbacks and deployment state. Inspect SCM/ARM errors and rerun the matching build after resolving them. The released standalone [deployment script](Manual%20Install%20Deploy%20Binaries#standalone-content-deployment-script) needs ARM read/stop/start rights as well as a publishing path.
 
-## Products/Licenses show internal names instead of friendly names
+### Products/Licenses show internal names instead of friendly names
 
 Current releases update friendly-name mappings when user/licence import completes, matching by SKU part number and preserving assignments/history.
 
@@ -163,7 +113,68 @@ Current releases update friendly-name mappings when user/licence import complete
 
 **Do not truncate/delete licence lookup/type tables as a routine rename fix.** That older advice can break recorded licence history, falsely end/restart assignments, or fail on current references. See [Licence history](Database%20Schema#licence-history).
 
-## Daily `GraphHttp 400` exceptions for `getMicrosoft365CopilotCoworkUsageUserDetail`
+## Fixed issues: upgrade to resolve
+
+These problems affected earlier builds. Upgrading to the build in **Fixed in**, or any later one, resolves them; where an upgrade needs an action from you, **Details** says what. The four with most impact are described in full below the table.
+
+| Issue | Affected builds | Fixed in | Details |
+|---|---|---|---|
+| Teams, channels and membership stop updating, with no error | 1626 to 1854 | 1856 | [Below](#teams-data-stopped-importing-from-stable-build-1626) |
+| Leavers stay enabled in `dbo.users` | Up to 1854 | 1856 | [Below](#leavers-stay-enabled-in-the-users-table) |
+| Teams calls stop arriving after the client secret is rotated | Up to 1854 | 1856 | [Below](#teams-calls-stop-arriving-after-the-client-secret-is-rotated) |
+| The runtime app registration's client secret is sent with every Teams call notification, and stored in every queued message | Before 1856 | 1856 | Rotate the secret after upgrading: [After upgrading from a build before 1856](Teams%20and%20Calls%20Troubleshooting#after-upgrading-from-a-build-before-1856) |
+| Daily `GraphHttp 400` exceptions for the Cowork usage report | 1833 to 1846 | 1849 | [Below](#daily-graphhttp-400-exceptions-for-getmicrosoft365copilotcoworkusageuserdetail) |
+| New users and user changes stop arriving once the user import's delta token expires | Up to 1843 | 1846 | [User import troubleshooting](User%20Import%20Troubleshooting#new-users-and-user-changes-stop-arriving-expired-user-delta-token) |
+| Nobody can sign in to the portal (`AADSTS65001`) until the delegated Teams permissions are consented | Before 1846 | 1846 | [Above](#aadsts65001-the-user-or-administrator-has-not-consented-to-use-the-application-with-id) |
+| A renamed user gets a second row, which splits their history | Before 1856 | 1856 | [Renamed users](User%20Import%20Troubleshooting#renamed-users) |
+| Concealed usage-report identities are imported as placeholder users ("two users for the same activity") | Before 1856 | 1856, which also deletes them | [Placeholder users](Usage%20Reports%20and%20Email%20Troubleshooting#placeholder-users-from-concealed-usage-reports-are-deleted-after-upgrading) |
+| A Team's deep-analytics authorisation is deleted after an Entra ID outage or throttling, a Graph outage or the importer's own expired client secret, and lapses after about 90 days | Before 1856 | 1856 | [Teams deep analytics](Teams%20and%20Calls%20Troubleshooting#teams-deep-analytics-when-a-teams-authorisation-is-kept-or-removed) |
+| One Team that can't be loaded or saved stops the whole Teams crawl | Before 1856 | 1856 | [One Team that fails doesn't stop the crawl](Teams%20and%20Calls%20Troubleshooting#one-team-that-fails-doesnt-stop-the-crawl) |
+| A large meeting is saved with only its first 60 sessions (attendees) | Before 1856 | 1856 | [Calls that fail to import](Teams%20and%20Calls%20Troubleshooting#calls-that-fail-to-import-retries-pauses-and-dead-letters) |
+| A failed call is redelivered at once and dead-lettered after the queue's ten deliveries, so a SQL failover of a minute or two can lose every call that arrives during it | Before 1856 | 1856 | [Calls that fail to import](Teams%20and%20Calls%20Troubleshooting#calls-that-fail-to-import-retries-pauses-and-dead-letters) |
+| A Microsoft Graph page with no `value` collection is read as empty, so a delta checkpoint can move past rows that were never read | Before 1856 | 1856 | [A Microsoft Graph page has no value collection](Usage%20Reports%20and%20Email%20Troubleshooting#a-microsoft-graph-page-has-no-value-collection) |
+| The weekly SharePoint site usage report can miss a Sunday, and a page Graph returns in a form that can't be read is requested again indefinitely, which can hang the import cycle | Before 1856 | 1856 | [SharePoint site usage](Usage%20Reports%20and%20Email%20Troubleshooting#sharepoint-site-usage-weekly-report-isnt-updating) |
+| A usage report with two rows for the same person on one date fails on every cycle | Before 1856 | 1856 | [Other usage-report messages](Usage%20Reports%20and%20Email%20Troubleshooting#other-usage-report-messages) |
+| A mailbox whose sent-email checkpoint Graph refuses stops importing for good; a `syncStateNotFound` refusal is taken to mean the person has no mailbox | Before 1856 | 1856 | [Sent emails](Usage%20Reports%20and%20Email%20Troubleshooting#sent-emails-a-mailbox-is-read-again-from-the-start-or-its-first-read-takes-several-cycles) |
+| A day of web traffic that fails to save is skipped for good: `Failed saving data for day <date>: ... Skipping this day and continuing.` | Before 1856 | 1856 | [A day of web traffic failed to save](Web%20Tracking%20Troubleshooting#a-day-of-web-traffic-failed-to-save) |
+| A busy day over the Application Insights query limits halts the web-traffic import: `... automatic query-window splitting is not implemented.` | Before 1856 | 1856 | [Application Insights returned partial results](Web%20Tracking%20Troubleshooting#application-insights-returned-partial-results) |
+| Clicks that reach Application Insights late are dropped, and one browser with its clock set ahead stops every click in the tenant being imported until real time catches up; in a shared browser session, everyone but the first person loses their page views and searches | Before 1856 | 1856 | [Clicks, or a second person's page views, are missing](Web%20Tracking%20Troubleshooting#clicks-or-a-second-persons-page-views-are-missing) |
+| An error in a web-traffic import cycle ends the **AppInsightsImporter** process, so the WebJob restarts | Before 1856 | 1856 | [A web-traffic import cycle fails](Web%20Tracking%20Troubleshooting#a-web-traffic-import-cycle-fails) |
+| When the database can't be read, **Clear checkpoint** on **Administration → User import** clears the wrong row and reports success, while the real checkpoint survives | Before 1856 | 1856 | [Web portal messages](Web%20Portal%20Troubleshooting#web-portal-messages) |
+| A Teams Explorer export whose query fails downloads a file with only its header row, which reads as "nobody is dormant" | Before 1856 | 1856 | [Web portal messages](Web%20Portal%20Troubleshooting#web-portal-messages) |
+| The web app sends exception details (type, message and stack trace) to any caller, including anonymous ones | Before 1856 | 1856 | [Web portal messages](Web%20Portal%20Troubleshooting#web-portal-messages) |
+
+### Teams data stopped importing from Stable build 1626
+
+**Affects** Stable builds 1626 to 1854 with the Teams import (`GraphTeams`) switched on. **Fixed** in [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856) ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)).
+
+**Symptom.** Teams, channel, owner, membership and tab data, and Teams deep analytics, stopped updating after upgrading to build 1626 or later. Nothing is logged as an error, and the Teams import still appears to complete. The Teams **usage reports** (user activity and device usage) are a separate import and kept working.
+
+**Cause.** Build 1626 moved to a newer Microsoft Graph SDK, which returns each group's provisioned workloads in a different place. The Teams import kept reading the old place, concluded that no group had a Team, and crawled none.
+
+**Workaround.** None on an affected build. Upgrade to Stable 1856 or later. The first Teams crawl after upgrading reads every Team in the tenant, so it takes far longer than usual. The days the crawl missed can't be filled in afterwards, because each crawl records a snapshot of the day it runs. Details and the log lines: [Teams and calls troubleshooting → No new Teams, channels or membership data](Teams%20and%20Calls%20Troubleshooting#no-new-teams-channels-or-membership-data).
+
+### Leavers stay enabled in the users table
+
+**Affects** every stable build up to and including 1854. **Fixed** in [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856) ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)).
+
+**Symptom.** People whose Microsoft Entra account has been disabled or deleted keep `account_enabled = 1` in `dbo.users`, so they still count as enabled users, and Copilot Adoption can't recommend reclaiming their licences.
+
+**Workaround.** None on an affected build. After upgrading, the first complete read of the directory marks them disabled; see [User import troubleshooting → Leavers still show as enabled](User%20Import%20Troubleshooting#leavers-still-show-as-enabled-or-the-number-of-enabled-users-drops-after-upgrading) for what to expect and how to trigger it.
+
+### Teams calls stop arriving after the client secret is rotated
+
+**Affects** every stable build up to and including 1854 with the Teams calls import (`Calls`) switched on. **Fixed** in [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856) ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)).
+
+**Symptom.** After a new client secret is put in place for the runtime app registration, no new rows arrive in `call_records`. Nothing fails loudly: the importer still renews its subscription (`[Calls Webhook] Renewed subscription id '<id>' …`), and the web app logs `CallRecordWebhookController invoked. 0 valid changes; <N> invalid changes.` for every notification Graph sends.
+
+**Cause.** The webhook's Graph subscription carries a `clientState` value that the webhook checks on every notification, and on these builds that value is the client secret the subscription was created with. Graph can't change it, and the importer can't read it back, so it keeps renewing the old subscription, and the webhook, now expecting the new secret, refuses all of its notifications.
+
+**Proposed workaround on an affected build — not yet tested end to end.** Validate this in a non-production deployment before using it: deleting the call-records subscription should make the importer create a new one, with the current secret, on its next cycle. Microsoft Graph lists and deletes a subscription only for the app that created it, so sign in **as the runtime app registration** with its new secret, for example with the Microsoft Graph PowerShell SDK (`Connect-MgGraph -TenantId <tenant id> -ClientSecretCredential <credential>`). Find the subscription whose resource is `/communications/callRecords` and whose notification URL is your web app's `/api/CallRecordWebhook` (`Get-MgSubscription`), and delete it (`Remove-MgSubscription -SubscriptionId <id>`). Do not delete another workload's subscription. Calls that ended while notifications were refused aren't imported.
+
+**Fix.** Upgrade to Stable 1856 or later. From 1856 the importer records which secret it created the subscription with. When it restarts with a new secret it notices the rotation and replaces the subscription by itself, within minutes, and meanwhile the webhook still accepts the old subscription's notifications. See [Teams and calls troubleshooting → Rotating the client secret](Teams%20and%20Calls%20Troubleshooting#rotating-the-client-secret), and [After upgrading from a build before 1856](Teams%20and%20Calls%20Troubleshooting#after-upgrading-from-a-build-before-1856) for why you should rotate the secret once after upgrading.
+
+### Daily `GraphHttp 400` exceptions for `getMicrosoft365CopilotCoworkUsageUserDetail`
 
 **Affects** Stable builds 1833 to 1846 with `GraphCopilotUsageReports` on. **Fixed in [Stable 1849](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1849)** by removing the unsupported Cowork Graph report request; audit-derived Cowork reporting remains.
 
