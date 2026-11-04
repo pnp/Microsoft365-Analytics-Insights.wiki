@@ -124,21 +124,23 @@ Stream records that do still arrive are imported as **generic audit events** (`a
 
 ## Misc Audit Data
 
-Every audit workload is opt-in. When `ActivityLog=True` the importer subscribes to `Audit.SharePoint`; the workloads below then arrive on the same feed. Copilot, Power Platform and DLP are gated separately by their own flags — see [Configuration reference → What to import](Configuration%20Reference#what-to-import--importjobsettings).
+Every audit workload is opt-in. Records on the subscribed feeds that have no dedicated table are kept as generic audit events (`audit_events` plus `event_meta_general`, which keeps the raw record JSON). The installer subscribes to these feeds, according to the imports you switch on:
 
-| Element | Description |
-|-|-|
-| Exchange audit events | Operation (i.e., "New-Mailbox") User Timestamp |
-| General audit events | Operation (i.e., "ViewReport"). User. Timestamp. |
-| Azure AD events | Operation (i.e., "UserLoggedIn"). User. Timestamp. |
+| Feed | Subscribed when | Carries |
+|-|-|-|
+| `Audit.SharePoint` | `ActivityLog=True` | SharePoint and OneDrive audit events |
+| `Audit.General` | Copilot interactions or Power Platform is switched on | Copilot interactions, and Power Platform events such as "ViewReport" |
+| `DLP.All` | `ImportDlp=True` | Data loss prevention policy events |
+
+The installer never subscribes to `Audit.Exchange` or `Audit.AzureActiveDirectory`, the feeds Microsoft publishes Exchange and Entra ID audit records on, so with its configuration Exchange and Entra ID audit events, such as "New-Mailbox" or "UserLoggedIn", aren't collected. Copilot, Power Platform and DLP are gated separately by their own flags — see [Configuration reference → What to import](Configuration%20Reference#what-to-import--importjobsettings).
 
 ## User Information & Attributes
 
-For all users seen by the system & active in Azure AD, this information is read and stored:
+For all users seen by the system & active in Entra ID, this information is read and stored:
 
 | Element | Description |
 |-|-|
-| Users | Email. UPN. Office location. Usage location. Company name. Department. Job title. Manager. Azure AD identifier. |
+| Users | Email. UPN. Office location. Usage location. Company name. Department. Job title. Manager. Entra ID identifier. |
 | User SKUs | Assigned SKU for each user. |
 | Licence history | Observed licence holdings: one record per continuous period, opened/closed when a completed refresh sees a change. Every licence type, not only Copilot. Available in current stable; begins at the first completed post-upgrade refresh, with no pre-existing history recovered. |
 | Licence seat counts | Each licence type's consumed and prepaid (enabled, warning and suspended) seat counts, at every licence refresh. Needs `Organization.Read.All`, which the user import already uses to read the tenant's licences. |

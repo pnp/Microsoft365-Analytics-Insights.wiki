@@ -41,9 +41,9 @@ In case you haven’t got the permissions configured already, allow the runtime 
 
 We assume vault access policies are used.
 
-In the vault's **Access policies**, add a policy for the **Runtime enterprise application**. Follow [Key Vault access policies](https://learn.microsoft.com/en-us/azure/key-vault/general/assign-access-policy); a vault using Azure RBAC instead needs the equivalent approved data-plane role, not a second authorisation model.
+In the vault's **Access policies**, add a policy for the **Runtime enterprise application**. Follow [Key Vault access policies](https://learn.microsoft.com/en-us/azure/key-vault/general/assign-access-policy). A vault using the Azure RBAC permission model instead needs **Key Vault Certificate User** for the runtime app at vault scope, which the installer assigns on such vaults; don't add a second authorisation model.
 
-Make sure `get` is selected:
+Make sure **Get** is selected under both **Certificate permissions** and **Secret permissions**: the runtime downloads the certificate with its private key, which Key Vault serves as a secret.
 
 Grant only the secret/certificate read operations required by this authentication path. A vault Contributor role alone does not grant access to its secret values.
 

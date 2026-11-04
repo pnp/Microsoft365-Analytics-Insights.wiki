@@ -14,7 +14,7 @@ Pause both WebJobs and scheduled report/profiling loads while doing this. Keep t
 
 ## Standalone content-deployment script
 
-The repository also provides [`deploy/Deploy-AppServiceContent.ps1`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/dev/deploy/Deploy-AppServiceContent.ps1). Its updated behavior is **prospective until the Framework release is published**.
+The repository also provides [`deploy/Deploy-AppServiceContent.ps1`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/deploy/Deploy-AppServiceContent.ps1). Use the copy from the release you are deploying.
 
 For website content it stops the main App Service through ARM, waits, uploads through SCM, and restores the original running/stopped state. Plan brief downtime. Supply **`-ResourceGroup`** and the correct **`-SubscriptionId`** (explicitly when relying on `-AccessToken` without az/Az); the script does not change your shared subscription context.
 

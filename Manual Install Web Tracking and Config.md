@@ -13,21 +13,30 @@ There are two ways to do this:
 
 ### Deploy AITracker via PowerShell
 
-Download `AITrackerInstaller.zip` from the builds website, and extract to your PC if you don’t have it already.
+Download `AITrackerInstaller.zip` from the release on [GitHub Releases](https://github.com/pnp/Microsoft365-Analytics-Insights/releases), and extract it to your PC if you don’t have it already.
+
+**Before you start**, the SharePoint Online script needs:
+
+* **PowerShell 7 or later.** It refuses to run on Windows PowerShell 5.1.
+* The **PnP.PowerShell** module. The script installs it for the current user if it's missing.
+* **An Entra ID app registration for PnP PowerShell to sign you in with.** Since September 2024 PnP PowerShell no longer provides a shared app, so you have to register your own and put its client ID in `PnPsClientId` (below). PnP's guide, [Register an Entra ID application to use with PnP PowerShell](https://pnp.github.io/powershell/articles/registerapplication.html), covers the interactive-login registration this script uses. This is a delegated sign-in app for the person running the script: it is separate from the solution's runtime and installer apps, and from the Microsoft app the installer's own SharePoint sign-in uses. Grant it only the SharePoint permissions your organisation approves for this.
+* An account that is a site collection administrator on each target site.
 
 1. Open the Microsoft 365 Advanced Analytics Engine build folder, then "Scripts.AITrackerInstaller".
 2. Create/edit the install json config file used by the PowerShell install script (DevConfig.json for example – edit or create your own).
-3. Change mandatory values in your new configuration file:
+3. Change the mandatory values in your new configuration file. The script stops with a `FATAL ERROR` naming the setting if one of them is missing:
     1. **TargetSites** – a JSon array of the root sites (all sub-sites will be included automatically) to deploy to. **Important** – URL is the root-site URL only, with no trailing backslashes or pages/lists. See example config files shipped with the script.
     2. **ApplicationInsightsConnectionString** – the Application Insights **connection string**, from the resource's **Overview** page (see `NewConfig.json` in the package). Without it the script stops with `FATAL ERROR: No property value with name 'ApplicationInsightsConnectionString'`. Only the on-premises script, `InstallSPOInsightsTracker-OnPrem.ps1`, still takes an instrumentation key, as **ApplicationInsightsKey**.
-    3. The other keys can be changed if desired but aren’t critical.
+    3. **PnPsClientId** – the client ID of the PnP PowerShell app registration above. It is **empty** in the shipped `NewConfig.json`, and the script stops with `FATAL ERROR: No property value with name 'PnPsClientId'` until you fill it in.
+    4. **SolutionWebsiteBaseUrl** – your web portal's root URL, for example `https://contosoanalytics.azurewebsites.net/`.
+    5. The other keys can be changed if desired but aren’t critical.
 4. Run the script for your target, passing the config filename as a parameter:
 
     ```PowerShell
     .\InstallSPOInsightsTracker.PnP.ps1 -ConfigFileName "MyConfig.json"
     ```
 
-    * `InstallSPOInsightsTracker.PnP.ps1` — **SharePoint Online.** Uses a web login, so no username is read from the configuration file, and it works with MFA.
+    * `InstallSPOInsightsTracker.PnP.ps1` — **SharePoint Online.** Signs you in interactively to each target site with the `PnPsClientId` app (`Connect-PnPOnline -Interactive`), so no username is read from the configuration file, and it works with MFA.
     * `InstallSPOInsightsTracker-OnPrem.ps1` — for SharePoint Server on-premises.
 
 >**Note**: you may need to unblock the script for it to run:

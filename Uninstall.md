@@ -1,6 +1,6 @@
 There is no fully automatic uninstallation process. Remove the solution in the order below.
 
-> **Back up first.** Deleting the Azure resources **destroys the analytics SQL database and all collected data**. Take a backup (or export) of the database first if you may need the data.
+> **Back up first.** Deleting the Azure resources **destroys the analytics SQL database and all collected data**. Take a backup (or export) of the database first if you may need the data. See [Backing up and restoring](Updating%20the%20solution#backing-up-and-restoring) for what else holds state.
 
 ## 1. Stop the importers
 
@@ -12,18 +12,13 @@ Stop the App Service (or at least its web-jobs) so no further data is imported w
 
 Only needed if you deployed the SharePoint web-tracking / SPFx components.
 
-* Unregister the web-tracker from the deployed SharePoint sites. The simplest way is the installer: open the **SharePoint** tab, check the site list is the one you deployed to, and click **Remove AITracker**. It signs you in through your browser (same rights as the install — site collection administrator on each site) and removes the `SPOInsights` library and the tracking custom actions from every web.
+* Unregister the web-tracker from the deployed SharePoint sites with the installer: open the **SharePoint** section, check the site list is the one you deployed to, and click **Remove AITracker**. It signs you in through your browser (same rights as the install — site collection administrator on each site) and removes the `SPOInsights` library and the tracking custom actions from every web.
 
-  Alternatively, run the PowerShell:
+  > **Don't rely on the PowerShell alternative.** `.\InstallSPOInsightsTracker.PnP.ps1 -ConfigFileName "MyConfig.json" -UninstallOnly` never signs in to the target sites. In a fresh PowerShell session it removes nothing, yet still ends with *AITracker.js uninstalled from all site-collections and sub-sites!*; in a session that is already connected to a site, it works on that site instead of each listed one. Use the installer until the script is fixed.
 
-  ```PowerShell
-  .\InstallSPOInsightsTracker.PnP.ps1 -ConfigFileName "MyConfig.json" -UninstallOnly
-  ```
+  Then **check each site**: the `SPOInsights` library is gone, and on any of its pages the browser's developer console (F12) shows no `SPOInsights` messages.
 
-  The configuration file is the same one created to deploy to the sites — see [Deploy AITracker via PowerShell](Manual%20Install%20Web%20Tracking%20and%20Config#deploy-aitracker-via-powershell).
-
-* Uninstall the SPFx solution from the tenant App Catalog (this step is not automated):
-
+* Remove the SPFx solution, `spoinsights-modern-ui-aitracker.sppkg`, from the tenant app catalog; the installer doesn't do this. Also open the app catalog site's **Site contents → Tenant Wide Extensions** list and delete any `AiTrackerModern` entry that is still there: builds before 1850 created one.
 
 ## 3. Delete the Azure resources
 
@@ -33,8 +28,21 @@ Dedicated-group removal destroys the SQL data and Storage state/credentials (`An
 
 Delete the resource group from the Azure portal (or `az group delete -n <resource-group>`).
 
+Key Vault, and Azure AI resources too, are soft-deleted rather than removed at once, so their names stay reserved for a while. Purge them if you need to reuse the names and your policy allows it.
+
 ## 4. Remove the Entra ID app registrations
 
-If they are no longer needed elsewhere, delete the two Azure AD app registrations created for the solution (the **runtime** and **installer** service principals). See [Prerequisites → Solution service principals](Prerequisites#solution-service-principals).
+If they are no longer needed elsewhere, delete the two Entra ID app registrations created for the solution (the **runtime** and **installer** service principals). See [Prerequisites → Solution service principals](Prerequisites#solution-service-principals).
 
-There is normally no third app registration to remove: the SharePoint sign-in used Microsoft's built-in *SharePoint Online Management Shell* application. If you created your own app registration for it ([Legacy SPO web setup](Legacy%20SPO%20Web%20Setup#optional-use-your-own-entra-id-app-registration)), delete that too.
+There is normally no third app registration to remove: the SharePoint sign-in used Microsoft's built-in *SharePoint Online Management Shell* application. If you created your own app registration for it ([Legacy SPO web setup](Legacy%20SPO%20Web%20Setup#optional-use-your-own-entra-id-app-registration)), or one for PnP PowerShell to deploy the tracker by script, delete that too.
+
+## 5. Clean up what lives outside the resource group
+
+Deleting the resource group doesn't remove these. Once the app registrations are deleted they no longer give anyone access, but they stay behind as orphaned entries; if you keep an app registration because something else uses it, remove the grants it no longer needs:
+
+* the installer app's **Reader** role on the subscription;
+* the runtime app's Power Platform role and any **Cost Management Reader** assignments, if you set up [agent costs](Agent%20Costs);
+* the Teams application access policy, if you set up [meeting enrichment](Copilot#meeting-enrichment-also-needs-a-teams-application-access-policy);
+* any Exchange Online restriction you created for the sent-email import's `Mail.Read`.
+
+Finally, delete the saved installer configuration file, which holds the solution's secrets in encrypted form, and retire its password.

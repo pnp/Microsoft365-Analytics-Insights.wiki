@@ -1,8 +1,20 @@
-The solution includes an ASP.NET **administration website** (the Web app service) that signs users in with Entra ID (Azure AD) using OpenID Connect. For sign-in to work, Entra ID has to know — and trust — the URL it is allowed to send the authentication response back to. That trusted URL is the **reply URL**, shown in the Azure portal as a **Redirect URI**.
+The solution includes an ASP.NET **web portal** (the Web app service) that signs users in with Entra ID using OpenID Connect. For sign-in to work, Entra ID has to know — and trust — the URL it is allowed to send the authentication response back to. That trusted URL is the **reply URL**, shown in the Azure portal as a **Redirect URI**.
 
 This step is part of [App registrations setup](App%20Registrations%20Setup). Configure it on the **runtime** app registration only — the installer app registration doesn't need reply URLs.
 
-> **You need the web app's URL first.** The reply URL is the root address of the Azure App Service that hosts the admin website. If you haven't created that App Service yet you can come back to this step later — **but don't skip it**, or nobody will be able to sign in to the website.
+> **You need the web app's URL first.** The reply URL is the root address of the Azure App Service that hosts the web portal. If you haven't created that App Service yet you can come back to this step later — **but don't skip it**, or nobody will be able to sign in to the portal.
+
+## All the redirect URIs at a glance
+
+Register each one on the runtime app registration's **Web** platform, using your portal's HTTPS root URL (`https://contosoanalytics.azurewebsites.net` here is a synthetic example):
+
+| Feature | Web redirect URI | Trailing slash? |
+|---|---|---|
+| Portal sign-in (always) | `https://contosoanalytics.azurewebsites.net/` | **Yes** |
+| [Copilot Studio billing connection](Agent%20Costs%20Power%20Platform%20Access#consumption-connect-the-billing-administrator) (optional) | `https://contosoanalytics.azurewebsites.net/signin-agent-costs` | No |
+| [Copilot credit history](Experimental%20Copilot%20Credit%20Connection#connection-permissions-and-setup) (preview, optional, off by default) | `https://contosoanalytics.azurewebsites.net/copilot-cost/callback` | No |
+
+The two optional callbacks are needed only if you use those features, and they don't replace the sign-in URI.
 
 ## What the reply URL must be
 
@@ -31,6 +43,16 @@ https://contosoanalytics.azurewebsites.net/signin-agent-costs
 This is a synthetic example. The server uses **`WebAppURL.TrimEnd('/') + "/signin-agent-costs"`**. Use **Web**, not SPA or mobile/desktop. Do not append a slash, hash route or query. Register the exact callback for each slot/custom domain/local instance; a hosted URI does not register a local port.
 
 Keep the root URI: the billing callback is separate from portal sign-in and does not replace it. It is not needed if the optional connection is unused.
+
+### Optional Copilot credit history callback
+
+If you pilot [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection), **also** register:
+
+```text
+https://contosoanalytics.azurewebsites.net/copilot-cost/callback
+```
+
+The server builds it from the root of the `WebAppURL` app setting. As with the billing callback, use **Web**, with no trailing slash, query or fragment, and keep the root sign-in URI. It is not needed while the preview is off.
 
 > **Where to find the URL.** If you're using the installer, it's shown in the configuration wizard:
 >
@@ -62,7 +84,7 @@ If a **Web** platform already exists on the app registration, you don't need to 
 
 ## Multiple environments
 
-If several deployments share a runtime registration, add each exact root URI and, where used, its separate `/signin-agent-costs` callback under **Web**. Root URIs have a trailing slash; billing callbacks do not. Role assignments and delegated consent are also shared by that registration.
+If several deployments share a runtime registration, add each deployment's exact root URI and, where used, its separate `/signin-agent-costs` and `/copilot-cost/callback` callbacks under **Web**. Root URIs have a trailing slash; the callbacks do not. Role assignments and delegated consent are also shared by that registration.
 
 ## Verify
 

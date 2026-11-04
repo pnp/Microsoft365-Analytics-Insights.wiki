@@ -58,11 +58,9 @@ All Entra ID permissions should now be configured for the runtime application.
 
 #### Testing Runtime application
 
-Once the permissions above have been set, you can validate them in the installer application easily. Open the installer/control-panel, and just fill out these fields:
+Once the permissions above have been set, you can validate them in the installer application easily. Open the installer, select **Configure solution**, and fill in the **Accounts & permissions** section (both apps' client IDs and secrets, and your tenant) and the **Workloads** you plan to switch on.
 
-
-Then on the **Install** tab, click "Test Configuration"
-
+Then, in the **Review & deploy** section, select **Test Configuration**.
 
 When testing configuration, no changes are made in any way to anything. The installer just simulates similar reads the importer web-jobs will do and reports their success.
 
@@ -132,4 +130,4 @@ Great! The installer should now be able to create all the resources needed.
 
 Finally, register the web app's URL as a reply URL on the runtime app registration so users can sign in to the website — see **[Runtime app reply URLs](Runtime%20App%20Reply%20URLs)** (we recommend doing this once the app service exists, as you'll need its URL) — and assign the portal's app roles to the people who will use it — see **[Portal permissions](Portal%20Permissions)**.
 
-**Optional billing setup (released):** the same runtime registration needs the separate **Web `/signin-agent-costs` URI**, delegated Power Platform permissions/admin consent and a connected authorised account. Creating the two registrations or assigning Power Platform Reader for capacity is not this consumption connection. See [Agent costs setup](Agent%20Costs%20Power%20Platform%20Access#consumption-connect-the-billing-administrator).
+**Optional billing setup:** the same runtime registration needs the separate **Web `/signin-agent-costs` URI**, delegated Power Platform permissions/admin consent and a connected authorised account. Creating the two registrations or assigning Power Platform Reader for capacity is not this consumption connection. See [Agent costs setup](Agent%20Costs%20Power%20Platform%20Access#consumption-connect-the-billing-administrator).

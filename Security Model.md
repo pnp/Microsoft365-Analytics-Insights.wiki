@@ -17,13 +17,13 @@ See [Prerequisites → Solution service principals](Prerequisites#solution-servi
 Application access and optional delegated connections are separate:
 
 1. **Microsoft Graph & Microsoft 365 API permissions** (application permissions, admin-consented) — read-only access to the workloads you enable. Full list and per-permission reasons: [Prerequisites → Permissions](Prerequisites#permissions).
-2. **Azure RBAC roles** — data-plane access to the solution's own Azure resources (Storage, Service Bus, Cognitive). Assigned automatically by the installer on the resource group. Full list: [Prerequisites → Azure RBAC roles](Runtime%20Permissions#azure-rbac-roles-data-plane).
-3. **Optional agent-cost grants — deliberately NOT made by the installer.** Both of the agent-cost imports need a tenant-wide grant that would be inappropriate to make on your behalf, so both remain inert until an administrator grants them explicitly:
+2. **Azure RBAC roles** — data-plane access to the solution's own Azure resources (Storage, Service Bus, Cognitive). Assigned automatically by the installer on the resource group. Full list: [Runtime permissions → Azure RBAC roles](Runtime%20Permissions#azure-rbac-roles-data-plane).
+3. **Optional agent-cost grants — deliberately NOT made by the installer.** The agent-cost imports need tenant-wide, billing or Cost Management grants that would be inappropriate to make on your behalf, so they remain inert until an administrator grants them explicitly:
    - **Copilot Studio capacity** — Power Platform Reader at tenant scope for the runtime enterprise application.
    - **Copilot Studio consumption** — delegated Power Platform consent and a **durably connected billing administrator**. The same account must hold portal Administration and billing access. There is no app-only consumption fallback; See PII separately gates readers' person-level analytics.
    - **Azure costs** — **`Cost Management Reader`** on each Cost Management scope you want to read. For EA/MCA billing-account scopes this is granted in the billing portal rather than through Azure RBAC.
 
-   Both are read-only. See [Agent costs](Agent%20Costs) for how to grant them and why they are separated out.
+   All three are read-only. See [Agent costs](Agent%20Costs) for how to grant them and why they are separated out.
 
 All Microsoft 365 access is **read-only** — the solution never writes back to your tenant's workloads.
 
@@ -49,7 +49,13 @@ Operational administration records can identify the account that connected, chan
 
 - The runtime account's **client secret** is stored in **Key Vault** and read by the importer at run time; it is also present as the `ClientSecret` app setting created by the installer.
 - Certificate authentication protects the stored credential in Key Vault, but the runtime **downloads the private key** for use in its process. It is not non-exportable remote signing. Check each Azure adapter's credential requirements before removing `ClientSecret`; the optional prompt backend's RBAC path uses a client-secret credential. See [Certificate authentication](Certificate%20Authentication).
-- The runtime account is granted **Get/List secrets** on the vault via a Key Vault **access policy** (not an Azure RBAC role).
+- The installer grants vault access to three identities. How depends on the vault's permission model: a vault **access policy**, or, on a vault that uses the **Azure RBAC** permission model (which some Azure Policy baselines require), the equivalent built-in roles at vault scope:
+
+  | Identity | Access policy | Azure RBAC permission model |
+  |---|---|---|
+  | Runtime app | Secrets Get/List; certificates Get | **Key Vault Secrets User** and **Key Vault Certificate User** |
+  | App Service managed identity | Secrets Get; certificates Get | **Key Vault Secrets User** and **Key Vault Certificate User** |
+  | Installer app (writes the runtime secret) | Secrets Get/List/Set/Delete/Recover/Backup/Restore; certificates Get | **Key Vault Secrets Officer** and **Key Vault Certificate User** |
 - **The Teams calls webhook no longer carries the client secret** (since Stable 1856, [PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)). The webhook is anonymous, so Graph authenticates each call notification with the subscription's `clientState`. Builds before 1856 used the client secret itself, so it was sent with every notification and stored in every message on the calls Service Bus queue and its dead-letter queue, and message tracing could capture it from Graph's subscription responses. From 1856 the solution derives a one-way value from the secret instead and removes it before queuing. **Rotate the client secret after upgrading**, and delete dead-lettered messages and message-tracing captures from before the upgrade. See [Troubleshooting → The calls webhook no longer sends the client secret](Troubleshooting#the-calls-webhook-no-longer-sends-the-client-secret).
 
 ## Where delegated Teams tokens are stored
@@ -68,12 +74,12 @@ The solution prefers **Entra ID (RBAC) authentication over keys** wherever the s
 | Storage | Connection-string account key when available and shared-key access is allowed; otherwise Entra ID RBAC. The runtime state table (`AnalyticsState`) and the audit-import checkpoint table need *Storage Table Data Contributor*; blob containers (logs, PowerShell SQL extensions and, when it's on, [message tracing](Message%20Tracing#message-tracing)) need *Storage Blob Data Contributor*. |
 | Cognitive Services | Key, with automatic fallback to Entra ID RBAC (*Cognitive Services User*) when key auth is disabled. |
 | Prompt-categorisation backend | Optional resource key, with 401/403 fallback to runtime client-secret Entra authentication (*Cognitive Services OpenAI User*). Redirects are refused; provisioning does not authorise processing. |
-| Key Vault | Entra ID token + a vault access policy (Get/List secrets). |
+| Key Vault | Entra ID token, authorised by a vault access policy (Get/List secrets) or, on an RBAC-model vault, *Key Vault Secrets User* and *Key Vault Certificate User*. See [Secrets & Key Vault](#secrets--key-vault). |
 | SQL Database | **Microsoft Entra ID token auth** when the connection string carries no SQL login — works with servers that have SQL authentication disabled. Falls back to SQL authentication via the `SPOInsightsEntities` connection string. See below. |
 
 ## Network security
 
-- **Private endpoints** can lock every PaaS resource to a VNet with public access disabled — see [Private endpoints](Private%20Endpoints).
+- **Private endpoints** connect the solution's PaaS resources to a VNet. Public access is disabled only if you also clear **Allow public network access on Azure PaaS resources** in the installer's **Networking** section. The installer re-applies that saved setting on every run, so while it is ticked, the next upgrade tries to re-open public access on resources you locked down by hand (storage accounts excepted). Application Insights and Log Analytics stay public either way, unless you configure an Azure Monitor Private Link Scope yourself. See [Private endpoints](Private%20Endpoints).
 - The installer can enable the **Key Vault firewall** and the **SQL Server firewall**, allow-listing the installer's IP and the App Service outbound IPs.
 - See the [Network & firewall rules](Prerequisites#network--firewall-rules) the installer machine needs.
 
@@ -81,9 +87,9 @@ The solution prefers **Entra ID (RBAC) authentication over keys** wherever the s
 
 - Reporting facts are stored in **your SQL database**; configuration/checkpoints/credentials are also kept in your Storage account. Optional AI enrichments send content to the configured Azure service for processing, and optional anonymous telemetry sends aggregate metadata to its receiver. Review each flow separately; storage location alone does not prove a processing boundary.
 - **De-identified (anonymised) usage reports must be turned _off_** in the Microsoft 365 admin center, otherwise activity can't be matched to real users. See [Prerequisites → Tenant & subscription configuration](Prerequisites#tenant--subscription-configuration).
-- **Whose data is collected:** `UserGroupsFilter` limits every import to the direct members of named Entra groups; people outside them are left out, or stored as the anonymous Unknown User on calls they share with a member. It is not retroactive, but the web portal's **Administration → User scope** page can purge what was imported earlier about people outside the groups - see [Purging people outside the scope](User%20Scope%20and%20Purge#purging-people-outside-the-scope). See [Configuration Reference → Restricting imports to Entra groups](Importer%20Tuning%20Reference#restricting-imports-to-entra-groups-usergroupsfilter).
+- **Whose data is collected:** `UserGroupsFilter` limits every import to the direct members of named Entra groups; people outside them are left out, or stored as the anonymous Unknown User on calls they share with a member. It is not retroactive, but the web portal's **Administration → User scope** page can purge what was imported earlier about people outside the groups - see [Purging people outside the scope](User%20Scope%20and%20Purge#purging-people-outside-the-scope). **If the groups can't be read** (for example, `Group.Read.All` isn't granted), the imports keep using the membership they last resolved or, if none has been resolved since the WebJob started, import **everyone** until the groups can be read again, logging an error every cycle. The Copilot AI interaction history import fails closed instead and imports nobody. See [Importer tuning → Restricting imports to Entra groups](Importer%20Tuning%20Reference#restricting-imports-to-entra-groups-usergroupsfilter).
 - **Content & sentiment:** when Azure AI Language (Cognitive Services) is enabled, Teams chat, page comments, (optional) sent-email bodies **and (optional) Copilot prompts** are scored for sentiment/keywords. This is optional and off unless configured.
-- **Anonymous usage telemetry is opt-in**: no tenant/user/content identifiers, but it includes build/import metadata, table sizes/counts and privacy-protected adoption aggregates where enabled. It is not “only the version.” Review [Telemetry Service](Telemetry%20Service).
+- **Anonymous usage telemetry is on by default (opt-out).** It never sends tenant, user or content identifiers. It does send, at most once a day, the build, which imports are switched on, per-table row counts and sizes, the number of records enriched by Azure AI Language and, where reported, privacy-protected adoption aggregates. It is not “only the version.” **To opt out,** untick **Allow anonymous usage reporting to help improve the product** in the installer's **Review & deploy** section, then deploy. The importer follows the configuration recorded by the last deployment, so unticking the box without deploying changes nothing. See [Telemetry Service](Telemetry%20Service) for the full payload.
 - **Message tracing**, an optional diagnostic that is off by default, saves verbatim API responses, which can contain personal data, to a blob container in the solution's storage account for as long as it's switched on. See [Troubleshooting → Message tracing and privacy](Message%20Tracing#message-tracing-and-privacy).
 - What is (and isn't) collected per workload: [What data is collected](Data%20Collection).
 

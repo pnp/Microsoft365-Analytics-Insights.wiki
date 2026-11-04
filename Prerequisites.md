@@ -13,7 +13,7 @@ Permissions are the slowest part for most organisations, because they need appro
 
 - **Two Entra ID app registrations**, an *installer* app and a *runtime* app, each with a client secret. See [Solution service principals](#solution-service-principals).
 - **The installer app** needs **Owner** on the solution's resource group and **Reader** on the subscription.
-- **Registered resource providers** on the subscription: `Microsoft.Web`, `Microsoft.Sql`, `Microsoft.Storage`, `Microsoft.KeyVault`, `Microsoft.Insights` and `Microsoft.OperationalInsights`.
+- **Registered resource providers** on the subscription: `Microsoft.Web`, `Microsoft.Sql`, `Microsoft.Storage`, `Microsoft.KeyVault`, `Microsoft.Insights` and `Microsoft.OperationalInsights`. A new installer configuration also has Service Bus and Azure AI Language switched on, which need `Microsoft.ServiceBus` and `Microsoft.CognitiveServices` unless you untick them; see [Getting started → Step 5](Getting%20Started#step-5-run-the-installer).
 - **A Windows 10 or 11 machine** with .NET Framework 4.8 to run the installer, with the [network access](#network--firewall-rules) it needs.
 
 ### For Copilot analytics
@@ -34,11 +34,11 @@ Permissions are the slowest part for most organisations, because they need appro
 | Agent costs | A Power Platform role for the runtime app, a delegated billing connection, and Cost Management Reader for Azure costs. See [Agent costs setup](Agent%20Costs%20Setup) |
 | Agent 365 package catalog | `CopilotPackages.Read.All` and a Microsoft Agent 365 licence |
 | Microsoft 365 usage reports | `Reports.Read.All`, and the `Microsoft.Automation` resource provider for the profiling runbooks |
-| Teams and channels | `Group.Read.All` and `AppCatalog.Read.All` |
+| Teams and channels | `Group.Read.All`. It also covers reading each channel's tabs and the Teams apps behind them; see [Runtime permissions](Runtime%20Permissions#microsoft-graph--microsoft-365-api-permissions-application) about `AppCatalog.Read.All` |
 | Teams calls | `CallRecords.Read.All`, and Service Bus (`Microsoft.ServiceBus`) |
 | Teams deep analytics | The delegated `Team.ReadBasic.All` and `ChannelMessage.Read.All` permissions |
-| Sent email | `Mail.Read` |
-| Limiting imports to Entra groups | `Group.Read.All` |
+| Sent email | `Mail.Read`, which on its own can read **every** mailbox, so restrict it in Exchange Online to the approved mailboxes. Also needs **User Entra ID extended metadata**: the sent-email import scans the mailboxes of users the user import has stored. See [Runtime permissions](Runtime%20Permissions#microsoft-graph--microsoft-365-api-permissions-application) |
+| Limiting imports to Entra groups | `Group.Read.All`. If the runtime app can't read the groups, the imports fail open and import everyone. See [Security model → Data privacy](Security%20Model#data-privacy) |
 | Power Platform activity | Power Platform auditing turned on for each environment. See [Power Platform auditing must be turned on](Runtime%20Permissions#power-platform-auditing-must-be-turned-on) |
 | SharePoint page tracking | A SharePoint administrator to sign in during installation, the tenant app catalog, and `Data.Read` on the Application Insights API. Classic pages also need custom scripts allowed |
 | Sentiment, language and keywords | Azure AI Language (`Microsoft.CognitiveServices`) |
@@ -140,17 +140,46 @@ Storage network access appropriate to the deployment. | For a public-network dep
 
 ## Network & firewall rules
 
-These outbound network rules are needed from the installer machine / app service.
+The installer's **Deployment → Prerequisites** section lists the destinations the options you've chosen need, as a report you can export for your network team. The two tables below are the complete list: one for the machine that runs the installer, and one for the deployed App Service. Both use HTTPS on TCP 443 unless a row says otherwise.
 
-Service | Rule | Description
+### From the installer machine
+
+Destination | When | Why
 -|-|-
-SQL Server | TCP outbound 1433 to your destination SQL server DNS. | Used by installer to create/update database.
-Entra ID sign-in | HTTPS outbound 443 to `https://login.microsoftonline.com`, plus loopback (`http://localhost`, ephemeral port) allowed on the installer machine | **Only if tracking SharePoint web traffic.** The installer opens the default browser to sign in to SharePoint and receives the reply on a local loopback port. Blocking loopback or the login endpoint makes the sign-in hang or fail.
-App Service SCM endpoint | TCP outbound 443 to `https://<app-name>.scm.azurewebsites.net` | Used to publish the website and continuous WebJobs through Kudu ZIP deployment. No FTP passive-port range is required.
-Public IP detection | **Recommended:** HTTPS (443) to `https://icanhazip.com` | Public-network deployments only. The installer opens the Azure SQL firewall for its own public IP address, which it learns from Key Vault where it can and from `icanhazip.com` otherwise. An existing rule that already covers the address, such as a corporate range you added, is left alone; if none does, the installer creates or updates a rule called **O365 Adv Analytics Setup Rule**. If it can't work out its address, it leaves the rules unchanged and the database step repairs the rule from the address Azure SQL reports. Not needed for a private-only deployment.
-Azure Monitor rules | Several IP addresses | Application Insights needs to be accessible from all client machines that are to be tracked - <https://learn.microsoft.com/en-us/azure/azure-monitor/app/ip-addresses>
+`login.microsoftonline.com` | Always | Tokens for the installer app, and for the runtime app when **Test Configuration** runs. SharePoint page tracking also signs you in to SharePoint through the default browser and receives the reply on a loopback port, so allow `http://localhost` (ephemeral port) on the installer machine too. Blocking either makes that sign-in hang or fail.
+`management.azure.com` | Always | Azure Resource Manager: creates and configures the Azure resources.
+`<app-name>.scm.azurewebsites.net` | Always | Publishes the website and continuous WebJobs through Kudu ZIP deployment. No FTP passive-port range is required.
+`<vault-name>.vault.azure.net` | Always | Writes the runtime app's secret to the key vault.
+`<sql-server>.database.windows.net`, TCP 1433 | Always | Creates and upgrades the database. If the server uses the **Redirect** connection policy on its public endpoint, also allow TCP 11000–11999 to Azure SQL. A private endpoint has its own port requirements; see [Azure SQL connectivity architecture](https://learn.microsoft.com/en-us/azure/azure-sql/database/connectivity-architecture).
+`graph.microsoft.com` and `manage.office.com` | When you run **Test Configuration** | It checks the runtime app's permissions with real, read-only calls.
+`api.github.com`, `github.com` and GitHub's release-asset download host (commonly `release-assets.githubusercontent.com`) | **Release & packages** set to **Latest stable release on GitHub** | Reads the latest release and downloads its ZIPs. Test an actual ZIP download from the installer machine, not just the GitHub home page. If this isn't allowed, download the release through an approved route and choose **Local downloads**.
+`icanhazip.com` | **Recommended.** Public-network deployments only | The installer opens the Azure SQL firewall for its own public IP address, which it learns from Key Vault where it can and from `icanhazip.com` otherwise. An existing rule that already covers the address, such as a corporate range you added, is left alone; if none does, the installer creates or updates a rule called **O365 Adv Analytics Setup Rule**. If it can't work out its address, it leaves the rules unchanged and the database step repairs the rule from the address Azure SQL reports. Not needed for a private-only deployment.
 
 The SCM hostname is the App Service name with `.scm.azurewebsites.net` appended. In restricted environments, allow HTTPS to that hostname before running installation or upgrade.
+
+**Behind a proxy?** In the installer, **Window → Proxy Configuration** has a **Use proxy for deployment** option for the installer's own requests. It doesn't change the deployed web app's outbound network.
+
+### From the App Service at run time
+
+The website and its two WebJobs make these outbound calls themselves, independently of the installer, so test them from the App Service, not from your workstation. Private endpoints for SQL, Storage and Key Vault don't give a private route to Microsoft Graph or the other Microsoft 365 APIs.
+
+Destination | When
+-|-
+`login.microsoftonline.com` | Always (tokens)
+`graph.microsoft.com` | Microsoft Graph imports: users and licences, Teams, calls, usage reports, Copilot reports and history, sent email and the other optional Graph features
+`manage.office.com` | Audit-based imports: Copilot interactions, SharePoint audit, Power Platform and DLP
+The pre-authenticated CSV download host that Graph's usage reports redirect to (commonly `reports.office.com`) | Usage-report imports
+`api.powerplatform.com` | Copilot Studio credit imports
+`management.azure.com` | Azure cost import
+`<storage-account>.blob.core.windows.net` and `<storage-account>.table.core.windows.net` | Always
+`<vault-name>.vault.azure.net` | Always
+`api.applicationinsights.io` and your Application Insights resource's ingestion endpoint (from its connection string; it can be regional) | Always
+`<sql-server>.database.windows.net`, TCP 1433, plus TCP 11000–11999 with the public endpoint's **Redirect** connection policy | Always
+`<service-bus>.servicebus.windows.net`, TCP **5671** (AMQP over TLS) and 443 | Teams calls. Opening 443 alone isn't enough. Microsoft Graph must also be able to reach the portal's calls webhook over HTTPS
+`<language-account>.cognitiveservices.azure.com` | Azure AI Language, when enabled
+`<openai-account>.openai.azure.com` | Prompt categorisation, when enabled
+
+**SharePoint page tracking:** every tracked user's browser must also reach your Application Insights ingestion endpoint and the portal over HTTPS. See [Application Insights IP addresses](https://learn.microsoft.com/en-us/azure/azure-monitor/app/ip-addresses).
 
 ---
 

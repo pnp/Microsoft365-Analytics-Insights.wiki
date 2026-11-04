@@ -23,6 +23,25 @@ To check them:
 3. For each job that has work to do, look for **FinishedImportCycle**, and **FinishedSectionImport** for each enabled section. A running process isn't proof of a successful import, and disabled imports legitimately do nothing.
 
 The full logs are also available at `C:\home\data\jobs\continuous` on the App Service. For Application Insights queries, see [Monitoring](Monitoring).
+
+## Check data is arriving
+
+Open **Administration → Service health** in the portal. Its **Import liveness** tab shows whether the importers are finishing their work, and its **Data overview** tab shows, per workload, approximate row counts and how many rows arrived in the last 24 hours and 7 days. Check the rows for the workloads you switched on. [Getting started → What to expect in the first days](Getting%20Started#what-to-expect-in-the-first-days) explains the timings.
+
+| You switched on | Where to look | Healthy looks like |
+|---|---|---|
+| Anything | **Import liveness → Last confirmed cycle per job** and **Last run per section** | The Office 365 activity importer finishes a cycle at least once every 24 hours, and the sections you switched on appear with recent runs. |
+| **User Entra ID extended metadata** (users and licences) | **Data overview → Users**, then **Insights → Copilot → Copilot Adoption** | Users arrive during the first user import, which takes a while on a large tenant. Once it has finished, Copilot Adoption shows your licensed population. |
+| **Copilot interactions** | **Data overview → Copilot interactions**, and **Freshness → Newest audit event** | Rows arrive on the first day, including roughly the week before you installed. After that the newest event is normally 2–3 days old: that is Microsoft's audit delay, not a fault, and you don't have to wait that long before checking the rest. |
+| SharePoint audit, Power Platform or DLP | **Data overview → Activity imports (audit events)** | Rows in the last 7 days, with the same audit delay. Power Platform also needs auditing turned on in each environment ([why](Runtime%20Permissions#power-platform-auditing-must-be-turned-on)). |
+| Sent email | **Data overview → Sent emails** | Rows in the last 7 days. |
+| Teams calls | **Data overview → Teams call records** | Rows after the first calls end. |
+| Teams deep analytics | **Data overview → Teams discovered / tracked** | Teams discovered, and the ones you authorised tracked. |
+| SharePoint page tracking | **Import liveness → Web tracker**, and **Data overview → Web hits** | Page views in the last 24 hours. *none* means the tracker isn't deployed on the site, or isn't sending to Application Insights. |
+| Agent 365 package catalog | **Data overview → Agent 365 package catalog** | *Last successful import:* followed by a date. |
+
+An empty row is not proof of zero activity while an import is failing: check **Last run per section** and the WebJob logs first. Microsoft's usage reports, if you switched them on, are a few days behind too.
+
 ## What good looks like
 
 Your deployment is healthy when **all** of these are true:
@@ -32,25 +51,28 @@ Your deployment is healthy when **all** of these are true:
 - [ ] Sign-in assignments match the authorised report/operations audiences, including aggregate-only readers where intended.
 - [ ] Both web-jobs — **AppInsightsImporter** and **Office365ActivityImporter** — show **Running** in the App Service *web-jobs* blade. (Without SharePoint page tracking, AppInsightsImporter runs but waits idle.)
 - [ ] Each web-job prints its configured values at start-up with no authentication or connection errors.
-- [ ] Enabled workloads produce expected SQL facts after their delivery lag; missing coverage/failed imports are not mistaken for zero activity.
+- [ ] Every workload you switched on passes its check in [Check data is arriving](#check-data-is-arriving), allowing for its delivery delay; missing coverage or failed imports are not mistaken for zero activity.
 - [ ] The Office 365 activity importer completes a full import cycle at least once every 24 hours (see [Monitoring](Monitoring)).
+- [ ] After an upgrade, **Administration → Service configuration → Imports and schema** says **Up to date with this build** (see [Verify the upgrade](Updating%20the%20solution#verify-the-upgrade)).
 
 If any check fails, start with [Troubleshooting](Troubleshooting) and [Known issues](Known%20Issues).
 
 <a id="upcoming-optional-feature-verification"></a>
 ### Optional-feature verification
 
-Check only the features you switched on.
+Check only the features you switched on. Each feature's page explains where to look.
 
-- [ ] The database has every migration up to the release you installed: for Stable 1856 and 1857 that is `202610230900001_AddCopilotCostPreview`, and the saved installer configuration is **3.5.0**. Don't record standalone repair scripts as migrations.
-- [ ] An Administration-only account cannot bypass a global filter; both independent roles are needed. Named lists/exports remain hidden without See PII.
-- [ ] Billing consumption shows a successful connected-administrator import, or an explicit **connection required/reconnect/failure** state; capacity is not a Cowork bill.
-- [ ] Prompt opt-in is durable and explicitly approved. Review classified/capped/failed counts and version; confirm the report is reachable with history enabled even if audit is off. Ten-person suppression and model-accuracy caveats are understood.
-- [ ] Leadership reads are completed by the importer, use current direct membership and suppress both small cohorts/complements for every reader.
-- [ ] Agent 365 shows a dated completed catalog or an explicit failed/not-reported state; missing metrics are not zero or billed usage.
-- [ ] The adoption editor loads the expected version and 33 fields; historical/present comparisons use the same effective rules. There is no operational activation-window setting.
-- [ ] With both roles, one-person diagnostics distinguish stored/current/history evidence. A queued refresh's observed outcome—not a synthetic screenshot—establishes whether it was applied.
-- [ ] If monitoring is opted in, the provisioning step succeeded, scopes match the actual hosting plan, and notification delivery is separately accepted. Client-secret expiry remains unknown to the active credential probe.
-- [ ] Optional backfill remains **Preview**, with gaps/cancellation/quota/recovery warnings disclosed. Optional historical repair and model evaluation have their own approvals and acceptance evidence.
+| Feature | Healthy looks like | Details |
+|---|---|---|
+| Report filter | Someone with **Administration** but not **See PII** can't bypass a report filter, and named lists and exports stay hidden from anyone without **See PII**. | [Report filter](Report%20Filter), [Portal permission verification](Portal%20Permission%20Verification) |
+| Agent costs | The Copilot Studio consumption import shows a successful import through a connected billing administrator, or an explicit *connection required*, *reconnect* or failure state. Capacity figures are not a Cowork bill. | [Agent costs verification](Agent%20Costs%20Verification%20and%20Troubleshooting) |
+| Prompt categories | Processing was switched on by a saved administrator opt-in, and the run counters show classified, capped and failed prompts and the taxonomy version. | [Prompt category operations](Prompt%20Category%20Evaluation%20and%20Operations) |
+| Leadership comparison | The importer has completed the leadership read from current direct group membership, and small groups are suppressed for every reader. | [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison) |
+| Agent 365 package catalog | A dated completed catalog, or an explicit failed or not-reported state. Missing metrics are not zero, and not billed usage. | [Agent 365 package catalog](Agent%20365%20Package%20Catalog) |
+| Copilot Adoption settings | The settings editor loads the expected version. | [Copilot Adoption settings](Copilot%20Adoption%20Settings) |
+| Licence diagnostics | With both roles, one-person diagnostics distinguish stored, current and history evidence, and a queued refresh shows its outcome. | [User licence diagnostics](User%20Licence%20Diagnostics) |
+| Health alerts | The installer's monitoring step succeeded, the rules' scopes match your hosting plan, and a test notification reached its recipient. Client-secret expiry isn't monitored. | [Installer health monitoring](Installer-health-monitoring) |
+| Copilot audit backfill (Preview) | A backfill shows its progress, and any gaps, cancellation or quota warnings. | [Copilot backfill](Copilot%20Backfill) |
+| Copilot credit history (preview) | **Check scheduled collection** shows the inventory and the completed, failed and deferred work. | [Copilot credit history](Experimental%20Copilot%20Credit%20Connection) |
 
-Keep deployment evidence private and synthetic examples in public reports. These checks are an operator acceptance checklist, **not a claim that this audit deployed or queried your services**.
+Keep real deployment evidence, such as logs, screenshots and exports, private.

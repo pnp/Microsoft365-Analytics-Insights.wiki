@@ -56,10 +56,14 @@ The installer now supports private VNet configuration out of the box. When the *
 
 The installer does not handle the following steps, which must be completed manually:
 
-1. **Disable public access** on individual resources (SQL, Storage, Key Vault, Service Bus, Cognitive Services, App Service, etc.). The installer creates private endpoints but leaves public network access enabled so that the installer itself (and any current connections) can keep working. Once you have verified private connectivity, lock each resource down via its **Networking** blade.
+1. **Decide on public network access, in the installer, not by hand.** The installer applies the saved **Allow public network access on Azure PaaS resources** setting (in **Networking**) on **every** run, including upgrades:
+   - **Ticked** (the default): public access stays enabled. If you have disabled it by hand on SQL, Key Vault, Service Bus, App Service, Automation or the Azure AI resources, the next installer run, such as your next upgrade, tries to **re-enable** it; Azure Policy may block the attempt. The one exception is a storage account, which the installer never re-enables: it logs a warning instead.
+   - **Cleared**: the installer disables public access during the deployment. Run it from a machine connected to the VNet that resolves the private DNS names, or the Key Vault secret upload, the SQL connection test and database upgrade, and the App Service warm-up fail. Those failures don't stop the deployment, but you then have to re-run the installer from inside the network.
+
+   So for a private-only deployment, verify private connectivity first, then clear the setting, save the configuration and deploy. Keep the saved setting matching the access you have approved. A Service Bus namespace that isn't Premium can't have a private endpoint, so the installer keeps its public access enabled, with an error in the log. Application Insights and Log Analytics stay public either way (item 3).
 2. **Upgrade existing resources to a supported SKU** — the SKU enforcement above only applies to **newly created** resources. If you re-run the installer against an environment that already has a Standard Service Bus namespace or Basic SQL Database, those will **not** be upgraded automatically (Service Bus in particular cannot be upgraded in place — see the note below). Plan to recreate or migrate them before enabling networking.
 3. **Application Insights & Log Analytics** — private link scope configuration for monitoring. See [Application Insights](Private%20Endpoint%20Manual%20Setup#application-insights) and [Log Analytics](Private%20Endpoint%20Manual%20Setup#log-analytics).
-4. **Disable call imports** — webhook-based call tracking does not work with private endpoints. See [Disable Call Imports](Private%20Endpoint%20Manual%20Setup#disable-call-imports).
+4. **Teams calls** — Microsoft Graph delivers call-record notifications to the website's webhook, so keep that webhook reachable by Graph over HTTPS; the Service Bus queue itself can be private. If the App Service is private-only, disable call imports. See [Disable Call Imports](Private%20Endpoint%20Manual%20Setup#disable-call-imports) and [Limitations](#limitations).
 5. **Power BI** — if using PBI reports with private SQL. See [Power BI Service](Private%20Endpoint%20Manual%20Setup#power-bi-service-optional).
 
 <a id="returning-to-public-connectivity-pending-release"></a>
@@ -91,7 +95,7 @@ Another endpoint zone group referencing the same record blocks teardown **even w
 
 #### Read-only review for legacy installations
 
-PR #760 also proposes a separate inventory command:
+Stable 1854 and later also provide a separate, read-only inventory command:
 
 ```text
 AnalyticsInstaller.exe --review-networking <saved-config.json> <new-private-report.json>

@@ -90,7 +90,7 @@ Before installing, please check the following is verified:
 
 1.  The runtime app has the permissions you need, and an administrator has granted admin consent (see [Permissions](Prerequisites#permissions)).
 2.  The resource providers are registered on the subscription (see [Tenant & subscription configuration](Prerequisites#tenant--subscription-configuration)).
-3.  HTTPS access to the App Service SCM endpoint and SQL port 1433 are open from the installer machine (see [Network & firewall rules](Prerequisites#network--firewall-rules)).
+3.  The installer machine can reach Microsoft Entra ID, Azure Resource Manager, the key vault and the App Service SCM endpoint over HTTPS, and Azure SQL on port 1433. With **Latest stable** selected it also needs GitHub's release downloads (see [Network & firewall rules](Prerequisites#network--firewall-rules)).
 4.  If you import usage reports, concealed names are switched off in Microsoft 365 reports (see [Tenant & subscription configuration](Prerequisites#tenant--subscription-configuration)).
 5.  **Recommended**: run **Test Configuration** in the installer's **Review & deploy** section before installing anything. It makes no changes.
 
