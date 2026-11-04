@@ -43,7 +43,7 @@ Plus `copilot_usage_report_import_log`, one row per import run, so the Health pa
 - **Permission:** `Reports.Read.All`, admin-consented.
 - **Global cloud only.** Outside the global cloud these endpoints return 404, which the importer tolerates and records as the reason.
 - **A missing or unconsented grant now fails the import.** Previously a 403 was swallowed and recorded as an empty day, which read as "this tenant has no Copilot licences" and suppressed retry for 24 hours. It now surfaces the HTTP status on the Health page instead. A genuinely empty report is still a clean success.
-- **Retention:** these tables had no age bound before Stable build 1807 and grew forever. `Clean Old Data Data.sql` now purges them in 10,000-row batches. That script is **not** deployed by the installer — see [Updating the solution](Updating%20the%20solution).
+- **Retention:** these tables had no age bound before Stable build 1807 and grew forever. `Clean Old Data Data.sql` now purges them in 10,000-row batches. That script is **not** deployed by the installer — see [System performance → Clean-up script for growing data](Monitoring%20System%20Performance#4-clean-up-script-for-growing-data).
 
 ## Copilot AI interaction history (prompt history)
 

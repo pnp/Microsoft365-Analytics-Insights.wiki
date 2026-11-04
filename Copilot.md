@@ -145,7 +145,7 @@ For any interaction type, Copilot may reference documents and data sources to ge
 
 A Copilot interaction carries a *context* collection describing where the user was — a document, a Teams meeting, a channel, a chat. The engine resolves at most **one** file context and **one** meeting context into `copilot_event_files` / `copilot_event_meetings` for reporting.
 
-Builds before Stable 1856 stored a Teams meeting in `online_meetings` again with every import batch that mentioned it, so one meeting could have many rows. From 1856 ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)) the importer looks a meeting up by its ID, and migration `202610221500003_UniqueOnlineMeetingIds` removes the copies already stored, keeping one row per meeting and moving its links onto it. See [Upgrade to Build 1856 → Migration 003](Upgrade%20to%20the%20Next%20Release#migration-003-duplicate-teams-meeting-rows-are-removed).
+Builds before Stable 1856 stored a Teams meeting in `online_meetings` again with every import batch that mentioned it, so one meeting could have many rows. From 1856 ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)) the importer looks a meeting up by its ID, and migration `202610221500003_UniqueOnlineMeetingIds` removes the copies already stored, keeping one row per meeting and moving its links onto it. See [Upgrade to Build 1856 → Migration 003](Upgrade%20to%20Build%201856#migration-003-duplicate-teams-meeting-rows-are-removed).
 
 Every context is additionally recorded verbatim in `copilot_event_contexts`, so nothing is lost when an interaction has several:
 
