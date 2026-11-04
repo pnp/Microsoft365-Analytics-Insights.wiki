@@ -75,7 +75,7 @@ The solution prefers **Entra ID (RBAC) authentication over keys** wherever the s
 | Cognitive Services | Key, with automatic fallback to Entra ID RBAC (*Cognitive Services User*) when key auth is disabled. |
 | Prompt-categorisation backend | Optional resource key, with 401/403 fallback to runtime client-secret Entra authentication (*Cognitive Services OpenAI User*). Redirects are refused; provisioning does not authorise processing. |
 | Key Vault | Entra ID token, authorised by a vault access policy (Get/List secrets) or, on an RBAC-model vault, *Key Vault Secrets User* and *Key Vault Certificate User*. See [Secrets & Key Vault](#secrets--key-vault). |
-| SQL Database | **Microsoft Entra ID token auth** when the connection string carries no SQL login — works with servers that have SQL authentication disabled. Falls back to SQL authentication via the `SPOInsightsEntities` connection string. See below. |
+| <a id="microsoft-entra-id-for-azure-sql"></a>SQL Database | **Microsoft Entra ID token auth** when the connection string carries no SQL login — works with servers that have SQL authentication disabled. Falls back to SQL authentication via the `SPOInsightsEntities` connection string. See [SQL Entra Access](SQL%20Entra%20Access#microsoft-entra-id-for-azure-sql). |
 
 ## Network security
 

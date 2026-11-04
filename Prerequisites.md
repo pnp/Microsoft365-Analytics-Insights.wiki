@@ -28,7 +28,7 @@ Permissions are the slowest part for most organisations, because they need appro
 | Feature | Extra prerequisites |
 |---|---|
 | Copilot file and meeting details | `Sites.Read.All`; `OnlineMeetings.Read.All` plus a [Teams application access policy](Copilot#meeting-enrichment-also-needs-a-teams-application-access-policy) |
-| Copilot prompt statistics (interaction history) | `AiEnterpriseInteraction.Read.All`, granted explicitly |
+| <a id="copilot-ai-interaction-history-needs-its-own-consent"></a>Copilot prompt statistics (interaction history) | `AiEnterpriseInteraction.Read.All`, granted explicitly. See [Copilot AI interaction history needs its own consent](Runtime%20Permissions#copilot-ai-interaction-history-needs-its-own-consent) |
 | Copilot audit backfill (Preview) | `AuditLogsQuery.Read.All`, granted explicitly |
 | Tenant-wide DLP events | `ActivityFeed.ReadDlp` |
 | Agent costs | A Power Platform role for the runtime app, a delegated billing connection, and Cost Management Reader for Azure costs. See [Agent costs setup](Agent%20Costs%20Setup) |
@@ -39,7 +39,7 @@ Permissions are the slowest part for most organisations, because they need appro
 | Teams deep analytics | The delegated `Team.ReadBasic.All` and `ChannelMessage.Read.All` permissions |
 | Sent email | `Mail.Read`, which on its own can read **every** mailbox, so restrict it in Exchange Online to the approved mailboxes. Also needs **User Entra ID extended metadata**: the sent-email import scans the mailboxes of users the user import has stored. See [Runtime permissions](Runtime%20Permissions#microsoft-graph--microsoft-365-api-permissions-application) |
 | Limiting imports to Entra groups | `Group.Read.All`. If the runtime app can't read the groups, the imports fail open and import everyone. See [Security model → Data privacy](Security%20Model#data-privacy) |
-| Power Platform activity | Power Platform auditing turned on for each environment. See [Power Platform auditing must be turned on](Runtime%20Permissions#power-platform-auditing-must-be-turned-on) |
+| <a id="power-platform-auditing-must-be-turned-on"></a>Power Platform activity | Power Platform auditing turned on for each environment. See [Power Platform auditing must be turned on](Runtime%20Permissions#power-platform-auditing-must-be-turned-on) |
 | SharePoint page tracking | A SharePoint administrator to sign in during installation, the tenant app catalog, and `Data.Read` on the Application Insights API. Classic pages also need custom scripts allowed |
 | Sentiment, language and keywords | Azure AI Language (`Microsoft.CognitiveServices`) |
 | Prompt categories | An Azure OpenAI deployment (`Microsoft.CognitiveServices`) and an explicit opt-in. See [Prompt categories](Prompt%20Categories) |
