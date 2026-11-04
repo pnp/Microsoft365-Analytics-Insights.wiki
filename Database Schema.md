@@ -5,7 +5,7 @@ The result of the analytics imports is a single SQL Server database, which forms
 
 Use the matching installer's schema upgrade to initialise/update reporting tables and SQL extensions before running new binaries. Some newer objects are raw-SQL **migration-owned**, not EF entities or additions to the legacy `Create DB.sql`.
 
-These are what each table is used for & the data each one contains. No other storage facility is used to store analytics data.
+These are what each table is used for & the data each one contains. Analytics facts live in this database, but some operational data that holds tenant content is kept elsewhere: the `DlpHistoricalArchive` partition of the `AnalyticsState` table in Storage (see [Runtime state](Runtime%20State%20Reference)) and, while message tracing is switched on, its captures in Blob storage (see [Message tracing](Message%20Tracing)). Include those in your retention, erasure and backup procedures: SQL retention and the user-scope purge don't touch them.
 
 Runtime configuration/checkpoints and delegated credentials are separate from these reporting facts: they live in **`AnalyticsState` Azure Table storage**, not Redis. See [Configuration reference](Runtime%20State%20Reference#runtime-state-in-azure-table-storage). Portal app roles do not restrict direct SQL/Storage access.
 
@@ -30,7 +30,7 @@ These are tables that are shared across both imports/types of data.
 | -| -|
 | urls          | Any URL seen in either an audit-log or SharePoint hit. URLs only.                                                     |
 | sites         | Site-collections seen by the system. URL base only.                                                                   |
-| users         | Users seen by the system. Contains an ID (email address), which can be anonymized if needed, plus the metadata below. |
+| users         | Users seen by the system. Contains an ID (email address), which can be anonymized if needed, plus the metadata below. Since Stable 1832 it also has `created_utc`, the account's creation date from Microsoft Graph, which Copilot Adoption uses to recognise accounts too new to judge. |
 | webs          | SharePoint web (or sub-web). URL & title. Links to a parent "site".                                                   |
 | yammer_groups | Yammer groups. Linked to by yammer_group_activity_log                                                                 |
 | license_types | User licenses. Linked to by users.                                                                                    |
@@ -53,6 +53,19 @@ All these tables relate to the users table mentioned above. All are populated fr
 | user_usage_locations      | Lookup table.                                                   |
 
 User data is populated for all users on first execution, then only updated users from there onwards when the Graph delta checkpoint is present in the `AnalyticsState` table (`UserImport` / `UserDeltaCode-<tenant-id>-v2`).
+
+### User organisations
+
+Administrator-defined ways of grouping people, such as division or cost centre, managed under **Administration → User organisations** in the web portal. Each organisation type is filled either from an Entra ID attribute during the user import, or from a CSV file uploaded in the portal. Created empty by `202609221200001_UserOrganisations` (Stable 1846). These tables have nothing to do with the much older `orgs` and `org_urls` tables, which scope SharePoint URLs.
+
+| Table Name              | Comments |
+| -| -|
+| user_org_types          | The organisation types an administrator has defined: name, source (`1` an Entra ID attribute, `2` a CSV upload), the attribute's name, whether it is enabled, and when its values were last refreshed. |
+| user_org_values         | The distinct values seen for each type. |
+| user_org_assignments    | Which value each user has for each type: at most one per user and type. Deleted with the user. |
+| user_org_import_jobs    | One row per CSV upload: mode (replace or merge), status, file name, who started it and when. |
+| user_org_import_staging | The parsed rows of an upload, waiting to be merged. |
+| user_org_import_changes | What an applied CSV import changed, user by user, kept until that change list has been written to the change log. |
 
 ### Licence history
 

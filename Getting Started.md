@@ -19,7 +19,7 @@ To see how the pieces fit together, read **[How it works](How%20It%20Works)**. I
 
 ## What you'll end up with
 
-- **One Azure resource group** containing an App Service (the web portal plus two background import jobs), an Azure SQL database, a storage account, a key vault and Application Insights. Some optional features add a resource or two.
+- **One Azure resource group** containing an App Service (the web portal plus two background import jobs), an Azure SQL database, a storage account, a key vault and Application Insights. Some optional features add a resource or two. Three options are **on by default** in a new installer configuration and add resources unless you switch them off in step 5: Azure Monitor health alerts, a Service Bus namespace and an Azure AI Language resource.
 - **A web portal** that colleagues sign in to with their normal work account. Its **Copilot Adoption** page is where most people spend their time.
 - **A SQL database** you can query yourself or connect Power BI to.
 
@@ -71,13 +71,13 @@ All of these are **application** permissions, and all need admin consent. The so
 
 ### Azure
 
-- A subscription where these **resource providers** are registered: `Microsoft.Web`, `Microsoft.Sql`, `Microsoft.Storage`, `Microsoft.KeyVault`, `Microsoft.Insights` and `Microsoft.OperationalInsights`. Ticking **Usage reports** also needs `Microsoft.Automation`. See [Register a resource provider](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/resource-providers-and-types#register-resource-provider). From Stable 1857 the installer checks this for you.
+- A subscription where these **resource providers** are registered: `Microsoft.Web`, `Microsoft.Sql`, `Microsoft.Storage`, `Microsoft.KeyVault`, `Microsoft.Insights` and `Microsoft.OperationalInsights`. Ticking **Usage reports** also needs `Microsoft.Automation`. If you keep the installer's default Service Bus and Azure AI Language options (see step 5), the subscription also needs `Microsoft.ServiceBus` and `Microsoft.CognitiveServices`. See [Register a resource provider](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/resource-providers-and-types#register-resource-provider). From Stable 1857 the installer checks this for you, and stops before changing anything if a provider that your chosen options need isn't registered.
 - Azure Policy that allows those resources to be created in your chosen region.
 
 ### A Windows machine to run the installer
 
 - Windows 10 or 11 (a virtual machine is fine) with the [.NET Framework 4.8 runtime](https://dotnet.microsoft.com/download/dotnet-framework/net48).
-- Outbound HTTPS (port 443) to Azure, Microsoft Entra ID and your App Service's deployment endpoint (`https://<app-name>.scm.azurewebsites.net`), and TCP port 1433 to Azure SQL. See [Network & firewall rules](Prerequisites#network--firewall-rules).
+- Outbound HTTPS (port 443) to Microsoft Entra ID (`login.microsoftonline.com`), Azure Resource Manager (`management.azure.com`), your key vault (`https://<vault-name>.vault.azure.net`) and your App Service's deployment endpoint (`https://<app-name>.scm.azurewebsites.net`), and TCP port 1433 to Azure SQL. **Test Configuration** also calls Microsoft Graph and the Office 365 Management API with the runtime app. To download the release automatically (**Latest stable**, step 5), the machine also needs `api.github.com`, `github.com` and GitHub's release-download host. See [Network & firewall rules](Prerequisites#network--firewall-rules).
 
 ## Step 3: Create the two app registrations
 
@@ -107,8 +107,11 @@ That's all. The installer creates everything else, and gives the runtime app the
    - **Workloads**: tick the imports you chose in step 1.
    - **Accounts & permissions**: enter both apps' client IDs and secrets, and your tenant.
    - **Azure environment**: subscription, region, resource group and a starting performance tier.
-   - **Hosting & services** and **Database & storage**: resource names. Several must be unique across Azure, so choose a distinctive prefix.
-   - **Azure AI** and **Networking**: leave these alone for now. Networking is for [private endpoints](Private%20Endpoints).
+   - **Hosting & services** and **Database & storage**: resource names. Several must be unique across Azure, so choose a distinctive prefix. Each page has one option that is **on by default**:
+     - **Enable Azure Monitor health alerts** (Hosting & services) creates an email action group and up to seven alert rules, which Azure bills for. Enter a notification email, or untick it; the installer won't deploy with alerts on and no email. See [Installer health monitoring](Installer-health-monitoring).
+     - Service Bus **Enable (required for Teams calls)** (Database & storage) creates a Service Bus namespace, which needs the `Microsoft.ServiceBus` provider. Only the Teams calls import uses it, so untick it unless you import calls.
+   - **Azure AI**: **Enable cognitive analytics** is also ticked by default. It creates an Azure AI Language resource, which needs the `Microsoft.CognitiveServices` provider and is billed by use. The importers use it for sentiment, language and keyword detection on Teams messages, page comments, sent emails and Copilot prompts, when you import those. Untick it unless you want that. The first time a subscription creates one, it can also fail until someone accepts Microsoft's Responsible AI terms; see [Known issues](Known%20Issues#this-subscription-cannot-create-textanalytics-until-you-agree-to-responsible-ai-terms-for-this-resource).
+   - **Networking**: leave it off for now. It is for [private endpoints](Private%20Endpoints).
    - **Prerequisites** (Stable 1857 and later): a report of everything the options you've chosen need. Export it if someone else has to grant something.
    - **SharePoint**: leave it alone; it only applies to SharePoint page tracking.
    - **Release & packages**: leave it on **Latest stable**.

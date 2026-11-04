@@ -8,7 +8,7 @@ Do these *before* you start the upgrade, in this order:
 
 The web jobs continuously hit `urls` from the staging-table merges. Leaving them running during the migration will (a) make the `ALTER COLUMN` *much* slower because of the schema-modification lock contention, and (b) almost certainly cause the web jobs themselves to time out and fail.
 
-- In the Azure Portal, navigate to your App Service / Function App and **stop the analytics web jobs** (`WebJob.Office365ActivityImporter`, `WebJob.AppInsightsImporter`, and any other importer jobs).
+- In the Azure portal, open the App Service → **WebJobs** and **stop** `Office365ActivityImporter` and `AppInsightsImporter`.
 - Wait ~30 seconds for any in-flight batches to finish committing.
 
 ### 5.2 Pause / unschedule Power BI dataset refreshes

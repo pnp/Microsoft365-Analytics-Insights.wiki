@@ -16,34 +16,25 @@ Certificate authentication lets the **runtime** service principal authenticate t
 
 You can run the system with certificates instead of client secrets. Here’s how to set that up.
 
-By default, no permissions are given for certificates in the key vault for any users – just service-accounts:
-
+By default, the vault grants certificate permissions only to the solution's service accounts, not to people.
 
 We need to add permissions for the current user in Azure portal & the application identity for certificates (note: the installer now grants the runtime account `get` rights for certificates).
 
 ## Grant User Access to Key Vault
 
-Go to vault access policies.
+In the vault, open **Access policies** and select **Create**. Under **Certificate permissions**, select the permissions you need to upload or generate certificates, choose your own account as the principal, and create the policy. On a vault that uses the Azure RBAC permission model, assign yourself a certificate-management role such as **Key Vault Certificates Officer** at vault scope instead.
 
-
-Create a new policy for the current user to manage certificates:
-
-
-It’s up to you what permissions you give yourself; your user permissions aren’t used by the import web-jobs. Your permissions should include though the ability to upload/generate certificates.
-
-
-These are for your user only.
+It’s up to you what permissions you give yourself; your user permissions aren’t used by the import web-jobs. Your permissions should include though the ability to upload/generate certificates. These are for your user only.
 
 ## Grant Runtime Account Read Permissions
 
 In case you haven’t got the permissions configured already, allow the runtime account read access to certificates.
 
-
 We assume vault access policies are used.
 
-In the vault's **Access policies**, add a policy for the **Runtime enterprise application**. Follow [Key Vault access policies](https://learn.microsoft.com/en-us/azure/key-vault/general/assign-access-policy); a vault using Azure RBAC instead needs the equivalent approved data-plane role, not a second authorisation model.
+In the vault's **Access policies**, add a policy for the **Runtime enterprise application**. Follow [Key Vault access policies](https://learn.microsoft.com/en-us/azure/key-vault/general/assign-access-policy). A vault using the Azure RBAC permission model instead needs **Key Vault Certificate User** for the runtime app at vault scope, which the installer assigns on such vaults; don't add a second authorisation model.
 
-Make sure `get` is selected:
+Make sure **Get** is selected under both **Certificate permissions** and **Secret permissions**: the runtime downloads the certificate with its private key, which Key Vault serves as a secret.
 
 Grant only the secret/certificate read operations required by this authentication path. A vault Contributor role alone does not grant access to its secret values.
 
@@ -61,11 +52,9 @@ Also note: the private key for the generated certificate is stored as a managed 
 
 Open the certificate version, select **Download in CER format** for the public key, and privately record its thumbprint. Never publish or export the PFX/private key as part of the Entra upload.
 
-
 ## Upload Public Key to Entra ID (Azure AD) Application
 
-The corresponding public-key can now be used for the application registration. In "certificates" for the application registration:
-
+The corresponding public key can now be added to the runtime app registration. Open its **Certificates & secrets** page, select **Certificates → Upload certificate**, and upload the `.cer` file you downloaded.
 
 Verify thumbprint is the same as certificate stored in Key Vault.
 

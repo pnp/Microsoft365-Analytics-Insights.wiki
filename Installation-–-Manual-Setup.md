@@ -1,6 +1,8 @@
 > Installing the solution **by hand** — the fallback when the installer application cannot be used. Prefer the [installer-driven install](Deployment%20Guidance) where possible.
 >
 > **Before you start:** complete the [Prerequisites](Prerequisites) and create the two [app registrations](App%20Registrations%20Setup). See the [Configuration reference](Configuration%20Reference) for each setting's purpose and authentication requirements.
+>
+> **"Manual" means no automated Azure provisioning, not no installer at all.** Stage 2 still creates the database schema with the release's `ControlPanelApp.zip`: run its `AnalyticsInstaller.exe` and use **File → Upgrade Database Schema**, which only touches the database ([how](SQL%20Upgrade%20Troubleshooting#forcing-schema-updates)), or run `deploy/Deploy-AppServiceContent.ps1` with `-RunDbUpgrade`. Neither creates any Azure resources.
 
 Follow these stages in order:
 

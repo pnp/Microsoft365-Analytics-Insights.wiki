@@ -13,21 +13,30 @@ There are two ways to do this:
 
 ### Deploy AITracker via PowerShell
 
-Download `AITrackerInstaller.zip` from the builds website, and extract to your PC if you don’t have it already.
+Download `AITrackerInstaller.zip` from the release on [GitHub Releases](https://github.com/pnp/Microsoft365-Analytics-Insights/releases), and extract it to your PC if you don’t have it already.
+
+**Before you start**, the SharePoint Online script needs:
+
+* **PowerShell 7 or later.** It refuses to run on Windows PowerShell 5.1.
+* The **PnP.PowerShell** module. The script installs it for the current user if it's missing.
+* **An Entra ID app registration for PnP PowerShell to sign you in with.** Since September 2024 PnP PowerShell no longer provides a shared app, so you have to register your own and put its client ID in `PnPsClientId` (below). PnP's guide, [Register an Entra ID application to use with PnP PowerShell](https://pnp.github.io/powershell/articles/registerapplication.html), covers the interactive-login registration this script uses. This is a delegated sign-in app for the person running the script: it is separate from the solution's runtime and installer apps, and from the Microsoft app the installer's own SharePoint sign-in uses. Grant it only the SharePoint permissions your organisation approves for this.
+* An account that is a site collection administrator on each target site.
 
 1. Open the Microsoft 365 Advanced Analytics Engine build folder, then "Scripts.AITrackerInstaller".
 2. Create/edit the install json config file used by the PowerShell install script (DevConfig.json for example – edit or create your own).
-3. Change mandatory values in your new configuration file:
+3. Change the mandatory values in your new configuration file. The script stops with a `FATAL ERROR` naming the setting if one of them is missing:
     1. **TargetSites** – a JSon array of the root sites (all sub-sites will be included automatically) to deploy to. **Important** – URL is the root-site URL only, with no trailing backslashes or pages/lists. See example config files shipped with the script.
     2. **ApplicationInsightsConnectionString** – the Application Insights **connection string**, from the resource's **Overview** page (see `NewConfig.json` in the package). Without it the script stops with `FATAL ERROR: No property value with name 'ApplicationInsightsConnectionString'`. Only the on-premises script, `InstallSPOInsightsTracker-OnPrem.ps1`, still takes an instrumentation key, as **ApplicationInsightsKey**.
-    3. The other keys can be changed if desired but aren’t critical.
+    3. **PnPsClientId** – the client ID of the PnP PowerShell app registration above. It is **empty** in the shipped `NewConfig.json`, and the script stops with `FATAL ERROR: No property value with name 'PnPsClientId'` until you fill it in.
+    4. **SolutionWebsiteBaseUrl** – your web portal's root URL, for example `https://contosoanalytics.azurewebsites.net/`.
+    5. The other keys can be changed if desired but aren’t critical.
 4. Run the script for your target, passing the config filename as a parameter:
 
     ```PowerShell
     .\InstallSPOInsightsTracker.PnP.ps1 -ConfigFileName "MyConfig.json"
     ```
 
-    * `InstallSPOInsightsTracker.PnP.ps1` — **SharePoint Online.** Uses a web login, so no username is read from the configuration file, and it works with MFA.
+    * `InstallSPOInsightsTracker.PnP.ps1` — **SharePoint Online.** Signs you in interactively to each target site with the `PnPsClientId` app (`Connect-PnPOnline -Interactive`), so no username is read from the configuration file, and it works with MFA.
     * `InstallSPOInsightsTracker-OnPrem.ps1` — for SharePoint Server on-premises.
 
 >**Note**: you may need to unblock the script for it to run:
@@ -55,17 +64,13 @@ On a site not targeted by the PowerShell/installer stage, you will see no messag
 
 ## Configure Reply URLs for Azure AD Runtime Application
 
-Part of the solution is an ASP.Net administration website that is protected with Azure AD. So that access to the administration website login works, the reply URLs need to be set in your runtime account in Azure AD.
+Part of the solution is an ASP.NET web portal that people sign in to with Entra ID. So that sign-in works, the runtime app registration needs the portal's reply URL.
 
 > For the full walkthrough — exact URL format, token settings, multiple environments and troubleshooting — see **[Runtime app reply URLs](Runtime%20App%20Reply%20URLs)**.
 
-Under the runtime account in Azure AD, in "authentication" settings of the application registration ensure the URL matches exactly the root address of your app-service URL:
+On the runtime app registration's **Authentication** page, add a **Web** redirect URI that matches the root address of your App Service exactly, over HTTPS and with a trailing slash, for example `https://contosoanalytics.azurewebsites.net/`. It must also match the `WebAppURL` app setting.
 
-
-This value needs to be set to what was picked for your service-app URL:
-
-
-**Important:** enable **ID tokens** for hybrid sign-in. Access-token implicit grant is not required for the server-side code redemption used by optional connections. If enabling billing, also register its separate `/signin-agent-costs` **Web** callback; keep the root URI. Use [Runtime App Reply URLs](Runtime%20App%20Reply%20URLs) for the exact platform, URI and validation procedure.
+**Important:** enable **ID tokens** for hybrid sign-in. Access-token implicit grant is not required for the server-side code redemption used by optional connections. If enabling billing, also register its separate `/signin-agent-costs` **Web** callback, and for the Copilot credit history preview, `/copilot-cost/callback`; keep the root URI. Use [Runtime App Reply URLs](Runtime%20App%20Reply%20URLs) for the exact platform, URI and validation procedure.
 
 See below to check if these settings are correct & valid.
 

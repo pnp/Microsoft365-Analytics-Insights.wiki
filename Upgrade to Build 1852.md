@@ -18,7 +18,7 @@
 
 ### Exact migration and manual-script order
 
-Start from a database stamped through **`202610021200001_LicenceHistory`**. If older migrations are still pending, read their separate operational notes first.
+Start from a database stamped through **`202610021200001_LicenceHistory`**. If older migrations are still pending, run their scripts first, in order: see [the full script chain](Updating%20the%20solution#manual-dba-upgrade-the-full-script-chain).
 
 1. **`202610071200001_Agent365PackageCatalog`** — new empty catalog/import/element tables and their own indexes.
 2. **`202610071400001_CopilotTurnPairing`** — nullable `copilot_chats.conversation_id` (no default; metadata-only) plus the empty `copilot_chat_duplicates` table and its own indexes.
@@ -50,9 +50,9 @@ These are **size-independent metadata/empty-table estimates**, not measured prod
 2. Obtain **one matching build's** `ControlPanelApp.zip`, `Website.zip`, `Office365ActivityImporter.zip`, `AppInsightsImporter.zip` and, if used, `AITrackerInstaller.zip`. Do not mix stable/testing component versions.
 3. Schedule a quiet window. Pause both continuous WebJobs and scheduled reporting/profiling activity; account for App Service stop/start. The standard installer needs the documented Azure management grants. If using `Deploy-AppServiceContent.ps1` for website content, supply its resource-group/subscription target and **ARM read/stop/start rights**—a publish profile alone is insufficient.
 4. Load the existing configuration with the target installer, review defaults and optional Azure AI provisioning, and re-save it as schema **3.3.0** for 1852. Keep new services off unless their governance, licences, consent and cost/quota requirements are ready.
-5. Apply the target schema upgrade, or the matching manual-script chain, before letting new importers run. The standard schema upgrade also refreshes reporting/maintenance SQL extensions; manual migration scripts alone do not replace that step.
+5. Apply the target schema upgrade, or the matching manual-script chain, before letting new importers run. The standard schema upgrade also refreshes reporting/maintenance SQL extensions; manual migration scripts alone do not replace that step, so after them run [Forcing schema updates](SQL%20Upgrade%20Troubleshooting#forcing-schema-updates).
 6. Deploy the matching binaries/configuration. If ZIP extraction/deployment fails part-way, keep the maintenance window open and **rerun the same target build** after fixing the cause; a partial extraction is not success.
-7. Verify the final migration stamp, portal sign-in/app roles and **Administration → Service configuration / Service health**. Re-enable the WebJobs and wait for a completed cycle. An informational **billing connection required** state is expected until a delegated administrator is connected; it is not evidence of zero consumption.
+7. Verify the final migration stamp, portal sign-in/app roles and **Administration → Service configuration / Service health**, using [Verify the upgrade](Updating%20the%20solution#verify-the-upgrade). Re-enable the WebJobs and wait for a completed cycle. An informational **billing connection required** state is expected until a delegated administrator is connected; it is not evidence of zero consumption.
 8. Re-enable report/profiling schedules after schema and imports are healthy. Check [known upgrade effects](Copilot%20Agent%20Evidence#how-a-copilot-studio-agents-turns-are-counted): paired-turn counts and maker-testing exclusions can lower agent figures without adoption falling. Old credit estimates and discarded prompt text are not retroactively rebuilt.
 
 ---

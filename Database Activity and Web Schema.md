@@ -38,7 +38,7 @@ As noted above, only links that don’t suppress the click event are tracked.
 
 There are two types of imports: daily and weekly aggregate.
 
-The daily activity tables will have 1 new record per day, per active user (or Yammer group in the example of Yammer group activity). The system requests statistics per identity for each day (24 hour period) from "today", back 7 days and updates the SQL tables for data received during that period.
+The daily activity tables will have 1 new record per day, per active user (or Yammer group in the example of Yammer group activity). Each day the system requests statistics per identity for each day (24 hour period) from "today" back `UsageReportsDaysBack` days (25 by default, and at most 28, because Microsoft Graph keeps about 28 days of these reports), and updates the SQL tables for data received during that period. See [Importer tuning](Importer%20Tuning%20Reference#tuning--advanced).
 
 Weekly aggregate tables refresh when the aggregate statistics are refreshed on the Sunday for the previous week.
 
@@ -60,19 +60,19 @@ Usually there’s up to a 2-3 day delay in activity to it being seen in the impo
 
 These tables are used exclusively for activity imports. The main tables are covered here – not all.
 
-The population of these tables depends on what activity is being imported. The possible import workloads are:
+The population of these tables depends on which Office 365 Management Activity API feeds the importer subscribes to. The installer configures them from the imports you switch on:
 
-* SharePoint.
-* Azure Active Directory.
-* General.
-* Exchange.
-* DLP (not imported by default).
+* `Audit.SharePoint`, for SharePoint and OneDrive audit (`ActivityLog`).
+* `Audit.General`, for Copilot interactions and Power Platform.
+* `DLP.All`, for the optional DLP import (`ImportDlp`, off by default).
+
+Microsoft publishes Exchange and Entra ID audit records on the `Audit.Exchange` and `Audit.AzureActiveDirectory` feeds, which the installer never subscribes to, so with its configuration nothing new is added to `event_meta_exchange` or `event_meta_azure_ad`.
 
 All the workload specific tables join back to the common table for common event-data.
 
 | Table Name                 | Comments                                                                                                                 |
 | -| -|
-| audit_events               | Common events table to all workloads. Contains user, date-time, etc. `operation_id` is a nullable FK to `event_operations.id`; the supporting index `IX_operation_id` and FK `FK_audit_events_event_operations` are restored by the **Audit Events FK Upgrade** for any database that was upgraded through the legacy `Audit Log Migration.sql` path — see [Audit Events FK Upgrade](Audit%20Events%20FK%20Upgrade) before applying this release on a large database. |
+| audit_events               | Common events table to all workloads. Contains user, date-time, etc. `operation_id` is a nullable FK to `event_operations.id`. Its supporting index `IX_operation_id` and FK `FK_audit_events_event_operations` are restored by the **Audit Events FK Upgrade** (Stable 1604) for any database that was upgraded through the legacy `Audit Log Migration.sql` path; databases built from the original `Create DB.sql` can have the same index and FK as `IX_FK_events_event_operations` and `FK_events_event_operations`, which work the same. See [Audit Events FK Upgrade](Audit%20Events%20FK%20Upgrade) before upgrading a large database from a build before 1604. |
 | event_meta_sharepoint      | SharePoint specific event data. Foreign-keys to file-extensions, file-names, related SharePoint Web, item-type, and URL. |
 | event_meta_exchange        | Exchange specific event data. Only extra data is "object ID".                                                            |
 | event_meta_general         | General auditing data. Only extra data is "workload".                                                                    |

@@ -94,7 +94,7 @@ The full connection string is configured when you [deploy the binaries](Manual%2
 
 ### Create Key Vault and configure credential access
 
-Create a Standard Key Vault and configure the documented access policy for the runtime service principal and App Service identity. The standard installer stores the runtime client secret as **`appsecret`**; a manual deployment must also supply the effective **`ClientSecret`** App Service setting for secret authentication and **`KeyVaultUrl`**.
+Create a Standard Key Vault and configure the documented access policy for the runtime service principal and App Service identity, or, on a vault that uses the Azure RBAC permission model, the equivalent roles (see [Security model → Secrets & Key Vault](Security%20Model#secrets--key-vault)). The standard installer stores the runtime client secret as **`appsecret`**; a manual deployment must also supply the effective **`ClientSecret`** App Service setting for secret authentication and **`KeyVaultUrl`**.
 
 Grant the required **Get/List secrets** access. If using a certificate, follow [Certificate authentication](Certificate%20Authentication): the named certificate and its managed secret must be readable, and the matching public key must be on the runtime app registration. Confirm private connectivity before disabling the vault's public access.
 
