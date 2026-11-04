@@ -18,7 +18,7 @@ See Microsoft's [List copilotPackages](https://learn.microsoft.com/en-us/microso
 
 In the installer, open the target configuration and enable **Agent 365 package catalog**. The setting is off by default. Save and deploy the configuration; the importer refreshes the catalog no more than once every 24 hours.
 
-The importer follows all pages of the catalog before publishing a snapshot. A failed or incomplete run is recorded in the report, while the previous completed snapshot remains available. The report is under **Administration → Manage → Agent 365 catalogue** and requires the `Portal.Administration` app role when portal-role enforcement is enabled.
+The importer follows all pages of the catalog before publishing a snapshot. A failed or incomplete run is recorded in the report, while the previous completed snapshot remains available. The report is under **Administration → Copilot & reporting → Agent 365 catalogue** and requires the `Portal.Administration` app role when portal-role enforcement is enabled.
 
 **Status display in 1852:** an attempt with a start time but no completion time is **Running** (**En curso** in Spanish), not Failed. It raises no import-failure alert, and the previous completed snapshot remains available. **Failed** applies only to a completed attempt whose success flag is false.
 

@@ -1,6 +1,6 @@
 A portal administrator can set conditions that **every report in Insights applies for everyone**, on top of any filter a reader adds. One definition can give each reader a different part of the organisation: *Management chain includes the viewer*, for example, shows every manager only the people who report to them.
 
-> **Availability:** the global report filter is present in Stable build 1850. Stable build 1846 and earlier ignore it, so rolling back to those builds restores unfiltered reports.
+> **Availability:** the global report filter is present since Stable build 1849. Stable build 1846 and earlier ignore it, so rolling back to those builds restores unfiltered reports.
 >
 > **Current stable rule (since 1852):** switching the filter off for your own view requires **both Administration and See PII**, just like editing it. 1850 allowed Administration alone. The stricter check does not grant See PII automatically.
 
@@ -83,10 +83,14 @@ The server applies the filter to every report request, whatever the page sends, 
 |---|---|---|
 | Overview | | The data counts, which describe all the data the service holds |
 | Reports, including Office apps | Every figure | |
+| Prompt insights | Every figure, including the prompt-category mix and weekly trend. Each category group still needs at least ten people | |
 | Teams Explorer | People-based figures. A call belongs to its organiser, and attendee counts, attendee-hours and presence count only the attendees the filter covers | Team-level figures (collaboration and conversations), because a team isn't a person. Meeting size still counts everyone |
 | Web activity | Every figure | |
-| Copilot Adoption | Every figure. The licence-type choice then lists only Copilot seat licence types, because other licence types' counts can't be narrowed and would reveal tenant-wide totals | Sections the page already labels as tenant-wide |
+| Copilot Adoption | Every figure. The licence-type choice then lists only Copilot seat licence types, because other licence types' counts can't be narrowed and would reveal tenant-wide totals | Sections the page already labels as tenant-wide. **Unreleased** ([PR #806](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/806)): under this filter those sections (use by app, resource types, the weekly trends, the agent inventory, purchased seats, the Copilot Studio capacity snapshot and Microsoft's report figures) are left out, and the page says they aren't shown |
+| Copilot investment | Every figure, the **People** tab and the Excel report. Credits on accounts the user import didn't match to a person are left out | Spending policies and the tenant credit balance, labelled **Tenant-wide**. The weekly trend (*Is use growing?*) covers the whole tenant, so it is hidden while a filter applies |
+| Copilot spend | Every person-based figure, the **People** tab and the Excel report | Nothing. Whole-tenant figures (spending policies, pool balances, the by-agent ledger, and accounts or Studio credits not matched to a person) are **withheld** in any filtered view, not shown tenant-wide |
 | Licence activity | Every figure, the **People** tab and the Excel export | |
+| Activity analysis | Every figure | |
 | Agent costs | The people sections | Agent and Azure cost figures, which belong to agents rather than people |
 | DLP impact | Every figure, including the optional tenant-wide DLP section | |
 
@@ -123,7 +127,7 @@ Other things a reader or administrator may see:
 
 | Symptom | Cause | What to do |
 |---|---|---|
-| Empty reports, and the bar says some conditions depend on your own details and you aren't in the user directory | Your account isn't in the imported directory yet, or `UserGroupsFilter` leaves it out | Wait for the next user import. An administrator with See PII can check on **Administration → Manage → User data lookup** |
+| Empty reports, and the bar says some conditions depend on your own details and you aren't in the user directory | Your account isn't in the imported directory yet, or `UserGroupsFilter` leaves it out | Wait for the next user import. An administrator with See PII can check on **Administration → Users & scope → User data lookup** |
 | The bar says a condition must match your own value, *"which isn't recorded for you"* | That attribute is empty for you in Entra ID | Set it in Entra ID. It arrives with the next user import |
 | *"A condition refers to an organisation type that no longer exists, so that condition matches nobody."* | A custom organisation type used by the filter was deleted | Edit the filter |
 | The See PII message, and the bar says the filter leaves you a few people | The filter leaves a reader without See PII fewer than five people | Expected. Widen the filter, or assign See PII if the reader should see individuals |

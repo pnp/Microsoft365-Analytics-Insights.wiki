@@ -46,7 +46,7 @@ If you can't assign the roles in time for an upgrade, set the web app's `Enforce
 
 ## Teams deep analytics: delegated Graph permissions
 
-Teams deep analytics is the portal's only use of Microsoft Graph *as the signed-in person*, and it is optional. Signing in to the portal asks for `openid email profile` and nothing else, so the rest of the portal works without anything in this section. (Before Stable build 1846, every sign-in asked for these permissions — see [Known issues](Known%20Issues#aadsts65001-the-user-or-administrator-has-not-consented-to-use-the-application-with-id).)
+Teams deep analytics is one of two optional features that use Microsoft Graph *as a signed-in person*. The other is [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection), which has its own, separate connection: someone holding `Portal.Administration` connects a reader account with an active **Global Reader** role, using four delegated `CopilotCostManagement…Read.All` Microsoft Graph permissions (with admin consent) plus `offline_access`. Its delegated token reads every person's credit balance, so decide deliberately who may connect it; see [its connection permissions and setup](Experimental%20Copilot%20Credit%20Connection#connection-permissions-and-setup). Signing in to the portal asks for `openid email profile` and nothing else, so the rest of the portal works without anything in this section. (Before Stable build 1846, every sign-in asked for the Teams permissions — see [Known issues](Known%20Issues#aadsts65001-the-user-or-administrator-has-not-consented-to-use-the-application-with-id).)
 
 ### Add the permissions
 

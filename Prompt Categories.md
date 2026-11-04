@@ -11,7 +11,7 @@ See [Work Trend Index → What work are people asking AI to do?](WTI%20Prompts%2
 
 *Local synthetic fixture, not live consent, model output, accuracy evidence or persistence proof.*
 
-Categorisation is **off by default**. A configured model alone does not enable it. An administrator must explicitly opt in under **Administration → Prompt categories** after confirming their organisation permits this data flow.
+Categorisation is **off by default**. A configured model alone does not enable it. An administrator must explicitly opt in under **Administration → Copilot & reporting → Prompt categories** after confirming their organisation permits this data flow.
 
 The feature is an optional prompt-only enrichment, with aggregate-only reporting and an administrator-defined taxonomy. You can use an existing deployment or explicitly enable the optional service in the installer. It does **not** perform response analysis, create per-person intent profiles, or implement the complete four-mode model proposed in #651.
 
