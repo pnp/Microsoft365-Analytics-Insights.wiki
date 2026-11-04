@@ -1,4 +1,8 @@
-[Copilot Adoption User Guide](Copilot%20Adoption%20User%20Guide) → **Copilot Adoption Interpretation**
+This page is for **Copilot programme leads** and anyone who presents Copilot Adoption figures. It defines the terms the page uses, explains how to read each chart, lists the measures that are easiest to over-read, says what each warning means and what to do about it, and answers common questions.
+
+**On this page:** [Glossary](#glossary) · [Reading the charts](#reading-the-charts) · [Measures that are easy to over-read](#measures-that-are-easy-to-over-read) · [Warnings you might see](#warnings-you-might-see) · [When a figure is blank](#when-a-figure-is-blank) · [FAQ](#faq)
+
+---
 
 ## Glossary
 
@@ -11,7 +15,7 @@
 | **Dormant** | Used Copilot before this period, but not once inside it. Needs a conversation |
 | **Never used** | No Copilot activity at all in the history window. Needs onboarding, or the licence back |
 | **Idle seats** | Dormant + Never used. The population the reclaim tiers are drawn from; **not** the same as reclaimable licences |
-| **Reclaimable licences** | The seats the tool rates safe to take back: the **Certain** reclaim tier (a disabled account that still holds a Copilot licence, however recently it was used) plus the **Probable** tier (an enabled account with no Copilot use observed in the imported history, created longer ago than the reclaim grace period). Dormant seats and accounts too new to judge are review-only, and seats an administrator has [excluded](Copilot%20Adoption%20Settings#excluding-people-from-reclaim) are held back. So are report-sourced seats when Microsoft's report period doesn't match yours. The figure is therefore usually smaller than the idle seats; the **ⓘ** on the card reconciles the two. See [Reclaim tiers](Copilot%20Adoption%20Scoring%20Reference#reclaim-tiers) |
+| **Reclaimable licences** | The seats the tool rates safe to take back: the **Certain** reclaim tier (a disabled account that still holds a Copilot licence, however recently it was used) plus the **Probable** tier (an enabled account with no Copilot use observed in the imported history, created longer ago than the reclaim grace period). Dormant seats and accounts too new to judge are review-only, and seats an administrator has [excluded](Copilot%20Adoption%20Settings#excluding-people-from-reclaim) are held back. So are report-sourced seats when Microsoft's report period doesn't match yours. The figure is therefore usually smaller than the idle seats; the **ⓘ** on the card reconciles the two. See [Reclaim tiers](Copilot%20Adoption%20Metrics%20Reference#reclaim-tiers) |
 | **Engagement score** | 0–100 from frequency (50%), depth (30%) and breadth (20%) by default, each capped. An administrator can change the weights |
 | **Bands** | By default Champion 75+, Established 50+, Developing 25+, Trialling below that. An administrator can change the three thresholds |
 | **How often people open Copilot** | Infrequent 1–5, Moderate 6–10, Frequent 11–19, Daily 20+ **active days a month**. Unweighted — deliberately a different measure from "habitual", so the two can be compared |
@@ -19,6 +23,39 @@
 | **Business case score** | 0–100 for an unlicensed user. Already using Copilot Chat is worth the most, because it is evidence rather than inference |
 | **Time already saved by seat holders** | Modelled hours a month that the Copilot actions of people who already hold a licence may be saving. A range, in hours only, and never added to the licence or Cowork estimates |
 | **Cowork** | Microsoft 365 Copilot Cowork. Only shown if actually detected. Counted as **interactions** from the Copilot audit log, never as tasks: Microsoft's per-user Cowork usage report has no API, so the tool doesn't import it |
+
+---
+
+## Reading the charts
+
+| Chart | Read it as | Common misreading |
+|---|---|---|
+| **Gauges** | The rate against a judgement scale | The bands are deliberately stepped, not a gradient — 41% and 43% are the same verdict |
+| **Funnel** | Each stage is a subset of the one above. The % is conversion from the stage *immediately above*, not from the top | A healthy 90% following a terrible 40% is still a good step |
+| **Habit tiles** | Of the people who use Copilot, how often | Percentages are of **active** users, not of all licences. Never-used licences are idle seats, assessed by the reclaim tiers instead |
+| **Engagement mix** | The whole licensed population in six exclusive bands | — |
+| **Treemap** | Area = share of interactions | Counts interactions, not people. One heavy user can dominate a surface |
+| **Frequency vs intensity** | Position, with your own medians as the dividing lines | The lines are *your* medians, not industry targets. Bubble **area** is licences |
+| **Radar** | The *shape* of engagement, typical user vs your champions | The gap between the outlines is the finding, not their size |
+| **Concentration** | How much of all activity each cohort accounts for | Only active users are ranked |
+| **Stacked area** | Total volume and its composition | Only the bottom band sits on a flat baseline, so only it reads precisely |
+
+---
+
+## Measures that are easy to over-read
+
+Some measures answer a narrower question than their name suggests. Read these before you quote them.
+
+| Where to find it | What to do | Do not conclude |
+|---|---|---|
+| **Executive / Analyst view — Microsoft's prompt line** | Read Microsoft's prompt count, average, report date/version and period alongside—not inside—the audit totals | A prompt is an audit interaction, missing values are zero, or filtered reports narrow this tenant-wide line |
+| **Executive / Analyst view — managers' own use** | Compare active/inactive managers' teams, including the split by managers' licence status; inspect Unknown and withheld groups | That managers' use caused the difference, or Unknown means inactive |
+| **Analyst view — department agent columns** | Use customer-built-agent breadth/depth and independent builder counts to decide where to enable more workflows | That Microsoft/unknown-origin agents were counted, or a builder was identified as the owner of a particular agent |
+| **Agents — Type, reach and growth** | Distinguish Origin from Kind; inspect unknown-origin exclusions, departments reached and the closed 28-day growth windows | That raw audit rows equal logical turns, maker testing is adoption, billing is autonomous-run counts, or Microsoft's 15× is your target |
+| **Analyst view — leadership comparison** | Ask an administrator to configure a direct-member Entra group, then wait for the importer outcome | That membership is historical, or See PII can override small-cohort/complement suppression |
+| **Administration — Copilot Adoption settings** | Change one coherent group of rules at a time, record the settings version, and refresh before comparing. The [33 governed settings](Copilot%20Adoption%20Settings) include weights, bands, engagement targets, habit buckets, opportunity and Cowork decisions, agent thresholds, reclaim grace and the segment minimum | That history windows, row caps, the 28-day habit normalisation, the default time-saved credits or activation windows are editable: they are fixed. (A reader can change time-saved assumptions for their own session only.) |
+
+The **ⓘ** help beside a figure gives its definition, formula, source and coverage. SQL is available in **Analyst view** where offered. Portal labels/help and the built-in guidance titles are translated in English and Spanish; imported names and administrator-authored taxonomy labels are not translated. Workbook methodology and guidance titles remain English.
 
 ---
 
@@ -36,9 +73,9 @@ The warnings appear at the top of the page and on the Excel report's **Report** 
 | *"Some Copilot interactions have not finished being upgraded to the new reporting format"* | Some stored interactions are still being converted after an upgrade, so **every Copilot figure is too low** for now | Nothing to fix: it repairs itself over the next few import cycles. Run the report again once the importer has caught up. If the warning stays, check that the Office 365 activity importer web job is running |
 | *"The Copilot audit import has no data for this period, so per-user engagement is derived from Microsoft's own usage report"* | Falling back. That report covers Microsoft's window, not yours, and excludes unlicensed use | Treat unlicensed figures as unavailable, not as zero |
 | *"This tenant has 'concealed user information' enabled"* | Microsoft's per-user report returns hashed identities | Audit-derived figures are unaffected — this is why the audit import matters |
-| *"Purchased and unassigned Copilot seats are unknown"* | The tenant's purchased-licence inventory hasn't been imported, usually because `Organization.Read.All` isn't granted. Assigned seats are still counted | Grant `Organization.Read.All` and let the user import run again. See [Copilot Adoption permissions](Copilot%20Adoption%20permissions) |
+| *"Purchased and unassigned Copilot seats are unknown"* | The tenant's purchased-licence inventory hasn't been imported, usually because `Organization.Read.All` isn't granted. Assigned seats are still counted | Grant `Organization.Read.All` and let the user import run again. See [Copilot Adoption Setup](Copilot%20Adoption%20Setup) |
 | *"Purchased and assigned Copilot seats disagree for …"* | Graph's purchased count for that licence doesn't reconcile with the seats assigned, so its unassigned seats show as Unknown rather than zero | Check that licence's purchase and assignment counts in the Microsoft 365 admin center. Nothing needs fixing in this tool |
-| *"The Microsoft 365 usage reports are not available, so licence candidates are ranked only on unlicensed Copilot Chat use"* | The Microsoft 365 usage-report import is off or has no data | Heavy Microsoft 365 users who have never tried Copilot won't appear on **Licence opportunities**. Turn on the usage-report import; see [Copilot Adoption permissions](Copilot%20Adoption%20permissions) |
+| *"The Microsoft 365 usage reports are not available, so licence candidates are ranked only on unlicensed Copilot Chat use"* | The Microsoft 365 usage-report import is off or has no data | Heavy Microsoft 365 users who have never tried Copilot won't appear on **Licence opportunities**. Turn on the usage-report import; see [Copilot Adoption Setup](Copilot%20Adoption%20Setup) |
 | *"Licence opportunities need either the Copilot audit import or the Microsoft 365 usage reports"* | Neither source has data, so no licence candidates can be identified | Enable at least one of the two imports |
 | *"The Microsoft 365 usage reports are not available, so coordination load cannot be measured"* | Cowork readiness has no workload evidence, so nobody is identified as a Cowork candidate | Turn on the usage-report import |
 | *"The Copilot audit import has no data for this period. Cowork interactions come only from the Copilot audit log"* | Nobody can be shown as already using Cowork; readiness uses workload and Copilot fluency only | Check the Copilot audit import |
@@ -75,6 +112,25 @@ The warnings appear at the top of the page and on the Excel report's **Report** 
 
 ---
 
+## When a figure is blank
+
+Do not replace a dash with zero in a presentation or spreadsheet.
+
+| Symptom | Check first | Reader-safe conclusion |
+|---|---|---|
+| No scored seat population | Completed directory/licence import, included seat SKUs, scope and history | No usable denominator yet, not “nobody uses AI” |
+| Growth window blank | Retained history reaches its first day, some Copilot data inside, successful source read | That window is unmeasured; no growth ratio |
+| Breadth/depth/builders blank | Agent–person cap, origin read, period coverage, separate authoring import | Evidence missing/withheld, not zero workflows or makers |
+| Manager or leadership comparison blank | Unknown/capped manager evidence; leadership pending/failed/stale read; small cohort/complement; narrowed scope | The comparison is not reportable; roles cannot override it |
+| Category chart empty or gapped | History import and service plan, durable opt-in, compatible model, immutable version, ten-person floors and run counters | The sample is insufficient/withheld; not a complete zero-intent population |
+| Microsoft prompt field blank | Source report version/date and a successful summary import | Microsoft did not supply that field; do not derive it from audit totals |
+| Adoption report refuses after a settings read | Table endpoint/DNS/runtime permissions and ten-second deadline | Effective rules unavailable; cached/default substitution would be unsafe |
+| Billing connection required or failed | The optional delegated administrator connection, consent, renewal and completed import phases | No usable consumption evidence, not zero billed use |
+
+For an operational investigation, ask an administrator to start with [Copilot Adoption Troubleshooting](Copilot%20Adoption%20Troubleshooting). Do not post production workbooks, tenant identifiers, raw prompts, payloads, logs or unreviewed screenshots in public issues.
+
+---
+
 ## FAQ
 
 **Why is my adoption rate 100% but habit rate near zero?**
@@ -90,7 +146,7 @@ Microsoft ships Copilot-branded products that are not a Microsoft 365 Copilot li
 Ask an administrator to check the audit import on **Administration → Service health**, and check whether they hold a licence at all — heavy Copilot *Chat* use without a licence appears under **Unlicensed usage**, not in the licensed list.
 
 **Can I change the thresholds?**
-**Yes: 1854 exposes 33 governed fields**, including engagement targets, habit buckets, opportunity/Cowork decisions, agent lifecycle, reclaim grace and segment privacy as well as weights/bands. See [Copilot Adoption Settings](Copilot%20Adoption%20Settings) for defaults, validation and seat-impact confirmation. Activation windows and row/performance caps are not editable. Screens/workbooks quote effective rules; two snapshots are comparable only when those rules match.
+**Yes: an administrator can change 33 governed settings**, including engagement targets, habit buckets, opportunity/Cowork decisions, agent lifecycle, reclaim grace and segment privacy as well as weights/bands. See [Copilot Adoption Settings](Copilot%20Adoption%20Settings) for defaults, validation and seat-impact confirmation. Activation windows and row/performance caps are not editable. Screens/workbooks quote effective rules; two snapshots are comparable only when those rules match.
 
 **Why does the agent list not show an agent I know exists?**
 Agents appear in the **usage inventory** only after observed use. An agent built but never run, or only tested by its maker in the Studio test pane, is not listed as adoption usage. The separate optional [Agent 365 Package Catalog](Agent%20365%20Package%20Catalog) can describe packages that exist; it is not proof they ran or were billed. Check scope/history/caps before concluding an agent is absent.
@@ -108,10 +164,12 @@ Not on this page. Every modelled figure here is in hours, because pricing a mode
 **The Copilot section**
 
 - [Copilot analytics](Copilot) — what Copilot data is collected, and when
-- [Copilot Adoption Tool](Copilot%20Adoption%20Tool) — the specification and design principles
-- [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison) — optional comparison added in 1852 of one admin-named group with the tenant; totals only, with cohort and complement suppression
+- [Copilot Adoption specification](Copilot%20Adoption%20Specification) — what the tool is for, and the design principles behind every figure; every formula is in the [metrics reference](Copilot%20Adoption%20Metrics%20Reference)
+- [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison) — the optional comparison of one admin-named group with the tenant; totals only, with cohort and complement suppression
 - [Agent costs](Agent%20Costs) — what your Copilot Studio agents cost, and what they were charged for
 - [Copilot investment](Copilot%20Investment) and [Copilot spend](Copilot%20Spend) — modelled money from your saved assumptions, and the Copilot credits people consumed
+- [Work Trend Index](Work%20Trend%20Index) — which of Microsoft's research questions these figures can and can't answer
+- Optional features on other pages: [DLP governance signals](Copilot%20DLP%20and%20Governance#copilot-governance-signals) on **Insights → DLP impact**, the [prompt-category mix and trend](Prompt%20Categories) on **Insights → Copilot → Prompt insights**, [delegated billing](Agent%20Costs%20Setup) and the [Agent 365 catalog](Agent%20365%20Package%20Catalog) under Administration. Prompt categories need interaction history and a durable opt-in, **not** the audit toggle; catalog metadata is not billed usage.
 
 **Elsewhere**
 
@@ -119,6 +177,6 @@ Not on this page. Every modelled figure here is in hours, because pricing a mode
 
 ---
 
-[Return to Copilot Adoption User Guide](Copilot%20Adoption%20User%20Guide) · [All topics in this guide](Copilot%20Adoption%20User%20Guide#guide-topics)
+**Previous:** [Copilot Adoption Tabs](Copilot%20Adoption%20Tabs) · **Next:** [Copilot Adoption Reviews and Exports](Copilot%20Adoption%20Reviews%20and%20Exports): how to act on the figures.
 
-[Previous: Copilot Adoption Settings](Copilot%20Adoption%20Settings)
+**Programme leads' path:** [User guide](Copilot%20Adoption%20User%20Guide) → [Tabs](Copilot%20Adoption%20Tabs) → **Interpretation** → [Reviews and exports](Copilot%20Adoption%20Reviews%20and%20Exports)

@@ -244,7 +244,7 @@ A cheap catch-all. **10 is a synthetic example threshold**: replace it with a va
 
 For opted-in services, inspect **Service health**, the billing connection page, prompt-category run counters and the Agent 365 report's last completed/failed snapshot. Treat **disabled**, **connection required**, **not classified**, **failed**, **usage not reported** and **measured zero** as different states. Do not manufacture a generic `HealthCheck` alert for a component that your build has not emitted.
 
-Useful deep diagnostics: [Unknown licence coverage](Licence%20Activity%20Diagnostics#diagnosing-an-entire-service-shown-as-unknown), [Copilot Adoption lifecycle](Copilot%20Adoption%20Telemetry#9-monitoring-and-telemetry) and [billing connection remedies](Agent%20Costs%20Billing%20Connection#connection-setup-troubleshooting).
+Useful deep diagnostics: [Unknown licence coverage](Licence%20Activity%20Diagnostics#diagnosing-an-entire-service-shown-as-unknown), [Copilot Adoption lifecycle](Copilot%20Adoption%20Troubleshooting#monitoring-and-telemetry) and [billing connection remedies](Agent%20Costs%20Billing%20Connection#connection-setup-troubleshooting).
 
 > The original guidance also listed alerts for the standalone Yammer importer. Yammer is now imported through the standard Microsoft 365 admin-report APIs by the Microsoft 365 Activity Importer, so the dedicated Yammer alerts are no longer applicable. Yammer auth issues will surface in the generic `SqlException` / activity-import alerts above.
 

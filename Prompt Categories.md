@@ -3,7 +3,7 @@
 
 > **Availability:** optional prompt categorisation is available, **off by default, since [1852](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1852)**. **1854** adds bounded source-tree evaluation tooling and distinct failure outcomes; it does not establish real-model accuracy. This administrator taxonomy is not completion of #652's O*NET-specific classifier, and #686's acceptance remains open.
 
-See [Work Trend Index → What work are people asking AI to do?](WTI%20Prompts%20and%20Governance#what-work-are-people-asking-ai-to-do) for the operator interpretation: sampled goal counts and administrator annotations, not Microsoft's O*NET percentages or inferred human/agent working modes.
+See [Work Trend Index → What work are people asking AI to do?](Work%20Trend%20Index#what-work-are-people-asking-ai-to-do) for the operator interpretation: sampled goal counts and administrator annotations, not Microsoft's O*NET percentages or inferred human/agent working modes.
 
 ## Governance: a separate, explicit prompt data flow
 

@@ -1,8 +1,8 @@
-[Copilot Adoption User Guide](Copilot%20Adoption%20User%20Guide) → **Copilot Adoption Settings**
+This page is for **administrators**. It explains the settings that decide how Copilot Adoption scores people, bands them and recommends actions, how to change them safely, and how to keep particular people out of the reclaim figures. Programme leads don't need to change anything here, but the figures they read follow these rules.
 
 ## Changing the score weights and adoption levels
 
-**Stable build 1854 ships 33 governed fields**, extending the six weights/band thresholds introduced in 1852. Open **Administration → Copilot & reporting → Copilot Adoption settings** (`#/admin/copilot-adoption-settings`). The editor requires **Administration** (`Portal.Administration`); report readers do not need that role. These are tenant-wide decision rules, not per-reader preferences or App Service settings.
+There are **33 governed settings** (Stable 1854 or later; Stable 1852 has only the six weights and band thresholds). Open **Administration → Copilot & reporting → Copilot Adoption settings** (`#/admin/copilot-adoption-settings`). The editor requires **Administration** (`Portal.Administration`); report readers do not need that role. These are tenant-wide decision rules, not per-reader preferences or App Service settings.
 
 ![Released adoption settings editor populated with local synthetic defaults and governance controls](media/portal-copilot-settings.png)
 
@@ -40,14 +40,16 @@ At the defaults, a 28-day frequency target is `28 × 5/7 × 0.6 = 12` active day
 | Cowork workload minimum score; fluency minimum score; regular-use minimum days | 50; 50; 3 | Independent readiness gates, not engagement-band thresholds |
 | Cowork weights: collaboration / meetings / email / documents | 20 / 35 / 25 / 20 | Its own percentage group, totalling exactly 100 |
 | Agent review inactivity; retirement inactivity; new-agent days; minimum users | 30; 90; 30; 3 | Review precedes retirement; newness is 1–118 days and shorter than retirement. Minimum users cannot be below three |
-| Seat-reclaim grace days (`reclaimGraceDays`) | 30 | Never-used seats on accounts **created** fewer than this many days ago are review-only, not Probable reclaims. It counts from the account's creation date, not the licence assignment (see [Reclaim tiers](Copilot%20Adoption%20Scoring%20Reference#reclaim-tiers)). Saves/resets that change this require explicit seat-impact confirmation |
+| Seat-reclaim grace days (`reclaimGraceDays`) | 30 | Never-used seats on accounts **created** fewer than this many days ago are review-only, not Probable reclaims. It counts from the account's creation date, not the licence assignment (see [Reclaim tiers](Copilot%20Adoption%20Metrics%20Reference#reclaim-tiers)). Saves/resets that change this require explicit seat-impact confirmation |
 | Segment minimum (`minSeatsPerSegment`) | 5 | May increase, never below five seats; this is not a permission bypass |
 
 All three weight groups are independent. The editor validates finite numeric targets, whole-number fields, ordered boundaries and supported ranges server-side as well as in the form. A rejected request is not a saved configuration: correct every validation error, then save again against the current version.
 
 These rows account for **33 fields**: six original weights/bands, five engagement targets, three habit boundaries, six opportunity controls, seven Cowork controls, four agent controls, reclaim grace and segment minimum.
 
-**Not editable:** history/query windows, row/performance caps, modelled-time coefficients, the 28-day habit normalization, and activation windows. **#683 is completed; #684's activation-window portion remains open.** A reserved option visible in a payload/workbook is not operational activation reporting. Account age and period-clipped seat-held days do not establish first-observed seat tenure or reassignment semantics.
+**Not editable:** history/query windows, row/performance caps, modelled-time coefficients, the 28-day habit normalization, and activation windows. Activation-window reporting isn't available: a reserved option you may see in a payload or workbook is not activation reporting. Account age and period-clipped seat-held days do not establish first-observed seat tenure or reassignment semantics.
+
+## How changes apply, and where they are stored
 
 **When a change applies.** On the **next** report or export requested on **any** web server, without a restart. Effective settings participate in analysis-cache identity. A report already open keeps the settings it was calculated with until refreshed. **Reset to defaults** restores all 33 fields, not just the original six.
 
@@ -65,7 +67,7 @@ These rows account for **33 fields**: six original weights/bands, five engagemen
 
 Usage data can't show that someone is on long-term leave or works part-time, or that an account is a service account or a shared mailbox. An administrator can **exclude** such a person, so that their seat is never counted as reclaimable.
 
-**What an exclusion does.** While it is active, the person's reclaim tier is **Excluded from reclaim**, and their recommended action reads *"Excluded from reclaim - {reason}. Review after {date}."*, or *"… Permanent until an admin changes it."* when there is no review date. The seat stays in the licensed population and in every adoption figure, but not in **Reclaimable licences**. An exclusion doesn't change the person's band, score or licence, and it only matters while they hold a Copilot seat. See [Reclaim tiers](Copilot%20Adoption%20Scoring%20Reference#reclaim-tiers).
+**What an exclusion does.** While it is active, the person's reclaim tier is **Excluded from reclaim**, and their recommended action reads *"Excluded from reclaim - {reason}. Review after {date}."*, or *"… Permanent until an admin changes it."* when there is no review date. The seat stays in the licensed population and in every adoption figure, but not in **Reclaimable licences**. An exclusion doesn't change the person's band, score or licence, and it only matters while they hold a Copilot seat. See [Reclaim tiers](Copilot%20Adoption%20Metrics%20Reference#reclaim-tiers).
 
 **There is no portal page for exclusions today.** They are rows in the analytics database table `dbo.copilot_adoption_reclaim_exclusions`, maintained with SQL by someone with write access to that database:
 
@@ -122,6 +124,6 @@ Good to know:
 
 ---
 
-[Return to Copilot Adoption User Guide](Copilot%20Adoption%20User%20Guide) · [All topics in this guide](Copilot%20Adoption%20User%20Guide#guide-topics)
+**Previous:** [Copilot Adoption Setup](Copilot%20Adoption%20Setup) · **Next:** [Copilot Adoption Leadership Comparison](Copilot%20Adoption%20Leadership%20Comparison)
 
-[Previous: Copilot Adoption Reviews and Exports](Copilot%20Adoption%20Reviews%20and%20Exports) · [Next: Copilot Adoption Interpretation](Copilot%20Adoption%20Interpretation)
+**Administrators' path:** [Setup](Copilot%20Adoption%20Setup) → **Settings** → [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison) → [Troubleshooting](Copilot%20Adoption%20Troubleshooting)

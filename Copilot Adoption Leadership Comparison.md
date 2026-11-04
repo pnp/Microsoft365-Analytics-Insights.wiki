@@ -1,4 +1,4 @@
-> **Status:** included in **Stable build 1852**, published on **14 October 2026**, with the release code merged into `main` at `f539794c`. This is not available in Stable build 1850.
+This page is for **administrators** who want to add the optional leadership comparison to Copilot Adoption, and for programme leads who want to know what its card means. It needs Stable 1852 or later.
 
 The Copilot Adoption **Analyst view** can compare the Copilot adoption of one named leadership group with the whole tenant: adoption rate, habit rate and average adoption score, each with the gap in points. It answers the question *"are the people leading the organisation using Copilot as much as everyone else?"* without naming any of them.
 
@@ -23,11 +23,11 @@ The **Leadership group compared with the tenant** card on **Copilot Adoption →
 | Habit rate | % of licensed leaders with a habitual band | the same for all licensed users | percentage points |
 | Average adoption score | mean score of licensed leaders | mean score of all licensed users | score points |
 
-It also shows how many licensed leaders there are, how many of them are active, and when the membership was last read. Both sides use the same scoring rules, window and denominator (every *scored* licensed user) as the rest of the page.
+It also shows how many licensed leaders there are, how many of them are active, and when the membership was last read. Both sides use the same scoring rules, window and denominator (every *scored* licensed user) as the rest of the page. The tenant figures include the leaders: the card compares the leaders with everyone, not with everyone else.
 
 Only group members **who hold a Copilot licence** count. A member without a licence is not in the leaders' figures and doesn't count towards the minimum.
 
-This is different from [manager modelling](Copilot%20Adoption%20Manager%20Reference#38-do-managers-use-copilot-themselves-manager-modelling), which derives people managers from the current direct-manager relationship. A leadership group is explicitly chosen by an administrator.
+This is different from [manager modelling](Copilot%20Adoption%20Metrics%20Reference#38-do-managers-use-copilot-themselves-manager-modelling), which derives people managers from the current direct-manager relationship. A leadership group is explicitly chosen by an administrator.
 
 The comparison stays on its own **Leadership comparison** workbook sheet. It is not part of **Snapshot facts**, and the workbook-comparison script does not compare it. Record the membership-read time when comparing leadership sheets manually.
 
@@ -64,7 +64,7 @@ Without either, the admin page shows **Permission missing: grant Group.Read.All 
 - **Capped.** At most **10,000** direct members, about eleven Graph calls whatever the tenant's size. A larger group is refused with **too large** rather than partially read. It is a leadership group, not a department.
 - **Matched by object ID.** Each member's Entra object ID is matched to the users the solution has already imported (`dbo.users.azure_ad_id`). A member the user import hasn't reached yet isn't counted until it has.
 - **Current membership, even for past periods.** The solution keeps no membership history. When you look at an earlier reporting period, the comparison uses **today's** members, not the people in the group at that time. Keep that in mind before reading a trend into it across a reorganisation.
-- **Bounded portal state read (1852).** One **ten-second storage deadline** covers the complete optional read of settings, snapshot/refresh-request headers and all membership pages, including lazy Table opening and SDK retries. It is not a deadline for the whole tenant analysis or for the importer's Graph membership refresh.
+- **Bounded portal state read.** One **ten-second storage deadline** covers the complete optional read of settings, snapshot/refresh-request headers and all membership pages, including lazy Table opening and SDK retries. It is not a deadline for the whole tenant analysis or for the importer's Graph membership refresh.
 
 ## When the comparison is hidden
 
@@ -72,7 +72,7 @@ The card always explains why it isn't showing figures. Nothing below is relaxed 
 
 **Optional leadership does not block a completed tenant report.** If its storage deadline expires or state cannot be read, the leadership result is **Unavailable** (`unavailable` / `stateUnavailable`), with its counts, rates and scores withheld as null, not zero or last-good values. Provided the tenant analysis completed and the request was not cancelled, the summary and Excel workbook still return **HTTP 200**, with leadership's unavailable status. This differs from [mandatory Copilot Adoption score settings](Optional%20Services%20Configuration#copilot-adoption-tenant-settings): unreadable scoring rules refuse the report with **HTTP 503** / `copilotAdoptionSettingsUnavailable`.
 
-Cancellation of a summary/export request remains cancellation, not a cached storage failure, and does not cancel the shared tenant analysis. A late read cannot publish membership after its deadline or overwrite state invalidated by a save/refresh. The existing 60-second header cache, 15-second failed-read cache, current-membership scope and cohort/complement privacy floors are unchanged. No new migration, configuration setting or opt-in is introduced.
+Cancelling a summary or export request cancels that request only: it isn't recorded as a storage failure, and it doesn't cancel the shared tenant analysis. A read that finishes after its deadline can't publish membership, or overwrite a newer save or membership request.
 
 | The card says | Why | What to do |
 |---|---|---|
@@ -120,7 +120,14 @@ When the licensed-user detail hits its row cap, some leaders may not have been s
 Importer log lines to search for: `Leadership cohort refreshed:` on success, and `Leadership cohort refresh skipped this cycle` for an unexpected error.
 
 ## Related pages
+- [Copilot Adoption Setup](Copilot%20Adoption%20Setup) — the imports and permissions Copilot Adoption needs
+- [Copilot Adoption Troubleshooting](Copilot%20Adoption%20Troubleshooting) — telemetry and queries for the report itself
 - [Copilot Adoption user guide](Copilot%20Adoption%20User%20Guide)
-- [Copilot Adoption Tool](Copilot%20Adoption%20Tool)
 - [Portal permissions](Portal%20Permissions)
 - [Prerequisites → Permissions](Prerequisites#permissions)
+
+---
+
+**Previous:** [Copilot Adoption Settings](Copilot%20Adoption%20Settings) · **Next:** [Copilot Adoption Troubleshooting](Copilot%20Adoption%20Troubleshooting)
+
+**Administrators' path:** [Setup](Copilot%20Adoption%20Setup) → [Settings](Copilot%20Adoption%20Settings) → **Leadership comparison** → [Troubleshooting](Copilot%20Adoption%20Troubleshooting)
