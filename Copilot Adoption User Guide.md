@@ -1,40 +1,22 @@
 <a id="guide-topics"></a>
-**In this section:** [Charts Guide](Copilot%20Adoption%20Charts%20Guide) · [People Guide](Copilot%20Adoption%20People%20Guide) · [Agents Guide](Copilot%20Adoption%20Agents%20Guide) · [Reviews and Exports](Copilot%20Adoption%20Reviews%20and%20Exports) · [Settings](Copilot%20Adoption%20Settings) · [Interpretation](Copilot%20Adoption%20Interpretation)
+This guide is for **Copilot programme leads**: the people who decide who keeps a Microsoft 365 Copilot licence, who should get one, and where to spend enablement effort. It shows you how to answer those questions with the **Copilot Adoption** page in the portal, starting with what to check before you trust the figures.
 
-How to use the **Copilot Adoption** area of the admin site to decide who should keep a Microsoft 365 Copilot licence, who should get one, and where to spend your enablement effort.
-
-> **Release status: written for Stable 1854; later releases build on it (see the [latest stable release](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/latest)).** The practical walkthrough covers the released portal, including [governed settings](Copilot%20Adoption%20Settings) and [one-person licence diagnostics](User%20Licence%20Diagnostics). Screenshots illustrate the released UI with synthetic data; they do not prove backend imports, refreshes, model accuracy or deployment acceptance.
-
-> This is the practical guide. If you want to know *why* the tool is designed the way it is, or you are adding a feature to it, read [Copilot Adoption Tool](Copilot%20Adoption%20Tool) instead — that page is the specification.
-
-For the research-to-operator view, see [Work Trend Index](Work%20Trend%20Index): which questions this solution can investigate, how each metric works, and where tenant analytics cannot reproduce Microsoft's global telemetry or survey findings.
-
-> **About the screenshots.** Captures use the exact released React UI with **local fictional fixtures**, not a deployed backend. Names, agents and figures are synthetic; pictures illustrate layout, not end-to-end processing, persistence or tenant operational acceptance.
+> **Start here: pick your path**
+>
+> - **Programme leads:** this page, then [Tabs](Copilot%20Adoption%20Tabs) for what each tab shows, [Interpretation](Copilot%20Adoption%20Interpretation) for how to read the figures and warnings, and [Reviews and exports](Copilot%20Adoption%20Reviews%20and%20Exports) for how to act on them.
+> - **Administrators:** [Setup](Copilot%20Adoption%20Setup) for the imports, permissions and data checks, then [Settings](Copilot%20Adoption%20Settings), [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison) and [Troubleshooting](Copilot%20Adoption%20Troubleshooting).
+> - **Checking the method:** the [specification](Copilot%20Adoption%20Specification), the [metrics reference](Copilot%20Adoption%20Metrics%20Reference) and the [sources and outputs reference](Copilot%20Adoption%20Sources%20and%20Outputs%20Reference).
+> - **Comparing with Microsoft's research:** [Work Trend Index](Work%20Trend%20Index).
 
 **Where to find it:** open **Insights → Copilot → Copilot Adoption**, or `#/insights/copilot-adoption` after the portal address. Administration is a separate area; navigation availability depends on enabled sources and your roles.
 
-The current tabs are **Executive view**, **Analyst view**, **Licensed users**, **Cowork**, **Unlicensed usage**, **Agents**, **Licence opportunities** and **How this is calculated**. Licensed users is hidden without See PII; other tabs retain their aggregates and hide named lists where required.
+The current tabs are **Executive view**, **Analyst view**, **Licensed users**, **Cowork**, **Unlicensed usage**, **Agents**, **Licence opportunities** and **How this is calculated**; [Tabs](Copilot%20Adoption%20Tabs) describes each one. Licensed users is hidden without See PII; other tabs retain their aggregates and hide named lists where required.
 
 ![The portal, with Copilot Adoption in the Insights navigation](media/copilot-adoption-portal-landing.png)
 
----
+*Screenshots on these pages use fictional people, agents and figures. They show the layout of the released portal, not results from a real tenant.*
 
-## Contents
-
-- [What this tool is for](#what-this-tool-is-for)
-- [Before you start](#before-you-start)
-- [Your first fifteen minutes](#your-first-fifteen-minutes)
-- [Choosing the reporting period](#choosing-the-reporting-period)
-- [The tabs](Copilot%20Adoption%20Charts%20Guide#the-tabs)
-- [Using the Stable 1852 additions](Copilot%20Adoption%20Reviews%20and%20Exports#using-the-stable-1852-additions)
-- [Three things people actually use it for](Copilot%20Adoption%20Reviews%20and%20Exports#three-things-people-actually-use-it-for)
-- [Pairing usage with an employee survey](Copilot%20Adoption%20Reviews%20and%20Exports#pairing-usage-with-an-employee-survey)
-- [Reading the charts](Copilot%20Adoption%20Charts%20Guide#reading-the-charts)
-- [The Excel report](Copilot%20Adoption%20Reviews%20and%20Exports#the-excel-report)
-- [Changing the score weights and adoption levels](Copilot%20Adoption%20Settings#changing-the-score-weights-and-adoption-levels)
-- [Glossary](Copilot%20Adoption%20Interpretation#glossary)
-- [Warnings you might see](Copilot%20Adoption%20Interpretation#warnings-you-might-see)
-- [FAQ](Copilot%20Adoption%20Interpretation#faq)
+**On this page:** [What this tool is for](#what-this-tool-is-for) · [Before you start](#before-you-start) · [Your first fifteen minutes](#your-first-fifteen-minutes) · [Choosing the reporting period](#choosing-the-reporting-period)
 
 ---
 
@@ -55,7 +37,7 @@ Everything on the page serves one of those, or justifies a number that does.
 
 ## Before you start
 
-The tool needs data. Check **Administration → Service health** (needs the Administration permission) if anything looks empty. An administrator can confirm what each import has actually stored with the checks in [Copilot Adoption permissions → Check that the data is arriving](Copilot%20Adoption%20permissions#check-that-the-data-is-arriving).
+The tool needs data. Check **Administration → Service health** (needs the Administration permission) if anything looks empty. An administrator can confirm what each import has actually stored with the checks in [Copilot Adoption Setup → Check that the data is arriving](Copilot%20Adoption%20Setup#check-that-the-data-is-arriving).
 
 | Import | What you lose without it |
 |---|---|
@@ -85,7 +67,7 @@ The period selector and **Excel report** button sit top right. Start with **Exec
 3. Look at the two **gauges**. If adoption is high but habit is low, everybody opened Copilot once and stopped — a very common and very expensive pattern.
 4. Scroll to the **adoption funnel** and find the biggest single drop. That is where your effort goes.
 5. Open the **Enablement plan** card. It tells you how many people need each kind of intervention.
-6. Go to **Licensed users**, which lists the least engaged first. Filter **All reclaim tiers** to **Certain reclaim** and select **Export CSV**, then do the same for **Probable reclaim**. That is your reclaim conversation. (Needs **See PII**.) Before acting, check when each Probable seat's licence was assigned: the grace period that keeps new people out of **Probable** counts from when their account was created, not from the licence. See [Reclaim tiers](Copilot%20Adoption%20Scoring%20Reference#reclaim-tiers).
+6. Go to **Licensed users**, which lists the least engaged first. Filter **All reclaim tiers** to **Certain reclaim** and select **Export CSV**, then do the same for **Probable reclaim**. That is your reclaim conversation. (Needs **See PII**.) Before acting, check when each Probable seat's licence was assigned: the grace period that keeps new people out of **Probable** counts from when their account was created, not from the licence. See [Reclaim tiers](Copilot%20Adoption%20Metrics%20Reference#reclaim-tiers).
 7. Go to **Licence opportunities**, tick **Recommended only**, and export. That is your purchase or reallocation case. (Needs **See PII**.)
 
 Anywhere a number surprises you, click the small **ⓘ** next to it. It tells you what the number means, how it was calculated, the formula, and which import it came from.
@@ -93,8 +75,6 @@ Anywhere a number surprises you, click the small **ⓘ** next to it. It tells yo
 ---
 
 ## Choosing the reporting period
-
-Historical date ranges are available in the current stable release. Earlier builds offered only rolling periods.
 
 The period controls sit at the top of the page. There are two kinds of period, and they behave differently:
 
@@ -145,6 +125,10 @@ In practice, a period before the upgrade shows adoption among roughly the seat h
 
 - The Excel report's file name carries the range and then the date it was produced, for example `copilot-adoption-2026-07-01-to-2026-09-30-2026-10-04.xlsx`, and its method sheet states the UTC dates it covers.
 - A printed page's header labels the period **Custom range** and gives its dates, for example *Custom range (1 Sep 2026 to 30 Sep 2026)*.
-- Scripts can ask for a past range too; see [Copilot Adoption Tool → The reporting period](Copilot%20Adoption%20Period%20Reference#37-the-reporting-period-rolling-windows-and-past-date-ranges).
+- Scripts can ask for a past range too; see [Metrics reference → The reporting period](Copilot%20Adoption%20Metrics%20Reference#37-the-reporting-period-rolling-windows-and-past-date-ranges).
 
 ---
+
+**Next:** [Copilot Adoption Tabs](Copilot%20Adoption%20Tabs): what each tab shows, and what to do with it.
+
+**Programme leads' path:** **User guide** → [Tabs](Copilot%20Adoption%20Tabs) → [Interpretation](Copilot%20Adoption%20Interpretation) → [Reviews and exports](Copilot%20Adoption%20Reviews%20and%20Exports)

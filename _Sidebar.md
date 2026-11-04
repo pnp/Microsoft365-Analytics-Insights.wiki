@@ -9,20 +9,14 @@
 ### Copilot analytics
 * [Copilot analytics overview](Copilot)
 * [Copilot Adoption user guide](Copilot%20Adoption%20User%20Guide)
-  * [Charts guide](Copilot%20Adoption%20Charts%20Guide)
-  * [People guide](Copilot%20Adoption%20People%20Guide)
-  * [Agents guide](Copilot%20Adoption%20Agents%20Guide)
-  * [Reviews and exports](Copilot%20Adoption%20Reviews%20and%20Exports)
-  * [Settings](Copilot%20Adoption%20Settings)
+  * [Tabs](Copilot%20Adoption%20Tabs)
   * [Interpretation](Copilot%20Adoption%20Interpretation)
+  * [Reviews and exports](Copilot%20Adoption%20Reviews%20and%20Exports)
+* [Copilot Adoption setup (admins)](Copilot%20Adoption%20Setup)
+  * [Settings](Copilot%20Adoption%20Settings)
   * [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison)
-  * [Minimum permissions](Copilot%20Adoption%20permissions)
+  * [Troubleshooting](Copilot%20Adoption%20Troubleshooting)
 * [Work Trend Index](Work%20Trend%20Index)
-  * [Evidence and setup](WTI%20Evidence%20and%20Setup)
-  * [Habit and engagement](WTI%20Habit%20and%20Engagement)
-  * [Agents and leadership](WTI%20Agents%20and%20Leadership)
-  * [Prompts and governance](WTI%20Prompts%20and%20Governance)
-  * [Outcomes and comparisons](WTI%20Outcomes%20and%20Comparisons)
 * [Copilot investment](Copilot%20Investment)
   * [Investment assumptions](Copilot%20Investment%20Assumptions)
 * [Copilot spend](Copilot%20Spend)
@@ -118,28 +112,10 @@
   * [Copilot](Database%20Copilot%20Schema)
   * [Reporting and operations](Database%20Reporting%20and%20Operations%20Schema)
   * [How URLs are shortened](How%20URLs%20Are%20Shortened)
-* [Copilot Adoption specification](Copilot%20Adoption%20Tool)
-
-<details>
-<summary>Specification reference pages</summary>
-
-* [Scoring](Copilot%20Adoption%20Scoring%20Reference)
-* [Time saved](Copilot%20Adoption%20Time%20Saved%20Reference)
-* [Reporting periods](Copilot%20Adoption%20Period%20Reference)
-* [Managers](Copilot%20Adoption%20Manager%20Reference)
-* [Agent measures](Copilot%20Adoption%20Agent%20Measures)
-* [Data sources](Copilot%20Adoption%20Source%20Reference)
-* [Screens](Copilot%20Adoption%20Screen%20Reference)
-* [Workbook](Copilot%20Adoption%20Workbook%20Reference)
-* [Capability comparison](Copilot%20Adoption%20Capability%20Comparison)
-* [Snapshot comparison](Copilot%20Adoption%20Snapshot%20Comparison)
-* [Review checklist and limitations](Copilot%20Adoption%20Review%20and%20Limitations)
-* [Demo and test data](Copilot%20Adoption%20Demo%20Data)
-* [Telemetry](Copilot%20Adoption%20Telemetry)
-* [Diagnostic queries](Copilot%20Adoption%20Diagnostic%20Queries)
-
-</details>
-
+* [Copilot Adoption specification](Copilot%20Adoption%20Specification)
+  * [Metrics reference](Copilot%20Adoption%20Metrics%20Reference)
+  * [Sources and outputs reference](Copilot%20Adoption%20Sources%20and%20Outputs%20Reference)
+  * [Design notes](Copilot%20Adoption%20Design%20Notes)
 * [Product notes](Product%20Notes)
 
 ### Project

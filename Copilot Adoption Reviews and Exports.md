@@ -1,34 +1,6 @@
-[Copilot Adoption User Guide](Copilot%20Adoption%20User%20Guide) → **Copilot Adoption Reviews and Exports**
+This page is for **Copilot programme leads** who need to act on Copilot Adoption: run a licence reclaim review, plan an enablement programme, show whether a programme worked, and compare usage with an employee survey. It also explains the Excel report and how to compare two of them.
 
-UI captures use local fictional fixtures. They explain the controls, not a successfully generated production workbook, persisted calculation or causal programme outcome.
-
-### How this is calculated
-
-Every formula, with worked examples and the full list of SKUs that were and were not counted as Copilot licences. Send sceptics here.
-
-Each method is its own expandable section. Below, *How the engagement score is calculated* is expanded to show the weightings, the formula and a worked example:
-
-![How this is calculated, with the engagement score section expanded to show its formula and a worked example](media/copilot-adoption-tab-method.png)
-
-<a id="using-the-upcoming-release-additions"></a>
-## Using the Stable 1852 additions
-
-These additions require **Stable build 1852**, not Stable build 1850. Follow [Updating the solution](Updating%20the%20solution) first.
-
-| Find it | What to do | Do not conclude |
-|---|---|---|
-| **Executive / Analyst view — Microsoft's prompt line** | Read Microsoft's prompt count, average, report date/version and period alongside—not inside—the audit totals | A prompt is an audit interaction, missing values are zero, or filtered reports narrow this tenant-wide line |
-| **Executive / Analyst view — managers' own use** | Compare active/inactive managers' teams, including the split by managers' licence status; inspect Unknown and withheld groups | That managers' use caused the difference, or Unknown means inactive |
-| **Analyst view — department agent columns** | Use customer-built-agent breadth/depth and independent builder counts to decide where to enable more workflows | That Microsoft/unknown-origin agents were counted, or a builder was identified as the owner of a particular agent |
-| **Agents — Type, reach and growth** | Distinguish Origin from Kind; inspect unknown-origin exclusions, departments reached and the closed 28-day growth windows | That raw audit rows equal logical turns, maker testing is adoption, billing is autonomous-run counts, or Microsoft's 15× is your target |
-| **Analyst view — leadership comparison** | Ask an administrator to configure a direct-member Entra group, then wait for the importer outcome | That membership is historical, or See PII can override small-cohort/complement suppression |
-| **Administration — Copilot Adoption settings** | Change one coherent group of rules at a time, record the settings version, and refresh before comparing. The [33 governed settings](Copilot%20Adoption%20Settings) include weights, bands, engagement targets, habit buckets, opportunity and Cowork decisions, agent thresholds, reclaim grace and the segment minimum | That history windows, row caps, the 28-day habit normalisation, the default time-saved credits or activation windows are editable: they are fixed. (A reader can change time-saved assumptions for their own session only.) |
-
-The **ⓘ** help beside a figure gives its definition, formula, source and coverage. SQL is available in **Analyst view** where offered. Portal labels/help and the built-in guidance titles are translated in English and Spanish; imported names and administrator-authored taxonomy labels are not translated. Workbook methodology and guidance titles remain English.
-
-For enablement, use the action's linked Microsoft resources rather than treating a score as a plan on its own. The guidance catalogue in 1852 adds the [2026 Work Trend Index](https://www.microsoft.com/en-us/worklab/work-trend-index/agents-human-agency-and-the-opportunity-for-every-organization) to **Build a first habit** and **Recruit as advocate**. It is context, not an external score or target applied to your tenant.
-
-Separate optional features live elsewhere: [DLP governance signals](Copilot%20DLP%20and%20Governance#copilot-governance-signals) on DLP impact, [prompt-category mix/trend](Prompt%20Categories) on **Insights → Copilot → Prompt insights**, [delegated billing](Agent%20Costs%20Setup) under Administration, and [Agent 365 catalog](Agent%20365%20Package%20Catalog) under Administration. Prompt categories need interaction history and durable opt-in, **not** the audit toggle; catalog metadata is not billed usage.
+**On this page:** [Three things people actually use it for](#three-things-people-actually-use-it-for) · [Comparing two exports](#comparing-two-exports) · [Pairing usage with an employee survey](#pairing-usage-with-an-employee-survey) · [The Excel report](#the-excel-report)
 
 ---
 
@@ -37,7 +9,7 @@ Separate optional features live elsewhere: [DLP governance signals](Copilot%20DL
 ### 1. A licence reclaim review before renewal
 
 1. Set the period to **Last 90 days** — a longer window is fairer before taking a licence away.
-2. Note **Reclaimable licences** on **Executive view**: the Certain and Probable [reclaim tiers](Copilot%20Adoption%20Scoring%20Reference#reclaim-tiers). Before acting, confirm import coverage and dates, when each licence was assigned (the grace period counts from when the account was created, not from the licence assignment), and that people on leave or service accounts have a [reclaim exclusion](Copilot%20Adoption%20Settings#excluding-people-from-reclaim).
+2. Note **Reclaimable licences** on **Executive view**: the Certain and Probable [reclaim tiers](Copilot%20Adoption%20Metrics%20Reference#reclaim-tiers). Before acting, confirm import coverage and dates, when each licence was assigned (the grace period counts from when the account was created, not from the licence assignment), and that people on leave or service accounts have a [reclaim exclusion](Copilot%20Adoption%20Settings#excluding-people-from-reclaim).
 3. **Licensed users** → filter band **Never used** → export. No usage was observed in the available history; confirm the person's needs rather than treating it as proven zero business value.
 4. Filter band **Dormant** → export. These tried Copilot and stopped — worth a conversation before you reclaim.
 5. Tick **Disabled accounts only** → export. Review these through your normal licence-removal process; the tool recommends, it does not remove licences.
@@ -52,6 +24,8 @@ Separate optional features live elsewhere: [DLP governance signals](Copilot%20DL
 5. **Frequency vs intensity** → *frequent but shallow* departments need richer scenarios; *deep but occasional* ones need a reason to come back tomorrow.
 6. **Usage concentration** → if the top decile does most of it, your programme is propped up by enthusiasts and will collapse when they change team.
 
+For enablement, use the action's linked Microsoft resources rather than treating a score as a plan on its own. The guidance links include the [2026 Work Trend Index](https://www.microsoft.com/en-us/worklab/work-trend-index/agents-human-agency-and-the-opportunity-for-every-organization) for **Build a first habit** and **Recruit as advocate**. It is context, not an external score or target applied to your tenant.
+
 ### 3. Proving a programme worked
 
 1. **Before you start**, download the **Excel report** and keep it.
@@ -59,11 +33,107 @@ Separate optional features live elsewhere: [DLP governance signals](Copilot%20DL
 3. Download it again with the **same period length**.
 4. Compare the **Report**, **Settings** and **Snapshot facts** sheets. Keep the same build, population/filter and period length; a changed denominator or scoring rule can move a rate without adoption changing.
 
-**Available in 1852:** use [the workbook comparison script](Copilot%20Adoption%20Snapshot%20Comparison#5d-taking-a-baseline-and-comparing-two-exports). It requires Windows PowerShell 5.1 or PowerShell 7, not Excel, and refuses mismatched builds/settings/periods/scopes unless explicitly forced. A blank is unknown, not zero. Leadership comparison is on its own sheet and is not compared by the script.
+To compare the two files, use [the workbook comparison script](#comparing-two-exports). It requires Windows PowerShell 5.1 or PowerShell 7, not Excel, and refuses mismatched builds/settings/periods/scopes unless explicitly forced. A blank is unknown, not zero. Leadership comparison is on its own sheet and is not compared by the script.
 
 > **Check the thresholds match.** The tuning is adjustable. If someone changed a band boundary between the two runs, "adoption went up" might just mean the bar moved. Both files record what they used.
 
 > **Forgot the "before" file?** A past date range can recreate it afterwards, for example the calendar quarter before the programme against the one after. It is only as good as the licence history behind it, though: a period before licence history began is approximate, and a past range has no named lists. See [Choosing the reporting period](Copilot%20Adoption%20User%20Guide#choosing-the-reporting-period).
+
+---
+
+## Comparing two exports
+
+The portal does not save a baseline or a previous analysis. It does keep imported history, so a retained past range can be analysed again; that is not a saved point-in-time result. Keep an exported workbook as the baseline.
+
+The workbook's **Snapshot facts** sheet and the `Compare-CopilotAdoptionWorkbooks.ps1` script support a mechanical comparison after checking comparability. Use the script and exports from the matching released build, not later `dev` changes. The script isn't in the release zips: download it from the repository at the tag of your installed build, for example [`1857`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/1857/scripts/CopilotAdoption/Compare-CopilotAdoptionWorkbooks.ps1).
+
+### The procedure
+
+1. **Use a 28-day period.** Choose **28 days** on the Copilot Adoption page, and use the same length for every export you will compare. It matches Microsoft's own D28 usage reports, and many figures are totals over the period, so files with different period lengths can't be compared.
+2. **Export at the start.** Select **Excel report** before the programme starts, and keep the file. That file *is* the baseline: nothing in the product remembers it.
+3. **Export again later**, for example after 90 days, for the same population (the same email domain and people filters, or none) and without changing any setting in between.
+4. **Run the script on the two files.** It runs in Windows PowerShell 5.1 or PowerShell 7 and needs no modules and no Excel:
+
+   ```powershell
+   .\Compare-CopilotAdoptionWorkbooks.ps1 -Before .\copilot-adoption-28d-2026-01-05.xlsx -After .\copilot-adoption-28d-2026-04-05.xlsx
+   ```
+
+   For a board pack, write a CSV instead. It is UTF-8 with a byte-order mark, so Excel opens non-Latin text correctly:
+
+   ```powershell
+   .\Compare-CopilotAdoptionWorkbooks.ps1 -Before .\copilot-adoption-28d-2026-01-05.xlsx -After .\copilot-adoption-28d-2026-04-05.xlsx -Format Csv -OutFile .\copilot-adoption-change.csv
+   ```
+
+   Windows blocks a script downloaded from the internet under the `RemoteSigned` execution policy. Read it, then run `Unblock-File .\Compare-CopilotAdoptionWorkbooks.ps1`.
+5. **Don't run `Clean Old Data Data.sql` if you want history for a year-long comparison.** The script is run by hand and keeps only one month of several sources: it deletes older Microsoft 365 usage reports and Microsoft's Copilot usage reports, which this tool reads, and the optional AI interaction history, which it doesn't. It keeps the Copilot audit interactions, so the audit-based figures for an earlier period can still be recalculated. The licence-opportunity, Cowork-readiness and Microsoft-report figures for that period can't. You need to re-export an earlier period exactly when the product has been upgraded between your two exports (see below), so your exported files become the only complete record.
+
+Sample output, from synthetic data:
+
+```text
+Copilot Adoption workbook comparison
+====================================
+Before: C:\Baselines\copilot-adoption-28d-2026-01-05.xlsx
+        generated 2026-01-05, period 2025-12-09 to 2026-01-05 (28 days), build <same-release-build>
+After:  C:\Baselines\copilot-adoption-28d-2026-04-05.xlsx
+        generated 2026-04-05, period 2026-03-09 to 2026-04-05 (28 days), build <same-release-build>
+
+Comparability
+  OK        Product build             <same-release-build>
+  OK        Settings                  79 options identical (fromUtc, toUtc and toExclusiveUtc place the period in time and are not compared)
+  OK        Reporting period length   28 days
+  OK        Population scope          Whole tenant
+
+Snapshot facts: 8 changed, 0 added in a later build, 0 removed in the later build, 1 blank in one file, 218 unchanged.
+A blank value is unknown, never zero, so no change is calculated for it.
+
+Key                     Before                  After                   Change          Note
+---                     ------                  -----                   ------          ----
+activeUsers             1200                    1275                    +75
+adoptionRatePct         48                      51                      +3
+agents.activeAgents     12                      18                      +6
+agents.agentUsers       340                     410                     +70
+coworkAdoptionPct       12.5                                                            blank in the later file - unknown now, so no change is calculated
+fromUtc                 2025-12-09              2026-03-09              +90 days
+generatedUtc            2026-01-05              2026-04-05              +90 days
+toUtc                   2026-01-05              2026-04-05              +90 days
+unlicensed.activeUsers  900                     820                     -80
+```
+
+Read a rate together with its count. `adoptionRatePct` rising while `activeUsers` stays flat means the number of licences fell, not that more people used Copilot.
+
+### What the script checks before it compares
+
+| Check | Where it reads it | Why it must match |
+|---|---|---|
+| **Product build** | *Report* sheet, "Product build" | A figure moves when adoption moves, *or* when the product changes how it counts it |
+| **Every setting** | *Settings* sheet: every key except `fromUtc`, `toUtc` and `toExclusiveUtc`, which place the period in time | A threshold that moved changes the figures without adoption changing |
+| **Reporting period length** | *Report* sheet, "Period covered" | Many figures are totals over the period |
+| **Population scope** | *Report* sheet: the title, the banner lines above the table and "Population". These show an email-domain narrowing, the reader's people filter, an administrator's filter, and attributes a filter names that no longer exist | A narrowed file compared with a wider one reads as a collapse in every headcount |
+
+If any check fails, the script names each failed check, shows both values, and exits with code **1** without comparing anything. If the product was upgraded between your two exports, the fair fix is to export the earlier period again under the current build: choose an explicit date range on the Copilot Adoption page. `-Force` compares anyway and prints the failed checks at the top of the report and on the error stream. Some of the change it shows may then come from the product rather than from adoption.
+
+It also prints **cautions** that don't stop the comparison: one file exported with the See PII permission and the other without it (the row counts of lists that name people differ for that reason alone), a file whose figures are incomplete because a query failed, and two files given the wrong way round.
+
+### What the script reports
+
+Every *Snapshot facts* key whose value changed, with the value before, the value after and the change: a difference for numbers, and a number of days for dates. `-IncludeUnchanged` lists every key. A note marks a key that is:
+
+- **added in a later build**: only the later file has it, so the earlier export has no value for it. This is a product change, not a failure;
+- **removed in the later build**: only the earlier file has it;
+- **blank in one file**: the figure was unknown when that file was produced. A blank is never read as zero, so no change is calculated.
+
+The script reads only the *Report* sheet's header, *Snapshot facts* and *Settings*. It never reads *Run diagnostics*, whose keys depend on which steps of the run reported. Exit codes: **0** the comparison was produced, **1** the files aren't comparable, **2** a file couldn't be read or isn't a Copilot Adoption workbook. `Get-Help .\Compare-CopilotAdoptionWorkbooks.ps1 -Full` describes every parameter.
+
+For what each *Snapshot facts* key holds, see [Snapshot facts keys](Copilot%20Adoption%20Sources%20and%20Outputs%20Reference#snapshot-facts-keys).
+
+### Keep the comparison fair
+
+- **Write the baseline down.** Record the question you're answering, the eligible population, the installed build, the reporting period, any filters, the licence classification and the effective settings. Prefer equal settled periods when recent import lag matters: a rolling period and a past settled range don't have the same population.
+- **Check the evidence before you export.** Completed imports, source dates, history coverage, unknown origins and statuses, privacy floors and caps.
+- **Note what else changed** during the programme: licence allocations, reorganisations, reporting configuration, prompt-category model or taxonomy changes, and the services made available.
+- **Read counts with rates.** A detail list's count can move because of a cap or a change in who exported it (with or without See PII), not because adoption changed. Workbook person sheets are capped at 20,000 rows by default; the aggregates over the scored population aren't.
+- **Some figures aren't compared.** The **Leadership comparison** sheet has its own membership-read time, and **Run diagnostics** is operational: neither is in *Snapshot facts* or compared by the script. Prompt categories and DLP governance are separate reports, not part of the workbook.
+- **The product keeps imported history, not saved analyses.** Re-exporting an earlier period under a newer build can align the counting rules if the evidence is still there, but department, manager and leadership membership are always today's, and older unpaired agent records can't be reconstructed. A new build can change how usage is counted; that isn't adoption growth.
 
 ---
 
@@ -89,7 +159,7 @@ Usage shows what people did; a survey can explain what they experienced. Low usa
 | High usage, weak confidence in output | Verification practices and scenario-specific coaching; volume is not evidence of quality |
 | Usage and reported manager support both increase | Whether the programme helped; concurrent changes and response bias still prevent a causal claim |
 
-The [2026 Work Trend Index](https://www.microsoft.com/en-us/worklab/work-trend-index/agents-human-agency-and-the-opportunity-for-every-organization) provides context for organisational readiness and manager support. Its survey-based readiness findings are not interchangeable with this tool's telemetry or a local questionnaire. Do not present a local comparison as the Work Trend Index readiness index, or claim that an adoption-score change proves productivity improved. See [Work Trend Index → Make the comparison repeatable](WTI%20Outcomes%20and%20Comparisons#make-the-comparison-repeatable) for how to retain those boundaries in an operator's baseline and follow-up.
+The [2026 Work Trend Index](https://www.microsoft.com/en-us/worklab/work-trend-index/agents-human-agency-and-the-opportunity-for-every-organization) provides context for organisational readiness and manager support. Its survey-based readiness findings are not interchangeable with this tool's telemetry or a local questionnaire. Do not present a local comparison as the Work Trend Index readiness index, or claim that an adoption-score change proves productivity improved. See [Keep the comparison fair](#keep-the-comparison-fair) for how to keep those boundaries in a baseline and its follow-up. For outcomes such as quality or turnaround, use your organisation's approved operational measures: the product doesn't import them.
 
 ---
 
@@ -101,18 +171,18 @@ The **Excel report** button exports the whole thing: a sheet for each part of th
 |---|---|
 | **Report** | Build, generation date, UTC period, population/filter, data sources and warnings. Read this first |
 | **Settings** | Every tuning value used, including reader-entered model assumptions and any customised score values |
-| **Snapshot facts** | Stable machine-readable keys; 1852 includes nested scalar facts, fixed breakdowns and list counts. Blank means unknown |
+| **Snapshot facts** | Stable machine-readable keys, including nested figures, fixed breakdowns and list counts. Blank means unknown. See [Snapshot facts keys](Copilot%20Adoption%20Sources%20and%20Outputs%20Reference#snapshot-facts-keys) |
 | **Run diagnostics** | Operational timings/errors for this run; not comparable adoption facts |
 | Headline figures, Adoption funnel, Engagement | The executive numbers |
 | Weekly trend | Six months of history regardless of the period you chose |
-| Departments and apps, Email domains | Segment breakdowns; manager and department agent measures added in 1852 live with the related tables |
+| Departments and apps, Email domains | Segment breakdowns; manager and department agent measures sit with the related tables |
 | Agents, Unlicensed usage | The two populations Microsoft cannot show you |
 | Enablement plan | The size of each job |
 | Licensed users, Licence opportunities | The full lists, auto-filtered |
 | Seat holders time saved | The modelled hours seat holders' Copilot actions may be saving, with the credits used and the band and department breakdowns |
 | Cowork readiness, Cowork estimate (modelled), Licence estimate (modelled) | Observations/readiness versus separate, labelled hours forecasts; never a combined saving |
-| Agent growth | Fixed-horizon 14-window series added in 1852, unknown-origin gaps and separate billed-agent evidence |
-| Leadership comparison | Independently refreshed/suppressed leadership totals added in 1852; excluded from Snapshot facts |
+| Agent growth | Fixed-horizon 14-window series, unknown-origin gaps and separate billed-agent evidence |
+| Leadership comparison | Independently refreshed/suppressed leadership totals; excluded from Snapshot facts |
 | How this is calculated | Every formula, and the SKU classification |
 
 The number of sheets is **conditional**, not a fixed twelve: unavailable models and person-level sheets can be omitted. Person sheets require See PII and are not exported for historical ranges. Workbook detail lists are capped (20,000 rows by default); read the cover/truncation notes rather than assuming the whole directory is present.
@@ -121,6 +191,6 @@ Store exports as organisational data. A file can retain individual rows, agent n
 
 ---
 
-[Return to Copilot Adoption User Guide](Copilot%20Adoption%20User%20Guide) · [All topics in this guide](Copilot%20Adoption%20User%20Guide#guide-topics)
+**Previous:** [Copilot Adoption Interpretation](Copilot%20Adoption%20Interpretation). Back to the start: [Copilot Adoption User Guide](Copilot%20Adoption%20User%20Guide).
 
-[Previous: Copilot Adoption Agents Guide](Copilot%20Adoption%20Agents%20Guide) · [Next: Copilot Adoption Settings](Copilot%20Adoption%20Settings)
+**Programme leads' path:** [User guide](Copilot%20Adoption%20User%20Guide) → [Tabs](Copilot%20Adoption%20Tabs) → [Interpretation](Copilot%20Adoption%20Interpretation) → **Reviews and exports**

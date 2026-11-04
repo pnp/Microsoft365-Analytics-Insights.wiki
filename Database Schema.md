@@ -69,7 +69,7 @@ Administrator-defined ways of grouping people, such as division or cost centre, 
 
 ### Licence history
 
-The user import also keeps a record of **who held which licence, and when**, and of each licence type's seat counts, every time it completes a licence refresh. Every licence type is recorded, not only Copilot. Copilot Adoption reads `user_license_history` and `license_refresh_runs` to find who held a Copilot seat during a past date range; see [Copilot Adoption Tool → The reporting period](Copilot%20Adoption%20Period%20Reference#37-the-reporting-period-rolling-windows-and-past-date-ranges). Nothing else in the portal reads these tables yet, and nothing reads `license_seat_count_history`.
+The user import also keeps a record of **who held which licence, and when**, and of each licence type's seat counts, every time it completes a licence refresh. Every licence type is recorded, not only Copilot. Copilot Adoption reads `user_license_history` and `license_refresh_runs` to find who held a Copilot seat during a past date range; see [Copilot Adoption Metrics Reference → The reporting period](Copilot%20Adoption%20Metrics%20Reference#37-the-reporting-period-rolling-windows-and-past-date-ranges). Nothing else in the portal reads these tables yet, and nothing reads `license_seat_count_history`.
 
 > **Available in current stable**, via `202610021200001_LicenceHistory`. History begins at the first completed post-upgrade licence refresh; nothing earlier is backfilled. A one-person refresh in 1854 records its own observation, not a tenant-wide completed refresh.
 

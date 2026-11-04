@@ -81,7 +81,7 @@ The Azure costs import needs the **Cost Management Reader** role on each scope i
 **The Copilot section**
 
 - [Copilot analytics](Copilot) — what Copilot data is collected, and when
-- [Copilot Adoption Tool](Copilot%20Adoption%20Tool) — who is paying for a licence they don't use, and who should have one
+- [Copilot Adoption specification](Copilot%20Adoption%20Specification) — who is paying for a licence they don't use, and who should have one
 - [Copilot Adoption – User Guide](Copilot%20Adoption%20User%20Guide) — the practical how-to
 
 **Elsewhere**

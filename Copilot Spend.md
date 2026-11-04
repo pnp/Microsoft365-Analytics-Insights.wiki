@@ -150,7 +150,7 @@ Selecting a person opens their detail (`api/CopilotSpend/person/{id}`, See PII, 
   - Interactions by app.
   - Agents used: kind (declarative, custom engine or not recorded), who built it, interactions, interactions in the test pane, estimated credits and last used.
   - Prompts: days with prompts, average words, files, links, @mentions, context items, and the first and latest prompt; prompts by goal and by app.
-  - **Key phrases**, which need the interaction-history import with cognitive enrichment ([Copilot Adoption Tool](Copilot%20Adoption%20Tool)).
+  - **Key phrases**, which need the interaction-history import with cognitive enrichment ([Copilot reports and prompt history](Copilot%20Reports%20and%20Prompt%20History#what-is-stored--and-what-is-not)).
   - Most recent prompts (metadata only) and what Copilot referenced.
   - The importer's **credit estimate is not a bill and is never added to billed or consumed credits**.
   - A part that cannot be read says *Not available* and means **unknown, not none**.

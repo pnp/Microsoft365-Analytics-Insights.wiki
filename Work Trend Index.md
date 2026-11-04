@@ -1,35 +1,8 @@
-<a id="guide-topics"></a>
-**In this section:** [Evidence and Setup](WTI%20Evidence%20and%20Setup) · [Habit and Engagement](WTI%20Habit%20and%20Engagement) · [Agents and Leadership](WTI%20Agents%20and%20Leadership) · [Prompts and Governance](WTI%20Prompts%20and%20Governance) · [Outcomes and Comparisons](WTI%20Outcomes%20and%20Comparisons)
+This page is for **Copilot programme leads and sponsors** who want to use Microsoft's **2026 Work Trend Index** as a guide. It maps the report's questions (is Copilot becoming a habit, are agents spreading into useful work, are managers taking part, and what should an enablement programme do next?) to the figures **Microsoft 365 Advanced Analytics** can supply for your own tenant. It also says plainly where tenant data can't reproduce Microsoft's research.
 
-Use **Microsoft 365 Advanced Analytics** to investigate the questions raised by Microsoft's **2026 Work Trend Index**: is Copilot becoming a habit, are agents spreading into useful workflows, are managers participating, and what should an enablement programme do next?
+It is a guide, **not a tenant edition of Microsoft's report, a readiness index, or a productivity score**, and you don't need to read any code to use it. For using the page itself, see the [Copilot Adoption User Guide](Copilot%20Adoption%20User%20Guide); for every formula, the [metrics reference](Copilot%20Adoption%20Metrics%20Reference).
 
-This page connects those questions to the portal's actual measurements and explains how the solution produces them. It is an operator guide, **not a tenant edition of Microsoft's report, a readiness index, or a productivity score**. You do not need to read the source code to use it.
-
-> **Release status: written for Stable 1854; later releases build on it (see the [latest stable release](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/latest)).** 1854 retained the 1850/1852 capabilities below and added [33 governed settings](Copilot%20Adoption%20Settings), [per-person licence diagnostics](User%20Licence%20Diagnostics) and importer/agent/backfill fixes, with no new EF migrations from 1852 and installer JSON **3.3 → 3.4.0**. 1856 adds four EF migrations and installer JSON **3.5.0**; 1857 adds no migrations. Customer ZIPs remain .NET Framework 4.8. Follow [Updating the solution](Updating%20the%20solution); publishing a guide does not install features.
-
-| Available in 1850 | Added in Stable 1852 |
-|---|---|
-| Core frequency/depth/breadth scoring, adoption bands, licensed/unlicensed analysis, licence opportunities, observed Cowork interactions, the three separate time-saved models and historical-range exports | Configurable score weights/band thresholds; manager modelling; leadership comparison; verified agent Origin/Kind and counted-turn improvements; agent breadth/depth/builders/reach and settled growth; Microsoft's tenant prompt line; optional prompt categories and Agent 365 catalog; recursive Snapshot facts and the comparison script |
-
-For ordinary navigation and screenshots, use the [Copilot Adoption User Guide](Copilot%20Adoption%20User%20Guide). For the full metric contracts, use [Copilot Adoption Tool](Copilot%20Adoption%20Tool). This page explains their relationship to the research.
-
-### Contents
-
-- [From Microsoft's research to your tenant](#from-microsofts-research-to-your-tenant)
-- [Choose the question before the chart](#choose-the-question-before-the-chart)
-- [Prepare the evidence and permissions](WTI%20Evidence%20and%20Setup#prepare-the-evidence-and-permissions)
-- [How the solution works](WTI%20Evidence%20and%20Setup#how-the-solution-works)
-- [Is use becoming a habit?](WTI%20Habit%20and%20Engagement#is-use-becoming-a-habit)
-- [Are agents becoming part of work?](WTI%20Agents%20and%20Leadership#are-agents-becoming-part-of-work)
-- [Are managers and leaders participating?](WTI%20Agents%20and%20Leadership#are-managers-and-leaders-participating)
-- [What work are people asking AI to do?](WTI%20Prompts%20and%20Governance#what-work-are-people-asking-ai-to-do)
-- [What governance signals accompany that use?](WTI%20Prompts%20and%20Governance#what-governance-signals-accompany-that-use)
-- [How does Microsoft's own tenant prompt figure fit?](WTI%20Prompts%20and%20Governance#how-does-microsofts-own-tenant-prompt-figure-fit)
-- [What can we say about time and productivity?](WTI%20Outcomes%20and%20Comparisons#what-can-we-say-about-time-and-productivity)
-- [Make the comparison repeatable](WTI%20Outcomes%20and%20Comparisons#make-the-comparison-repeatable)
-- [When a figure is blank](WTI%20Outcomes%20and%20Comparisons#when-a-figure-is-blank)
-- [Questions the product cannot answer](#questions-the-product-cannot-answer)
-- [Sources and implementation evidence](#sources-and-implementation-evidence)
+**On this page:** [From Microsoft's research to your tenant](#from-microsofts-research-to-your-tenant) · [Choose the question before the chart](#choose-the-question-before-the-chart) · [Before you quote a figure](#before-you-quote-a-figure) · [Questions the product cannot answer](#questions-the-product-cannot-answer) · [Sources](#sources)
 
 ## From Microsoft's research to your tenant
 
@@ -51,18 +24,57 @@ The report also presents an illustrative four-mode framework: asking, delegation
 
 ## Choose the question before the chart
 
-Start with a question you can act on. The detailed sections below give each measurement's source, unit, window and limits.
+Start with a question you can act on. Each measurement's source, unit, window and limits are in the [metrics reference](Copilot%20Adoption%20Metrics%20Reference), and [Copilot Adoption Setup](Copilot%20Adoption%20Setup#which-imports-answer-which-questions) lists which import each answer needs.
 
 | Local question inspired by the report | Where the operator goes | Action the evidence supports | Do not conclude |
 |---|---|---|---|
 | Is everyday AI use becoming a repeatable habit? | **Insights → Copilot → Copilot Adoption → Executive / Analyst view**: adoption funnel, engagement mix, frequency/intensity and enablement plan | Separate onboarding, re-engagement, second-app scenarios and advocate recruitment | A high score proves skill, good judgement or productivity |
 | Where is demand outside our paid-seat population? | **Unlicensed usage** and **Licence opportunities** | Review frequent Copilot Chat use alongside collaboration/document workload before reallocating seats | Every unlicensed user needs a paid seat, or the candidate score is measured ROI |
-| Are agents spreading, or concentrated in a few teams? | **Analyst view** department agent columns and **Agents** reach/growth (1852) | Distinguish reach from repeated use; find workflows worth enabling elsewhere | Every agent exists in the usage inventory, or raw audit rows equal turns |
-| Are people building reusable workflows? | **Agent builders** beside department agent use (1852) | Identify departments with create/publish/share activity and discuss enablement support | The counted builder owns a particular usage or billing agent |
-| Are managers and leaders modelling use? | Manager comparison and **Leadership group compared with the tenant** (1852) | Compare like-for-like licensed/unlicensed manager groups; discuss support with teams | Manager use caused adoption, or the result measures employees' perceptions of support |
-| What kinds of work are people asking AI to do? | Optional prompt categories on **Insights → Copilot → Prompt insights** (1852) | Review the reported sample's goals, taxonomy version and failed/capped classifications | The mix reproduces Microsoft's work-activity percentages or measures actual delegation |
-| What safety and grounding evidence accompanies use? | **Insights → DLP impact**, including governance signals (1852) | Review reported flags, label/resource use and policy matches through approved governance processes | A rate is a security-effectiveness rating, or an event proves protected content leaked |
+| Are agents spreading, or concentrated in a few teams? | **Analyst view** department agent columns and **Agents** reach/growth | Distinguish reach from repeated use; find workflows worth enabling elsewhere | Every agent exists in the usage inventory, or raw audit rows equal turns |
+| Are people building reusable workflows? | **Agent builders** beside department agent use | Identify departments with create/publish/share activity and discuss enablement support | The counted builder owns a particular usage or billing agent |
+| Are managers and leaders modelling use? | Manager comparison and **Leadership group compared with the tenant** | Compare like-for-like licensed/unlicensed manager groups; discuss support with teams | Manager use caused adoption, or the result measures employees' perceptions of support |
+| What kinds of work are people asking AI to do? | Optional prompt categories on **Insights → Copilot → Prompt insights** | Review the reported sample's goals, taxonomy version and failed/capped classifications | The mix reproduces Microsoft's work-activity percentages or measures actual delegation |
+| What safety and grounding evidence accompanies use? | **Insights → DLP impact**, including governance signals | Review reported flags, label/resource use and policy matches through approved governance processes | A rate is a security-effectiveness rating, or an event proves protected content leaked |
 | Did an enablement intervention coincide with change? | **Excel report**, matched settings/periods/scopes and an approved external survey | Keep a baseline, compare comparable facts, and investigate changed usage and experience together | A before/after increase proves causality, profit or better work |
+
+## Before you quote a figure
+
+The detailed rules live on the pages linked below. These are the cautions that matter most when you put one of your figures next to a Work Trend Index finding.
+
+### Is use becoming a habit?
+
+- The adoption and habit rates divide by the people actually **scored**, not by the seats you bought. On a very large tenant a cap can make them describe a subset, so keep the scored count and any cap warning beside the rate. See [headline rates](Copilot%20Adoption%20Metrics%20Reference#headline-rates).
+- **Habitual** means a weighted engagement score at or above **Established**, not just frequent use: someone can open Copilot every day and still not be habitual. See [engagement bands](Copilot%20Adoption%20Metrics%20Reference#32-engagement-bands).
+- **Dormant** and **Never used** mean no use was *observed* in the history the solution holds. They aren't proof of no use, or of no business value.
+
+### Are agents becoming part of work?
+
+- Only verified **customer-built** agents count towards agent breadth, depth and growth. Agents of unknown origin are counted separately, so the figures are a floor. See [agent breadth, depth, builders and reach](Copilot%20Adoption%20Metrics%20Reference#39-agent-breadth-and-depth-builders-and-reach).
+- A turn that Microsoft audits twice counts once, and Copilot Studio maker testing is left out. See [how turns are counted](Copilot%20Agent%20Evidence#how-a-copilot-studio-agents-turns-are-counted).
+- [Agent growth](Copilot%20Adoption%20Metrics%20Reference#agent-growth-year-on-year) compares your organisation with itself, over 14 closed 28-day windows. The report's **15×** describes Microsoft's whole customer base, not a target for you. Never add the audit series and the billed-agent series together.
+- **Agent builders** counts the people who created, published or shared a Copilot Studio agent. They aren't matched to the agents they built.
+
+### Are managers and leaders participating?
+
+- The manager comparison is an **association, not a cause**: teams whose manager uses Copilot can differ in role, seniority and seat coverage. Managers whose own use is unknown are never counted as inactive. See [manager modelling](Copilot%20Adoption%20Metrics%20Reference#38-do-managers-use-copilot-themselves-manager-modelling).
+- The [leadership card](Copilot%20Adoption%20Leadership%20Comparison) compares a group an administrator chose with the **whole** scored tenant, leaders included. It needs at least ten licensed leaders and, unless the group includes everyone, ten licensed people outside it; See PII can't override that.
+- Neither tells you whether employees *feel* supported by their manager. That's a survey question; see [pairing usage with an employee survey](Copilot%20Adoption%20Reviews%20and%20Exports#pairing-usage-with-an-employee-survey).
+
+### What work are people asking AI to do?
+
+- Optional [prompt categories](Prompt%20Categories) classify a **sample**: the first eligible new prompts in each import cycle, up to a cap. It is neither a census nor a random sample, and a prompt can't be reclassified later because its text isn't kept. Groups of fewer than ten people are withheld.
+- The categories are your administrator's taxonomy, not the report's O*NET analysis. **Directing** and **Supervising** are labels an administrator attaches to a category, not something the model infers, and they don't calculate the report's four modes of working.
+
+### What governance signals accompany that use?
+
+- On **Insights → DLP impact**, a missing flag means "not reported", not "clean": each rate is over the interactions where Microsoft reported the flag. See [Copilot governance signals](Copilot%20DLP%20and%20Governance#copilot-governance-signals).
+- A flag or a policy match isn't proof that protected content leaked, or a measure of how well your safeguards work.
+
+### What can we say about time and productivity?
+
+- The three time-saved figures are **modelled ranges of hours** with visible assumptions: never measured time, money or return on investment, and never added together. The low end is an assumption (50% of the high end by default), not a statistical confidence interval. See [time saved](Copilot%20Adoption%20Metrics%20Reference#36-time-already-saved-by-seat-holders-modelled) and the [licence and Cowork estimates](Copilot%20Adoption%20Metrics%20Reference#the-licence-and-cowork-estimates-defaults).
+- A surface credited at 0 minutes, such as Copilot Chat, is uncredited by the model, not worthless.
+- To show change over time, keep a baseline export and compare like with like: see [Comparing two exports](Copilot%20Adoption%20Reviews%20and%20Exports#comparing-two-exports). To understand people's experience, pair usage with an approved survey.
 
 ## Questions the product cannot answer
 
@@ -80,11 +92,11 @@ These boundaries also apply to proposals:
 |---|---|
 | [#649 — behavioural Transformation Paradox/readiness](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/649) | Not shipped as a readiness quadrant. This guide makes no product decision about it |
 | [#652 — O*NET-specific intent methodology](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/652) | Formal/fractional mapping and verified accuracy are not delivered by the local categories |
-| [#683](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/683) / [#684](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/684) — tuning | **1854 ships 33 governed fields; #683 is completed.** Activation-window reporting remains open under #684; history windows and row/performance caps remain fixed, not tenant-editable |
+| [#683](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/683) / [#684](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/684) — tuning | 33 rules are editable on [Settings](Copilot%20Adoption%20Settings). Activation-window reporting isn't available, and history windows and row/performance caps are fixed |
 
 Use the report as a set of research questions and guidance. Do not claim a survey replica, a 15× tenant target or a match to publisher-global percentages.
 
-## Sources and implementation evidence
+## Sources
 
 **Official research and API contracts**, checked 11 October 2026:
 
@@ -95,16 +107,6 @@ Use the report as a set of research questions and guidance. Do not claim a surve
 - [Foundry data privacy](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy): processing boundaries, filtering and service-side data handling.
 - [Microsoft Copilot assisted-hours methodology](https://learn.microsoft.com/en-us/viva/insights/org-team-insights/copilot-dashboard#details-on-the-copilot-assisted-hours-metric): context for a time-credit model, not measured tenant savings.
 
-The line-pinned links below retain the **published 1852 baseline at `f539794c`** for those original metric contracts; they are not evidence of later changes. For **1854** deltas use the released [settings contract](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/1854/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionScoreSettings.cs), [agent inventory analysis](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/1854/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionService.cs), and [route definitions](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/1854/src/AnalyticsEngine/Web/Scripts/portal/src/navigation.tsx). These are released-source references, not live operational proof.
+---
 
-| Claim checked | Implementation evidence |
-|---|---|
-| Depth confidence, source fallback and activity bands | [Scoring](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionScoring.cs#L164-L222) |
-| Scored-user denominator and no prompt/audit summation | [Summary calculations](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionService.cs#L1959-L2088) |
-| Customer-built scope, active-user denominator and breadth/depth | [Agent calculations](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionService.cs#L2820-L2946) |
-| Fixed settled growth, coverage and separate billed agents | [Growth windows](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionAgentGrowth.cs#L30-L215) and [billing SQL](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionSql.cs#L2120-L2146) |
-| Leadership cohort/complement suppression | [Leadership comparison](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/LeadershipCohort/LeadershipAdoptionComparison.cs#L160-L248) |
-| Prompt-only cap/opt-in and scoped, versioned ten-person groups | [Classifier](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/WebJob.Office365ActivityImporter.Engine/Graph/Copilot/InteractionHistory/PromptCategoryClassifier.cs#L27-L98) and [report SQL](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/PromptCategories/PromptCategoryReportSql.cs#L3-L23) |
-| Reported-flag denominators and retained constituent/resource evidence | [Governance SQL](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Web/Controllers/DlpAPIController.cs#L794-L887) |
-| Separate Cowork/licence forecast arithmetic | [Cowork model](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionScoring.cs#L1767-L1804) and [licence model](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionScoring.cs#L2073-L2158) |
-| Recursive nullable facts, list counts and deliberate sheet exclusions | [Workbook facts](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/src/AnalyticsEngine/Common/Entities/CopilotAdoption/CopilotAdoptionWorkbook.cs#L3302-L3450) |
+**Related:** [Copilot Adoption User Guide](Copilot%20Adoption%20User%20Guide) · [Interpretation](Copilot%20Adoption%20Interpretation) · [Metrics reference](Copilot%20Adoption%20Metrics%20Reference) · [Copilot analytics](Copilot)

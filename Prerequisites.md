@@ -18,7 +18,7 @@ Permissions are the slowest part for most organisations, because they need appro
 
 ### For Copilot analytics
 
-- **Runtime app permissions**, with admin consent: `ActivityFeed.Read` (Office 365 Management APIs), and `User.Read.All` and `Organization.Read.All` (Microsoft Graph). Add `Reports.Read.All` if you import usage reports. See [minimum permissions for Copilot Adoption](Copilot%20Adoption%20permissions).
+- **Runtime app permissions**, with admin consent: `ActivityFeed.Read` (Office 365 Management APIs), and `User.Read.All` and `Organization.Read.All` (Microsoft Graph). Add `Reports.Read.All` if you import usage reports. See [minimum permissions for Copilot Adoption](Copilot%20Adoption%20Setup).
 - **Microsoft Purview auditing** turned on. It is on by default.
 - **Concealed names switched off** in Microsoft 365 reports, if you import usage reports. See [Tenant & subscription configuration](#tenant--subscription-configuration).
 - **The portal's two app roles**, `Portal.Administration` and `Portal.SeePII`, created on the runtime app and assigned to people. See [Portal app roles](#portal-app-roles-for-people).
