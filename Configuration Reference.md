@@ -9,7 +9,7 @@ On a deployed solution the settings live on the **App Service → Configuration*
 
 When running locally they come from the project's `App.config` / `Web.config`. See also [Security & permissions model](Security%20Model) for how the secrets are protected, and [What data is collected](Data%20Collection) for what each import produces.
 
-> Almost everything defaults to **opt-in / off**, so an unconfigured install will not start writing data unexpectedly.
+> Almost everything defaults to **opt-in / off**, so an unconfigured install will not start writing data unexpectedly. The exception is [anonymous usage reporting](#anonymous-usage-telemetry), which is on until you untick it.
 
 ## Connection strings
 
@@ -22,7 +22,7 @@ When running locally they come from the project's `App.config` / `Web.config`. S
 
 ## What to import — `ImportJobSettings`
 
-`ImportJobSettings` is a `;`-separated list controlling **which importers run**. Omitted flags default to `False`; order does not matter. Enable only the imports whose consent/governance prerequisites are ready.
+`ImportJobSettings` is a `;`-separated list controlling **which importers run**. Omitted flags default to `False`; order does not matter. Enable only the imports whose consent/governance prerequisites are ready. Choose them in the installer, which also writes the settings that depend on them (`ContentTypesListAsString` and `CopilotCostConnectionEnabled`) and rewrites all three on every run: see [Troubleshooting → Enabling/disabling imports](Troubleshooting#enablingdisabling-imports) before changing them by hand.
 
 For example, a Copilot/reporting deployment might choose:
 
@@ -33,7 +33,7 @@ GraphUsersMetadata=True;Copilot=True;GraphCopilotUsageReports=True;GraphUsageRep
 The following is a **full flag inventory, not a recommended value to copy blindly**:
 
 ```
-ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHistory=True;ImportPowerPlatform=True;ImportDlp=True;CopilotStudioCredits=True;AzureCostManagement=True;Agent365PackageCatalog=True;WebTraffic=True;GraphUsageReports=True;GraphTeams=True;GraphUsersMetadata=True;Calls=True;SentEmails=True
+ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHistory=True;ImportPowerPlatform=True;ImportDlp=True;CopilotStudioCredits=True;AzureCostManagement=True;Agent365PackageCatalog=True;WebTraffic=True;GraphUsageReports=True;GraphTeams=True;GraphUsersMetadata=True;Calls=True;SentEmails=True;CopilotCostManagement=True
 ```
 
 | Flag | Enables | Needs |
@@ -48,7 +48,7 @@ ActivityLog=True;Copilot=True;GraphCopilotUsageReports=True;CopilotInteractionHi
 | `CopilotInteractionHistory` | **Copilot AI interaction history (prompt history).** Stores derived statistics only — never prompt or response text. See the warning below before enabling. | `AiEnterpriseInteraction.Read.All` (**explicit admin consent — not granted by the installer**), the `M365_COPILOT_BUSINESS_CHAT` service plan per user, and in practice `UserGroupsFilter` to scope it. |
 | `Calls` | Teams call records (via the webhook + Service Bus queue). | `CallRecords.Read.All` + Service Bus. |
 | `SentEmails` | Sent-email import from each user's `sentitems` folder. | `Mail.Read`. |
-| `ImportPowerPlatform` | **Power Platform** workload — PowerApps, Power Automate, Power BI and Copilot Studio (all delivered via the `Audit.General` feed). **Opt-in / default off** (newer workload); when off these events are dropped at ingest and their staging merges don't run. Enabling it also subscribes the importer to `Audit.General`. | `ActivityFeed.Read`. |
+| `ImportPowerPlatform` | **Power Platform** workload — PowerApps, Power Automate, Power BI and Copilot Studio (all delivered via the `Audit.General` feed). **Opt-in / default off** (newer workload); when off these events are dropped at ingest and their staging merges don't run. When you enable it in the installer, the installer also subscribes the importer to `Audit.General`. | `ActivityFeed.Read`. |
 | `ImportDlp` | **(Optional.)** Tenant-wide **Data Loss Prevention** policy activity from the separate `DLP.All` feed — Exchange Online, SharePoint/OneDrive and endpoint devices. **Not needed for Copilot DLP reporting**, which rides on the Copilot interaction records under `Copilot`. Safe to leave off. | `ActivityFeed.ReadDlp` — a **separate grant** from `ActivityFeed.Read`, with its own admin consent, **not granted by the installer**. |
 | `CopilotStudioCredits` | Copilot Studio consumption/capacity from the licensing API, separate from Power Platform authoring/activity audit. **Consumption in 1852 is delegated only**, derived from attributed user/resource reads; capacity stays app-only. | [Billing administrator connection](Agent%20Costs%20Power%20Platform%20Access#consumption-connect-the-billing-administrator), delegated Power Platform consent and shared Storage/Table access; Power Platform Reader for app-only capacity. No app-only consumption fallback. |
 | `AzureCostManagement` | **Daily Azure spend** from Microsoft Cost Management, for the scopes and meters you configure. Resource-scoped, so it can never be attributed per user. | `Cost Management Reader` on each scope (**not granted by the installer**) plus the `AzureCostScopes` app setting. See [Agent costs](Agent%20Costs). |
@@ -84,7 +84,7 @@ Changing the runtime flag alone does not provision/remove Azure Monitor rules. R
 |---|---|
 | `ClientID`, `ClientSecret`, `TenantGUID` | The **runtime** service principal used to call Microsoft Graph / Microsoft 365 and to authenticate to Azure resources via RBAC. The Teams calls import always needs `ClientSecret`, even with certificate authentication: its Graph subscription is created with it. **Since Stable 1856** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)): the calls webhook's `clientState` is derived from `ClientSecret` instead of being the secret itself, and changing the secret makes the importer replace the calls subscription on its next cycle. See [Troubleshooting → The calls webhook no longer sends the client secret](Troubleshooting#the-calls-webhook-no-longer-sends-the-client-secret). |
 | `TenantDomain` | The tenant's `onmicrosoft.com` domain. |
-| `AADInstance` | Azure AD authority. Default `https://login.microsoftonline.com/`. |
+| `AADInstance` | Microsoft Entra ID authority. Default `https://login.microsoftonline.com/`. |
 | `KeyVaultUrl` | Key Vault that holds the runtime secret / certificate. |
 | `UseClientCertificate` | `True` to authenticate the runtime account with a certificate instead of a client secret. See [Certificate authentication](Certificate%20Authentication). |
 | `EnforcePortalRoles` | Web app only. Whether the portal checks its app roles, `Portal.Administration` and `Portal.SeePII` (from Stable build 1846). Enforced unless the value is `false`: an absent, empty or misspelt value keeps enforcement on. `false` gives every signed-in user both permissions — a temporary measure while you assign the roles. Not written by the installer, and kept when you re-run it. See [Portal permissions](Portal%20Permission%20Verification#switching-enforcement-off-temporarily). |
