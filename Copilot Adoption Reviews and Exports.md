@@ -22,13 +22,13 @@ These additions require **Stable build 1852**, not Stable build 1850. Follow [Up
 | **Analyst view — department agent columns** | Use customer-built-agent breadth/depth and independent builder counts to decide where to enable more workflows | That Microsoft/unknown-origin agents were counted, or a builder was identified as the owner of a particular agent |
 | **Agents — Type, reach and growth** | Distinguish Origin from Kind; inspect unknown-origin exclusions, departments reached and the closed 28-day growth windows | That raw audit rows equal logical turns, maker testing is adoption, billing is autonomous-run counts, or Microsoft's 15× is your target |
 | **Analyst view — leadership comparison** | Ask an administrator to configure a direct-member Entra group, then wait for the importer outcome | That membership is historical, or See PII can override small-cohort/complement suppression |
-| **Administration — Copilot Adoption settings** | Change only three weights and three band thresholds, record the version, and refresh before comparison | That targets, habit buckets, reclaim rules, agent caps or Cowork tiers are all editable |
+| **Administration — Copilot Adoption settings** | Change one coherent group of rules at a time, record the settings version, and refresh before comparing. The [33 governed settings](Copilot%20Adoption%20Settings) include weights, bands, engagement targets, habit buckets, opportunity and Cowork decisions, agent thresholds, reclaim grace and the segment minimum | That history windows, row caps, the 28-day habit normalisation, the default time-saved credits or activation windows are editable: they are fixed. (A reader can change time-saved assumptions for their own session only.) |
 
 The **ⓘ** help beside a figure gives its definition, formula, source and coverage. SQL is available in **Analyst view** where offered. Portal labels/help and the built-in guidance titles are translated in English and Spanish; imported names and administrator-authored taxonomy labels are not translated. Workbook methodology and guidance titles remain English.
 
 For enablement, use the action's linked Microsoft resources rather than treating a score as a plan on its own. The guidance catalogue in 1852 adds the [2026 Work Trend Index](https://www.microsoft.com/en-us/worklab/work-trend-index/agents-human-agency-and-the-opportunity-for-every-organization) to **Build a first habit** and **Recruit as advocate**. It is context, not an external score or target applied to your tenant.
 
-Separate optional features live elsewhere: [DLP governance signals](Copilot%20DLP%20and%20Governance#copilot-governance-signals) on DLP impact, [prompt-category mix/trend](Prompt%20Categories) on Reports → Copilot, [delegated billing](Agent%20Costs%20Setup) under Administration, and [Agent 365 catalog](Agent%20365%20Package%20Catalog) under Administration. Prompt categories need interaction history and durable opt-in, **not** the audit toggle; catalog metadata is not billed usage.
+Separate optional features live elsewhere: [DLP governance signals](Copilot%20DLP%20and%20Governance#copilot-governance-signals) on DLP impact, [prompt-category mix/trend](Prompt%20Categories) on **Insights → Copilot → Prompt insights**, [delegated billing](Agent%20Costs%20Setup) under Administration, and [Agent 365 catalog](Agent%20365%20Package%20Catalog) under Administration. Prompt categories need interaction history and durable opt-in, **not** the audit toggle; catalog metadata is not billed usage.
 
 ---
 
@@ -37,7 +37,7 @@ Separate optional features live elsewhere: [DLP governance signals](Copilot%20DL
 ### 1. A licence reclaim review before renewal
 
 1. Set the period to **Last 90 days** — a longer window is fairer before taking a licence away.
-2. Note **Reclaimable licences** on **Executive view**, then confirm import coverage, dates, licence tenure and any leave/support exclusions before acting.
+2. Note **Reclaimable licences** on **Executive view**: the Certain and Probable [reclaim tiers](Copilot%20Adoption%20Scoring%20Reference#reclaim-tiers). Before acting, confirm import coverage and dates, when each licence was assigned (the grace period counts from when the account was created, not from the licence assignment), and that people on leave or service accounts have a [reclaim exclusion](Copilot%20Adoption%20Settings#excluding-people-from-reclaim).
 3. **Licensed users** → filter band **Never used** → export. No usage was observed in the available history; confirm the person's needs rather than treating it as proven zero business value.
 4. Filter band **Dormant** → export. These tried Copilot and stopped — worth a conversation before you reclaim.
 5. Tick **Disabled accounts only** → export. Review these through your normal licence-removal process; the tool recommends, it does not remove licences.

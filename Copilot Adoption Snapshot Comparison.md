@@ -4,7 +4,7 @@
 
 The portal does not save a baseline or a previous analysis. It does keep imported history, so a retained past range can be analysed again; that is not a saved point-in-time result. Keep an exported workbook as the baseline.
 
-**Available in 1852:** recursive **Snapshot facts** and [`Compare-CopilotAdoptionWorkbooks.ps1`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/scripts/CopilotAdoption/Compare-CopilotAdoptionWorkbooks.ps1) support a mechanical comparison after checking comparability. Use the script and exports from the matching released build, not later `dev` changes.
+**Available in 1852:** recursive **Snapshot facts** and [`Compare-CopilotAdoptionWorkbooks.ps1`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/f539794c9689ae5681703fca5fa4580faa674465/scripts/CopilotAdoption/Compare-CopilotAdoptionWorkbooks.ps1) support a mechanical comparison after checking comparability. Use the script and exports from the matching released build, not later `dev` changes. The script isn't in the release zips: download it from the repository at the tag of your installed build, for example [`1857`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/1857/scripts/CopilotAdoption/Compare-CopilotAdoptionWorkbooks.ps1).
 
 ### The procedure
 
@@ -24,7 +24,7 @@ The portal does not save a baseline or a previous analysis. It does keep importe
    ```
 
    Windows blocks a script downloaded from the internet under the `RemoteSigned` execution policy. Read it, then run `Unblock-File .\Compare-CopilotAdoptionWorkbooks.ps1`.
-5. **Don't run `Clean Old Data Data.sql` if you want history for a year-long comparison.** The script is run by hand and keeps only one month: it deletes older Microsoft 365 usage reports, Microsoft's Copilot usage report and the Copilot interaction history, all of which this tool reads. Once it has run, an earlier period can't be exported again. You need to do exactly that when the product has been upgraded between your two exports (see below), so your exported files become the only record.
+5. **Don't run `Clean Old Data Data.sql` if you want history for a year-long comparison.** The script is run by hand and keeps only one month of several sources: it deletes older Microsoft 365 usage reports and Microsoft's Copilot usage reports, which this tool reads, and the optional AI interaction history, which it doesn't. It keeps the Copilot audit interactions, so the audit-based figures for an earlier period can still be recalculated. The licence-opportunity, Cowork-readiness and Microsoft-report figures for that period can't. You need to re-export an earlier period exactly when the product has been upgraded between your two exports (see below), so your exported files become the only complete record.
 
 Sample output, from synthetic data:
 

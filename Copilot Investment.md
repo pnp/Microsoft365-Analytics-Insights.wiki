@@ -6,7 +6,7 @@
 
 Money on this page is **modelled** from those assumptions over observed activity. It is not an invoice, it is not a measured saving, and the page never claims that Copilot caused a change. Until an administrator saves the assumptions (or you try your own with [What-if](#what-if-try-your-own-figures)), the page still shows the evidence of use and says that money is not modelled.
 
-[Copilot spend](Copilot%20Spend) is the companion page: facts from the billing sources only, with no prices and no assumptions.
+[Copilot spend](Copilot%20Spend) is the companion page: facts from the billing sources only, with no prices and no assumptions. For how each cost and value figure relates to the others, and which ones must never be added together, see the [cost and value map](Copilot#good-to-know-about-cost-and-value-figures).
 
 | | |
 |---|---|
@@ -386,6 +386,7 @@ In the table below, a caveat is *worth knowing* unless it is marked otherwise.
 | The named rows inside an aggregate response | The reader lacks See PII. The summary is sent without its people list (a trimmed copy: cached results are shared between readers, so nothing is edited in place) |
 | The **People** sheet of the Excel report | The reader lacks See PII |
 | The assumptions' change history, which names who changed what | The reader is not an administrator: it is on the Administration page |
+| **Unreleased** ([PR #807](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/807)): concentration curves (and the findings that quote them) for small populations, quadrants of one to four people, balance categories of one to four accounts, and further groups that would reveal a withheld one by subtraction | The reader lacks See PII |
 
 | Endpoint | Who may call it |
 |---|---|
@@ -423,6 +424,8 @@ Each message below is the page's own wording.
 | *The ledger could not be read just now: its figures are missing, not zero.* | The Studio ledger query failed, so the cost behind the return may cover licences only and the return may be overstated | Try again; check SQL health |
 | *The database has not been upgraded for credit history yet.* | The database does not have the credit-history tables | Upgrade the database to the build you are running |
 | A *permission required* message | The request needs See PII or Administration | Ask an administrator for the role: [Portal Permissions](Portal%20Permissions) |
+
+**HTTP 404.15 (query string too long) when a filter is applied** comes from IIS, not from the page. The website was deployed without its generated `Web.config`, which allows this API longer query strings. Redeploy the whole `Website.zip`: see [Manual install: deploy the binaries](Manual%20Install%20Deploy%20Binaries).
 
 ## Try it with the Contoso demo
 

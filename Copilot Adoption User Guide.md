@@ -11,7 +11,7 @@ For the research-to-operator view, see [Work Trend Index](Work%20Trend%20Index):
 
 > **About the screenshots.** Captures use the exact released React UI with **local fictional fixtures**, not a deployed backend. Names, agents and figures are synthetic; pictures illustrate layout, not end-to-end processing, persistence or tenant operational acceptance.
 
-**Where to find it:** open **Insights → Copilot → Copilot Adoption**, or `/insights/copilot-adoption`. Administration is a separate area; navigation availability depends on enabled sources and your roles.
+**Where to find it:** open **Insights → Copilot → Copilot Adoption**, or `#/insights/copilot-adoption` after the portal address. Administration is a separate area; navigation availability depends on enabled sources and your roles.
 
 The current tabs are **Executive view**, **Analyst view**, **Licensed users**, **Cowork**, **Unlicensed usage**, **Agents**, **Licence opportunities** and **How this is calculated**. Licensed users is hidden without See PII; other tabs retain their aggregates and hide named lists where required.
 
@@ -47,7 +47,7 @@ Two questions, and deliberately no others:
 
 Everything on the page serves one of those, or justifies a number that does.
 
-**It is not** a general Copilot usage report. If you want prompt volumes, key phrases, sentiment or agent chatter for their own sake, that lives in **Reports → Copilot**.
+**It is not** a general Copilot usage report. If you want prompt volumes, key phrases, sentiment or agent chatter for their own sake, use **Insights → Copilot → Usage** (the *Copilot usage* report), **Insights → Copilot → Prompt insights** (prompt categories, key phrases, sentiment and languages) and **Insights → Agents**.
 
 **It is not an employee-performance score.** Use named lists only for authorised licence or enablement reviews. A usage count, engagement score or modelled hour is not evidence of an individual's productivity or the quality of their work.
 
@@ -55,7 +55,7 @@ Everything on the page serves one of those, or justifies a number that does.
 
 ## Before you start
 
-The tool needs data. Check **Administration → Service health** (needs the Administration permission) if anything looks empty.
+The tool needs data. Check **Administration → Service health** (needs the Administration permission) if anything looks empty. An administrator can confirm what each import has actually stored with the checks in [Copilot Adoption permissions → Check that the data is arriving](Copilot%20Adoption%20permissions#check-that-the-data-is-arriving).
 
 | Import | What you lose without it |
 |---|---|
@@ -85,7 +85,7 @@ The period selector and **Excel report** button sit top right. Start with **Exec
 3. Look at the two **gauges**. If adoption is high but habit is low, everybody opened Copilot once and stopped — a very common and very expensive pattern.
 4. Scroll to the **adoption funnel** and find the biggest single drop. That is where your effort goes.
 5. Open the **Enablement plan** card. It tells you how many people need each kind of intervention.
-6. Go to **Licensed users**, sort by *Least engaged first*, and export the CSV. That is your reclaim conversation. (Needs **See PII**.)
+6. Go to **Licensed users**, which lists the least engaged first. Filter **All reclaim tiers** to **Certain reclaim** and select **Export CSV**, then do the same for **Probable reclaim**. That is your reclaim conversation. (Needs **See PII**.) Before acting, check when each Probable seat's licence was assigned: the grace period that keeps new people out of **Probable** counts from when their account was created, not from the licence. See [Reclaim tiers](Copilot%20Adoption%20Scoring%20Reference#reclaim-tiers).
 7. Go to **Licence opportunities**, tick **Recommended only**, and export. That is your purchase or reallocation case. (Needs **See PII**.)
 
 Anywhere a number surprises you, click the small **ⓘ** next to it. It tells you what the number means, how it was calculated, the formula, and which import it came from.

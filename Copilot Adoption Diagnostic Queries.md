@@ -160,7 +160,7 @@ Suggested alerts. The [Health Alerts](Health%20Alerts) procedure alerts on the *
   | where p95Ms > 60000
   ```
 
-They sit alongside the rules on the [Health Alerts](Health%20Alerts) page. Note that page's caveat: `ImporterHeartbeat`, and the `HealthCheck` probes most of its rules look for, come from a later runtime phase (today only the blob checkpoint reports a `HealthCheck`), so until then its liveness rule relies on `FinishedImportCycle`.
+They sit alongside the rules on the [Health Alerts](Health%20Alerts) page.
 
 > **Asking a customer for evidence?** The lifecycle events are privacy-safe by design and can be shared as they are. Exception *messages* (`innermostMessage`, and the `message` of traces) can quote data values. Ask for exception *types* only, or have the customer review them before sending.
 

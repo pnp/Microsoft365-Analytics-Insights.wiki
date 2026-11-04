@@ -1,9 +1,9 @@
 <a id="guide-topics"></a>
-**In this section:** [Billing Connection](Agent%20Costs%20Billing%20Connection) · [Import Configuration](Agent%20Costs%20Import%20Configuration) · [Verification and Troubleshooting](Agent%20Costs%20Verification%20and%20Troubleshooting)
+**In this section:** [Setup](Agent%20Costs%20Setup) · [Power Platform Access](Agent%20Costs%20Power%20Platform%20Access) · [Billing Connection](Agent%20Costs%20Billing%20Connection) · [Import Configuration](Agent%20Costs%20Import%20Configuration) · [Verification and Troubleshooting](Agent%20Costs%20Verification%20and%20Troubleshooting)
 
 > **Separate preview, since Stable 1856:** [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection) describes the default-off Graph beta connection and daily-history collector added by [PR #770](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/770) for [#769](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/769). It does not add these figures to the Agent costs report or change either importer below.
 
-Reports what Microsoft charges you for **Copilot Studio agents**, and what agent workloads cost in **Azure**. Both imports are optional and off by default.
+Reports what Microsoft charges you for **Copilot Studio agents**, and what agent workloads cost in **Azure**. Both imports are optional and off by default. For how these relate to the other Copilot cost and value figures (Copilot spend, Copilot investment and the credit history preview), see the [cost and value map](Copilot#good-to-know-about-cost-and-value-figures).
 
 > **Release status:** the delegated consumption connection below shipped in **Stable build 1852**, published on **14 October 2026**. Older releases attempt app-only consumption; do not use their refusal as proof that a Reader role was never assigned. Capacity and Azure costs remain separate app-only paths.
 
@@ -40,7 +40,7 @@ Read this before promising anyone a chargeback report.
 | What was it charged *for*? | **The billing feature only** (for example *Generative answer*), and the harness that implies. Microsoft's licensing API does not report the AI model, tool, knowledge source or channel, so the portal does not offer them. |
 | Which *person* spent Copilot Studio credits? | **In 1852: with a connected billing administrator and See PII for the reader.** These are Microsoft's attributed figures, not an allocation of unattributed credits. The page resolves people to their imported UPN where possible. |
 | Which *person* caused an Azure charge? | **No, and this can never be added.** Azure bills by resource. No Azure billing report — including the full cost export — records who caused a charge. |
-| What did Microsoft Cowork cost? | **Pay-as-you-go spend only, and only once you separate it.** Microsoft documents that Cowork, Copilot Studio and Work IQ API consumption all appear under the one `Microsoft Copilot Studio` service. See [Microsoft Cowork](Agent%20Costs%20Verification%20and%20Troubleshooting#microsoft-cowork) below. |
+| What did Microsoft Cowork cost? | **Pay-as-you-go spend only, and only once you separate it.** Microsoft documents that Cowork, Copilot Studio and Work IQ API consumption all appear under the one `Microsoft Copilot Studio` service. See [Microsoft Cowork](Agent%20Costs%20Verification%20and%20Troubleshooting#microsoft-cowork) on the Verification and Troubleshooting page. |
 
 > **Per-agent figures are derived from the per-person data.** They cover only consumption Microsoft attributes to a person; the capacity tile's tenant total is authoritative. See [Connect a billing administrator](Agent%20Costs%20Billing%20Connection#connect-a-billing-administrator).
 

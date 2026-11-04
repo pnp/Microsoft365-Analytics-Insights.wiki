@@ -1,7 +1,7 @@
 <a id="guide-topics"></a>
 **In this section:** [Scoring Reference](Copilot%20Adoption%20Scoring%20Reference) · [Time Saved Reference](Copilot%20Adoption%20Time%20Saved%20Reference) · [Period Reference](Copilot%20Adoption%20Period%20Reference) · [Manager Reference](Copilot%20Adoption%20Manager%20Reference) · [Agent Measures](Copilot%20Adoption%20Agent%20Measures) · [Source Reference](Copilot%20Adoption%20Source%20Reference) · [Screen Reference](Copilot%20Adoption%20Screen%20Reference) · [Workbook Reference](Copilot%20Adoption%20Workbook%20Reference) · [Capability Comparison](Copilot%20Adoption%20Capability%20Comparison) · [Snapshot Comparison](Copilot%20Adoption%20Snapshot%20Comparison) · [Review and Limitations](Copilot%20Adoption%20Review%20and%20Limitations) · [Demo Data](Copilot%20Adoption%20Demo%20Data) · [Telemetry](Copilot%20Adoption%20Telemetry) · [Diagnostic Queries](Copilot%20Adoption%20Diagnostic%20Queries)
 
-This page is the **specification** for the Copilot Adoption area of the admin site (`/copilot-adoption`). It is not a how-to — it describes what the tool is *for*, what every figure on it means, and the rules any new feature has to satisfy.
+This page is the **specification** for the Copilot Adoption area of the admin site (**Insights → Copilot → Copilot Adoption**, `#/insights/copilot-adoption`). It is not a how-to — it describes what the tool is *for*, what every figure on it means, and the rules any new feature has to satisfy.
 
 > **Release status: shipped in Stable 1854; later releases build on it (see the [latest stable release](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/latest)).** 1854 includes manager modelling, agent breadth/depth/reach and settled growth, Microsoft's tenant prompt line, recursive Snapshot facts and the [33-field governed settings editor](Copilot%20Adoption%20Settings). Historical-period/time-saved features predate that release. #683 is completed; #684's operational activation-window portion remains open and is not a shipped control.
 
@@ -56,7 +56,7 @@ Two readers, in this order:
 
 ### Non-goals
 
-- **Not** a general Copilot usage report. Prompt content, sentiment, key phrases, agents and credit estimates belong in the **Reports → Copilot** area, not here. If a proposed chart does not change a licence decision or an enablement decision, it does not belong on this page.
+- **Not** a general Copilot usage report. Prompt content, sentiment and key phrases for their own sake belong in the Copilot reports (**Insights → Copilot → Usage** and **Insights → Copilot → Prompt insights**), not here. If a proposed chart does not change a licence decision or an enablement decision, it does not belong on this page.
 - **Not** an employee-performance score. Named lists support licence/enablement decisions. The **Agents** tab's See-PII-gated **Heaviest agent users** ranking is a targeted licence/advocate view, not a claim about productivity or a general fluency leaderboard.
 - **Not** a replacement for Microsoft's compliance/audit reporting.
 

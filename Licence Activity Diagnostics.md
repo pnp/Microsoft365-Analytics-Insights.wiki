@@ -2,6 +2,8 @@
 
 ### Measured scale limitations: Azure SQL 200-400 DTUs
 
+> **On a very large tenant, start with a short range.** Each SQL command behind Licence activity has a 20-second limit, and loading a reporting window has a 30-second deadline, so a wide range can be refused with HTTP **503**. A 503 means *unavailable: try again shortly or narrow the range*. It never means zero activity. Choose the shortest range that answers your question, and don't keep retrying a wide one. In the historical synthetic test below, a larger Azure SQL tier didn't make 180-day ranges load, and even 7-day ranges sometimes timed out. Those results came from a closed, unmerged review on an older build, so they are not a measured limit for your build: measure your own deployment before relying on wide ranges.
+
 The real Azure review used the same synthetic 300,000-user, 50-SKU database at **S4 / 200 DTUs** and **S6 / 400 DTUs**, with 7.8 million rows in each workload activity table. **Neither tier passed full acceptance.** Each SQL command retained its 20-second timeout, and each shared response retained its 30-second publication deadline.
 
 | Observed result | S4 / 200 DTUs | S6 / 400 DTUs |

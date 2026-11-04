@@ -38,6 +38,32 @@ Rules worth preserving:
 
 **Past date ranges.** For a past range (§3.7) it counts the actions taken in that range by that range's seat holders, the same population as every other seat figure.
 
+### The licence and Cowork estimates: defaults
+
+The other two modelled estimates have their own visible assumptions. Both are ranges in hours a month: the high end applies each assumption in full, and the low end applies the conservative share, **50%** by default (`CoworkEstimateLowerBoundRatio`, shared by both). A reader can change any of them for their own browser tab, on the **Time saved** sub-tab of **Licence opportunities** and on the **Cowork** tab; they are page options, not tenant settings. The three estimates are never added together.
+
+**Licence estimate:** the time Microsoft 365 Copilot might give back to people who don't hold a licence (the people recommended for one, or all candidates), from their monthly volumes in the Microsoft 365 usage reports:
+
+| Work counted | Default minutes saved per item | Option |
+|---|---|---|
+| Meetings | 5 | `CopilotMinutesSavedPerMeeting` |
+| Emails sent or read | 0.5 | `CopilotMinutesSavedPerMailThread` |
+| Files viewed or edited | 1 | `CopilotMinutesSavedPerDocument` |
+
+Each default is Microsoft's published Copilot assisted-hours credit spread over every item observed, because the usage reports count every meeting, email and file, not only the ones Copilot helped with.
+
+**Cowork estimate:** the time Cowork might save **on top of** Microsoft 365 Copilot, by taking on a share of each person's work:
+
+| Work Cowork takes on | Default share | Default minutes saved per item |
+|---|---|---|
+| Organising the meetings they organise | 25% | 6 |
+| Preparing them for the meetings they attend | 10% | 6 |
+| Sending the emails they send | 5% | 6 |
+| Posting their Teams messages | 1% | 6 |
+| Creating documents, out of the files they work on | 2% | 6 |
+
+No study has yet measured Cowork's time savings or how much work people hand to it, so the page labels all of these as assumptions.
+
 ---
 
 [Return to Copilot Adoption Tool](Copilot%20Adoption%20Tool) · [All topics in this guide](Copilot%20Adoption%20Tool#guide-topics)

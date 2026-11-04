@@ -195,4 +195,4 @@ previous daily refusal stamp; clear the matching `ImportSchedule` key described 
 
 [Return to Agent Costs](Agent%20Costs) · [All topics in this guide](Agent%20Costs#guide-topics)
 
-[Next: Agent Costs Import Configuration](Agent%20Costs%20Import%20Configuration)
+[Previous: Agent Costs Power Platform Access](Agent%20Costs%20Power%20Platform%20Access) · [Next: Agent Costs Import Configuration](Agent%20Costs%20Import%20Configuration)

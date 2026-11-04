@@ -94,7 +94,7 @@ One turn with a Copilot Studio agent can produce more than one audit record. The
 | Where the agent was used | Audit records per turn | What is counted |
 |-|-|-|
 | **Microsoft 365 Copilot** | Two. The Copilot Studio runtime logs one (`AppHost` `m365copilot`, no messages), and Microsoft 365 Copilot logs another a few seconds later (`AppHost` `Office`, with the agent's name, the messages and the credit estimate). | The Microsoft 365 Copilot record. The runtime record is listed as its **twin**. The turn appears under `Office`, like every other Microsoft 365 Copilot turn, and not under `m365copilot` as well. |
-| **Teams** | One runtime record (`AppHost` `Microsoft Teams`), occasionally followed by an extra one a few seconds later (cause unknown). | The first record. A runtime record logged **within 10 seconds** of the previous one, in the same conversation with the same agent and user, is treated as part of the same turn. |
+| **Teams** | One runtime record (`AppHost` `Microsoft Teams`), occasionally followed by an extra one a few seconds later (cause unknown). | Each runtime record. A second record a few seconds later, in the same conversation with the same agent and user, is **not** merged on timing alone, because a quick, genuine second prompt looks the same in the audit data. An actual repeat can therefore count twice. |
 | **Copilot Studio test pane** | One runtime record (`AppHost` `Copilot Studio`), and one each time the maker opens or reloads the agent's overview or Channels page. | **Maker testing** — see below. |
 
 **How the two Microsoft 365 Copilot records are matched.** They share only the conversation id (`CopilotEventData.ConversationId`); their thread ids differ. A runtime record and a Microsoft 365 Copilot record are a pair when they have the same agent, the same user and the same conversation, and the Microsoft 365 Copilot record was logged within **2 minutes** after the runtime record (or up to 5 seconds before it, for clock skew). Microsoft 365 Copilot's record has been seen 3–8 seconds after its twin, so 2 minutes leaves room for a slow answer. Pairs are **one-to-one**, and each record pairs with the nearest candidate, so several quick prompts in one conversation pair turn for turn. It doesn't matter whether the two records arrive in the same import cycle or in different ones, in either order, or are re-imported: whichever arrives second completes the pair, and nothing already paired is paired again.
@@ -109,12 +109,13 @@ One turn with a Copilot Studio agent can produce more than one audit record. The
 
 > **Interactions imported before this change are not paired.** Their conversation id was not stored, so a Microsoft 365 Copilot turn imported earlier still counts twice. The importer fills in the conversation id of any event it re-reads within its look-back window (`DaysBeforeNowToDownload`), so the last few days before the upgrade are paired as well.
 
-> **Changed in 1854:** 1852 could suppress a genuine second prompt sent within ten seconds in the same Teams conversation. Timing alone does not prove an echo. The released fix removes that heuristic and restores unsupported reason-2 mappings without deleting chats/resources. Some actual same-host repeats may remain counted; do not claim perfect historical turn reconstruction.
+> **Changed in 1854:** 1852 could suppress a genuine second prompt sent within ten seconds in the same Teams conversation, by listing it in `copilot_chat_duplicates` with `reason = 2`. Timing alone does not prove an echo, so 1854 stopped writing those rows. The importer also removes the old ones itself, up to 50,000 per import cycle, so those records count again without any chats or resources being deleted; a large backlog takes a few cycles to clear. Some actual same-host repeats may remain counted; do not claim perfect historical turn reconstruction.
 
 To see how much this affects your own tenant, run against your database (don't post the results publicly):
 
 ```sql
--- Extra audit records, by reason: 1 = runtime twin of a Microsoft 365 Copilot record, 2 = extra runtime record
+-- Extra audit records, by reason: 1 = runtime twin of a Microsoft 365 Copilot record;
+-- 2 = time-only match written by Stable 1852, no longer created and removed by the importer each cycle
 SELECT reason, COUNT_BIG(*) AS records
 FROM dbo.copilot_chat_duplicates
 GROUP BY reason;
