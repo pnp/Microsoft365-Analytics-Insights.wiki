@@ -275,6 +275,7 @@ Telemetry never changes request behaviour: every tracking call in this feature i
 ## Related pages
 
 - [Copilot Adoption Setup](Copilot%20Adoption%20Setup) — imports, permissions and the data-arriving checks
+- [Troubleshooting](Troubleshooting) — the solution-wide symptom index, and how to [check that every import is finishing](Troubleshooting#check-that-every-import-is-finishing)
 - [Health alerts](Health%20Alerts) and [Monitoring](Monitoring) — the solution-wide alert rules and checks
 - [Copilot analytics](Copilot) — what Copilot data is collected and when
 - [Configuration reference](Configuration%20Reference)

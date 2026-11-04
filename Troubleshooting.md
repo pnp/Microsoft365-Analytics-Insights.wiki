@@ -25,6 +25,7 @@ This page is for administrators who run Microsoft 365 Advanced Analytics and nee
 | An upgrade fails with `Login failed for user '<token-identified principal>'` | [SQL upgrade troubleshooting](SQL%20Upgrade%20Troubleshooting#upgrade-fails-with-login-failed-for-user-token-identified-principal) |
 | *The model backing the 'AnalyticsEntitiesContext' context has changed*, or the portal says the database is behind this build | [Database schema/context model error](SQL%20Upgrade%20Troubleshooting#database-schemacontext-model-error); [The database is behind this build](SQL%20Upgrade%20Troubleshooting#the-database-is-behind-this-build---run-the-upgrader) |
 | *You don't have access to this database* when you query SQL yourself | [SQL upgrade troubleshooting](SQL%20Upgrade%20Troubleshooting#you-dont-have-access-to-this-database-when-querying-the-sql-database-yourself) |
+| An upgrade stops part-way, a manual script fails, or the WebJobs stay stopped afterwards | [Updating the solution → If the upgrade fails](Updating%20the%20solution#if-the-upgrade-fails) |
 
 ### Imports in general
 
@@ -87,6 +88,7 @@ This page is for administrators who run Microsoft 365 Advanced Analytics and nee
 |---|---|
 | A message, an error page or a `-` in the portal | [Web portal troubleshooting](Web%20Portal%20Troubleshooting#web-portal-messages) |
 | A Copilot Adoption, billing, prompt-category, leadership or catalogue page fails or is empty | [Web portal troubleshooting → Optional-feature symptoms](Web%20Portal%20Troubleshooting#optional-feature-symptoms) |
+| Copilot Adoption opens, but its figures are blank or unexpected, it shows a warning, or the report is slow | [Copilot Adoption troubleshooting](Copilot%20Adoption%20Troubleshooting#start-with-the-symptom) |
 | A **403**, or a missing menu item | [Portal permission verification](Portal%20Permission%20Verification) |
 | `AADSTS65001` when you connect to Microsoft Teams | [Known issues](Known%20Issues#aadsts65001-the-user-or-administrator-has-not-consented-to-use-the-application-with-id) |
 | A Power BI refresh says a SQL object is missing | [Power BI refresh troubleshooting](#power-bi-refresh-troubleshooting) |
