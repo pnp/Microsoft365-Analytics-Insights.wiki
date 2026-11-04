@@ -40,7 +40,7 @@ Open **Teams explorer** (`/insights/teams`).
 4. Use **People** only when authorised with See PII. Aggregate access does not authorise named lists or person-level exports.
 5. Export the intended section/window and retain its method notes. Changing a period while a panel loads is not an additional independent observation.
 
-For missing conversations, check [Teams permissions](Portal%20Administration#teams-permissions), delegated consent and the enabled imports before changing SQL or clearing checkpoints. See [Troubleshooting](Troubleshooting#teams-calls-events-data-issues).
+For missing conversations, check [Teams permissions](Portal%20Administration#teams-permissions), delegated consent and the enabled imports before changing SQL or clearing checkpoints. See [Teams and calls troubleshooting](Teams%20and%20Calls%20Troubleshooting).
 
 ## Explore SharePoint web activity
 

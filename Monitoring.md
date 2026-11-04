@@ -178,7 +178,7 @@ received
 | order by ReceivedAt desc
 ```
 
-`LastOutcome` is the latest outcome logged for the call: `Saved`; `NotSaved:<reason>` when the call was read but deliberately not stored, which is normal (for example `NotSaved:OutOfScope` when nobody on it is in `UserGroupsFilter`); `Retry:<kind>` while it's being retried; or `DeadLettered:<reason>` (see [Troubleshooting → Calls that fail to import](Troubleshooting#calls-that-fail-to-import-retries-pauses-and-dead-letters)). A blank `LastOutcome` means the call was received but the importer hasn't logged an outcome for it in the query's time range.
+`LastOutcome` is the latest outcome logged for the call: `Saved`; `NotSaved:<reason>` when the call was read but deliberately not stored, which is normal (for example `NotSaved:OutOfScope` when nobody on it is in `UserGroupsFilter`); `Retry:<kind>` while it's being retried; or `DeadLettered:<reason>` (see [Teams and calls troubleshooting → Calls that fail to import](Teams%20and%20Calls%20Troubleshooting#calls-that-fail-to-import-retries-pauses-and-dead-letters)). A blank `LastOutcome` means the call was received but the importer hasn't logged an outcome for it in the query's time range.
 
 **Volume of calls recorded by the webhook over time:**
 

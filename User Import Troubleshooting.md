@@ -1,6 +1,8 @@
 [Troubleshooting](Troubleshooting) → **User Import Troubleshooting**
 
-### New users and user changes stop arriving (expired user delta token)
+This page is for administrators whose user and licence data is out of date or wrong: new users or user changes that don't arrive, leavers who still count as enabled, renamed users, and people counted as licensed or unlicensed when they shouldn't be. For each problem it gives the log lines to look for and what to do.
+
+## New users and user changes stop arriving (expired user delta token)
 
 **Affects:** builds without the fix for [#664](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/664), which is every stable build up to and including 1843, when the user import's checkpoint was kept in **Azure Cache for Redis**. Without Redis, those builds held the token in memory, so every user import read the full user list and the token could never get old. The fix shipped in Stable build 1846, which keeps the checkpoint in the solution's `AnalyticsState` Azure table instead.
 
@@ -46,7 +48,7 @@ Any other failure — `401`, `403`, `429`, `5xx` or a timeout — keeps the toke
 
 **On a build without the fix, upgrade.** Until you can, delete the stored token: the next run then reads the full user list, exactly as a first install does, and catches up. Those builds kept it in Azure Cache for Redis, database 0, under the key `UserDeltaCode-<tenant-id>-v2` (`UserDeltaCode-<tenant-id>` on Stable 1830 and earlier), where `<tenant-id>` is the Entra tenant GUID in lower case with hyphens. The first user import after upgrading from such a build reads every user once anyway, because the checkpoint moves to Azure Table storage and its old value isn't carried over.
 
-### Leavers still show as enabled, or the number of enabled users drops after upgrading
+## Leavers still show as enabled, or the number of enabled users drops after upgrading
 
 > **Fixed in [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856)** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)).
 
@@ -79,7 +81,7 @@ User import - marked 1,234 users row(s) disabled whose account is no longer in E
 
 An ordinary run reads only what changed, so it doesn't do this catch-up. It happens at the next complete read: for example after you change `UserGroupsFilter`, or when you choose **Administration → User import → Clear checkpoint** (see [Web portal → User import](Portal%20Administration#user-import)). Clear the checkpoint if you want the catch-up done at a time you pick, for example before a licence review.
 
-A drop in the **total** number of users, rather than in enabled users, has a different cause: see [Placeholder users from concealed usage reports are deleted after upgrading](Troubleshooting#placeholder-users-from-concealed-usage-reports-are-deleted-after-upgrading).
+A drop in the **total** number of users, rather than in enabled users, has a different cause: see [Placeholder users from concealed usage reports are deleted after upgrading](Usage%20Reports%20and%20Email%20Troubleshooting#placeholder-users-from-concealed-usage-reports-are-deleted-after-upgrading).
 
 **The safety check.** A complete read that silently missed part of the directory would otherwise disable everyone it missed, and nothing would turn them back on. So before marking anyone disabled for being absent, the import asks Graph how many users the directory has (`GET /users/$count`, with the header `ConsistencyLevel: eventual`; it needs only the `User.Read.All` permission the user import already has). The number of users the read listed must be within 1% of that count, or within 10 users if that is more, which allows for the count lagging slightly behind recent changes. If the count can't be read, the import falls back to a check against the users table: it goes ahead only if the read listed at least as many of the table's accounts as it left out. When a check fails, nobody is disabled for being absent, and the import logs a warning instead:
 
@@ -103,11 +105,11 @@ User import - identity conflicts: <N> user(s) quarantined (destinationOtherObjec
 
 The line identifies the first few users by object ID, never by sign-in name. Everyone else is imported as usual and the user checkpoint moves on. The quarantined users' latest Graph profiles are kept in the `UserIdentityQuarantine` partition of the `AnalyticsState` table (see [Runtime state reference](Runtime%20State%20Reference#runtime-state-in-azure-table-storage)) and checked again every cycle, so a conflict that is resolved in Entra ID clears by itself. The checkpoint is held back only when the quarantine can't be stored: when that partition can't be read or saved, or more users are quarantined than it keeps. The importer then logs an error ending `NOT moving the user checkpoint forward, so none of their changes are lost; they are read again next cycle.` It never silently picks a row or overwrites another person's identity. If a conflict persists, use **Administration > User data lookup** and your DBA to compare the conflicting SQL identities with Graph, take a backup, and resolve it without deleting history. Clearing the checkpoint does not resolve a conflict.
 
-### A person shows as unlicensed (or licensed) when they shouldn't
+## A person shows as unlicensed (or licensed) when they shouldn't
 
 **Symptoms.** Copilot Adoption or Licence Activity lists someone as unlicensed who holds the licence in the Microsoft 365 admin center, or the other way round.
 
-Several causes look alike, and one “last updated” date cannot distinguish them. In **1854**, open **Administration → User data lookup** (or **Troubleshoot this person** from a report row) and work through [User Licence Diagnostics](User%20Licence%20Diagnostics). Both Administration and See PII are required. Compare Graph read-only before requesting the bounded one-person refresh; do not clear the whole tenant checkpoint as the default remedy.
+Several causes look alike, and one “last updated” date cannot distinguish them. Open **Administration → User data lookup** (or **Troubleshoot this person** from a report row) and work through [User Licence Diagnostics](User%20Licence%20Diagnostics). Both Administration and See PII are required. Compare Graph read-only before requesting the bounded one-person refresh; do not clear the whole tenant checkpoint as the default remedy.
 
 1. **Compare with Microsoft Graph.** This reads the person's licences from the directory now.
    * *Only in directory*: the database is behind. Check **How fresh are the stored licences?** If the user import is off or overdue, fix that first (see the Health page). Otherwise use **Refresh this person from the directory** and watch it finish.
@@ -125,26 +127,11 @@ Several causes look alike, and one “last updated” date cannot distinguish th
 
 **Not a fix for the whole tenant.** If many people are wrong, the cause is the user import, not individual records: check the Health page and the [expired user delta token](#new-users-and-user-changes-stop-arriving-expired-user-delta-token) section above, and use **Administration > User import** to read every user again.
 
-<a id="upcoming-optional-feature-symptoms"></a>
-## Optional-feature symptoms
-
-| Symptom | Check/remedy |
-|---|---|
-| Copilot Adoption returns `copilotAdoptionSettingsUnavailable` / 503 | Check `Storage`, Table DNS/network and runtime permissions. The ten-second storage deadline includes opening/reads/writes; unreadable settings refuse even a cached report. Do not bypass it with different/default scores |
-| Score-settings save times out | Restore Table access, then **read current settings/history before retrying**; the write may have completed. Reload the current version, not the old form |
-| Admin cannot switch a global filter off | Both **Administration and See PII** are now required; an old bypass cookie does not grant either |
-| Entire licence workload is **Unknown** | Use [coverage diagnostics](Licence%20Activity%20Diagnostics#diagnosing-an-entire-service-shown-as-unknown), not a zero-usage interpretation |
-| Billing says connection required/reconnect needed | Follow [delegated connection setup](Agent%20Costs%20Power%20Platform%20Access#consumption-connect-the-billing-administrator), exact callback/consent/account/Table checks |
-| Billing user rows were read but the user phase failed | Check its SQL write error. Rows read are not successful persistence; a completed empty phase can legitimately succeed. A later agent/resource failure does not reverse a completed user phase |
-| Prompt-category report is empty | Verify history import, durable opt-in/backend, immutable selected version, caps/failures and **ten distinct people per group**. Audit is not the text source; old discarded prompts are not automatically recategorised |
-| Copilot Reports tab is missing in a history-only deployment | Deploy the matching updated portal/API and verify the interaction-history import is enabled. Audit need not be enabled; this navigation fix does not grant categorisation consent |
-| Leadership is pending/stale/suppressed | Keep the importer running, check cached status, current direct membership and the small cohort/complement floor; See PII does not waive suppression |
-| Catalog reports failed / usage not reported | Check Agent 365 licence, `CopilotPackages.Read.All` consent/global cloud and last completed snapshot; missing metrics are not zero/billing |
-
-For deployment failures, distinguish SCM transport/authentication from the standalone script's required **ARM read/stop/start** rights and explicit resource-group/subscription target. A profile can upload but cannot by itself perform those management operations; rerun partial extraction with the same build after resolving the cause.
+<a id="optional-feature-symptoms"></a><a id="upcoming-optional-feature-symptoms"></a>
+**Optional-feature symptoms** (Copilot Adoption settings, the report filter, licence activity, billing, prompt categories, the leadership group and the Agent 365 catalogue) have moved to [Web Portal Troubleshooting → Optional-feature symptoms](Web%20Portal%20Troubleshooting#optional-feature-symptoms). Deployment failures are covered under [Troubleshooting → Network restrictions](Troubleshooting#network-restrictions-for-app-service-https-deployment-and-sql).
 
 ---
 
 [Return to Troubleshooting](Troubleshooting) · [All topics in this guide](Troubleshooting#guide-topics)
 
-[Previous: Message Tracing](Message%20Tracing) · [Next: SQL Upgrade Troubleshooting](SQL%20Upgrade%20Troubleshooting)
+[Previous: Teams and Calls Troubleshooting](Teams%20and%20Calls%20Troubleshooting) · [Next: Usage Reports and Email Troubleshooting](Usage%20Reports%20and%20Email%20Troubleshooting)
