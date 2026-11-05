@@ -35,7 +35,7 @@ This flow still sends **aggregate operational metadata** (including table sizes/
 
 Payloads are signed with a shared `TelemetrySecret` (verified server-side via `AnonUsageStatsModel.IsValidSecretForThisObject`), so payloads that aren't signed with it are rejected. Official release builds all carry the same secret, so it filters out casual or malformed traffic; it doesn't prove which deployment sent a report. **Wire format compatibility with already-deployed importers must be preserved** when the model evolves.
 
-> **Unreleased** ([PR #813](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/813)): because anyone can read the shared secret in a release package, the upload endpoint is treated as public and limits what an anonymous caller can cost. A signature that isn't the shape importers send (`$2a$04$` followed by 53 characters) is refused with `401` before BCrypt runs; a malformed one used to cause a `500`. A request body over 1 MiB gets `413`. More than 30 requests an hour from one IP address (IPv6 per `/64`), accepted or not, get `429` with `Retry-After`; `MaxUploadsPerAddressPerHour` changes that number. An importer uploads at most once a day after a success, and one refused with `429` logs a failed upload and sends a fresh report on a later cycle. The limiter is held in memory per instance, so scaling the service out multiplies the limit. See the README's [upload limits](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/dev/src/TelemetryService/README.md#upload-limits).
+> **Since Stable 1859** ([PR #813](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/813)): because anyone can read the shared secret in a release package, the upload endpoint is treated as public and limits what an anonymous caller can cost. A signature that isn't the shape importers send (`$2a$04$` followed by 53 characters) is refused with `401` before BCrypt runs; a malformed one used to cause a `500`. A request body over 1 MiB gets `413`. More than 30 requests an hour from one IP address (IPv6 per `/64`), accepted or not, get `429` with `Retry-After`; `MaxUploadsPerAddressPerHour` changes that number. An importer uploads at most once a day after a success, and one refused with `429` logs a failed upload and sends a fresh report on a later cycle. The limiter is held in memory per instance, so scaling the service out multiplies the limit. See the README's [upload limits](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/dev/src/TelemetryService/README.md#upload-limits).
 
 ## Architecture
 
@@ -59,7 +59,7 @@ Cosmos DB stores two containers:
 * **Current** — one document per `AnonClientId`, overwritten on each update. Used by the dashboard for "what is deployed right now".
 * **History** — append-only `HistoricalUpdate` documents, used for trend lines over time.
 
-> **Unreleased** ([PR #813](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/813)): the deployment template also provisions the **annotations** container (partition key `/id`) that holds maintainers' notes. The service no longer tries to create containers, which its Entra identity isn't allowed to do: at start-up it checks each one and logs an error naming any container that is missing or partitioned differently. Until `deploy.ps1` has provisioned `annotations` in an environment, its annotation endpoints keep failing there.
+> **Since Stable 1859** ([PR #813](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/813)): the deployment template also provisions the **annotations** container (partition key `/id`) that holds maintainers' notes. The service no longer tries to create containers, which its Entra identity isn't allowed to do: at start-up it checks each one and logs an error naming any container that is missing or partitioned differently. Until `deploy.ps1` has provisioned `annotations` in an environment, its annotation endpoints keep failing there.
 
 ## Authentication
 
@@ -85,7 +85,7 @@ Cosmos DB stores two containers:
 | `AzureAd:Scopes` | yes | The delegated scope the dashboard requests: `Telemetry.Read`. |
 | `MaxDashboardItems` | optional | The most client records one dashboard request reads from Cosmos DB. Defaults to 5000. |
 | `DashboardCacheSeconds` | optional | How long the dashboard caches its Cosmos DB reads. Defaults to 60; `0` turns caching off. |
-| `MaxUploadsPerAddressPerHour` | optional | **Unreleased** ([PR #813](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/813)): how many uploads one IP address may send in an hour. Defaults to 30; zero, negative or unreadable values also mean 30, so the limit can't be switched off by mistake. |
+| `MaxUploadsPerAddressPerHour` | optional | **Since Stable 1859** ([PR #813](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/813)): how many uploads one IP address may send in an hour. Defaults to 30; zero, negative or unreadable values also mean 30, so the limit can't be switched off by mistake. |
 | `AZURE_TENANT_ID` | optional | Override when the Cosmos account is in a different Entra tenant than the developer's default sign-in. |
 
 ## Privacy

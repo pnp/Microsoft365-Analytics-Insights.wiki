@@ -45,4 +45,4 @@ Deleting the resource group doesn't remove these. Once the app registrations are
 * the Teams application access policy, if you set up [meeting enrichment](Copilot#meeting-enrichment-also-needs-a-teams-application-access-policy);
 * any Exchange Online restriction you created for the sent-email import's `Mail.Read`.
 
-Finally, delete the saved installer configuration file, which holds the solution's secrets in encrypted form, and retire its password.
+Finally, delete the saved installer configuration file, which holds the solution's secrets in encrypted form, and any `<name>.v1-backup.json` copy that the 1859 installer or a later one left beside it, then retire the password.

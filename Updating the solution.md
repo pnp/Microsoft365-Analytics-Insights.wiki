@@ -28,18 +28,18 @@ Every upgrade replaces the website and both WebJobs, and some also change the da
 | Manual script | `<migration-id>.manual.sql`: one migration as a T-SQL script, attached to the GitHub release that introduced it, for a DBA who upgrades the database by hand |
 | Predecessor | The migration just before another one. A manual script records itself in `__MigrationHistory` only if its predecessor is already recorded there |
 | SQL extensions | The reporting and maintenance procedures `profiling.*`, `dbo.CommandExecute` and `dbo.IndexOptimize`. The installer re-installs them every time it upgrades the database, even when no migration is pending; the manual scripts don't |
-| Saved configuration | The password-protected file in which the installer keeps your settings. When a release adds settings, the file's schema version changes (3.5.0, for example); the installer converts an older file when you load it and save it again |
+| Saved configuration | The password-protected file in which the installer keeps your settings. When a release adds settings or changes how the file is encrypted, the file's schema version changes (3.6.0 from 1859, for example); the installer converts an older file when you load it and save it again. Older installers can't always read a converted file: see [1859](#stable-build-1859) |
 
 Before every upgrade:
 
 1. **Read what changes.** Find each release after yours in [Upgrading across several releases](#upgrading-across-several-releases), and do the admin actions that must come before you deploy.
 2. **Back up**, and note the build you're on: rolling back needs its packages. See [Backing up and restoring](#backing-up-and-restoring).
 3. **Plan the window.** It must be long enough for the slowest migration you cross. See [Plan the downtime](#plan-the-downtime).
-4. **Use one build.** Every package must come from the build you're upgrading to: `ControlPanelApp.zip` (the installer), `Website.zip`, `Office365ActivityImporter.zip`, `AppInsightsImporter.zip`, and `AITrackerInstaller.zip` if you track SharePoint pages. Don't mix builds. **Unreleased** ([PR #814](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/814)): from the next release, the installer refuses to upgrade the database with an older release's packages; see [SQL upgrade troubleshooting](SQL%20Upgrade%20Troubleshooting#the-control-panel-app-downloaded-for-this-release-is-older-than-this-installer).
+4. **Use one build.** Every package must come from the build you're upgrading to: `ControlPanelApp.zip` (the installer), `Website.zip`, `Office365ActivityImporter.zip`, `AppInsightsImporter.zip`, and `AITrackerInstaller.zip` if you track SharePoint pages. Don't mix builds. **Since Stable 1859** ([PR #814](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/814)), the installer refuses to upgrade the database with an older release's packages; see [SQL upgrade troubleshooting](SQL%20Upgrade%20Troubleshooting#the-control-panel-app-downloaded-for-this-release-is-older-than-this-installer).
 
 ## Upgrading across several releases
 
-**You don't need to install each release in between.** The installer's database upgrade applies every pending migration, in migration-ID order, in one run, so moving from 1846 to 1857 is one run of the 1857 installer and one maintenance window. Load your saved installer configuration in that installer and save it once; it is converted to the current schema (3.5.0) in one step.
+**You don't need to install each release in between.** The installer's database upgrade applies every pending migration, in migration-ID order, in one run, so moving from 1846 to 1859 is one run of the 1859 installer and one maintenance window. Load your saved installer configuration in that installer and save it once; it is converted to the current schema (3.6.0) in one step, and older installers can then no longer read its secrets ([1859](#stable-build-1859)).
 
 What you can't skip is the **admin actions** of each release you pass. Work through the row of every release after the one you are on:
 
@@ -52,11 +52,7 @@ What you can't skip is the **admin actions** of each release you pass. Work thro
 | <a id="stable-build-1854"></a><a id="upcoming-framework-release-after-stable-build-1850"></a>[1854](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1854) | None | → 3.4.0 | Decide whether you want [health alerts](Installer-health-monitoring); configurations saved before 1854 stay opted out. Optional: the standalone [historical Copilot evidence repair](Copilot%20Historical%20Evidence%20Repair), which is not a migration |
 | <a id="stable-build-1856"></a>[1856](Upgrade%20to%20Build%201856) | 4; one deletes duplicate rows | → 3.5.0 | **Before deploying,** decide on `CleanUpConcealedIdentityUsers`. **Afterwards,** rotate the runtime client secret, and delete dead-lettered call notifications and message-tracing captures from before the upgrade |
 | <a id="stable-build-1857"></a>[1857](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1857) | None | No change (3.5.0) | A manual website deployment must include the generated `Web.config` ([details](Manual%20Install%20Deploy%20Binaries)). On the first content upgrade from an older importer, the health rule can fire once while the new importer starts sending its cost-connection checks ([details](Health%20Alerts)). Optional: an administrator saves the [investment assumptions](Copilot%20Investment%20Assumptions) before the Copilot investment report shows money |
-
-> **Unreleased** (merged for the next release, not in 1857). After upgrading to it:
->
-> - If your DBAs deployed `Clean Data By User StoredProc.sql`, re-run its `CREATE OR ALTER`: the released copy fails part-way for most people with web-tracking data ([PR #815](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/815); see [Security model](Security%20Model#copilot-prompt-content)).
-> - If you track SharePoint pages, older page load times are a tenth of their real value. Repair them once with `Repair Page Load Times.sql`, then refresh the Power BI datasets ([PR #817](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/817); see [Repairing page load times](Web%20Tracking%20Troubleshooting#repairing-page-load-times-stored-by-older-builds)).
+| <a id="stable-build-1859"></a>[1859](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1859) | None | → 3.6.0. Installers from 1857 and earlier can't read the secrets in a file 1859 has saved; the first save keeps a `<name>.v1-backup.json` copy they can read ([details](Installer%20Configuration%20Workspace#saved-secrets-and-older-installers-schema-360)) | **Before deploying,** back up the configuration file. The installer account needs `Microsoft.Web/sites/publish/Action` on the web app ([details](Prerequisites#installer-service-principal)), and scripts that change something through the portal API must send `X-Requested-With: XMLHttpRequest` ([details](Security%20Model#who-can-use-the-web-portal)). **Deploy** with **Update solution with latest release** selected. If you track SharePoint pages, sign in to SharePoint when asked: the installer's SharePoint step gives tracked sites AITracker 1.6.5 and [restores root-web tracking](Web%20Tracking%20Troubleshooting#pages-on-a-site-collections-root-web-arent-tracked). **Afterwards,** re-run [`Clean.Data.By.User.StoredProc.sql`](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/download/1859/Clean.Data.By.User.StoredProc.sql) if your DBAs installed `CleanDataByUser` ([details](Security%20Model#copilot-prompt-content)); optionally, [repair older page load times](Web%20Tracking%20Troubleshooting#repairing-page-load-times-stored-by-older-builds) with [`Repair.Page.Load.Times.sql`](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/download/1859/Repair.Page.Load.Times.sql); and remove the old resource-group role assignments the installer lists ([details](Runtime%20Permissions#azure-rbac-roles-data-plane)). Keep `<name>.v1-backup.json` only while you might go back to an older installer: it holds the secrets under weaker encryption. **Whenever you rotate** the runtime app's client secret or certificate, reconnect [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection#connection-and-probe-operations) |
 
 For a manual (DBA) upgrade instead, run every pending script in order, each from the release it is attached to: see [the full script chain](#manual-dba-upgrade-the-full-script-chain) below.
 
@@ -115,7 +111,7 @@ Use this path when a DBA has to apply the database changes, for example because 
 5. If the installer didn't deploy the new packages, deploy them yourself, as in [Deploy the binaries](Manual%20Install%20Deploy%20Binaries). Then start the WebJobs.
 6. [Verify the upgrade](#verify-the-upgrade).
 
-Each migration from `202607101200001` onwards (first shipped in 1716) has a `<migration-id>.manual.sql` script attached to the release that introduced it. A manual upgrade runs **every** pending script, in this order, each from its own release. This table covers 1846 to 1857:
+Each migration from `202607101200001` onwards (first shipped in 1716) has a `<migration-id>.manual.sql` script attached to the release that introduced it. A manual upgrade runs **every** pending script, in this order, each from its own release. This table covers 1846 to 1859:
 
 | # | Script (`<migration-id>.manual.sql`) | Attached to release | Predecessor that must already be recorded | What it does |
 |---|---|---|---|---|
@@ -130,14 +126,16 @@ Each migration from `202607101200001` onwards (first shipped in 1716) has a `<mi
 | 9 | `202610221500003_UniqueOnlineMeetingIds` | 1856 | #8 | **Deletes** duplicate `online_meetings` rows: back up first, and see [Migration 003](Upgrade%20to%20Build%201856#migration-003-duplicate-teams-meeting-rows-are-removed) |
 | 10 | `202610230900001_AddCopilotCostPreview` | 1856 | #9 | Empty `copilot_cost_*` tables and their purge procedure |
 
-1850, 1854 and 1857 attach no migration scripts. Earlier releases, back to 1716, attach the scripts for their own migrations. An older migration has no script and can only be applied by the installer: that includes the large-table upgrades of 1604, 1626 and 1634 ([Upgrading from an older build](#upgrading-from-an-older-build)).
+1850, 1854, 1857 and 1859 attach no migration scripts. Earlier releases, back to 1716, attach the scripts for their own migrations. An older migration has no script and can only be applied by the installer: that includes the large-table upgrades of 1604, 1626 and 1634 ([Upgrading from an older build](#upgrading-from-an-older-build)).
 
-Two releases also attach a standalone repair script. Neither is a migration or part of this chain:
+Three releases also attach standalone SQL scripts. None is a migration or part of this chain, and the installer runs none of them:
 
 - `repair_historical_copilot_evidence.sql` (1854) is an optional, bounded repair that you run only if you need it: see [Copilot historical evidence repair](Copilot%20Historical%20Evidence%20Repair).
 - `repair_split_copilot_agents.sql` (1856) is attached so that a DBA can inspect it. The importer runs the same repair itself every cycle, so normally there is nothing to do.
+- [`Repair.Page.Load.Times.sql`](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/download/1859/Repair.Page.Load.Times.sql) (1859) corrects the page load times that older builds stored ten times too small. It's optional: run it once, by hand, after upgrading. See [Repairing page load times stored by older builds](Web%20Tracking%20Troubleshooting#repairing-page-load-times-stored-by-older-builds).
+- [`Clean.Data.By.User.StoredProc.sql`](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/download/1859/Clean.Data.By.User.StoredProc.sql) (1859) creates the optional per-person erasure procedure `dbo.CleanDataByUser`. If your DBAs installed it, run the script again after upgrading: it's `CREATE OR ALTER`. See [Security model](Security%20Model#copilot-prompt-content).
 
-**Unreleased** ([PR #817](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/817)): the next release will also attach `Repair Page Load Times.sql`, which isn't a migration either. Run it once, by hand, after upgrading: see [Repairing page load times stored by older builds](Web%20Tracking%20Troubleshooting#repairing-page-load-times-stored-by-older-builds).
+GitHub replaces the spaces in attachment names with dots: in the repository, the 1859 scripts are `src/Repair Page Load Times.sql` and `src/Clean Data By User StoredProc.sql`.
 
 Each script records itself in `__MigrationHistory` only if its predecessor is already recorded there; otherwise it stops with a severity-16 error. Some scripts check that before they change anything, and some only at that final step, so an error doesn't always mean nothing changed. The scripts are safe to re-run: fix the order and run them again. Don't edit `__MigrationHistory` by hand.
 
@@ -188,7 +186,7 @@ Check all of these. The first three show that the database matches the build; on
 |---|---|---|
 | The database upgrade finished | The installer log, or the **Output** pane of **File → Upgrade Database Schema** | It ends with `Database initialised successfully. Everything worked.` |
 | The schema matches the build | Portal: **Administration → Service configuration → Imports and schema** | **Up to date with this build**. *The database is behind this build* means migrations are still pending: see [SQL upgrade troubleshooting](SQL%20Upgrade%20Troubleshooting#the-database-is-behind-this-build---run-the-upgrader) |
-| The migrations are recorded | SQL, with the query below | The newest row is the last migration of the build you deployed: `202610230900001_AddCopilotCostPreview` for 1856 and 1857 |
+| The migrations are recorded | SQL, with the query below | The newest row is the last migration of the build you deployed: `202610230900001_AddCopilotCostPreview` for 1856, 1857 and 1859 |
 | Both WebJobs are running | Azure portal: App Service → **WebJobs** | `Office365ActivityImporter` and `AppInsightsImporter` show **Running** |
 | The imports work | Portal: **Administration → Service health → Import liveness** | The Office 365 activity importer completes a cycle after the upgrade. See [Verify](Verify) |
 
@@ -217,6 +215,8 @@ Don't roll back by deploying the older build's packages on their own: older impo
 
 Running migrations backwards doesn't bring data back either. For example, undoing 1856's `UniqueOnlineMeetingIds` doesn't restore the duplicate meeting rows it removed, and undoing 1835's `DropCopilotAdoptionPeriodTables` recreates its tables empty. See also [Upgrade to Build 1856 → Rolling back](Upgrade%20to%20Build%201856#rolling-back).
 
+**Going back from 1859 or later to an older build:** that build's installer can't read the secrets in a configuration file the 1859 installer has saved. Open the `<name>.v1-backup.json` copy in it instead, with the same password, or enter the secrets again before you save ([details](Installer%20Configuration%20Workspace#saved-secrets-and-older-installers-schema-360)). If 1859 has used the Copilot credit history (preview) connection, reconnect it after going back.
+
 ## Backing up and restoring
 
 The solution keeps durable state in four places. Back them all up before an upgrade, and agree with your organisation how long backups are kept: they hold the same personal data as the live system.
@@ -226,7 +226,7 @@ The solution keeps durable state in four places. Back them all up before an upgr
 | The analytics database | Azure SQL | Every imported fact, plus the settings kept in SQL (the report filter, user organisations), each applied installer configuration (`sys_configs`) and the migration history | Azure SQL's automatic backups support [point-in-time restore](https://learn.microsoft.com/en-us/azure/azure-sql/database/recovery-using-backups) within their retention period. Before an upgrade, also take a copy you control, such as a [database copy](https://learn.microsoft.com/en-us/azure/azure-sql/database/database-copy) |
 | Runtime state | Storage account, `AnalyticsState` table | Import checkpoints, Teams deep-analytics refresh tokens, the billing connection, Copilot Adoption settings, investment assumptions, the DLP historical archive and more. See [Runtime state](Runtime%20State%20Reference) | Table storage has no point-in-time restore of its own, so export the table with a tool your organisation approves, such as Azure Storage Explorer. The export holds **credentials** and tenant data: protect it like a secret |
 | Secrets | Key Vault | The runtime app's client secret (`appsecret`) and, if you use one, its certificate | Soft delete keeps deleted secrets for the vault's retention period. The runtime app registration is the real source, so you can always create a new secret and run the installer again |
-| The installer configuration | The password-protected file you saved | Every installer setting, with secrets encrypted | Keep the file **and its password** in your secure store. Without them, every upgrade starts by re-entering all the settings |
+| The installer configuration | The password-protected file you saved | Every installer setting, with secrets encrypted | Keep the file **and its password** in your secure store. Without them, every upgrade starts by re-entering all the settings. From 1859, the first save over an older file also leaves a `<name>.v1-backup.json` copy beside it for older installers: keep it only while you might need it, as it holds the secrets under weaker encryption |
 
 Also record anything that isn't in those four: app settings you added to the App Service by hand (for example `CleanUpConcealedIdentityUsers` or `AzureCostScopes`), and the Entra ID side (both app registrations, their permissions and reply URLs, and who holds the portal roles).
 

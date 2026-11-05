@@ -50,6 +50,8 @@ The following resources use Azure service endpoint hostnames and need names that
 
 Change these to something that's unlikely to exist already.
 
+**App Service plan.** **Since Stable 1859** ([PR #828](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/828)) a plan the installer creates gets the plan name you configure; earlier installers named it after the web app. An existing web app stays on the plan it runs on. A plan in another resource group is used as it is: the installer doesn't add its tags to it.
+
 These hostnames do not mean public network access must remain enabled. For a private-only deployment, configure the VNet and private endpoints under **Networking**.
 
 ![Hosting and services section: App Service and monitoring resource choices](media/screenshots/installer-tab-azure-paas.png)
@@ -148,11 +150,24 @@ In order so you don't have to fill out everything again, you can save the config
 
 Choose a private configuration path and a password under your organisation's credential policy. Keep the password separately from the file; do not capture either secrets or the file's real deployment values in a screenshot. Loading later uses the saved-file password, not the Runtime client secret.
 
+<a id="saved-secrets-and-older-installers-schema-360"></a>
+**Saved secrets and older installers (schema 3.6.0)**
+
+The file encrypts three secrets with its password: the SQL administrator password and the client secrets of the two app registrations. **Since Stable 1859** ([PR #825](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/825), [PR #835](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/835)) the installer writes them in a stronger format, and stamps the file `"ConfigSchemaVersion": "3.6.0"`. No setting is added, renamed or removed.
+
+- **The 1859 installer opens every file an earlier installer saved**, with the same password. Every save writes the new format: **File → Save Configuration**, **Save Configuration As**, the save **Install** makes before it starts, and the private-networking checkpoint during an installation.
+- **Installers from 1857 and earlier can't read the secrets in a file the 1859 installer has saved**, and their message is misleading. They load every other setting, then say *Could not decrypt this file so some configuration is not loaded. Wrong password?*, whatever password you type. If you then save there, including the save their **Install** makes, the three secrets are stored empty.
+- **The first save over an older file keeps a copy of it first:** `Contoso.json` gets `Contoso.v1-backup.json` beside it, byte for byte. A message box says where it is; if the networking checkpoint made the copy, a warning in the installation log says so instead. The copy is written once, and never overwritten.
+- **If the copy can't be written**, for example because the folder is read-only, the disk is full or the path is too long, nothing is saved and the file stays as it was. You get **Retry** and **Cancel**, and **Install** doesn't start. To carry on, use **Save Configuration As** to save a new file.
+- **To go back to an older installer,** open the `.v1-backup.json` copy in it, with the same password. Don't open the converted file there and save it.
+- **Delete the copy once you no longer need it.** It holds the secrets under the old, weaker encryption ([Security model](Security%20Model#secrets--key-vault)), and it has the folder's default permissions, not any you tightened on the original.
+- **A wrong password now asks what to do:** **Yes** tries another password; **No** opens the other settings without the three secrets and leaves the file unchanged, so saving asks for a new file; **Cancel** leaves the file closed.
+
 The **operation centre** tracks the selected operation's messages and outcome. A synthetic capture of that window demonstrates navigation, not actual provisioning or successful imports.
 
 ![Installer operation centre with explicitly synthetic progress messages](media/screenshots/installer-operation-centre.png)
 
-Stable 1856 and later save installer JSON schema **3.5.0**, which adds the default-off `CopilotCostManagement` switch for [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection). Schema 3.4.0 (Stable 1854) added optional health monitoring, Teams crawl budgeting and prospective network-creator provenance. Older files load with compatibility defaults and are upgraded when you save them; review every new opt-in before saving. Keep the encrypted file and its password private, retain a pre-upgrade copy, and never put real configuration into Git or support screenshots.
+Stable 1859 and later save installer JSON schema **3.6.0**, which changes only how the secrets are encrypted ([above](#saved-secrets-and-older-installers-schema-360)). Schema 3.5.0 (Stable 1856) added the default-off `CopilotCostManagement` switch for [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection), and 3.4.0 (Stable 1854) optional health monitoring, Teams crawl budgeting and prospective network-creator provenance. Older files load with compatibility defaults and are upgraded when you save them; review every new opt-in before saving. Keep the encrypted file and its password private, retain a pre-upgrade copy, and never put real configuration into Git or support screenshots.
 
 The installer may create missing resources and perform the actions you selected. A retry is **not risk-free**: inspect the failure and partial changes before rerunning the same target build. Keep importers stopped if schema/content deployment is incomplete. Finish with [Verify](Verify), not a screenshot of a green preview.
 

@@ -164,7 +164,7 @@ Selecting a person opens their detail (`api/CopilotSpend/person/{id}`, See PII, 
 | An environment's figures | The reader lacks See PII and the environment is small: *Other environments (N)* or *Too few people to show figures* |
 | Individual amounts in the spread | The reader lacks See PII (bands of at least 5 people; fewer than 5 consumers shows no spread) |
 | The People tab, person detail, a user filter, the manager grouping | The reader lacks See PII. The server answers **403** rather than an emptied result, and the page hides what the server would refuse |
-| **Unreleased** ([PR #807](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/807)): one source's figures for a group, section totals, ledger days, trend points and balance categories that describe one to four people, plus further groups or days that would reveal them by subtraction | The reader lacks See PII |
+| **Since Stable 1859** ([PR #807](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/807)): one source's figures for a group, section totals, ledger days, trend points and balance categories that describe one to four people, plus further groups or days that would reveal them by subtraction | The reader lacks See PII |
 
 | Endpoint | Who may call it |
 |---|---|

@@ -131,12 +131,13 @@ When VNet is enabled, the installer also configures an **Azure Automation Hybrid
 
 > **Note**: The hybrid worker extension installation is treated as non-fatal by the installer. If it fails (e.g. the VM is unreachable or missing prerequisites), the rest of the installation will continue. You can verify the extension status in the Azure portal under **Virtual Machine → Extensions + applications** and retry manually if needed.
 
-> **Unreleased** ([PR #808](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/808)): released builds remove the extension, restart the VM and install the extension again on **every** installer run, even when the worker is healthy. If the installer runs on that VM, the restart stops the installation part-way. From the next release:
+> **Since Stable 1859** ([PR #808](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/808)). Builds before 1859 remove the extension, restart the VM and install the extension again on **every** installer run, even when the worker is healthy. If the installer runs on that VM, the restart stops the installation part-way. From 1859:
 >
 > - A healthy worker is left alone, and a missing extension is installed without restarting the VM. An extension that is busy (creating, updating or deleting) is left alone too, with a warning. The extension is found whether the installer or the Azure portal installed it; the portal names it `HybridWorkerExtension`.
 > - Only an extension in a failed or unknown state is repaired by removing it, restarting the VM and installing it again, and only when the installer can confirm, from the Azure Instance Metadata Service, that it is running on another Azure VM. The installer logs this as a warning.
 > - When the installer runs on the worker VM, or can't tell where it runs (as on a laptop, which isn't an Azure VM), it changes nothing and logs an error with the manual steps: uninstall the extension under **Extensions + applications** in the Azure portal, restart the VM, then run the installer again. That run installs the extension without a restart.
 > - An extension registered with a different Automation account is never re-pointed; the installer logs an error. If that account no longer uses the VM, uninstall the extension by hand and run the installer again. This includes your own Automation account if it was deleted and created again.
+> - A stopped worker VM whose extension is healthy is no longer reported, because a healthy extension is left alone without checking the VM. Check yourself that the VM is running.
 
 For full details on hybrid worker requirements, see the [Azure Automation Hybrid Runbook Worker documentation](https://learn.microsoft.com/en-us/azure/automation/automation-hybrid-runbook-worker#prerequisites).
 

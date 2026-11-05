@@ -69,7 +69,7 @@ Whatever the reason, these are also **left in the DLQ**:
    the WebJob imports them.
 3. **No extra permissions or settings.** The replay reads the same `ServiceBus` connection string and authenticates the
    same way as the importer: with the runtime app registration (Entra ID), which the installer gives the
-   *Azure Service Bus Data Owner* role on the namespace. The shared access key in the connection string is not used.
+   *Azure Service Bus Data Owner* role on the calls queue (on the resource group before Stable 1859). The shared access key in the connection string is not used.
 4. **Run it on the App Service** (Kudu console), so it reaches Service Bus the way the importer does - including
    through the VNet integration and private endpoint, if you use them.
 

@@ -6,6 +6,8 @@
 
 **Reporting and connection warnings, since Stable 1857** ([PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)): the [Copilot spend](Copilot%20Spend) and [Copilot investment](Copilot%20Investment) reports use this history alongside, but never added to, dated Copilot Studio consumption. The reporting and failure-warning behaviour described below needs Stable 1857 or later; Stable 1856 had only the original connection preview.
 
+**Token cache encrypted, since Stable 1859** ([PR #825](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/825)): reconnect after you rotate the runtime app's client secret or certificate. See [Connection and probe operations](#connection-and-probe-operations).
+
 Microsoft Graph Cost Management uses beta APIs whose contract may change. A successful connection or completed sweep is not proof of effective tenant-wide access, source freshness or uninterrupted refresh.
 
 ## What the figures mean
@@ -70,6 +72,8 @@ The browser advances bounded server-side slices while the page is open: one cont
 
 **Disconnect** removes the active connection/cache, fences older owners and invalidates pending authorization/probe progress. It does not delete existing evidence or SQL history, revoke tenant consent, or sign the reader out of Microsoft. Use Entra's consent/session controls separately if revocation is required.
 
+**Reconnect after rotating the runtime credential.** **Since Stable 1859** ([PR #825](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/825)), the reader's token cache is encrypted at rest with keys derived from the runtime app's client secret or Key Vault certificate. A cache stored unencrypted by an earlier build is encrypted the first time it's used, so upgrading doesn't need a reconnect. But **after you rotate the runtime app's client secret or certificate**, the cache can't be read any more: under **Administration → Connections → Copilot credit history (preview)** the page says the connected account needs to sign in again, and you select **Reconnect same reader**. Do the same if you roll back to an earlier build after 1859 has used the connection.
+
 ## Scheduled daily history
 
 The preview runs as a separate optional phase in the ordinary Office 365 importer. It yields between bounded slices rather than blocking the other imports for an entire tenant sweep. Turning it off does not delete data. It does not reuse the Power Platform/Azure cost connection, portal visitors' tokens or the Teams token cache.
@@ -107,7 +111,7 @@ The cutoff must be before today's UTC date. `@ObjectId` optionally scopes it to 
 
 ## Private storage and operational limits
 
-Treat the entire dedicated table, backups and exports as sensitive: it contains a serialized MSAL user-token cache, temporary authorization correlation/code material, reader/account IDs, directory IDs and probe evidence. Azure Storage encryption at rest does **not** hide these from privileged storage readers or account-key holders. No cache, raw payload or reader identity is returned by the portal API. Avoid broad HTTP-body/identity tracing; if external automatic HTTP dependency tracing is enabled, review/redact Graph request paths before using it because named-user paths contain identifiers.
+Treat the entire dedicated table, backups and exports as sensitive: it contains a serialized MSAL user-token cache (encrypted since Stable 1859, [above](#connection-and-probe-operations)), temporary authorization correlation/code material, reader/account IDs, directory IDs and probe evidence. Azure Storage encryption at rest does **not** hide these from privileged storage readers or account-key holders. No cache, raw payload or reader identity is returned by the portal API. Avoid broad HTTP-body/identity tracing; if external automatic HTTP dependency tracing is enabled, review/redact Graph request paths before using it because named-user paths contain identifiers.
 
 Each document is one conditional Azure Table entity with eight binary properties, capped at 384 KiB of serialized data. All chunks replace atomically with an ETag and integrity check; unsupported sizes fail explicitly rather than truncating a token. A two-minute expiring owner plus conditional writes fences competing instances, callbacks and disconnects. Configured Storage failures never downgrade to ephemeral persistence.
 

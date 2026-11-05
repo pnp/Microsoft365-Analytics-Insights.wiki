@@ -50,7 +50,7 @@ Azure location | Region to create resources in.
 Subscription details | The ID + Name of the subscription to be used. Can be autodetected if installer account has permissions to read Azure subscriptions.
 Tags | Some organizations need to create resources with tags.
 Application Insights name | Name of resource to create.
-App service & app service plan names | Names of App Service to create + plan. App Service name must be unique.
+App service & app service plan names | Names of App Service to create + plan. App Service name must be unique. **Since Stable 1859**, a plan the installer creates gets the plan name you configure (earlier installers named it after the web app); an existing web app stays on the plan it runs on.
 Azure AI Language (optional) | Name of the resource to create, if you want sentiment, language and keyword detection.
 Automation account name | Name of the account to create. Only used when the **Usage reports** import is on.
 Storage account name | Name of the storage account to create. Must be unique.
@@ -122,6 +122,21 @@ All the Azure resources will be created in a single resource group. We recommend
 
 
 The installer can also create the resource group if the installer account has the right permissions on the subscription.
+
+From Stable 1859 the installer deploys the website and WebJobs through Kudu with its own Microsoft Entra token, so the installer account needs `Microsoft.Web/sites/publish/Action` on the web app. Owner, or Contributor, on the resource group includes it. See [Prerequisites → Installer service principal](Prerequisites#installer-service-principal).
+
+### Re-running the installer on an existing deployment
+
+**Since Stable 1859** ([PR #828](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/828)), a re-run changes only what the installer manages, and keeps the hardening you applied yourself:
+
+- **Kudu with an Entra token.** Content deployment and the WebJob health check call Kudu with the installer account's Microsoft Entra token, so the installer **no longer turns SCM basic authentication back on**, and works where policy forbids it. It uses the site's basic publishing credentials only when Kudu refuses the token and basic authentication is still on.
+- **Updates by PATCH.** When the installer changes an existing SQL server, web app or Azure AI Language account, it sends only what changes. Settings it doesn't manage, tags included, are no longer reset.
+- **TLS is only ever raised.** A resource you set to TLS 1.3 stays at 1.3. A minimum below 1.2, or none, is raised to 1.2: a SQL server with no minimum TLS version is raised to 1.2, so clients that only support TLS 1.0 or 1.1 lose access to it.
+- **Runtime roles on each resource.** The runtime account's data-plane roles are assigned on the resources it uses, not on the resource group, and Reader stays on the resource group. On an existing deployment the older resource-group assignments are **not removed**: each run warns about them, with the command that removes them. See [Runtime permissions → Azure RBAC roles](Runtime%20Permissions#azure-rbac-roles-data-plane).
+- **App Service plan name.** The configured plan name applies when the installer creates the web app. An existing web app stays on its plan, and a plan in another resource group is used as it is, without the installer's tags.
+- **Key Vault and SQL firewall.** An existing key vault keeps its firewall bypass setting. If you removed the SQL server's *Allow Azure services* exception, and the App Service has another way to reach SQL, it stays removed. The installer checks only how the App Service reaches SQL, not how the Automation runbooks do: they run in Azure unless you use a Hybrid Worker. If you removed the exception on a public deployment, check those runbooks' next job output.
+
+Earlier installers reset settings they didn't manage when they updated a resource, put a resource set to TLS 1.3 back to 1.2, and turned SCM basic authentication back on to deploy.
 
 ## Additional solutions
 

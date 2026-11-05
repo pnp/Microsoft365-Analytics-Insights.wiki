@@ -12,7 +12,7 @@ Permissions are the slowest part for most organisations, because they need appro
 ### Always needed
 
 - **Two Entra ID app registrations**, an *installer* app and a *runtime* app, each with a client secret. See [Solution service principals](#solution-service-principals).
-- **The installer app** needs **Owner** on the solution's resource group and **Reader** on the subscription.
+- **The installer app** needs **Owner** on the solution's resource group and **Reader** on the subscription. From Stable 1859 it also needs `Microsoft.Web/sites/publish/Action` on the web app, which Owner on the resource group includes. See [Installer service principal](#installer-service-principal).
 - **Registered resource providers** on the subscription: `Microsoft.Web`, `Microsoft.Sql`, `Microsoft.Storage`, `Microsoft.KeyVault`, `Microsoft.Insights` and `Microsoft.OperationalInsights`. A new installer configuration also has Service Bus and Azure AI Language switched on, which need `Microsoft.ServiceBus` and `Microsoft.CognitiveServices` unless you untick them; see [Getting started → Step 5](Getting%20Started#step-5-run-the-installer).
 - **A Windows 10 or 11 machine** with .NET Framework 4.8 to run the installer, with the [network access](#network--firewall-rules) it needs.
 
@@ -72,6 +72,8 @@ The installer (control-panel) application creates the solution's Azure resources
 
 - **Owner** of the solution Azure resource group.
 - **Reader** on the subscription.
+
+**Since Stable 1859** ([PR #828](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/828)), the installer deploys the website and WebJobs, and checks the WebJobs afterwards, through the App Service's Kudu (SCM) site with this app's Microsoft Entra token. So it needs `Microsoft.Web/sites/publish/Action` on the web app; Owner and Contributor on the resource group both include it. It no longer turns SCM basic authentication back on, so it works where policy forbids basic authentication. It falls back to the site's basic publishing credentials only when Kudu refuses the token and basic authentication is still on.
 
 ### Runtime service principal
 
@@ -148,7 +150,7 @@ Destination | When | Why
 -|-|-
 `login.microsoftonline.com` | Always | Tokens for the installer app, and for the runtime app when **Test Configuration** runs. SharePoint page tracking also signs you in to SharePoint through the default browser and receives the reply on a loopback port, so allow `http://localhost` (ephemeral port) on the installer machine too. Blocking either makes that sign-in hang or fail.
 `management.azure.com` | Always | Azure Resource Manager: creates and configures the Azure resources.
-`<app-name>.scm.azurewebsites.net` | Always | Publishes the website and continuous WebJobs through Kudu ZIP deployment. No FTP passive-port range is required.
+`<app-name>.scm.azurewebsites.net` | Always | Publishes the website and continuous WebJobs through Kudu ZIP deployment. No FTP passive-port range is required. From Stable 1859 the installer signs in to it with its Microsoft Entra token, so SCM basic authentication can stay off.
 `<vault-name>.vault.azure.net` | Always | Writes the runtime app's secret to the key vault.
 `<sql-server>.database.windows.net`, TCP 1433 | Always | Creates and upgrades the database. If the server uses the **Redirect** connection policy on its public endpoint, also allow TCP 11000–11999 to Azure SQL. A private endpoint has its own port requirements; see [Azure SQL connectivity architecture](https://learn.microsoft.com/en-us/azure/azure-sql/database/connectivity-architecture).
 `graph.microsoft.com` and `manage.office.com` | When you run **Test Configuration** | It checks the runtime app's permissions with real, read-only calls.

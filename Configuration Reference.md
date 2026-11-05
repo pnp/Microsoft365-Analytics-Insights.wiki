@@ -100,6 +100,8 @@ These live in the **saved installer configuration file**, not in App Service set
 | `SQLEntraDatabaseUsers` | Microsoft Entra users and groups given their own access to the database, as contained database users granted `db_owner`. Edited in the installer at **Azure Config → SQL database users…**. Each entry has a `Login` (UPN or group name, also used as the database user name), an optional `ObjectId` (resolved from the login via Microsoft Graph when blank — supply it if the app registrations cannot read the directory) and a `PrincipalType` of `User` or `Group`. Applied on every run, but only on a database using Entra ID authentication: SQL Server refuses to create external users over a SQL login. This is the supported way to let people query the data without reassigning the server's single Entra administrator. |
 | `SQLServerAdminUsername`, `SQLServerAdminPasswordHash` | **Deprecated**, but retained and still used on the SQL-login path. Greyed out in the installer when Entra is selected. |
 
+`SQLServerAdminPasswordHash` holds the SQL administrator password encrypted with the file's password, as the file holds both app registrations' client secrets. **Since Stable 1859** (schema 3.6.0, [PR #835](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/835)) they are encrypted in a stronger format that installers from 1857 and earlier can't read: see [Saved secrets and older installers](Installer%20Configuration%20Workspace#saved-secrets-and-older-installers-schema-360).
+
 See [Security Model → Microsoft Entra ID for Azure SQL](SQL%20Entra%20Access#microsoft-entra-id-for-azure-sql) for how the App Service and Automation account are granted database access, and for the upgrade caveat.
 
 ## Cognitive Services (optional)
@@ -122,7 +124,7 @@ These identify a task-specific Azure OpenAI/Foundry-compatible deployment; **the
 
 The optional installer service writes endpoint/deployment and clears the key; disabling it clears **all three managed settings and the old aliases**, including manually supplied values. It does not delete the model resource or saved taxonomy/facts. Reapply a deliberate bring-your-own backend after such an upgrade, then verify readiness.
 
-Former `FoundryPromptEndpoint` / `FoundryPromptDeployment` / `FoundryPromptKey` values are read only if **all three** new names are absent; namespaces are never mixed. Saved installer JSON uses the separate `FoundryPrompt*` fields, introduced in schema **3.2.0**; 3.3 added deployment type, 1854 wrote 3.4.0, and **1856 and 1857 write 3.5.0**. See [Prompt categories](Prompt%20Categories#prerequisites-and-configuration) for durable consent, bounded costs, processing/retention and accuracy limits.
+Former `FoundryPromptEndpoint` / `FoundryPromptDeployment` / `FoundryPromptKey` values are read only if **all three** new names are absent; namespaces are never mixed. Saved installer JSON uses the separate `FoundryPrompt*` fields, introduced in schema **3.2.0**; 3.3 added deployment type, 1854 wrote 3.4.0, **1856 and 1857 write 3.5.0**, and **1859 writes 3.6.0**, which changes only how the secrets are encrypted. See [Prompt categories](Prompt%20Categories#prerequisites-and-configuration) for durable consent, bounded costs, processing/retention and accuracy limits.
 
 <a id="copilot-adoption-tenant-settings-upcoming"></a>
 <a id="anonymous-usage-telemetry-optional-opt-in"></a>

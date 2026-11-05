@@ -203,7 +203,7 @@ Running it weekly is usually enough; running it more often than the importer cyc
 
 For the rarer one-off cases, the repo also ships:
 
-* [`src/Clean Data By User StoredProc.sql`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/main/src/Clean%20Data%20By%20User%20StoredProc.sql) - delete all activity associated with a specific user (e.g. for GDPR / right-to-be-forgotten requests). Not a performance tool.
+* [`Clean.Data.By.User.StoredProc.sql`](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/download/1859/Clean.Data.By.User.StoredProc.sql), attached to [Stable 1859](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1859) (`src/Clean Data By User StoredProc.sql` in the repo) - creates `dbo.CleanDataByUser`, which deletes and anonymises what is stored about one person, as the portal's [User scope purge](User%20Scope%20and%20Purge#purging-people-outside-the-scope) does (e.g. for GDPR / right-to-be-forgotten requests). If you installed an older copy, run this one again after upgrading. Not a performance tool.
 
 ## 5. Quick checklist
 

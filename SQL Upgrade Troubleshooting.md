@@ -83,14 +83,14 @@ This window performs the same operation as the installer's **Upgrade SQL Databas
 
 ### "The control-panel app downloaded for this release is older than this installer"
 
-**Unreleased** ([PR #814](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/814)). From the next release, the installer passes the database credentials (the SQL administrator password or the installer's client secret) to the downloaded copy of itself in a temporary file that only your account can open. Released builds put them on its command line, where process auditing such as Microsoft Defender for Endpoint, Sysmon or Security event 4688 records them. A release older than the installer can only take them on its command line, so the installer stops before the schema upgrade, and nothing in the database changes:
+**Since Stable 1859** ([PR #814](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/814)), the installer passes the database credentials (the SQL administrator password or the installer's client secret) to the downloaded copy of itself in a temporary file that only your account can open, and deletes the file after use. Builds before 1859 put them on its command line, where process auditing such as Microsoft Defender for Endpoint, Sysmon or Security event 4688 records them. A release older than the installer can only take them on its command line, so the installer refuses to upgrade the database with it. It checks before it pauses the WebJobs or stops the website, so a refusal leaves everything running, and nothing in the database changes:
 
 ```
 The control-panel app downloaded for this release is older than this installer, and can only receive the
 database credentials on its command line, ... so the schema upgrade was not run and nothing was changed in the database.
 ```
 
-You usually see this when a newer installer, such as a testing build, deploys an older stable release. **Fix:** deploy a release at least as new as the installer (with **Local downloads**, use the `ControlPanelApp.zip` from the installer's own release), or deploy the older release with the installer from that release. See [Before you start](Updating%20the%20solution#before-you-start): every package must come from one build.
+You usually see this when a newer installer, such as a testing build, deploys an older stable release. **Fix:** deploy a release at least as new as the installer (with **Local downloads**, use the `ControlPanelApp.zip` from the installer's own release), or deploy the older release with the installer from that release. That older installer can't read the secrets in a configuration file the 1859 installer has saved: open the `<name>.v1-backup.json` copy kept beside it instead, or enter the secrets again before you save. See [Saved secrets and older installers](Installer%20Configuration%20Workspace#saved-secrets-and-older-installers-schema-360). See also [Before you start](Updating%20the%20solution#before-you-start): every package must come from one build.
 
 ---
 

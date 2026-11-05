@@ -23,7 +23,7 @@ Lists that name people need the **See PII** permission; the aggregate figures do
 - **Adoption by department** — worst first. This is your running order.
 - **Where the unmet demand is** — departments you could rebalance licences into rather than buy for.
 
-> **Unreleased** ([PR #821](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/821)): the **Department league table**, on both views, gives each department its own count of licence candidates. Released builds took the count from the departments with the most candidates, so most rows showed 0 candidates, with a reassignment signal worked out from that 0. A zero is then a real zero. A dash means the count isn't shown: fewer candidates than the segment minimum (5 by default), or none found in a candidate list that stopped at its limit. A row with a dash has no reassignment signal. The workbook's *Habit by department* table gains a **Licence candidates** column.
+> **Since Stable 1859** ([PR #821](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/821)): the **Department league table**, on both views, gives each department its own count of licence candidates. Builds before 1859 took the count from the departments with the most candidates, so most rows showed 0 candidates, with a reassignment signal worked out from that 0. A zero is now a real zero. A dash means the count isn't shown: fewer candidates than the segment minimum (5 by default), or none found in a candidate list that stopped at its limit. A row with a dash has no reassignment signal. The workbook's *Habit by department* table gains a **Licence candidates** column.
 
 ![The enablement plan: how many people need each intervention](media/copilot-adoption-overview-03-enablement-plan.png)
 
@@ -54,7 +54,7 @@ Lists that name people need the **See PII** permission; the aggregate figures do
 - **Licensed and unlicensed side by side** — the reallocation view.
 - **Adoption by country** — for organisations that run enablement regionally.
 
-> **Unreleased** ([PR #806](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/806)): unlicensed use, licence candidates and agent use by department leave out departments with fewer people than the segment minimum (5 by default), for every reader. In **Licensed and unlicensed side by side**, a side with one to four people is blank, and so are that department's agent columns.
+> **Since Stable 1859** ([PR #806](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/806)): unlicensed use, licence candidates and agent use by department leave out departments with fewer people than the segment minimum (5 by default), for every reader. In **Licensed and unlicensed side by side**, a side with one to four people is blank, and so are that department's agent columns.
 
 ![Weekly active licensed users](media/copilot-adoption-overview-11-weekly-active-licensed-users.png)
 

@@ -48,7 +48,7 @@ A capture is the **whole response**, not just the part that matched. One Activit
 - **Content:** the response body exactly as received, with its content type.
 - **Metadata** (URL-encoded): `capturedUtc`, `method`, `requestUrl`, `statusCode`, `contentType` and `matchedPattern`. Query parameters that look secret, such as `sig`, `code`, `token` or `key`, are removed from the URL. The request's own body and headers aren't saved.
 
-The importer reaches the storage account as it does for its runtime state: with the key or SAS in the `Storage` connection string, or as the runtime service principal if the account refuses that or the connection string has none. The service principal then needs **Storage Blob Data Contributor**, which the installer already assigns on the solution's resource group (see [Prerequisites → Azure RBAC roles](Runtime%20Permissions#azure-rbac-roles-data-plane)).
+The importer reaches the storage account as it does for its runtime state: with the key or SAS in the `Storage` connection string, or as the runtime service principal if the account refuses that or the connection string has none. The service principal then needs **Storage Blob Data Contributor**, which the installer already assigns on the solution's storage account, or on its resource group before Stable 1859 (see [Prerequisites → Azure RBAC roles](Runtime%20Permissions#azure-rbac-roles-data-plane)).
 
 ### Message tracing limits
 

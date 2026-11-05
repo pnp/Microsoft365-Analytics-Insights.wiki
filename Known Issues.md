@@ -101,6 +101,8 @@ If no new users or user changes have arrived for weeks and the logs show a `Requ
 
 App Service content is deployed through the SCM/Kudu endpoint over HTTPS. If this stage fails, check outbound HTTPS/proxy access to `https://<app-name>.scm.azurewebsites.net` and any App Service SCM access restrictions.
 
+From Stable 1859 the installer signs in to Kudu with its own Microsoft Entra token. If Kudu refuses the token and SCM basic authentication is off, the install stops with an error that ends *Give the installer account a role that allows publishing to the web app (Website Contributor or Contributor on the web app or its resource group), then re-run the installer.* The installer account needs `Microsoft.Web/sites/publish/Action` on the web app; see [Prerequisites → Installer service principal](Prerequisites#installer-service-principal). The installer doesn't turn basic authentication back on.
+
 Do not delete/recreate the App Service as the first remedy. Although reporting facts are in SQL, the site carries configuration, identities, roles, networking, callbacks and deployment state. Inspect SCM/ARM errors and rerun the matching build after resolving them. The released standalone [deployment script](Manual%20Install%20Deploy%20Binaries#standalone-content-deployment-script) needs ARM read/stop/start rights as well as a publishing path.
 
 ### Products/Licenses show internal names instead of friendly names
@@ -119,6 +121,7 @@ These problems affected earlier builds. Upgrading to the build in **Fixed in**, 
 
 | Issue | Affected builds | Fixed in | Details |
 |---|---|---|---|
+| On a site collection with sub-webs, every installer run removes the root web's AITracker registration, so the root web's pages stop being tracked, and adds another registration to each sub-web | Before 1859 | 1859 | Re-run the installer's SharePoint step: [Pages on a site collection's root web aren't tracked](Web%20Tracking%20Troubleshooting#pages-on-a-site-collections-root-web-arent-tracked) |
 | Teams, channels and membership stop updating, with no error | 1626 to 1854 | 1856 | [Below](#teams-data-stopped-importing-from-stable-build-1626) |
 | Leavers stay enabled in `dbo.users` | Up to 1854 | 1856 | [Below](#leavers-stay-enabled-in-the-users-table) |
 | Teams calls stop arriving after the client secret is rotated | Up to 1854 | 1856 | [Below](#teams-calls-stop-arriving-after-the-client-secret-is-rotated) |
