@@ -1,4 +1,4 @@
-The Activity & Usage Analytics Power BI reports remain distinct from the adoption-specific PBI version deprecated under #261. For Copilot licence/enablement decisions, use the [Copilot Adoption portal](Copilot%20Adoption%20User%20Guide); that decision does **not** deprecate unrelated PBIT reports.
+The Activity & Usage Analytics Power BI reports show how people use the Microsoft 365 services, week by week, from tables that Azure Automation runbooks compile in the analytics database. This page explains what they need and how to deploy them. To decide who should hold a Microsoft 365 Copilot licence, use the portal's [Copilot Adoption](Copilot%20Adoption%20User%20Guide) page instead.
 
 In this section:
 
@@ -30,7 +30,7 @@ The resources that automate the weekly aggregation of the data used by the Power
 | Database_Maintenance | Keeps SQL indexes and statistics updated | Sunday 1pm and Sunday 11pm |
 | Aggregation_Status | Outputs table sizes and row counts. | On-demand (manual) |
 
-    These runbooks are PowerShell scripts that execute SQL stored procedures, so all the work is done at the SQL level. Runbooks are only used to schedule their run.
+These runbooks are PowerShell scripts that execute SQL stored procedures, so all the work is done at the SQL level. Runbooks are only used to schedule their run.
 
 For this extra reporting to work, the automation jobs to compile the data all need to be enabled.
 
@@ -38,10 +38,7 @@ By default, if usage imports are enabled in the installer, the automation resour
 
 ### Where are the PowerShell scripts stored?
 
-The installer uploads the selected build's runbook scripts under the private **`automation`** container's **`profiling`** folder:
-
-
-Shared Access Signature URLs are generated from uploaded PS files to give read-only access to these files and these URLs are what the automation account uses to download and run the scripts when the runbooks are created. In any case, the runbooks do not contain any installation specific data.
+In the runbooks themselves. The scripts ship in the selected build's `Office365ActivityImporter.zip`. The installer takes them from there, uploads each one straight into its runbook in the Automation account, and publishes it. It doesn't stage them in a storage account, so the runbooks are created even when the storage account allows no public network access. The scripts contain no installation-specific data: they read which database to use, and how to sign in to it, from the Automation account, as described below.
 
 ### How much extra resources are needed?
 
@@ -49,10 +46,7 @@ Historical starting guidance is 50 DTUs for small profiling populations, with mo
 
 The older estimate of about 8 GB per 10,000 users/year is illustrative, not a current universal storage formula. New metrics, zero-valued rows, indexes and source retention change the footprint.
 
-Set **Automation account → Variables → `WeeksToKeep`** (default 52). This controls compiled profiling retention, **not** raw audit/prompt/billing retention:
-
-
-This variable is read by the `Weekly_Update` runbook. Increasing it later doesn't add the older weeks on its own: see [Rebuilding profiling data](Rebuilding%20Profiling%20Data).
+Set **Automation account → Variables → `WeeksToKeep`** (default 52). It sets how many weeks of compiled profiling data are kept, **not** how long raw audit, prompt or billing data is kept. The `Weekly_Update` runbook reads it. Increasing it later doesn't add the older weeks on its own: see [Rebuilding profiling data](Rebuilding%20Profiling%20Data).
 
 ### Automation variables
 
