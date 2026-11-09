@@ -8,7 +8,7 @@ The engine stores reporting data in SQL and runtime state in Azure Table storage
 
 Create a storage account for the WebJobs host, blobs and the **`AnalyticsState`** runtime-state table. Configure **`Storage`**, **`AzureWebJobsStorage`** and **`AzureWebJobsDashboard`** later; the host settings do not replace the solution's `Storage` setting.
 
-For Entra-authenticated Table access, grant the runtime service principal **Storage Table Data Contributor**. Grant **Storage Blob Data Contributor** for blobs. Neither role substitutes for the other. In a private-only deployment create and test both **blob and table** private endpoints; see [Private endpoints](Private%20Endpoint%20Manual%20Setup#storage-account).
+For Entra-authenticated Table access, grant the runtime service principal **Storage Table Data Contributor** on this storage account, and for blobs, **Storage Blob Data Contributor** on it. The installer assigns both there, not on the resource group. Neither role substitutes for the other. In a private-only deployment create and test both **blob and table** private endpoints; see [Private endpoints](Private%20Endpoint%20Manual%20Setup#storage-account).
 
 >Locally Redundant Storage (LRS) is fine for this scenario, and the most economical.
 
@@ -104,7 +104,7 @@ Grant the required **Get/List secrets** access. If using a certificate, follow [
 
 1. Create a namespace. Basic is sufficient for a public-endpoint PoC; **Premium** is required for a private endpoint.
 2. Create a queue named **`graphcalls`**.
-3. Under **Access control (IAM)**, assign the runtime service principal **Azure Service Bus Data Owner**. The importer and webhook use Entra RBAC; creating a Listen/Send SAS policy alone does not grant their required access.
+3. Open the **`graphcalls`** queue and, under its **Access control (IAM)**, assign the runtime service principal **Azure Service Bus Data Owner**. That's where the installer assigns it: on the queue only, not on the namespace or the resource group. The importer and webhook use Entra RBAC; creating a Listen/Send SAS policy alone does not grant their required access. Data Sender and Data Receiver aren't enough either: the portal's Health page reads the queue's message counts, which needs Data Owner.
 4. Configure the named **`ServiceBus`** connection string:
 
    ```text
