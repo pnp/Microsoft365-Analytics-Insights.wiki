@@ -21,6 +21,7 @@ Lists that name people need the **See PII** permission; the aggregate figures do
 **2. What to do next**
 - **Enablement plan** — how many people need each action. With **See PII**, **click any row** to jump to the list of exactly those people, ready to filter further or export.
 - **Adoption by department** — worst first. This is your running order.
+- **Adoption by email domain** — on a tenant that carries several email domains, the organisations sharing it, side by side. Also on Executive view. See [Adoption by email domain](#adoption-by-email-domain).
 - **Where the unmet demand is** — departments you could rebalance licences into rather than buy for.
 
 > **Since Stable 1859** ([PR #821](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/821)): the **Department league table**, on both views, gives each department its own count of licence candidates. Builds before 1859 took the count from the departments with the most candidates, so most rows showed 0 candidates, with a reassignment signal worked out from that 0. A zero is now a real zero. A dash means the count isn't shown: fewer candidates than the segment minimum (5 by default), or none found in a candidate list that stopped at its limit. A row with a dash has no reassignment signal. The workbook's *Habit by department* table gains a **Licence candidates** column.
@@ -65,6 +66,32 @@ Lists that name people need the **See PII** permission; the aggregate figures do
 ![Adoption by country](media/copilot-adoption-overview-14-adoption-by-country.png)
 
 > **Nothing on Executive view?** If the page says "No Copilot licences found", the analysis ran fine and simply found no one holding a Copilot licence. The page lists the three usual causes in the order worth checking — most often the licence import has not completed yet on a new installation.
+
+### Adoption by email domain
+
+*On Executive view, under **Where it is working and failing**, and on Analyst view, under **What to do next**.*
+
+A tenant built from acquisitions, subsidiaries or a separate contractor domain carries several email domains, and they often adopt Copilot very differently. A department spans all of them, so its average hides that difference. This table puts the organisations side by side.
+
+- **The domain** is the one in each person's sign-in name, lower-cased. Invited guests are counted under their own home organisation, not your tenant, and marked **External**. Where a sign-in name is on the tenant's own `onmicrosoft.com` domain, the domain of the person's mail address is used, if it names a real domain. Anyone whose domain can't be worked out is counted under *(no domain)*.
+- **Which domains are listed.** A domain needs at least the segment minimum, 5 by default ([Settings](Copilot%20Adoption%20Settings)), of licensed and unlicensed Copilot users together, and the table lists at most 10 domains. The table appears only when at least two domains qualify.
+- **The order.** Worst adoption first. Domains with no Copilot seats at all come last, marked *no seats*, the one with the most unlicensed users first. They're often a business that uses Copilot Chat without ever having been given a licence, and they're usually the rows to act on first.
+
+| Column | What it shows |
+|---|---|
+| **Licences**, **Active**, **Habitual** | The domain's Copilot seat holders, and how many of them were active, and habitual, in the period |
+| **Adoption rate**, **Avg. score** | As elsewhere on the page, for the domain's seat holders. A dash for a domain with no seats, which has nothing to rate |
+| **Reclaimable** | The domain's seats that look reclaimable, with the same certain and probable tiers as the headline figure |
+| **Interactions per licence** | Audit interactions a month, divided by every licence on the domain, idle ones included |
+| **Unlicensed users** | People on the domain who used Copilot Chat in the period without a seat. Guests aren't counted |
+| **Licence candidates** | People on the domain that the licence-opportunity ranking recommends a seat for. The **Licence opportunities** tab lists them by name |
+| **Cowork candidates** | The domain's prime candidates for Cowork. Shown when Cowork readiness is available and at least one domain has some |
+
+**Reading it.** Idle licences next to heavy unlicensed use on the same domain is a seat-allocation problem, which you can usually fix at no cost by moving seats. Strong adoption next to a queue of licence candidates is a business case.
+
+**Filter** on a row, which needs **See PII**, narrows the whole page to that domain: everyone your filter already selected, on that domain only. The row is highlighted, and its **Clear** removes the domain again. If adding the domain would make your filter too long, the page says *This filter is too long to apply* and leaves it as it was. See [Narrowing the page with the filter bar](Copilot%20Adoption%20User%20Guide#narrowing-the-page-with-the-filter-bar). Without See PII the table has no **Filter** buttons.
+
+The Excel report has the same table on its **Email domains** sheet.
 
 ## Licensed users
 

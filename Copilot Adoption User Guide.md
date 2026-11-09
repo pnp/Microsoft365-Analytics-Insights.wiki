@@ -16,7 +16,7 @@ The current tabs are **Executive view**, **Analyst view**, **Licensed users**, *
 
 *Screenshots on these pages use fictional people, agents and figures. They show the layout of the released portal, not results from a real tenant.*
 
-**On this page:** [What this tool is for](#what-this-tool-is-for) · [Before you start](#before-you-start) · [Your first fifteen minutes](#your-first-fifteen-minutes) · [Choosing the reporting period](#choosing-the-reporting-period)
+**On this page:** [What this tool is for](#what-this-tool-is-for) · [Before you start](#before-you-start) · [Your first fifteen minutes](#your-first-fifteen-minutes) · [Choosing the reporting period](#choosing-the-reporting-period) · [Narrowing the page with the filter bar](#narrowing-the-page-with-the-filter-bar)
 
 ---
 
@@ -58,7 +58,7 @@ If an import is missing the page still works — it tells you what it could not 
 
 ## Your first fifteen minutes
 
-The period selector and **Excel report** button sit top right. Start with **Executive view** for the summary and **Analyst view** for detailed charts and SQL. Read the selected dates and coverage before interpreting a synthetic example.
+The period selector and **Excel report** button sit top right; under them, the [filter bar](#narrowing-the-page-with-the-filter-bar) narrows the whole page to some people. Start with **Executive view** for the summary and **Analyst view** for detailed charts and SQL. Read the selected dates and coverage before interpreting a synthetic example.
 
 ![The Copilot Adoption page: period selector, Excel report button, tab strip, headline cards and the Where you stand gauges](media/copilot-adoption-adoption-top.png)
 
@@ -127,6 +127,29 @@ In practice, a period before the upgrade shows adoption among roughly the seat h
 - The Excel report's file name carries the range and then the date it was produced, for example `copilot-adoption-2026-07-01-to-2026-09-30-2026-10-04.xlsx`, and its method sheet states the UTC dates it covers.
 - A printed page's header labels the period **Custom range** and gives its dates, for example *Custom range (1 Sep 2026 to 30 Sep 2026)*.
 - Scripts can ask for a past range too; see [Metrics reference → The reporting period](Copilot%20Adoption%20Metrics%20Reference#37-the-reporting-period-rolling-windows-and-past-date-ranges).
+
+---
+
+## Narrowing the page with the filter bar
+
+Under the period controls, the filter bar decides whose figures the whole page shows, on every tab. It has up to two parts:
+
+- **Your administrator's conditions.** If a portal administrator has set a [report filter](Report%20Filter), its conditions come first, labelled **Set by your administrator**. They narrow every figure for every reader, and you can't remove them. See [Report filter → What readers see](Report%20Filter#what-readers-see).
+- **Your own filter**, which needs **See PII**. With no conditions, the bar says *Showing everyone*. **Add filter** adds a condition on a directory attribute, such as department, country or region, company, email domain, manager or management chain, or on one of your [custom organisation types](Portal%20Administration). Each condition shows as a pill: select it to change it, or remove it, and **Clear all** goes back to everyone. The connector between two pills chooses AND or OR. OR groups are drawn as boxes, and a sentence under the pills then reads the filter back. It's the same editor as the report filter's: see [Report filter → Build the filter](Report%20Filter#build-the-filter) for the operators, how AND and OR combine, and the limit of 25 conditions.
+
+**What a filter changes**
+
+- **Every figure is worked out again for the people the filter matches**, rather than rows being hidden. The page doesn't read the audit history again for this: it re-scores the period's cached analysis for those people, so a new filter usually shows sooner than a new period.
+- **A *Filtered:* banner above the figures** says who they describe and how much of the tenant that is, for example *The figures below cover 312 of the tenant's 4,210 Copilot licence holders, not the whole tenant.* Its **Clear filter** link removes your own conditions; the administrator's stay.
+- **Some sections can't be narrowed**, because they come from totals with no per-person detail: Copilot use by app, the resource-type breakdown, the weekly trend, the agent inventory, purchased and unassigned seats, the Copilot Studio capacity snapshot, and Microsoft's usage-report figures. Under your own filter they stay tenant-wide, and the banner names them. Under the administrator's report filter they aren't shown at all, because they describe the whole organisation.
+- **The [leadership comparison](Copilot%20Adoption%20Leadership%20Comparison#when-the-comparison-is-hidden) is shown only for the whole tenant.**
+- **The Excel report, the CSV exports and printouts follow the filter.** The workbook's *Report* sheet describes it (see [Reviews and exports → The Excel report](Copilot%20Adoption%20Reviews%20and%20Exports#the-excel-report)), and a printout's header says *Filtered*. Compare two exports only if they were made with the same filter.
+
+**Sharing a filtered view.** Your filter is kept in the page's address, so you can bookmark the page or send the link. Someone without See PII who opens it sees *The filter in this link was not applied*, with figures for everyone the report covers.
+
+**To look at one email domain,** use **Filter** on its row in [Adoption by email domain](Copilot%20Adoption%20Tabs#adoption-by-email-domain), on the Executive or Analyst view.
+
+**Without See PII** there's no filter of your own, because a narrow enough filter can single out a handful of people. You still see the administrator's conditions, if any. See [Portal permissions](Portal%20Permissions).
 
 ---
 
