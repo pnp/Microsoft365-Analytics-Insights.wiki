@@ -52,7 +52,7 @@ You also have to tick a box confirming that you understand it can't be undone.
 The purge and `dbo.CleanDataByUser` remove and anonymise the same data, and both work only on the analytics database. Neither removes:
 
 - **Figures about the whole tenant**, such as the Copilot summaries and SharePoint site usage.
-- **Their address on email that someone else sent them.** That email belongs to its sender, so it still lists them as a recipient. Their own address goes once no email uses it.
+- **Their address on email that someone else sent them.** That email belongs to its sender, so it still lists them as a recipient.
 - **Other people's records that name them.** Someone else's audit record can be about their mailbox or files. On a Teams call, a comment thread, a Viva Engage thread or a share that involves people who stay, those people's records are kept, with this person anonymised or unlinked as described under **Anonymised** above.
 - **Page addresses (URLs).** Neither path deletes a URL, even one that only they visited, so a URL that contains their name, such as the address of their OneDrive, can still name them.
 - **Administrative records:** who installed the solution, changed a portal setting, excluded someone from Copilot reclaim recommendations, or started a user-organisation import.
@@ -64,7 +64,7 @@ Where they differ:
 | | The purge | `CleanDataByUser` |
 |---|---|---|
 | **Removes** | Everyone outside `UserGroupsFilter`, started by an administrator on this page | One user ID, run by a DBA |
-| **Addresses of people they emailed** | Kept, even when no email uses them any more. Only the purged people's own addresses go | Deleted when no other email uses them |
+| **Email addresses** | Deletes the purged people's own addresses once no email uses them. The addresses of other people they emailed stay, even when no email uses them any more | Deletes the addresses on the person's own sent email, their own included, once no other email uses them |
 | **If it fails or is stopped part-way** | What it removed stays removed; start it again to finish | Nothing is removed: it runs in one transaction, and rolls everything back |
 
 **Neither stops later imports from collecting them again.** After the purge, `UserGroupsFilter` keeps these people out of later imports, apart from the cases under **People with new data** above. But Copilot credit history (preview), if it's switched on, reads every directory user whatever the scope, so its next collection stores readings about them again. `CleanDataByUser` doesn't change who is imported: someone still in your directory, and inside `UserGroupsFilter` if you set one, is imported again by the next import cycles.
