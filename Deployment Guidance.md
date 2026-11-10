@@ -140,6 +140,35 @@ From Stable 1859 the installer deploys the website and WebJobs through Kudu with
 
 Earlier installers reset settings they didn't manage when they updated a resource, put a resource set to TLS 1.3 back to 1.2, and turned SCM basic authentication back on to deploy.
 
+### If the installer can't download the release
+
+> **Unreleased.** Tracked in [PR #867](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/867). Released installers download the five packages all at once, hold each one in memory, and give each one 100 seconds in all. On a slow link the run ends with `FATAL: Unexpected error of type 'TaskCanceledException'`, which names no package: [download the packages yourself](#getting-the-installer) and choose **Local downloads** instead.
+
+With **Release & packages** set to **Latest stable release on GitHub**, the next release's installer:
+
+- downloads the packages two at a time, straight to disk, with no overall time limit: a download that keeps receiving data carries on however long it takes;
+- gives up on a package when **no data arrives for 2 minutes**, or when you cancel;
+- checks every package against the SHA-256 that the release build published in the release's `release-manifest.json`, before anything is run or deployed; and
+- refuses a release that has no `release-manifest.json`, before it downloads any package.
+
+Installing from **Local downloads** is unchanged: the installer doesn't check those files.
+
+A package that fails is deleted, and the installation stops with one message that gives each failed package's reason:
+
+```text
+Could not download 1 of 5 packages of GitHub release '<release>': <reason>. Retry, or download the release ZIPs manually and install from local files instead.
+```
+
+| Message | What it means | What to do |
+|---|---|---|
+| `'<package>' timed out: no data arrived for 2 minutes (<n> MB received)` | The download stopped: nothing arrived from GitHub for 2 minutes. A slow download that keeps moving doesn't fail this way. | Retry. If it happens again, something on the way to GitHub, such as a proxy, VPN or firewall, is probably dropping the connection: check that the installer machine can download from GitHub's release-asset host ([network rules](Prerequisites#from-the-installer-machine)), or [download the packages](#getting-the-installer) through an approved route and choose **Local downloads**. |
+| `'<package>' is not the file the release build published: its SHA-256 is <hash>, and release-manifest.json says <hash>. It was deleted without being run or deployed. If this happens again, something between this machine and GitHub is changing the download` | The file that arrived isn't the one the release build published. It was deleted, and nothing was run or deployed. | Retry once. If it happens again, something on the network path, such as a proxy or content filter, is changing or replacing the download: ask your network team. Don't install copies that came through the same path. |
+| `GitHub release '<release>' has no release-manifest.json, which holds the SHA-256 of each package, so its packages can't be verified. The installer won't run or deploy packages it can't check against the hashes the release build published. Retry, or download the release ZIPs manually and install from local files instead.` | The latest release was published without the file that lists its packages' hashes, so the installer won't use its packages. It downloads none of them. | Report it as a [GitHub issue](https://github.com/pnp/Microsoft365-Analytics-Insights/issues). To install in the meantime, download the release's ZIPs yourself and choose **Local downloads**. |
+
+A package GitHub refuses fails with `'<package>' failed: GitHub answered <code> (<reason>)`. The other refusals about `release-manifest.json`, for a manifest with no SHA-256 for one of the packages, or one that can't be downloaded within 100 seconds or read, end with the same *The installer won't run or deploy packages it can't check against the hashes the release build published.* Retry, and report it if it persists.
+
+**Checking ZIPs you downloaded yourself.** The installer doesn't check packages you install from **Local downloads**. To check one, compare its SHA-256 with the `sha256` that the release's `release-manifest.json` lists for it, for example with PowerShell's `Get-FileHash .\Website.zip -Algorithm SHA256`.
+
 ## Additional solutions
 
 Once the analytics engine has been installed, you can choose to enable some additional features listed here. These are optional and your requirements will vary depending on how you want to use the whole solution.
