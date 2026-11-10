@@ -55,6 +55,8 @@ Every dead-lettered message has a **dead-letter reason**. The replay uses it as 
 | `InvalidCallNotification` | The message is not a Graph change notification | Skipped. `--include-invalid` replays it; `--purge-invalid` deletes it |
 | `MissingCallId` | The notification has no call ID | Skipped. `--include-invalid` replays it; `--purge-invalid` deletes it |
 | `CallImportNotRetryable` | The call record can never be read as it stands (for example its session list never ends) | Skipped. `--include-invalid` replays it (worth it only after an upgrade that fixes the cause); `--purge-invalid` deletes it |
+| `NoUsableSessions` | **Unreleased** ([PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)). The call record has sessions, but nobody on any of them can be attributed: each has no caller or callee, or two people neither of whom organised the call. Dead-lettered at once, without retries | Skipped. `--include-invalid` replays it (worth it only after an upgrade that fixes the cause); `--purge-invalid` deletes it |
+| `NoCallType` | **Unreleased** ([PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)). The call record has no call type, which every saved call needs. Dead-lettered at once, without retries | Skipped. `--include-invalid` replays it (worth it only after an upgrade that fixes the cause); `--purge-invalid` deletes it |
 
 Whatever the reason, these are also **left in the DLQ**:
 
@@ -62,6 +64,8 @@ Whatever the reason, these are also **left in the DLQ**:
   imported. `--purge-unimportable` deletes them.
 - **Messages already replayed 3 times.** A replayed call that fails again comes back to the DLQ with its replay count, so
   a call that can't be imported is not sent round for ever. The run lists their message IDs: investigate those calls.
+
+**Unreleased** ([PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)): released builds fail a whole call when one of its sessions can't be attributed, or when it has no call type, retry it, and dead-letter it as `CallImportRetriesExhausted` after about four hours, so a default replay sends it back. Replayed into the next release, such a call is saved without the sessions it can't attribute, or, if none of its sessions can be attributed or it has no call type, dead-lettered again as `NoUsableSessions` or `NoCallType`. A call record that comes back without its session list isn't one of these: it is retried, and dead-lettered as `CallImportRetriesExhausted` if it never comes back whole (see [Calls that fail to import](Teams%20and%20Calls%20Troubleshooting#calls-that-fail-to-import-retries-pauses-and-dead-letters)).
 
 **Nothing is ever deleted unless you ask** with `--purge-unimportable` or `--purge-invalid`, or, from the next release ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870), **unreleased**), with `--purge-all` or the portal's **Clear...**.
 
@@ -195,7 +199,7 @@ SPOInsights.WebJob.Office365ActivityImport.exe --replayCallDeadLetters --purge-u
 ```
 
 `--purge-unimportable` deletes notifications first queued more than 30 days ago (Graph no longer has their calls).
-`--purge-invalid` deletes those dead-lettered as `InvalidCallNotification`, `MissingCallId` or `CallImportNotRetryable`.
+`--purge-invalid` deletes those dead-lettered as `InvalidCallNotification`, `MissingCallId` or `CallImportNotRetryable`, and, from the next release (**unreleased**, [PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)), `NoUsableSessions` or `NoCallType`.
 **Deleting cannot be undone.** Both work alongside the replay in the same run, `--reason` narrows them too, and the run
 logs the message ID of every message it deletes.
 
@@ -210,9 +214,9 @@ logs the message ID of every message it deletes.
 | `--max N` | Replay at most N messages (1-10,000; default 1,000). Skipped and deleted messages don't count. |
 | `--scan-limit N` | Look at no more than N dead-lettered messages, whatever becomes of them (1-100,000; default 10 × `--max`, at least 10,000). |
 | `--reason R` | Only messages dead-lettered with reason R, for example `--reason MaxDeliveryCountExceeded`. |
-| `--include-invalid` | Also replay `InvalidCallNotification`, `MissingCallId` and `CallImportNotRetryable` messages. |
+| `--include-invalid` | Also replay `InvalidCallNotification`, `MissingCallId` and `CallImportNotRetryable` messages, and, from the next release (**unreleased**, [PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)), `NoUsableSessions` and `NoCallType`. |
 | `--purge-unimportable` | **Delete** messages first queued more than 30 days ago. |
-| `--purge-invalid` | **Delete** `InvalidCallNotification`, `MissingCallId` and `CallImportNotRetryable` messages. Not with `--include-invalid`. |
+| `--purge-invalid` | **Delete** `InvalidCallNotification`, `MissingCallId` and `CallImportNotRetryable` messages, and, from the next release (**unreleased**, [PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)), `NoUsableSessions` and `NoCallType`. Not with `--include-invalid`. |
 | `--purge-all` | **Unreleased** ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870)). **Delete** every dead-lettered message the run looks at, whatever its reason or age, and replay none; with `--reason`, every one dead-lettered for that reason. Like any run it stops at the scan limit: run it again, or raise `--scan-limit`, to delete the rest. Not with `--include-invalid`. |
 
 Anything else on the command line - including a mistyped option such as `--dryrun` - is refused, and nothing is read or

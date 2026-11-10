@@ -118,6 +118,11 @@ Each attempt to import a call ends with one line starting `CallImport outcome:`,
 
 **Large meetings.** Microsoft Graph returns a call record's sessions (one per connected participant) at most 60 at a time. The importer follows Graph's continuation links until it has every session, up to 500 pages (30,000 sessions). If any page of sessions can't be read, the call isn't saved at all, rather than saved with attendees missing, and it is retried as below.
 
+**Unreleased** ([PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)): **sessions nobody can be attributed to.** In the next release, one session that has no caller or callee, or two people neither of whom organised the call, no longer fails the whole call. It is left out and the rest of the call is saved: the outcome line includes `skippedSessions=<n>`, and a warning, `Call record '<call id>' was saved without <n> of its <m> session(s): ...`, is logged at most once every 10 minutes. A call whose every session is like that, or that has no call type, is dead-lettered at once as `NoUsableSessions` or `NoCallType` (below). Released builds fail the whole call, retry it, and dead-letter it as `CallImportRetriesExhausted` after about four hours. Two cases are not payload failures:
+
+* A call record that comes back **without its session list** is a failed read, like a sessions page that can't be read: it is retried, with `failure=SessionPagingFailed` and the last error `... came back without its session list (sessions page 1) ...`, and, if it never comes back whole, dead-lettered as `CallImportRetriesExhausted`, which a default replay sends back.
+* A call record whose session list is **empty** (`"sessions": []`) is saved without sessions.
+
 **How a failed call is retried.** The importer re-queues a copy of the notification to arrive later, after 1, 2, 4, 8 ... minutes, at most an hour apart, rather than retrying it at once, and logs a warning:
 
 ```text
@@ -143,6 +148,8 @@ When a pause ends, one call is let through to test the way (`Teams calls import 
 | `InvalidCallNotification` | The message isn't a Microsoft Graph change notification. |
 | `MissingCallId` | The notification names no call. |
 | `CallImportNotRetryable` | Retrying can't help, for example the call's session paging ran away or pointed somewhere it must not. |
+| `NoUsableSessions` | **Unreleased** ([PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)). The call record has sessions, but nobody on any of them can be attributed: each has no caller or callee, or two people neither of whom organised the call. Dead-lettered at once, without retries. |
+| `NoCallType` | **Unreleased** ([PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)). The call record has no call type, which every saved call needs. Dead-lettered at once, without retries. |
 | `CallImportRetriesExhausted` | 10 failed attempts for a reason about this call. |
 | `CallImportSystemicRetriesExhausted` | 30 failures of the outage kind. If other calls imported meanwhile, the problem is with this call. |
 | `CallImportRetryWindowExpired` | Still not imported 3 days after its first failure. |
