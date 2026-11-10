@@ -152,7 +152,7 @@ It applies a cutoff to the statements it contains; it is **not a complete “del
 
 | Area | Tables affected |
 |-|-|
-| Web tracking | `hits`, then orphaned rows in `searches` and `sessions` |
+| Web tracking | `hits`, whose `hits_clicked_elements` rows go with them (`ON DELETE CASCADE`), then orphaned rows in `searches` and `sessions`. **Unreleased** ([PR #862](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/862)): `hits` in batches of 10,000 rows, like the Copilot loops below |
 | Azure AD audit | `audit_event_azure_ad_props`, `event_meta_azure_ad` |
 | Exchange audit | `audit_event_exchange_props`, `event_meta_exchange` |
 | SharePoint audit | `event_meta_sharepoint` |
@@ -177,9 +177,14 @@ Review/change the cutoff in your approved copy if needed. On self-hosted SQL, `G
 1. Confirm an approved retention policy, backup/restore plan and baseline exports. Inspect the **current script**, including guarded retired-table statements.
 2. Validate against a restored or synthetic test database first, using pre/post date/count checks. A small rollback experiment is useful, but not a production-scale acceptance test.
 3. Schedule a quiet window and pause both WebJobs plus overlapping report/profiling work.
-4. Have the DBA review log/headroom and locking. **Do not wrap the entire large cleanup in one transaction just to preserve batching**: an outer transaction accumulates locks/log until commit or rollback and defeats the transaction-size benefit of the Copilot loops. Older statements are still larger deletes.
+4. Have the DBA review log/headroom and locking. **Do not wrap the entire large cleanup in one transaction just to preserve batching**: an outer transaction accumulates locks/log until commit or rollback and defeats the transaction-size benefit of the batched loops (the Copilot usage-report tables and, from the next release, `hits`: see below). The other statements are still single, larger deletes.
 5. Run the approved copy in SSMS, inspect its messages and verify retained date ranges—not only rows removed.
 6. Resume imports/reports and compare cycle/SQL measurements. Keep results private; do not post actual dataset counts or query payloads publicly.
+
+**Unreleased** ([PR #862](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/862)): **old `hits` rows in batches.** Released copies of the script delete old `hits` rows in one statement, which holds one long lock on `hits` and writes the whole purge to the log as one transaction. The [next release's copy](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/dev/src/Clean%20Old%20Data%20Data.sql) deletes them 10,000 at a time (`@hitsBatch`), until a batch deletes fewer than that. It deletes the same rows.
+
+* **While it runs,** the script prints no progress of its own for `hits`. SSMS's **Messages** tab shows `(10000 rows affected)` for each batch, then a smaller count for the last one, or `(0 rows affected)` when the total was a whole number of batches. The session counts before and after the session clean-up follow, as before.
+* **Stopping part-way.** Unless the script is wrapped in `begin transaction archive`, each batch is committed as it finishes. If you stop the script, the batches already done stay deleted, and only the one in progress is rolled back. To carry on, run the whole script again: it deletes only what is still older than its cutoff, which it works out again from `GETDATE()` on each run.
 
 ### 4.3 After the clean-up: reclaim space and refresh statistics
 
