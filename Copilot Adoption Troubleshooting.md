@@ -14,6 +14,8 @@ This page is for **administrators and operators** who keep Copilot Adoption runn
 | Someone is, or isn't, in the reclaimable figure when you didn't expect it | Their [reclaim tier](Copilot%20Adoption%20Metrics%20Reference#reclaim-tiers) and any [reclaim exclusion](Copilot%20Adoption%20Settings#excluding-people-from-reclaim) |
 | The report is slow, never finishes, or says its figures are incomplete | The run's telemetry: [find the run](#queries-an-operator-actually-wants), then read [what its last event proves](#the-lifecycle-stream) |
 | The first load of a period is much slower than the second | Expected: each period is analysed once and then cached ([below](#how-a-report-is-produced)) |
+| **Unreleased** ([PR #858](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/858)): the loading card says *Report needs attention*, a stage says *Failed*, or there is a **Retry failed analysis** button | [Loading progress and retrying a failed analysis](#loading-progress-and-retrying-a-failed-analysis) |
+| **Unreleased** ([PR #858](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/858)): *"A different report version was returned. Check the report again to align its figures and tables."* | Occasionally expected: the report was replaced in the meantime. If it keeps happening on an App Service with more than one instance, check [session affinity](#loading-progress-and-retrying-a-failed-analysis) |
 
 ## How a report is produced
 
@@ -24,6 +26,30 @@ This page is for **administrators and operators** who keep Copilot Adoption runn
 5. **The working comes with the answer.** The page, the CSV exports and the Excel report all come from the same analysis.
 
 So healthy imports, retained history and readable settings come before interpreting a chart. A cached analysis is neither live telemetry nor a saved historical baseline.
+
+### Loading progress and retrying a failed analysis
+
+> **Unreleased.** Tracked in [PR #858](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/858). Released builds show only a spinner, *Analysing Copilot adoption...*, while the analysis runs.
+
+**The loading card.** While the analysis runs, the page shows a card instead of a spinner:
+
+- **How far it has got:** *N% of stages processed*, and the time so far. The percentage counts the analysis stages that have finished, failed ones included. It is **not a time estimate**: one large query can hold it still for minutes.
+- **What it is doing:** checking for a cached report or starting the analysis; waiting for analysis capacity, when no query of this run has started yet (the `Queued` stage [below](#the-lifecycle-stream)); loading the analysis inputs; scoring and assembling the figures; or publishing the report.
+- **Each stage,** under *What is loading and what has loaded*: *Waiting*, *Loading*, *Loaded*, *Failed*, *Not needed* or *Blocked by an earlier failure*, with how long it took. A failed stage says why, with an error reference: the `ErrorId` of that run's `QueryFailed` or `StepFailed` event ([below](#the-lifecycle-stream)). To find it: `customEvents | where name == "CopilotAdoptionLifecycle" and tostring(customDimensions.ErrorId) == "<reference>"`.
+- **The page's two supporting requests,** *Filter options* and *Queries behind the figures*. If one fails, **Retry request** repeats just that request.
+
+When the report is ready, the card says *Report ready*, or *Report needs attention* if something failed.
+
+**Retry failed analysis.** When a stage of the report on screen has failed, for example because a query timed out, the card offers **Retry failed analysis**. Anyone who can read the report can use it.
+
+- It runs the **whole** analysis again, not just the failed stage, so it can take several minutes, and it loads the database as the first run did.
+- It can be used **once a minute** for the same report. Until then the card says *Retry available in Ns*, and the server refuses an earlier retry of that report with HTTP 429: *An analysis retry was started recently. Wait before retrying.*
+- While it runs, the previous report stays on the page but can't be used: *The previous report remains visible while a replacement is built. Downloads and printing are paused.* Other readers keep getting the previous report until the replacement is ready.
+- The previous report is kept if the replacement fails, can't get a slot to run in, or comes back with incomplete figures where the previous report's figures were complete: *The analysis retry failed. The previous report has been kept.* or *The replacement analysis did not complete safely. The previous report has been kept.* A replacement can still have failed stages of its own.
+
+**A different report version.** The page checks that its supporting requests were answered from the same analysis as the figures on screen. If one wasn't, for example because the cached report was replaced in the meantime, the page checks again by itself once. If it still doesn't match, it says *A different report version was returned. Check the report again to align its figures and tables.*, with **Check again**.
+
+**More than one web app instance: keep session affinity on.** The progress, the retry and its once-a-minute limit belong to the web app instance that runs the analysis: like the analysis cache, they are kept in that instance's memory. On an App Service that runs more than one instance, keep **Session affinity** (ARR affinity) on, under the App Service's **Settings → Configuration → General settings** ([Microsoft Learn](https://learn.microsoft.com/en-us/azure/app-service/configure-common#configure-general-settings)), so that each browser keeps reaching the same instance. Without it, the page's requests reach different instances, each with its own analysis: each instance runs the analysis for itself, the progress can jump between them, the page says *A different report version was returned* more often, and the once-a-minute limit counts separately on each instance. The installer doesn't change this setting.
 
 ## Monitoring and telemetry
 
