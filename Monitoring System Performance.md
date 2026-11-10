@@ -187,7 +187,17 @@ Deletion can free pages for reuse; it does not automatically shrink files or gua
 
 Do not blindly rebuild every large table. A rebuild can need substantial log/tempdb/space and block writers, and the old example named retired tables that may no longer exist. Review [runbook schedules](Runbook%20Schedules) and the SQL edition/tier behavior for the actual operation.
 
-> On Azure SQL Database `DBCC SHRINKDATABASE` is generally **not** recommended - it increases fragmentation. Trust the index rebuild + autogrowth headroom instead.
+**Unreleased** ([PR #862](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/862)): without the runbook, start from the next release's index-maintenance script, [`src/DB Maintenance.sql`](https://github.com/pnp/Microsoft365-Analytics-Insights/blob/dev/src/DB%20Maintenance.sql), on the `dev` branch until that release. It is a repository script, not a release asset. **Copies of `src/DB Maintenance.sql` from Stable 1859 and earlier are a different, older script**: it rebuilds every index on every table offline with `FILLFACTOR = 80`, then runs `DBCC SHRINKDATABASE`. Don't run that one. The new script:
+
+* **Changes nothing until you ask.** `@DryRun = 1` is the default: it lists each index it would maintain, with its size in pages, its fragmentation and the action it would take. Review that list first, then set `@DryRun = 0` to run it.
+* **Maintains only fragmented indexes.** For each rowstore clustered or non-clustered index of at least `@MinPages` (1,000) pages: 5% to under 30% fragmented is reorganized, 30% or more is rebuilt, smallest first. Then it runs `sp_updatestats`. Heaps, columnstore, XML and spatial indexes are skipped, each index keeps its own fill factor, and it never shrinks the database.
+* **Rebuilds ONLINE where the edition supports it:** Enterprise or Developer edition, Azure SQL Database and Azure SQL Managed Instance. An ONLINE rebuild still takes a short schema lock at its start and end. If one is refused, it rebuilds that index offline instead. On every other edition (Standard, Web, Express) a rebuild is offline and locks its table while it runs, so the importer and the reports wait for it.
+* **Needs the WebJobs stopped** (App Service application setting `WEBJOBS_STOPPED = 1`) before you run it with `@DryRun = 0`; restore the setting afterwards. `@MaxMinutes` stops it starting another index operation after that many minutes: run it again to carry on, because indexes already done are no longer fragmented.
+* **Refuses the wrong database.** It does nothing in a database without `dbo.__MigrationHistory`. An index that fails is reported and the run carries on; it ends with an error if anything failed.
+
+If the profiling extension's `Database_Maintenance` runbook is deployed, it already maintains every index and statistic each week with `dbo.IndexOptimize`, at the same 5% and 30% thresholds: you don't need both. Indexes the older script rebuilt keep fill factor 80, so they are about a quarter larger than they need to be; the new script leaves that alone. To return one to the default, rebuild it once with `FILLFACTOR = 100`.
+
+> On Azure SQL Database `DBCC SHRINKDATABASE` is generally **not** recommended - it increases fragmentation, and the file grows back at the next import. Rely on targeted index maintenance and autogrowth headroom instead.
 
 ### 4.4 Schedule it
 
