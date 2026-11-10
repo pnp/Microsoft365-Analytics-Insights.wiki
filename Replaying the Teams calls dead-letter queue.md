@@ -2,6 +2,8 @@
 
 > **Since [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856)** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)). The `--replayCallDeadLetters` mode of the **Office365ActivityImporter** WebJob is in Stable 1856 and later; earlier builds don't have it.
 
+> **Unreleased** ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870)): the next release also lets an administrator reprocess or clear the dead-letter queue from the web portal, without the Kudu console. See [Reprocessing or clearing from the portal](#reprocessing-or-clearing-from-the-portal).
+
 ## When to use it
 
 Microsoft Graph tells the solution about finished Teams calls by posting change notifications to the web app's
@@ -33,6 +35,7 @@ How to tell there is something to replay:
 
 - **Administration → Service health → Component health** in the web portal shows the *ServiceBus* row as *Degraded*:
   `Teams calls queue '<queue>': N active, M dead-lettered.`;
+- **Unreleased** ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870)): **Administration → Service configuration → Dead-lettered Teams calls** in the web portal shows the same count;
 - Azure portal → your Service Bus namespace → **Queues** → the calls queue → *Dead-letter message count*;
 - Application Insights traces from the importer such as
   `CallImport outcome: call='…' outcome=DeadLettered:CallImportSystemicRetriesExhausted … Dead-lettering ServiceBus message ID '…': …`.
@@ -60,7 +63,58 @@ Whatever the reason, these are also **left in the DLQ**:
 - **Messages already replayed 3 times.** A replayed call that fails again comes back to the DLQ with its replay count, so
   a call that can't be imported is not sent round for ever. The run lists their message IDs: investigate those calls.
 
-**Nothing is ever deleted unless you ask** with `--purge-unimportable` or `--purge-invalid`.
+**Nothing is ever deleted unless you ask** with `--purge-unimportable` or `--purge-invalid`, or, from the next release ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870), **unreleased**), with `--purge-all` or the portal's **Clear...**.
+
+## Reprocessing or clearing from the portal
+
+> **Unreleased.** Tracked in [PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870). Released builds don't have this card: use the [console replay](#how-to-run-it).
+
+In the web portal, **Administration → Service configuration** has a **Dead-lettered Teams calls** card, under the **Teams calls** card. It shows how many call notifications are in the calls queue's dead-letter queue (**Dead-lettered calls**) and how many are waiting on the queue itself (**Waiting on the queue**): the same count as the *ServiceBus* row of **Administration → Service health**. Its two actions are carried out by the **Office365ActivityImporter** WebJob:
+
+- **Reprocess** sends back to the queue every dead-lettered call the importer could still import, and the importer tries each one again as a new notification. It follows the default rules [above](#what-gets-replayed-skipped-or-deleted): calls that can never be imported, calls first queued more than 30 days ago (Graph no longer has their call records) and calls already sent back 3 times stay where they are. The 3 times count every replay of a notification, from the portal or the console.
+- **Clear...** asks you to confirm (**Delete them permanently**), then deletes **every** dead-lettered call, whatever its reason or age, including those the importer could still import. **This cannot be undone**: those calls will never be imported. To keep the ones that can still be imported, select **Reprocess** first, and **Clear...** once it has finished.
+
+The buttons are unavailable while a request is waiting or running, and when the dead-letter queue is empty. There is no dry run in the portal: use the console's `--dry-run` to see what a run would do first.
+
+**How a request runs.** The portal only records the request; the importer carries it out:
+
+1. The importer checks for a new request about once a minute, and picks it up.
+2. It works on it for **at most 15 minutes**, going over the dead-letter queue again while there is more to do, and looks at no more than 100,000 dead-lettered messages in all.
+3. It records what it did, and the card shows the result: how many calls were sent back, deleted and left in the dead-letter queue, why they were left, and a table **By dead-letter reason**.
+
+The card checks again by itself while a request is waiting or running. If a request needs more time than it gets, it finishes as **Partly done**: ask again to carry on.
+
+| The card says | What it means | What to do |
+|---|---|---|
+| **Waiting for the importer** | The request is recorded, and no importer has picked it up yet. | Wait: the importer checks every minute. |
+| **Running** | An importer instance picked it up and is working on it. | Wait: the importer works on a request for at most 15 minutes, then records what it did. |
+| **Finished** | Everything the importer looked at was sent back, deleted or deliberately left. | Nothing. What it left, and why, is listed under the result. |
+| **Partly done** | It did some of the work, then stopped: for example it ran out of time, or some calls couldn't be sent back or deleted. The card says why. | Ask again to carry on. |
+| **Failed** | It did nothing, for example because the importer couldn't open the Teams calls queue. The card says why. | Fix the cause (**Administration → Service health** shows whether Service Bus can be reached), then ask again. |
+| **Not picked up** | No importer picked the request up within **15 minutes**. It will never run: a request is not carried out late. | Check that the Office365ActivityImporter WebJob is running and uses this deployment's storage account, then ask again. The importer's log lines below say whether it is checking for requests. |
+| **Not finished** | The importer picked it up but didn't finish it within **2 hours**: the WebJob was probably stopped or restarted part-way, so some calls may have been dealt with already. | Ask again. |
+
+**Requirements.** The card offers its actions only when the Teams calls import (`Calls`) is on, the App Service has a `ServiceBus` connection string, and it has a `Storage` connection string. The request is kept in Azure Table storage, where the web app and the importer can both see it. Without a `Storage` connection string, the card explains that it can't pass a request to the importer: use the [console replay](#how-to-run-it) instead. Only holders of the **Portal.Administration** app role see the card (see [Portal permissions](Portal%20Permissions#what-each-permission-unlocks)).
+
+**Where the request is kept.** In the `AnalyticsState` table of the solution's storage account: partition `CallDeadLetters`, row `LatestRequest`. Only the latest request is kept. It holds times, the action, counts and codes: no message content, call ID or user name, and not who asked. Deleting the row forgets the request. See [Runtime state reference](Runtime%20State%20Reference#runtime-state-in-azure-table-storage).
+
+**From the console.** **Reprocess** is the console replay with its default options, `--replayCallDeadLetters`, and **Clear...** is `--replayCallDeadLetters --purge-all`; the portal repeats either while there is more to do. Use the console to see what a run would do first (`--dry-run`), to narrow a run with `--reason` or `--max`, or when the portal can't reach the importer. See [How to run it](#how-to-run-it).
+
+**Finding the importer's log lines.** The importer logs them with its calls traces (`operation_Name == "Office365CallsImporter"`):
+
+- When the WebJob starts: `Teams calls dead-letter requests from the portal: checked every 1 minute(s) in partition 'CallDeadLetters' of the runtime state table; each is worked on for at most 15 minutes.` Without a `Storage` connection string it logs `Teams calls dead-letter requests from the portal: not checked. ...` instead. With the calls import off, or no `ServiceBus` connection string, it logs neither, and doesn't check for requests.
+- If it can't read the request from the table: `Teams calls dead-letter requests from the portal: couldn't check for one in the runtime state table (...). Tried again every 1 minute(s).`, at most once an hour as a warning.
+- When it picks a request up: `Teams calls dead-letter request from the portal: reprocess (send the dead-lettered calls back to the queue) (request <id>, recorded <time>), claimed by this importer instance and worked on for at most 15 minutes. The replay's summary follows.` (or `clear (DELETE every dead-lettered call, whatever its reason or age)`), followed by the replay's own lines ([Reading the output](#reading-the-output)).
+- When it is done: `Teams calls dead-letter request from the portal <id> (reprocess) finished: succeeded after 1 pass(es); replayed 9, deleted 0, left in the dead-letter queue 3. Recorded for the portal.`
+
+```kusto
+traces
+| where timestamp > ago(1d) and operation_Name == "Office365CallsImporter"
+| where message startswith "Teams calls dead-letter"
+| order by timestamp asc
+```
+
+No alert rule watches the dead-letter count unless you add one: the installer's [managed health alerts](Health%20Alerts#installer-managed-default-health-alerts) don't. Add the Service Bus metric alert in [Health alert rules → Infrastructure load alerts](Health%20Alert%20Rules#infrastructure-load-alerts).
 
 ## Before you start
 
@@ -145,6 +199,8 @@ SPOInsights.WebJob.Office365ActivityImport.exe --replayCallDeadLetters --purge-u
 **Deleting cannot be undone.** Both work alongside the replay in the same run, `--reason` narrows them too, and the run
 logs the message ID of every message it deletes.
 
+**Unreleased** ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870)): `--purge-all` deletes **every** dead-lettered message the run looks at, whatever its reason or age, including calls that could still be imported, and replays none. It's what the portal's **Clear...** runs. Dry run it first, with the same options.
+
 ### Options
 
 | Option | Effect |
@@ -157,6 +213,7 @@ logs the message ID of every message it deletes.
 | `--include-invalid` | Also replay `InvalidCallNotification`, `MissingCallId` and `CallImportNotRetryable` messages. |
 | `--purge-unimportable` | **Delete** messages first queued more than 30 days ago. |
 | `--purge-invalid` | **Delete** `InvalidCallNotification`, `MissingCallId` and `CallImportNotRetryable` messages. Not with `--include-invalid`. |
+| `--purge-all` | **Unreleased** ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870)). **Delete** every dead-lettered message the run looks at, whatever its reason or age, and replay none; with `--reason`, every one dead-lettered for that reason. Like any run it stops at the scan limit: run it again, or raise `--scan-limit`, to delete the rest. Not with `--include-invalid`. |
 
 Anything else on the command line - including a mistyped option such as `--dryrun` - is refused, and nothing is read or
 changed. So is anything that looks like a replay command line but isn't one - a mistyped switch such as

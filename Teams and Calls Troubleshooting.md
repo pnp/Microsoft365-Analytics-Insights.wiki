@@ -15,7 +15,7 @@ On this page:
 * [Calls that fail to import: retries, pauses and dead-letters](#calls-that-fail-to-import-retries-pauses-and-dead-letters)
 * [How the calls webhook authenticates notifications](#how-the-calls-webhook-authenticates-notifications), including [rotating the client secret](#rotating-the-client-secret), what to do [after upgrading from a build before 1856](#after-upgrading-from-a-build-before-1856), and [certificate-only deployments](#certificate-only-deployments)
 
-To put dead-lettered calls back on the queue, see [Replaying the Teams calls dead-letter queue](Replaying%20the%20Teams%20calls%20dead-letter%20queue).
+To put dead-lettered calls back on the queue, see [Replaying the Teams calls dead-letter queue](Replaying%20the%20Teams%20calls%20dead-letter%20queue). **Unreleased** ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870)): from the next release an administrator can also reprocess or clear them in the web portal, under **Administration → Service configuration** ([details](Replaying%20the%20Teams%20calls%20dead-letter%20queue#reprocessing-or-clearing-from-the-portal)).
 
 ## No new Teams, channels or membership data
 
@@ -148,7 +148,7 @@ When a pause ends, one call is let through to test the way (`Teams calls import 
 | `CallImportRetryWindowExpired` | Still not imported 3 days after its first failure. |
 | `NoOrganiserIdentity` | Microsoft Graph returned the call record without an organiser (neither `organizer_v2` nor `organizer`) on every attempt, so it couldn't be saved. Each attempt also logs a warning, `Call record '<call id>' has no organiser identity in the payload ...`. If every call does this, Graph's call record format has changed: report it as a GitHub issue. |
 
-**Replaying dead-lettered calls.** After fixing the cause of an outage, put the dead-lettered calls back on the queue with the importer's `--replayCallDeadLetters` mode: see [Replaying the Teams calls dead-letter queue](Replaying%20the%20Teams%20calls%20dead-letter%20queue).
+**Replaying dead-lettered calls.** After fixing the cause of an outage, put the dead-lettered calls back on the queue with the importer's `--replayCallDeadLetters` mode: see [Replaying the Teams calls dead-letter queue](Replaying%20the%20Teams%20calls%20dead-letter%20queue). **Unreleased** ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870)): or select **Reprocess** on the **Dead-lettered Teams calls** card, under **Administration → Service configuration** in the web portal, which also has **Clear...** to delete them all. See [Reprocessing or clearing from the portal](Replaying%20the%20Teams%20calls%20dead-letter%20queue#reprocessing-or-clearing-from-the-portal).
 
 To find these events in Application Insights:
 
