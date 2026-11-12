@@ -116,6 +116,8 @@ The warnings appear at the top of the page and on the Excel report's **Report** 
 
 Do not replace a dash with zero in a presentation or spreadsheet.
 
+> **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #877](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/877), [PR #884](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/884)): for readers without See PII, idle seats are withheld for a Copilot licence that fewer than 5 people hold, and for the one other Copilot licence that would give the figure away. On the email-domain table, each population (seat holders, unlicensed Copilot Chat users and licence candidates) is withheld when it's one to four people, and agent builders by department are withheld for a department with fewer than 5 builders. When a department, country or accountability breakdown leaves out a group too small to show, it also leaves out its smallest listed group, in every view: in a tenant with any department under 5 seat holders, these readers usually see one department fewer. The workbook, including its Cowork sheet, follows the same rules. See [Portal permissions → Small groups withheld from readers without See PII](Portal%20Permissions#small-groups-withheld-from-readers-without-see-pii).
+
 | Symptom | Check first | Reader-safe conclusion |
 |---|---|---|
 | No scored seat population | Completed directory/licence import, included seat SKUs, scope and history | No usable denominator yet, not “nobody uses AI” |

@@ -52,7 +52,7 @@ If an import is missing the page still works — it tells you what it could not 
 
 > **Expect a delay.** Copilot events reach the Activity API roughly **2–3 days** after they happen, and Microsoft's usage reports are published a few days in arrears. "Yesterday" is never complete.
 
-**The first run of each period is slow.** The analysis reads a lot of audit history and is then cached, so the first load after choosing a new period takes noticeably longer than the second. **Unreleased** ([PR #858](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/858)): while it runs, a card shows how many of the analysis stages have finished and which are still loading, and if a stage fails it offers **Retry failed analysis**. See [Troubleshooting → Loading progress and retrying a failed analysis](Copilot%20Adoption%20Troubleshooting#loading-progress-and-retrying-a-failed-analysis).
+**The first run of each period is slow.** The analysis reads a lot of audit history and is then cached, so the first load after choosing a new period takes noticeably longer than the second. **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #858](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/858)): while it runs, a card shows how many of the analysis stages have finished and which are still loading, and if a stage fails it offers **Retry failed analysis**. See [Troubleshooting → Loading progress and retrying a failed analysis](Copilot%20Adoption%20Troubleshooting#loading-progress-and-retrying-a-failed-analysis).
 
 ---
 

@@ -54,6 +54,21 @@ Without See PII those parts are hidden: Copilot Adoption's **Licensed users** ta
 
 The same reasoning applies to the [report filter](Report%20Filter) an administrator sets for everyone. A reader without See PII never sees the sign-in names it uses, and their reports are refused while it leaves them fewer than five people. See [Report filter → Readers without See PII](Report%20Filter#readers-without-see-pii).
 
+### Small groups withheld from readers without See PII
+
+**Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)**, a reader without See PII isn't shown figures about one to four people on most report pages: Teams Explorer, Web activity, Agent costs, the Copilot agents, Office apps and Prompt insights reports, DLP impact, Copilot spend, Copilot investment, Copilot Adoption and Licence activity. Stable 1859 began this on some of them. The same rules apply everywhere:
+
+- **Groups of fewer than 5 people are withheld.**
+- **A dash means withheld, not zero.** A withheld figure shows as a dash or as **Withheld**, with the reason, and each page says when it has left something out.
+- **Totals can't give a hidden row back.** When a row is left out of a list, the smallest row still shown is usually left out too; otherwise the total less the rows shown would reveal it. So these readers can see fewer rows, and lower totals, than a reader with See PII.
+- **Exports and workbooks follow the same rules** as the page.
+- **Readers with See PII see no change.**
+- **With `EnforcePortalRoles=false`, every reader holds See PII**, so none of this applies.
+
+Tell report readers that a dash means withheld, not zero, and review who holds See PII. What each page leaves out is described with the page: [Teams Explorer](Portal%20Workload%20Reports#explore-teams), [Web activity](Portal%20Workload%20Reports#explore-sharepoint-web-activity), [the Copilot agents and Office apps reports](Portal%20Workload%20Reports#choose-the-page-and-source), [Prompt insights](Copilot%20Reports%20and%20Prompt%20History#what-it-powers), [Agent costs](Agent%20Costs#what-this-can-and-cannot-tell-you), [DLP impact](Copilot%20DLP%20and%20Governance#dlp-impact-on-copilot), [Copilot spend](Copilot%20Spend#what-the-page-withholds), [Copilot investment](Copilot%20Investment#what-the-page-withholds), [Copilot Adoption](Copilot%20Adoption%20Interpretation#when-a-figure-is-blank) and [Licence activity](Licence%20Activity#prerequisites-and-access).
+
+**Known gaps.** A few combinations are still open, tracked in [#844](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/844): comparing the same figure across report windows that all end today; tenants with only a few Copilot consumers; very small Copilot investment views; and, on DLP impact, a policy's figures compared with its rows under each agent, when every match for that policy came through an agent.
+
 ## Before you start
 
 - **Entra roles:** creating app roles needs **Cloud Application Administrator** or **Application Administrator**, or ownership of the runtime app registration. Assigning them needs the same roles, or ownership of the enterprise application.

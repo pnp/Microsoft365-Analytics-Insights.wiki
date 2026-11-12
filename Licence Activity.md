@@ -31,6 +31,8 @@ Everyone who can sign in to the portal sees the licence overview, the workload d
 
 > **Since Stable 1859** ([PR #805](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/805)): readers without See PII lose the **Department** and **Country** filters, and the server refuses those narrowings with **403**. Their overview and export combine departments and countries of fewer than 5 people into one *smaller groups, combined* row. A licence held by one to four people keeps its holder count, but its activity levels and adoption score are hidden, and a view with only one to four licence holders in it shows no figures at all. Readers with See PII see everything as before.
 
+> **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #883](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/883)): a licence held by 5 or more people is also hidden from readers without See PII when, set against *Everyone holding a licence* and the other licences, its figures would reveal the activity of one to four people. The page, the licence detail and the Excel export say why. See [Portal permissions → Small groups withheld from readers without See PII](Portal%20Permissions#small-groups-withheld-from-readers-without-see-pii).
+
 An earlier pre-release build gated the drill-down behind a `LicenceActivity.ReadUsers` app role. Nothing reads that role any more: if you created it, delete it and its assignments, and assign `Portal.SeePII` instead.
 
 No database migration or installer saved-config schema change is required.

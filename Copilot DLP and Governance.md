@@ -19,6 +19,8 @@ Every figure is split into two columns, and the difference matters:
 
 A rule can list `BlockAccess` and still block nothing because it is running in simulation, so the two are never merged. The classification is deliberately conservative in both directions: an access failure carrying **no** policy detail is treated as *not DLP at all* (it is usually a deleted file or a permissions problem), and an action we don't recognise is treated as non-blocking rather than inventing a block.
 
+> **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #866](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/866), [PR #891](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/891)): for readers without See PII, agents, policies, sensitivity labels and tenant DLP policies that affected fewer than 5 people aren't listed, and neither is a policy under an agent that affected fewer. When a table, or an agent's list of policies, leaves one out, or a table has more rows than the 20 it lists, the row of the fewest people still listed is left out too, so the totals can't give the hidden one back: a table with more than 20 rows shows these readers at most 19. A table left with nothing to list says that rows were left out, instead of *Nothing in this period.* See [Portal permissions → Small groups withheld from readers without See PII](Portal%20Permissions#small-groups-withheld-from-readers-without-see-pii).
+
 ### Copilot governance signals
 
 **Available in 1852.** These are audit-derived safety/grounding observations, not a prompt-text classifier or a compliance guarantee.

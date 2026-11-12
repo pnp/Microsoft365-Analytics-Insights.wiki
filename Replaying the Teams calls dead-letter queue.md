@@ -2,7 +2,7 @@
 
 > **Since [Stable 1856](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1856)** ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)). The `--replayCallDeadLetters` mode of the **Office365ActivityImporter** WebJob is in Stable 1856 and later; earlier builds don't have it.
 
-> **Unreleased** ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870)): the next release also lets an administrator reprocess or clear the dead-letter queue from the web portal, without the Kudu console. See [Reprocessing or clearing from the portal](#reprocessing-or-clearing-from-the-portal).
+> **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870)): an administrator can also reprocess or clear the dead-letter queue from the web portal, without the Kudu console. See [Reprocessing or clearing from the portal](#reprocessing-or-clearing-from-the-portal).
 
 ## When to use it
 
@@ -35,7 +35,7 @@ How to tell there is something to replay:
 
 - **Administration → Service health → Component health** in the web portal shows the *ServiceBus* row as *Degraded*:
   `Teams calls queue '<queue>': N active, M dead-lettered.`;
-- **Unreleased** ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870)): **Administration → Service configuration → Dead-lettered Teams calls** in the web portal shows the same count;
+- **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870)): **Administration → Service configuration → Dead-lettered Teams calls** in the web portal shows the same count;
 - Azure portal → your Service Bus namespace → **Queues** → the calls queue → *Dead-letter message count*;
 - Application Insights traces from the importer such as
   `CallImport outcome: call='…' outcome=DeadLettered:CallImportSystemicRetriesExhausted … Dead-lettering ServiceBus message ID '…': …`.
@@ -55,8 +55,8 @@ Every dead-lettered message has a **dead-letter reason**. The replay uses it as 
 | `InvalidCallNotification` | The message is not a Graph change notification | Skipped. `--include-invalid` replays it; `--purge-invalid` deletes it |
 | `MissingCallId` | The notification has no call ID | Skipped. `--include-invalid` replays it; `--purge-invalid` deletes it |
 | `CallImportNotRetryable` | The call record can never be read as it stands (for example its session list never ends) | Skipped. `--include-invalid` replays it (worth it only after an upgrade that fixes the cause); `--purge-invalid` deletes it |
-| `NoUsableSessions` | **Unreleased** ([PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)). The call record has sessions, but nobody on any of them can be attributed: each has no caller or callee, or two people neither of whom organised the call. Dead-lettered at once, without retries | Skipped. `--include-invalid` replays it (worth it only after an upgrade that fixes the cause); `--purge-invalid` deletes it |
-| `NoCallType` | **Unreleased** ([PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)). The call record has no call type, which every saved call needs. Dead-lettered at once, without retries | Skipped. `--include-invalid` replays it (worth it only after an upgrade that fixes the cause); `--purge-invalid` deletes it |
+| `NoUsableSessions` | **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)). The call record has sessions, but nobody on any of them can be attributed: each has no caller or callee, or two people neither of whom organised the call. Dead-lettered at once, without retries | Skipped. `--include-invalid` replays it (worth it only after an upgrade that fixes the cause); `--purge-invalid` deletes it |
+| `NoCallType` | **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)). The call record has no call type, which every saved call needs. Dead-lettered at once, without retries | Skipped. `--include-invalid` replays it (worth it only after an upgrade that fixes the cause); `--purge-invalid` deletes it |
 
 Whatever the reason, these are also **left in the DLQ**:
 
@@ -65,13 +65,13 @@ Whatever the reason, these are also **left in the DLQ**:
 - **Messages already replayed 3 times.** A replayed call that fails again comes back to the DLQ with its replay count, so
   a call that can't be imported is not sent round for ever. The run lists their message IDs: investigate those calls.
 
-**Unreleased** ([PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)): released builds fail a whole call when one of its sessions can't be attributed, or when it has no call type, retry it, and dead-letter it as `CallImportRetriesExhausted` after about four hours, so a default replay sends it back. Replayed into the next release, such a call is saved without the sessions it can't attribute, or, if none of its sessions can be attributed or it has no call type, dead-lettered again as `NoUsableSessions` or `NoCallType`. A call record that comes back without its session list isn't one of these: it is retried, and dead-lettered as `CallImportRetriesExhausted` if it never comes back whole (see [Calls that fail to import](Teams%20and%20Calls%20Troubleshooting#calls-that-fail-to-import-retries-pauses-and-dead-letters)).
+**Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)): builds before 1860 fail a whole call when one of its sessions can't be attributed, or when it has no call type, retry it, and dead-letter it as `CallImportRetriesExhausted` after about four hours, so a default replay sends it back. Replayed into 1860 or later, such a call is saved without the sessions it can't attribute, or, if none of its sessions can be attributed or it has no call type, dead-lettered again as `NoUsableSessions` or `NoCallType`. A call record that comes back without its session list isn't one of these: it is retried, and dead-lettered as `CallImportRetriesExhausted` if it never comes back whole (see [Calls that fail to import](Teams%20and%20Calls%20Troubleshooting#calls-that-fail-to-import-retries-pauses-and-dead-letters)).
 
-**Nothing is ever deleted unless you ask** with `--purge-unimportable` or `--purge-invalid`, or, from the next release ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870), **unreleased**), with `--purge-all` or the portal's **Clear...**.
+**Nothing is ever deleted unless you ask** with `--purge-unimportable` or `--purge-invalid`, or, since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860) ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870)), with `--purge-all` or the portal's **Clear...**.
 
 ## Reprocessing or clearing from the portal
 
-> **Unreleased.** Tracked in [PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870). Released builds don't have this card: use the [console replay](#how-to-run-it).
+> **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870)). Builds before 1860 don't have this card: use the [console replay](#how-to-run-it). The card has been tested with synthetic data, but not yet end to end against a real Service Bus namespace.
 
 In the web portal, **Administration → Service configuration** has a **Dead-lettered Teams calls** card, under the **Teams calls** card. It shows how many call notifications are in the calls queue's dead-letter queue (**Dead-lettered calls**) and how many are waiting on the queue itself (**Waiting on the queue**): the same count as the *ServiceBus* row of **Administration → Service health**. Its two actions are carried out by the **Office365ActivityImporter** WebJob:
 
@@ -85,6 +85,8 @@ The buttons are unavailable while a request is waiting or running, and when the 
 1. The importer checks for a new request about once a minute, and picks it up.
 2. It works on it for **at most 15 minutes**, going over the dead-letter queue again while there is more to do, and looks at no more than 100,000 dead-lettered messages in all.
 3. It records what it did, and the card shows the result: how many calls were sent back, deleted and left in the dead-letter queue, why they were left, and a table **By dead-letter reason**.
+
+If the runtime state table doesn't confirm that the importer picked a request up, for example because the table's reply was lost, the importer reads the request back. If the pick-up recorded there is its own, it carries the request out, rather than leaving it shown as **Running** with nothing working on it.
 
 The card checks again by itself while a request is waiting or running. If a request needs more time than it gets, it finishes as **Partly done**: ask again to carry on.
 
@@ -109,6 +111,7 @@ The card checks again by itself while a request is waiting or running. If a requ
 - When the WebJob starts: `Teams calls dead-letter requests from the portal: checked every 1 minute(s) in partition 'CallDeadLetters' of the runtime state table; each is worked on for at most 15 minutes.` Without a `Storage` connection string it logs `Teams calls dead-letter requests from the portal: not checked. ...` instead. With the calls import off, or no `ServiceBus` connection string, it logs neither, and doesn't check for requests.
 - If it can't read the request from the table: `Teams calls dead-letter requests from the portal: couldn't check for one in the runtime state table (...). Tried again every 1 minute(s).`, at most once an hour as a warning.
 - When it picks a request up: `Teams calls dead-letter request from the portal: reprocess (send the dead-lettered calls back to the queue) (request <id>, recorded <time>), claimed by this importer instance and worked on for at most 15 minutes. The replay's summary follows.` (or `clear (DELETE every dead-lettered call, whatever its reason or age)`), followed by the replay's own lines ([Reading the output](#reading-the-output)).
+- When the table didn't confirm the pick-up, but the row read back holds it: `Teams calls dead-letter request from the portal <id>: the runtime state table didn't confirm the claim, but the row holds this instance's claim, so it stands.` If the row can't be read back, a warning says the importer `couldn't tell whether this instance's claim landed`, and it looks again at the next check.
 - When it is done: `Teams calls dead-letter request from the portal <id> (reprocess) finished: succeeded after 1 pass(es); replayed 9, deleted 0, left in the dead-letter queue 3. Recorded for the portal.`
 
 ```kusto
@@ -199,11 +202,11 @@ SPOInsights.WebJob.Office365ActivityImport.exe --replayCallDeadLetters --purge-u
 ```
 
 `--purge-unimportable` deletes notifications first queued more than 30 days ago (Graph no longer has their calls).
-`--purge-invalid` deletes those dead-lettered as `InvalidCallNotification`, `MissingCallId` or `CallImportNotRetryable`, and, from the next release (**unreleased**, [PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)), `NoUsableSessions` or `NoCallType`.
+`--purge-invalid` deletes those dead-lettered as `InvalidCallNotification`, `MissingCallId` or `CallImportNotRetryable`, and, since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860) ([PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)), `NoUsableSessions` or `NoCallType`.
 **Deleting cannot be undone.** Both work alongside the replay in the same run, `--reason` narrows them too, and the run
 logs the message ID of every message it deletes.
 
-**Unreleased** ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870)): `--purge-all` deletes **every** dead-lettered message the run looks at, whatever its reason or age, including calls that could still be imported, and replays none. It's what the portal's **Clear...** runs. Dry run it first, with the same options.
+**Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870)): `--purge-all` deletes **every** dead-lettered message the run looks at, whatever its reason or age, including calls that could still be imported, and replays none. It's what the portal's **Clear...** runs. Dry run it first, with the same options.
 
 ### Options
 
@@ -214,10 +217,10 @@ logs the message ID of every message it deletes.
 | `--max N` | Replay at most N messages (1-10,000; default 1,000). Skipped and deleted messages don't count. |
 | `--scan-limit N` | Look at no more than N dead-lettered messages, whatever becomes of them (1-100,000; default 10 × `--max`, at least 10,000). |
 | `--reason R` | Only messages dead-lettered with reason R, for example `--reason MaxDeliveryCountExceeded`. |
-| `--include-invalid` | Also replay `InvalidCallNotification`, `MissingCallId` and `CallImportNotRetryable` messages, and, from the next release (**unreleased**, [PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)), `NoUsableSessions` and `NoCallType`. |
+| `--include-invalid` | Also replay `InvalidCallNotification`, `MissingCallId` and `CallImportNotRetryable` messages, and, since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860) ([PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)), `NoUsableSessions` and `NoCallType`. |
 | `--purge-unimportable` | **Delete** messages first queued more than 30 days ago. |
-| `--purge-invalid` | **Delete** `InvalidCallNotification`, `MissingCallId` and `CallImportNotRetryable` messages, and, from the next release (**unreleased**, [PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)), `NoUsableSessions` and `NoCallType`. Not with `--include-invalid`. |
-| `--purge-all` | **Unreleased** ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870)). **Delete** every dead-lettered message the run looks at, whatever its reason or age, and replay none; with `--reason`, every one dead-lettered for that reason. Like any run it stops at the scan limit: run it again, or raise `--scan-limit`, to delete the rest. Not with `--include-invalid`. |
+| `--purge-invalid` | **Delete** `InvalidCallNotification`, `MissingCallId` and `CallImportNotRetryable` messages, and, since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860) ([PR #861](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/861)), `NoUsableSessions` and `NoCallType`. Not with `--include-invalid`. |
+| `--purge-all` | **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #870](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/870)). **Delete** every dead-lettered message the run looks at, whatever its reason or age, and replay none; with `--reason`, every one dead-lettered for that reason. Like any run it stops at the scan limit: run it again, or raise `--scan-limit`, to delete the rest. Not with `--include-invalid`. |
 
 Anything else on the command line - including a mistyped option such as `--dryrun` - is refused, and nothing is read or
 changed. So is anything that looks like a replay command line but isn't one - a mistyped switch such as

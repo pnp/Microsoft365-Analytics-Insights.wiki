@@ -165,6 +165,7 @@ Selecting a person opens their detail (`api/CopilotSpend/person/{id}`, See PII, 
 | Individual amounts in the spread | The reader lacks See PII (bands of at least 5 people; fewer than 5 consumers shows no spread) |
 | The People tab, person detail, a user filter, the manager grouping | The reader lacks See PII. The server answers **403** rather than an emptied result, and the page hides what the server would refuse |
 | **Since Stable 1859** ([PR #807](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/807)): one source's figures for a group, section totals, ledger days, trend points and balance categories that describe one to four people, plus further groups or days that would reveal them by subtraction | The reader lacks See PII |
+| **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #866](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/866)): credits held by one to four accounts that the user import didn't match to a person, together with the balances total. They show as withheld, never as 0 | The reader lacks See PII ([details](Portal%20Permissions#small-groups-withheld-from-readers-without-see-pii)) |
 
 | Endpoint | Who may call it |
 |---|---|

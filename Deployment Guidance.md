@@ -142,9 +142,9 @@ Earlier installers reset settings they didn't manage when they updated a resourc
 
 ### If the installer can't download the release
 
-> **Unreleased.** Tracked in [PR #867](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/867). Released installers download the five packages all at once, hold each one in memory, and give each one 100 seconds in all. On a slow link the run ends with `FATAL: Unexpected error of type 'TaskCanceledException'`, which names no package: [download the packages yourself](#getting-the-installer) and choose **Local downloads** instead.
+> **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #867](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/867)). Installers before 1860 download the five packages all at once, hold each one in memory, and give each one 100 seconds in all. On a slow link the run ends with `FATAL: Unexpected error of type 'TaskCanceledException'`, which names no package: run the 1860 installer or later, or [download the packages yourself](#getting-the-installer) and choose **Local downloads** instead.
 
-With **Release & packages** set to **Latest stable release on GitHub**, the next release's installer:
+With **Release & packages** set to **Latest stable release on GitHub**, the installer, from 1860:
 
 - downloads the packages two at a time, straight to disk, with no overall time limit: a download that keeps receiving data carries on however long it takes;
 - gives up on a package when **no data arrives for 2 minutes**, or when you cancel;

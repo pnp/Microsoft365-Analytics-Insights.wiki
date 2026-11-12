@@ -14,8 +14,8 @@ This page is for **administrators and operators** who keep Copilot Adoption runn
 | Someone is, or isn't, in the reclaimable figure when you didn't expect it | Their [reclaim tier](Copilot%20Adoption%20Metrics%20Reference#reclaim-tiers) and any [reclaim exclusion](Copilot%20Adoption%20Settings#excluding-people-from-reclaim) |
 | The report is slow, never finishes, or says its figures are incomplete | The run's telemetry: [find the run](#queries-an-operator-actually-wants), then read [what its last event proves](#the-lifecycle-stream) |
 | The first load of a period is much slower than the second | Expected: each period is analysed once and then cached ([below](#how-a-report-is-produced)) |
-| **Unreleased** ([PR #858](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/858)): the loading card says *Report needs attention*, a stage says *Failed*, or there is a **Retry failed analysis** button | [Loading progress and retrying a failed analysis](#loading-progress-and-retrying-a-failed-analysis) |
-| **Unreleased** ([PR #858](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/858)): *"A different report version was returned. Check the report again to align its figures and tables."* | Occasionally expected: the report was replaced in the meantime. If it keeps happening on an App Service with more than one instance, check [session affinity](#loading-progress-and-retrying-a-failed-analysis) |
+| **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #858](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/858)): the loading card says *Report needs attention*, a stage says *Failed*, or there is a **Retry failed analysis** button | [Loading progress and retrying a failed analysis](#loading-progress-and-retrying-a-failed-analysis) |
+| **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #858](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/858)): *"A different report version was returned. Check the report again to align its figures and tables."* | Occasionally expected: the report was replaced in the meantime. If it keeps happening on an App Service with more than one instance, check [session affinity](#loading-progress-and-retrying-a-failed-analysis) |
 
 ## How a report is produced
 
@@ -29,7 +29,7 @@ So healthy imports, retained history and readable settings come before interpret
 
 ### Loading progress and retrying a failed analysis
 
-> **Unreleased.** Tracked in [PR #858](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/858). Released builds show only a spinner, *Analysing Copilot adoption...*, while the analysis runs.
+> **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #858](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/858)). Builds before 1860 show only a spinner, *Analysing Copilot adoption...*, while the analysis runs.
 
 **The loading card.** While the analysis runs, the page shows a card instead of a spinner:
 
@@ -46,6 +46,7 @@ When the report is ready, the card says *Report ready*, or *Report needs attenti
 - It can be used **once a minute** for the same report. Until then the card says *Retry available in Ns*, and the server refuses an earlier retry of that report with HTTP 429: *An analysis retry was started recently. Wait before retrying.*
 - While it runs, the previous report stays on the page but can't be used: *The previous report remains visible while a replacement is built. Downloads and printing are paused.* Other readers keep getting the previous report until the replacement is ready.
 - The previous report is kept if the replacement fails, can't get a slot to run in, or comes back with incomplete figures where the previous report's figures were complete: *The analysis retry failed. The previous report has been kept.* or *The replacement analysis did not complete safely. The previous report has been kept.* A replacement can still have failed stages of its own.
+- **Check again** asks for the report again without rebuilding it. After a retry that failed, it shows the report that was kept, rather than repeating the retry's error. Only **Retry failed analysis** rebuilds, at most once a minute.
 
 **A different report version.** The page checks that its supporting requests were answered from the same analysis as the figures on screen. If one wasn't, for example because the cached report was replaced in the meantime, the page checks again by itself once. If it still doesn't match, it says *A different report version was returned. Check the report again to align its figures and tables.*, with **Check again**.
 
