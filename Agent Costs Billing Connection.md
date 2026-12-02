@@ -17,7 +17,8 @@ So:
   for a *Daily* `FeatureDetailsPerResource` report of the trailing window ending yesterday (UTC). Microsoft
   takes a few minutes to generate it, so the importer doesn't wait: it records the pending report, carries on
   with the other imports, checks the report again on a later cycle once Microsoft's `Retry-After` has passed,
-  and then downloads it and **replaces** the stored figures of those days. A whole run is a handful of requests
+  and then downloads it and **replaces** the stored figures of each day it has rows for (a day it has no rows for
+  keeps what was stored, so an empty report changes nothing). A whole run is a handful of requests
   (request, check, download, and a re-check while the report is still being generated) - not one request per
   person or per day.
 - **The figures are per agent, environment, day and billing feature.** The report has no person, so there is no
@@ -27,7 +28,8 @@ So:
   importer makes no consumption calls and the portal shows an informational "connection required" message,
   not an error.
 - **Limits.** Microsoft labels the API a **public preview**, not supported in sovereign clouds, and keeps
-  **30 days** of report history, so `CopilotStudioCreditsTrailingWindowDays` is capped at 30. Its
+  **30 days** of report history, so `CopilotStudioCreditsTrailingWindowDays` defaults to, and is capped at, **28** (the
+  window verified against the live service; Microsoft doesn't say whether a start date exactly 30 days back is accepted). Its
   service-protection limits apply to the **whole tenant**: if Microsoft answers *429 Too Many Requests*, no
   report was started and the importer waits at least as long as Microsoft asks before requesting another. A
   report that isn't ready after 12 hours is abandoned, and a failed report is never resumed; either way a new

@@ -32,7 +32,7 @@ Settings for the two agent-cost imports. Only meaningful when `CopilotStudioCred
 | Setting | Default | Purpose |
 |---|---|---|
 | `CopilotStudioCreditsIntervalHours` | `24` | Minimum hours between Copilot Studio credit imports. `0` = every cycle. |
-| `CopilotStudioCreditsTrailingWindowDays` | `7` | Days re-read each run so restated usage days are corrected. **Capped at 30** with the usage reports import, Microsoft's report lookback; each run asks for one report covering the whole window. Stable 1861 and earlier allowed 180. |
+| `CopilotStudioCreditsTrailingWindowDays` | `28` (`7` on Stable 1861 and earlier) | Days re-read each run so restated usage days are corrected. **Capped at 28** with the usage reports import, within Microsoft's 30-day report lookback; each run asks for one report covering the whole window. Stable 1861 and earlier allowed 180. |
 | `AzureCostScopes` | *(none)* | **Required for the Azure import**, which otherwise declines to run rather than guessing a subscription. `;`-separated Cost Management scopes, e.g. `/subscriptions/00000000-0000-0000-0000-000000000000`. |
 | `AzureCostMeterFilterValues` | *(none)* | `;`-separated values to filter to. **Empty imports every meter at the scope** — deliberately, so you can discover what your agent spend is called, then narrow. |
 | `AzureCostMeterFilterDimension` | `ServiceName` | Which dimension the filter matches. `MeterCategory` and `Meter` are the other sensible choices. Filtering is *not* limited by the grouping cap below. |

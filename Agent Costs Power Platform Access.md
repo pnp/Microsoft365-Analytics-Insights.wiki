@@ -182,7 +182,7 @@ Optional App Service application settings:
 | Setting | Default | Meaning |
 |-|-|-|
 | `CopilotStudioCreditsIntervalHours` | `24` | Minimum hours between runs. `0` removes the limit. |
-| `CopilotStudioCreditsTrailingWindowDays` | `7` | How many complete days, ending yesterday, each run re-reads. With the usage reports import the maximum is **30**, Microsoft's report lookback; earlier builds allowed 180. |
+| `CopilotStudioCreditsTrailingWindowDays` | `28` (`7` on Stable 1861 and earlier) | How many complete days, ending yesterday, each run re-reads. With the usage reports import the default and the maximum are both **28**, within Microsoft's 30-day report lookback; earlier builds allowed 180. |
 
 With the usage reports import, the per-agent figures come straight from Microsoft's per-agent usage report, not from a sum of per-person reads. The capacity tile's month-to-date total is a separate Microsoft figure, so the two can differ slightly, especially for recent days that Microsoft is still updating.
 
