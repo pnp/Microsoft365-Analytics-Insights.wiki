@@ -31,7 +31,7 @@ Set these on the **App Service** (Configuration → Application settings). None 
 
 | Setting | Default | What it does |
 |---|---|---|
-| `CopilotStudioCreditsIntervalHours` | `24` | Minimum hours between Copilot Studio credit imports. `0` runs every cycle. |
+| `CopilotStudioCreditsIntervalHours` | `24` | Minimum hours between Copilot Studio credit imports. `0` runs every cycle: with the usage reports import that requests a new report as soon as the previous one is stored, against Microsoft's tenant-wide limits, so use it only while testing. |
 | `CopilotStudioCreditsTrailingWindowDays` | `7` | How many complete days, ending yesterday, each run asks Microsoft's usage report for, so restated usage days are corrected. Capped at **30** with the usage reports import - Microsoft's report lookback is 30 days by default; Stable 1861 and earlier allowed 180. Days older than the window keep the figures already stored. |
 | `AzureCostScopes` | *(none)* | **Required for the Azure import.** Semicolon-separated Cost Management scopes. |
 | `AzureCostMeterFilterValues` | *(none)* | Semicolon-separated values to filter to. For Copilot spend use **`Microsoft Copilot Studio`** (see below). **Empty means import every meter at the scope.** |
