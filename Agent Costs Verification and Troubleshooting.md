@@ -95,7 +95,7 @@ With the usage reports import, consumption needs a connected Global, Power Platf
 
 ### No per-person Copilot Studio figures
 
-Expected. No supported Microsoft API reports Copilot Studio credits per person any more, so builds with the usage reports import removed the **Who is spending the credits** panel and stopped writing `copilot_studio_credit_user_daily`. Rows that 1852-1861 imported stay in the table, are no longer updated, and still appear in [Copilot spend](Copilot%20Spend) and [Copilot investment](Copilot%20Investment) for the days they cover. The [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection) is per person but does not cover Copilot Studio agent credits.
+Expected. No supported Microsoft API reports Copilot Studio credits per person any more, so builds with the usage reports import removed the **Who is spending the credits** panel and stopped writing `copilot_studio_credit_user_daily`. Rows that 1852-1861 imported stay in the table and are no longer updated. Those builds no longer show them anywhere either: [Copilot spend](Copilot%20Spend) and [Copilot investment](Copilot%20Investment) read the organisation's per-agent total instead. The [Copilot credit history (preview)](Experimental%20Copilot%20Credit%20Connection) is per person but does not cover Copilot Studio agent credits.
 
 ### The Azure import is enabled but nothing appears
 

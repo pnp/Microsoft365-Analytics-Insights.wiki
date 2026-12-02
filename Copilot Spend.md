@@ -35,7 +35,7 @@ The page draws on two sources that can describe the same consumption in differen
 | | **Copilot Studio billed usage** | **Copilot credits consumed (readings)** |
 |---|---|---|
 | Badge on the page | *Billed, by day* | *Latest reading, not a bill* |
-| What it is | A daily ledger of credits billed for Copilot Studio agents, filled by the [agent cost import](Agent%20Costs) | Each person's latest reading of credits consumed, collected by the preview [Copilot credit history connection](Experimental%20Copilot%20Credit%20Connection) |
+| What it is | A daily ledger of credits billed for Copilot Studio agents, filled by the [agent cost import](Agent%20Costs). From the release after Stable 1861 it is the **per-agent** ledger for the whole organisation, which names no person ([which ledger your build reads](#copilot-studio-billed-usage)) | Each person's latest reading of credits consumed, collected by the preview [Copilot credit history connection](Experimental%20Copilot%20Credit%20Connection) |
 | Does it add up over the period? | **Yes.** It is a daily ledger | **No.** A reading is what the source says a person had consumed as of a date, in an accounting period the source does not identify. Readings are never summed across days, and an absent value is never read as zero |
 | Switched on by | `CopilotStudioCredits=True` in `ImportJobSettings`, and ledger rows ([Agent Costs Import Configuration](Agent%20Costs%20Import%20Configuration)) | `CopilotCostManagement=True` in `ImportJobSettings` and the app setting `CopilotCostConnectionEnabled = true`. With either off, readings already collected are labelled as retained history |
 
@@ -66,25 +66,31 @@ The same checks feed the **Health** page, as the components **Copilot Credits AP
 
 The first tab puts the two sources next to each other without combining them:
 
-- **Credits billed in the period.** The ledger total, the number of people with billed usage, and a note when some credits were not matched to a person by the user import.
-- **Consumed credits (latest reading).** The sum of each person's latest reading, the date it was read, how many people have consumed credits (of the number read), and *"N with an amount the source did not state and M partial readings: unknown, not zero."* Accounts the user import did not match to a person are included in the total and called out separately. Unmatched accounts, and Studio credits the user import did not match to a person, are counted only for the whole tenant, so a filtered view does not show them.
-- **Where it is consumed.** The groups with the most credits by the grouping you chose (billed Studio credits, or consumed credits at the latest reading), with a link to every group.
+- **Credits billed in the period.** The ledger total. From the release after Stable 1861 it is the whole organisation's total from the per-agent ledger, with no number of people, and a filtered view shows *Copilot Studio credits can no longer be attributed to people…* instead of a figure. Stable 1861 and earlier also show the number of people with billed usage and a note when some credits were not matched to a person.
+- **Consumed credits (latest reading).** The sum of each person's latest reading, the date it was read, how many people have consumed credits (of the number read), and *"N with an amount the source did not state and M partial readings: unknown, not zero."* Accounts the user import did not match to a person are included in the total and called out separately. Unmatched accounts (and, in Stable 1861 and earlier, Studio credits the user import did not match to a person) are counted only for the whole tenant, so a filtered view does not show them.
+- **Where it is consumed.** The groups with the most consumed credits at the latest reading, by the grouping you chose, with a link to every group. (Stable 1861 and earlier rank groups by billed Studio credits first.)
 - **Readings trend.** *Each point is a reading as of its date; the points are never added together.*
-- **What the credits went on.** Three lists, each one source's own breakdown with shares of its own total: billed Copilot Studio credits by environment, billed credits by agent (agent ledger), and consumed credits by category (latest reading). They come from different sources, so they are never added together. Links open the two source tabs.
+- **What the credits went on.** Three lists, each one source's own breakdown with shares of its own total: billed Copilot Studio credits by environment, billed credits by agent, and consumed credits by category (latest reading). They come from different sources, so they are never added together. Links open the two source tabs.
 
 ## Copilot Studio billed usage
 
-> ⚠️ **The per-person Copilot Studio ledger is no longer updated.** It was filled by Stable 1852-1861 from Microsoft's per-person licensing routes, which Microsoft has withdrawn; no supported API replaces them. So this section and the overview show the days the ledger already holds, and later days appear as *not in the ledger yet*. The **by agent (tenant agent ledger)** list keeps updating in builds with the usage reports import, which read Microsoft's per-agent Copilot Credit usage reports. See the [Agent costs status note](Agent%20Costs#copilot-studio-consumption-status).
+> ⚠️ **Which ledger this tab reads depends on your build.**
+> - **Stable 1861 and earlier** read a per-person ledger filled from Microsoft's per-person licensing routes. Microsoft has withdrawn those routes and no supported API replaces them, so that ledger stops at the last day they returned and later days show as *not in the ledger yet*. Its **by agent** list is a separate per-agent ledger.
+> - **From the release after Stable 1861** the whole tab reads the per-agent ledger that Microsoft's preview Copilot Credit usage reports fill: see the [Agent costs status note](Agent%20Costs#copilot-studio-consumption-status). The days, the environments and the agents come from the same rows and add up to the same total. The ledger names no person. The rest of this section describes this release.
 
 *Credits billed for Copilot Studio agents, day by day, from the imported ledger. These add up over the period.*
 
-**Facts shown:** people with billed usage; how many of those credits were not matched to a person; the date the ledger starts; the latest day in the ledger; and when the last import ran.
+**Facts shown:** the date the ledger starts, the latest day in the ledger, and when the last import ran. (Stable 1861 and earlier also show the people with billed usage and the credits not matched to a person.)
 
 **Billed credits by day** is a line chart. A day with no charges is drawn at zero. A day **after the ledger's latest stored day** is hatched with diagonal stripes ("not in the ledger yet") and breaks the line, so a day that has not been imported yet is never drawn as zero.
 
-**By environment** lists billed credits per Power Platform environment in the period for the people in this view. Microsoft reports each person's usage by environment, not by agent, so the rows add up to the total above. For a reader **without See PII**, an environment small enough to stand for one person is combined with the other small ones into an **Other environments (N)** row, and a combined row that is itself too small shows how many people it holds but no credits, so the rows add up to the total only apart from that row.
+**By environment** lists billed credits per Power Platform environment in the period, for the whole organisation. The rows add up to the total above.
 
-**By agent (tenant agent ledger)** is recorded per agent, not per person, so it can differ from the per-person total and is never added to it. It cannot be narrowed to the people in a view, so it is **shown unfiltered only** (*Not shown in a filtered view*).
+**By agent** lists billed credits per Copilot Studio agent from the same ledger, so it adds up to the same total.
+
+**A filtered view has no Copilot Studio figures.** Copilot Studio credits can no longer be attributed to people, so when the administrator's global filter or a reader's own filter narrows the page to some people, the tab says *Copilot Studio credits can no longer be attributed to people: Microsoft's usage reports bill per agent and name no one, so a view narrowed to some people has no Copilot Studio figures. Clear the filter to see the organisation's total.* It shows no figure rather than a zero or an old per-person figure.
+
+**Readers without See PII** get the same privacy floor as the [Agent costs](Agent%20Costs) page: a billed line (one agent, environment, billing feature and day) is shown only when its number of people is known and is at least 5. Microsoft's usage reports give no number of people, so a reader without See PII sees none of the lines they supply. The tab says so: *…these Copilot Studio figures leave out every billed line with fewer than 5 people or no number of people - which is every line from Microsoft's usage reports.* Every total is the sum of the lines shown, so a withheld line can't be worked out by subtraction. A reader with See PII sees every line. Lines that a Stable 1861 or earlier build imported with a number of people of 5 or more stay visible to everyone.
 
 ## Copilot credits consumed (readings)
 
@@ -110,13 +116,11 @@ The first tab puts the two sources next to each other without combining them:
 
 ## Organisation
 
-Billed Studio credits and consumed credits by group, side by side and never added. **Group by** offers **Department** (the default), **Company**, **Country or region**, **Job title**, **Office location**, **Email domain** and **Usage location**. A reader with See PII can also group by **Manager** or by a custom directory attribute the tenant holds.
+Consumed credits at the latest reading, by group. From the release after Stable 1861 there are no Copilot Studio columns: those credits can no longer be attributed to people, so they can't be given to a group of people either. (Stable 1861 and earlier also show *Studio credits (period)* and *Share of Studio* from the per-person ledger.) **Group by** offers **Department** (the default), **Company**, **Country or region**, **Job title**, **Office location**, **Email domain** and **Usage location**. A reader with See PII can also group by **Manager** or by a custom directory attribute the tenant holds.
 
 | Column | Meaning |
 |---|---|
 | People | People in the group |
-| Studio credits (period) | Billed Copilot Studio credits in the period |
-| Share of Studio | The group's share of the billed total |
 | Consumed credits (latest reading) | The group's latest readings |
 | Share of consumed credits | The group's share of the consumed total |
 | Unknown amounts | People in the group whose amount the source did not state |
@@ -129,7 +133,7 @@ The page shows the top 100 groups plus *"N more groups (each listed in the Excel
 
 ### How consumption is spread across people
 
-Below the groups, one source at a time (Studio billed credits **or** consumed credits):
+Below the groups, for consumed credits at the latest reading. (Stable 1861 and earlier can also spread billed Studio credits across people. From the release after 1861 those credits name no person, so there is nothing to spread.)
 
 - **Statistics:** median per person, average per person, 90th percentile, the share consumed by the top 10 % and top 20 % of people, concentration (Gini coefficient), people with a reading of zero, the lowest per person (above zero) and the highest per person.
 - **Bands** ("from … to under …"), a **Pareto curve**, and the **largest consumers** and **smallest consumers above zero**.
@@ -138,14 +142,14 @@ Below the groups, one source at a time (Studio billed credits **or** consumed cr
 
 ## People and person detail
 
-The **People** tab needs **See PII**. It lists people with a search box (*Name, department, job title or manager*), a source filter (*Either source / Billed Studio usage / Credits consumed (readings)*) and sorting.
+The **People** tab needs **See PII**. It lists people with a search box (*Name, department, job title or manager*), a source filter and sorting.
 
-Columns: **Person, Department, Manager, Studio credits (period), Days billed, Consumed credits (latest reading), Read on, Notes**. Notes carry the flags *Partial reading, Amount not stated, Other unit, At credit limit* and *Not entitled*.
+Columns: **Person, Department, Manager, Consumed credits (latest reading), Read on, Notes**. Notes carry the flags *Partial reading, Amount not stated, Other unit, At credit limit* and *Not entitled*. Stable 1861 and earlier also have the columns **Studio credits (period)** and **Days billed** and a *Billed Studio usage* source filter. From the release after 1861 they're gone, because Copilot Studio credits can no longer be attributed to people.
 
 Selecting a person opens their detail (`api/CopilotSpend/person/{id}`, See PII, limited to the current scope; a person outside the current view returns *This person is not in the current view*):
 
-- **Rank** — *Ranked N of M people, X % of the total.*
-- **Billed Studio credits** by day and by environment.
+- **Rank** — *Ranked N of M people, X % of the total.*, for consumed credits.
+- **Billed Studio credits** by day and by environment: Stable 1861 and earlier only.
 - **Consumed credits** by category, and the readings history — *each reading is the credits consumed as of that date, not a day's spend* — with a marker for readings at the credit limit.
 - **What they used Copilot for**, from the Copilot audit log and interaction history for the same period. It shows counts, apps, agents, goals and key phrases only. **The text of prompts and responses is never stored**, so it is never shown.
   - Interactions by day (all, and with agents) and by kind: *Copilot without an agent, With an agent, Cowork, Testing agents in Copilot Studio*.
@@ -161,9 +165,10 @@ Selecting a person opens their detail (`api/CopilotSpend/person/{id}`, See PII, 
 
 | What is held back | When |
 |---|---|
-| Whole-tenant figures: spending policies, pool balances, the by-agent ledger, and the count of accounts or Studio credits the user import did not match to a person | Any filtered view, whether from the administrator's global filter or a reader's own. A banner says *Filtered view: figures that describe the whole tenant are withheld.* |
+| Whole-tenant figures: spending policies, pool balances, the by-agent ledger, and the count of accounts or Studio credits the user import did not match to a person. From the release after Stable 1861, every Copilot Studio figure: it can no longer be narrowed to people | Any filtered view, whether from the administrator's global filter or a reader's own. A banner says *Filtered view: figures that describe the whole tenant are withheld.* |
 | A group's figures | The group has fewer than 5 people (see [Organisation](#organisation)) |
-| An environment's figures | The reader lacks See PII and the environment is small: *Other environments (N)* or *Too few people to show figures* |
+| An environment's figures | The reader lacks See PII and the environment is small: *Other environments (N)* or *Too few people to show figures*. From the release after Stable 1861: the reader lacks See PII and none of the environment's billed lines has a known number of people of at least 5 |
+| Copilot Studio days, environments and agents from Microsoft's usage reports | From the release after Stable 1861: the reader lacks See PII. Those lines have no number of people, so the [privacy floor](#copilot-studio-billed-usage) leaves them out and the page says so |
 | Individual amounts in the spread | The reader lacks See PII (bands of at least 5 people; fewer than 5 consumers shows no spread) |
 | The People tab, person detail, a user filter, the manager grouping | The reader lacks See PII. The server answers **403** rather than an emptied result, and the page hides what the server would refuse |
 | **Since Stable 1859** ([PR #807](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/807)): one source's figures for a group, section totals, ledger days, trend points and balance categories that describe one to four people, plus further groups or days that would reveal them by subtraction | The reader lacks See PII |
@@ -176,7 +181,7 @@ Selecting a person opens their detail (`api/CopilotSpend/person/{id}`, See PII, 
 
 ## Excel report
 
-**Excel report** downloads `copilot-spend-{date}-{days}d.xlsx` for the period and filter on screen, in the language the portal is set to. No prices are applied. Sheets, in order: **Summary, Organisation, Copilot Studio billed usage, Copilot credits consumed, Distribution** and — **only with See PII** — **Top spenders, Lowest spenders** and **People**. The Summary sheet states *Per-person data: Included* or *Not included (needs the See PII permission)*. An export is never less redacted than the screen.
+**Excel report** downloads `copilot-spend-{date}-{days}d.xlsx` for the period and filter on screen, in the language the portal is set to. No prices are applied. Sheets, in order: **Summary, Organisation, Copilot Studio billed usage, Copilot credits consumed, Distribution** and — **only with See PII** — **Top spenders, Lowest spenders** and **People**. The Summary sheet states *Per-person data: Included* or *Not included (needs the See PII permission)*. An export is never less redacted than the screen. From the release after Stable 1861, the Organisation and People sheets have no Copilot Studio columns, and the Distribution and spender sheets have no Copilot Studio section. A filtered workbook says *Not included: Copilot Studio credits can no longer be attributed to people…* on the Summary and Copilot Studio sheets, and a workbook for a reader without See PII says which billed lines it leaves out.
 
 ## When a panel is empty
 
@@ -218,7 +223,7 @@ The generator's own documentation is the [Tests.FakeDataGen README](https://gith
 
 ## Limitations
 
-- **Per-user Studio figures are by environment, not by agent.** Microsoft reports usage by environment; the per-agent ledger is a separate, tenant-level list.
+- **Copilot Studio credits name no person.** From the release after Stable 1861 they come from Microsoft's per-agent usage reports, which have no person in them. So they can't be filtered, grouped, ranked or spread by people. The per-person rows that Stable 1852-1861 stored stay in SQL, but from that release no page shows them or adds to them.
 - **Consumed credits are each person's latest reading only.** The page cannot turn successive readings into a daily bill, and the workbook has no readings curve.
 - **Preview accounting periods are unverified**, and the source is a beta Microsoft Graph API whose contract may change.
 - **Prompt detail is metadata.** The product stores counts, apps, agents, goals and key phrases, never the text of a prompt or response.

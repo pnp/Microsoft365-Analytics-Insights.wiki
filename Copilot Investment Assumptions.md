@@ -45,7 +45,7 @@ The page has two cards, **Prices** and **Time and value**, plus a **Note**. Noth
 |---|---|---|
 | **Currency** | A three-letter ISO code, for example `EUR` or `USD`. Every price and the hourly cost are in this currency | Three letters, trimmed and upper-cased on save. Blank means not set, but it is **required** as soon as any price or the hourly cost is set |
 | **Licence price a month** | What one Microsoft 365 Copilot licence costs a person a month | Above 0, at most 10,000 |
-| **Price of one Copilot Studio credit** | What one billed Copilot Studio credit costs. It adds the licence holders' own billed Studio use to their cost, so it lowers the return | Above 0, at most 100. Optional |
+| **Price of one Copilot Studio credit** | What one billed Copilot Studio credit costs. In Stable 1861 and earlier it adds the licence holders' own billed Studio use to their cost, so it lowers the return. From the release after 1861 Copilot Studio credits can no longer be attributed to anyone, so it values the organisation's billed Studio credits and no longer changes anyone's cost or the return | Above 0, at most 100. Optional |
 | **Price of one Copilot credit** | What one Copilot credit costs. It values the preview consumed-credit readings, which stay outside the return | Above 0, at most 100. Optional |
 | **Fully loaded hourly cost** | Salary plus on-costs for an hour of a typical person's time | Above 0, at most 10,000 |
 | **Minutes per active day**: conservative, base, upside | How many minutes Copilot gives back on a day someone uses it. Lowest to highest | Each from 0 to 480. All three or none. They must not go down from conservative to upside; equal values are accepted |

@@ -149,7 +149,7 @@ The tab's **Time saved**, readiness/rollout sections and aggregate figures are a
 
 The Cowork and licence forecasts are **modelled ranges of hours** with visible assumptions. Reader-entered assumptions stay in the browser tab and are carried into that reader's workbook; they are not tenant settings. The two forecasts and the seat-holder estimate must **never be added together**.
 
-**Note:** the capacity block and any attributed credit rows on this tab are **Copilot Studio credit data**, not Cowork funding, usage, spending-policy headroom or a Cowork bill. Review actual Cowork billing in **Microsoft 365 admin center → Copilot → Cost Management**. See [Agent costs](Agent%20Costs%20Verification%20and%20Troubleshooting#microsoft-cowork) for Azure's separate pay-as-you-go limitations.
+**Note:** the capacity block and any attributed credit rows on this tab are **Copilot Studio credit data**, not Cowork funding, usage, spending-policy headroom or a Cowork bill. Stable 1861 and earlier can also show each seat holder's Copilot Studio credits, from the per-person ledger that Microsoft no longer fills. From the release after Stable 1861 that per-person figure is gone from the tab and its CSV, because Copilot Studio credits can no longer be attributed to people. The capacity snapshot stays. Review actual Cowork billing in **Microsoft 365 admin center → Copilot → Cost Management**. See [Agent costs](Agent%20Costs%20Verification%20and%20Troubleshooting#microsoft-cowork) for Azure's separate pay-as-you-go limitations.
 
 ## Unlicensed usage
 

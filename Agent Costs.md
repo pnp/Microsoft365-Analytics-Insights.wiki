@@ -23,7 +23,7 @@ Two separate things are imported, from two different Microsoft APIs:
 
 Once imported, both appear on the **Agent costs** page in the portal (Insights → Agent costs).
 
-**Since Stable 1857** ([PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)), the ledgers the **Copilot Studio credits** import fills also feed two further pages, [Copilot spend](Copilot%20Spend), which shows who consumed credits and when, and [Copilot investment](Copilot%20Investment), which sets billed Studio credits beside licence cost. Their per-person Studio figures come from the per-person ledger, which is no longer updated (see the status note above).
+**Since Stable 1857** ([PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)), the ledgers the **Copilot Studio credits** import fills also feed two further pages, [Copilot spend](Copilot%20Spend), which shows who consumed credits and when, and [Copilot investment](Copilot%20Investment), which sets billed Studio credits beside licence cost. In Stable 1861 and earlier their per-person Studio figures come from the per-person ledger, which is no longer updated (see the status note above). Builds with the usage reports import read the per-agent ledger instead: the organisation's Copilot Studio total, never split by person, seat holder or group.
 
 For guided setup, including manual application settings, finding the correct enterprise application Object ID and a rerunnable role-assignment script, see [Agent costs setup](Agent%20Costs%20Setup).
 
