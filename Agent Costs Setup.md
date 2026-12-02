@@ -5,11 +5,13 @@ The **Agent costs** page in the [web portal](Web%20Portal) shows what Microsoft 
 
 > **Stable 1852, published 14 October 2026:** Copilot Studio **consumption** requires a durable delegated billing-administrator connection. **Capacity** remains app-only. Stable build 1850 has no connection page; its app-only consumption refusals are not resolved merely by repeating a Reader-role assignment.
 
+> ⚠️ **Stable 1861 and earlier no longer import Copilot Studio consumption.** Microsoft has withdrawn the per-person licensing routes those builds read, for every tenant; no role, consent or reconnect brings them back. Builds with the usage reports import ([#914](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/914)) read Microsoft's Copilot Credit usage reports (preview) through the same connection. See the [status note](Agent%20Costs#copilot-studio-consumption-status).
+
 Both imports are off by default. The installer's *Test Configuration* does not check them, so confirm the result after the first import cycle (step 5).
 
 | Import | Installer checkbox | Where the data comes from | What you must grant |
 |-|-|-|-|
-| Copilot Studio credits | **Copilot Studio credits** | Power Platform licensing API | **Consumption:** delegated permissions/consent and connected administrator. **Capacity:** Power Platform Reader for the runtime enterprise application |
+| Copilot Studio credits | **Copilot Studio credits** | Consumption: Microsoft's Copilot Credit usage reports (preview). Capacity: Power Platform licensing API | **Consumption:** delegated permissions/consent and a connected Global, Power Platform or Dynamics 365 Administrator. **Capacity:** Power Platform Reader for the runtime enterprise application |
 | Azure costs | **Azure costs** | Azure Cost Management | `Cost Management Reader` on each scope, plus the `AzureCostScopes` app setting |
 
 Both run once a day by default, so allow a full cycle before expecting figures.
@@ -34,7 +36,7 @@ Until one flag is on, the portal page says neither import is switched on.
 
 Skip this step if you only want Azure costs. Copilot Studio credits need two separate grants, both described on [Agent Costs Power Platform Access](Agent%20Costs%20Power%20Platform%20Access#2-copilot-studio-credits):
 
-- **Consumption** (credits used per agent and per person) needs a billing administrator connected through the portal's delegated connection. There is no app-only alternative. See [Consumption: connect the billing administrator](Agent%20Costs%20Power%20Platform%20Access#consumption-connect-the-billing-administrator).
+- **Consumption** (credits used per agent, environment, day and billing feature - never per person) needs a Global, Power Platform or Dynamics 365 Administrator connected through the portal's delegated connection. There is no app-only alternative. See [Consumption: connect the billing administrator](Agent%20Costs%20Power%20Platform%20Access#consumption-connect-the-billing-administrator).
 - **Capacity** (the tenant's entitlement and remaining credits) needs the Power Platform **Reader** role for the runtime enterprise application, which is app-only. See [Capacity: grant the runtime enterprise application Reader](Agent%20Costs%20Power%20Platform%20Access#capacity-grant-the-runtime-enterprise-application-reader).
 
 ## 3. Azure costs
@@ -80,7 +82,7 @@ Azure costs are estimates until Microsoft closes the billing period. They can't 
 
 ## 4. Who can see what
 
-Per-person credit rows need the **See PII** portal role. Aggregate figures are visible to every signed-in user. See [Security & permissions model](Security%20Model).
+Aggregate figures are visible to every signed-in user, but a reader without the **See PII** portal role sees only the Copilot Studio lines Microsoft reports 5 or more people on. Microsoft's usage reports give no number of people, so in builds with the usage reports import such a reader sees no per-agent Copilot Studio lines for the days those reports supply, only the capacity tiles and Azure spend. There is no per-person Copilot Studio figure for anyone. See [Security & permissions model](Security%20Model).
 
 ## 5. Check it worked
 
@@ -90,7 +92,8 @@ After one import cycle, open **Insights → Agent costs**. If the page is empty 
 |-|-|
 | Neither agent cost import is switched on | Do step 1. |
 | Consumption says connection required or reconnect needed | Complete or renew the delegated connection in step 2; do not broaden the app-only role |
-| Copilot Studio credit import is failing | Inspect each consumption/capacity log outcome and the matching identity. A verified role or sign-in alone is not import success |
+| Copilot Studio credit import is failing | Inspect each consumption/capacity log outcome and the matching identity. A verified role or sign-in alone is not import success. On Stable 1861 and earlier a consumption 403 is Microsoft's withdrawal of the routes; see the [status note](Agent%20Costs#copilot-studio-consumption-status) |
+| Has not stored anything yet, although the connection is fine | With the usage reports import, Microsoft takes a few minutes to generate each report and the importer checks it on a later cycle, so the first figures appear a cycle or two after the first run |
 | Import ran but found no billed agent usage | Normal for a tenant with no Copilot Studio agents, or none that have used credits yet. |
 | Azure cost import is failing, or has not stored anything yet | Check the role in step 3b and `AzureCostScopes` in step 3c. |
 | Query matched no spend | The meter filter matches nothing. Compare it with a cost export from the same scope. |

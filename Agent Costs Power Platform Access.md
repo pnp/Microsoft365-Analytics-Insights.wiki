@@ -4,12 +4,14 @@
 
 ### Consumption: connect the billing administrator
 
-In 1852, consumption is **delegated only**, with no application-only fallback. Use the **same account** for portal sign-in and the billing connection, holding `Portal.Administration` and Power Platform Administrator or equivalent billing read access. See PII is needed to **read per-person analytics**, not to configure this operational connection.
+Since 1852, consumption is **delegated only**, with no application-only fallback. Use the **same account** for portal sign-in and the billing connection, holding `Portal.Administration` and, for builds with the usage reports import, the **Global Administrator, Power Platform Administrator or Dynamics 365 Administrator** role - Microsoft's [Copilot Credit usage reports](https://learn.microsoft.com/power-platform/admin/programmability-tutorial-download-copilot-credit-usage-reports) accept no other. See PII is not needed to configure this operational connection, and there are no per-person Copilot Studio figures to read.
+
+> **Stable 1861 and earlier:** whatever this account's roles, Microsoft now refuses the per-person licensing routes those builds read (HTTP 403), so their consumption import cannot succeed. See the [status note](Agent%20Costs#copilot-studio-consumption-status).
 
 1. On the runtime app registration's **Authentication → Web** platform, keep the portal root URI and add **`https://contosoanalytics.azurewebsites.net/signin-agent-costs`** (synthetic). The real URI is `WebAppURL.TrimEnd('/')` plus `/signin-agent-costs`: no hash route, query or trailing slash. Register each slot/custom domain/local instance separately.
 2. Under **API permissions → APIs my organization uses**, select **Power Platform API**, public application ID **`8578e004-a5c6-46e7-913e-12f58912df43`**. Add **Delegated** `CopilotStudio.Licenses.Read` and `EnvironmentManagement.Environments.Read`, then grant admin consent. If unavailable, consult Microsoft; do not invent a scope or substitute write access. The flow requests the configured permissions through `https://api.powerplatform.com/.default`.
 3. Configure the **same `Storage` account and runtime identity** on portal/importer. Ensure Table reachability and **Storage Table Data Contributor** when using Entra authentication. There is no browser-only or in-memory credential fallback.
-4. Open **Administration → Copilot Studio billing connection**, select **Connect or reconnect an administrator**, and use that same authorised account. The server checks renewal and consumption access before saving; a failed attempt preserves any previous connection.
+4. Open **Administration → Copilot Studio billing connection**, select **Connect or reconnect an administrator**, and use that same authorised account. The server checks renewal and that Microsoft accepts a usage report request before saving; a failed attempt preserves any previous connection.
 5. Keep `CopilotStudioCredits=True` and let the next scheduled importer cycle complete. A new connection permits a next-cycle retry rather than waiting behind the previous daily stamp.
 
 The encrypted MSAL cache is in **`AnalyticsState` / `AgentCostDelegatedAuth`**. Restrict the partition and backups as credentials. Runtime credential rotation can require reconnecting. **Disconnect** stops future consumption reads, not already-running work or historical data; capacity and Azure costs remain independent.
@@ -18,14 +20,14 @@ The encrypted MSAL cache is in **`AnalyticsState` / `AgentCostDelegatedAuth`**. 
 |---|---|
 | `AADSTS50011` | Register the exact **Web** callback sent by this instance; correct a wrong `WebAppURL` rather than authorising an unintended host |
 | `AADSTS650057`, consent/admin approval required | Add the correct Power Platform resource/delegated permissions and grant consent; start a fresh connection |
-| Account mismatch / consumption access refused | Use the same authorised account; check its billing access and Conditional Access |
+| Account mismatch / consumption access refused | Use the same authorised account; with the usage reports import it must be a Global, Power Platform or Dynamics 365 Administrator (**Administrator role required**, HTTP 403). On 1861 and earlier a 403 is the withdrawn route, not the account |
 | Storage unavailable | Check `Storage`, Table endpoint/DNS and runtime Table permissions; do not paste refresh tokens into app settings |
 | **Reconnect needed** | Review consent/account access, renewal and encryption credential, then reconnect |
 | **Connection required** | No usable connection is configured; capacity can still import. This is not measured zero consumption |
 
-**Import-outcome checks in 1852:** a user-phase success flag means the user write actually completed, including a successful phase with no eligible rows. A failed user write records an error and does not publish the derived agent phase; check SQL connectivity/permissions and the import error, not only rows read. If the user phase completed but a later agent/resource phase failed, its success remains valid while the agent error needs attention. These flags do not prove tenant-wide zero consumption, and this correction changes neither retry cadence nor billing authorisation.
+**Scale (builds with the usage reports import):** one report per daily run - a request, a check or two while Microsoft generates it, and one download - whatever the number of users. The rows grow with agents × billing features × days, not with people. Microsoft's service-protection limits on report requests are tenant-wide, so keep the normal daily cadence; a 429 makes the importer wait at least as long as Microsoft asks. `UserGroupsFilter` does not apply: the reports carry no people. See [full connection guidance](Agent%20Costs%20Billing%20Connection#connect-a-billing-administrator).
 
-**Scale:** seven days × daily active Copilot Studio users, plus paging/retries. Synthetic examples: 10,000 active users/day means about 70,000 resource calls; 200,000 means about 1.4 million. Concurrency is six, paging is bounded, and the normal cadence is daily—not a small fixed tenant call budget. `UserGroupsFilter` restricts stored person rows but does not reduce these tenant-wide billing reads. See [full connection/volume guidance](Agent%20Costs%20Billing%20Connection#connect-a-billing-administrator).
+> **Stable 1852-1861** read one per-person route per active person per day (about 70,000 calls a week for 10,000 daily active users) and kept the per-person figures; those routes are now refused, and the per-person import is removed.
 
 ### Capacity: grant the runtime enterprise application Reader
 
@@ -167,7 +169,7 @@ Only the **Verified** message confirms that the enterprise application has the r
 | Import response | What it establishes | Next check |
 |-|-|-|
 | **401 Unauthorized** | Authentication was not accepted; the status alone is not the cause. | Capacity: runtime tenant/audience/credential. Consumption: connection renewal, consent, account/policy |
-| **403 Forbidden** | Access was refused; it does not prove the Reader assignment is absent. | Capacity: verify Reader for the deployed enterprise application/tenant. Consumption: verify the connected account's billing access and delegated consent; reconnect if required |
+| **403 Forbidden** | Access was refused; it does not prove the Reader assignment is absent. | Capacity: verify Reader for the deployed enterprise application/tenant. Consumption with the usage reports import: the connected account must be a Global, Power Platform or Dynamics 365 Administrator. Consumption on 1861 and earlier: Microsoft's withdrawal of the per-person routes - no role fixes it |
 
 If the matching capacity grant or delegated connection is verified and the endpoint still refuses access, keep its response/correlation evidence **privately** for Microsoft support. A successful Entra sign-in or role lookup is not a completed import. Never share tokens/headers or tenant-specific responses, and do not use an app-only consumption test as the success criterion for the new build.
 
@@ -180,9 +182,9 @@ Optional App Service application settings:
 | Setting | Default | Meaning |
 |-|-|-|
 | `CopilotStudioCreditsIntervalHours` | `24` | Minimum hours between runs. `0` removes the limit. |
-| `CopilotStudioCreditsTrailingWindowDays` | `7` | How many days back each run re-reads (maximum 180). |
+| `CopilotStudioCreditsTrailingWindowDays` | `7` | How many complete days, ending yesterday, each run re-reads. With the usage reports import the maximum is **30**, Microsoft's report lookback; earlier builds allowed 180. |
 
-Per-agent consumption is derived from permitted per-user/resource reads and covers only usage Microsoft attributes to a person. Unattributed consumption can remain outside those rows; the capacity total is separate. These are not two independent breakdown APIs whose totals must always match.
+With the usage reports import, the per-agent figures come straight from Microsoft's per-agent usage report, not from a sum of per-person reads. The capacity tile's month-to-date total is a separate Microsoft figure, so the two can differ slightly, especially for recent days that Microsoft is still updating.
 
 ---
 

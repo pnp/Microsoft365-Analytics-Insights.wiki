@@ -5,18 +5,25 @@
 
 Reports what Microsoft charges you for **Copilot Studio agents**, and what agent workloads cost in **Azure**. Both imports are optional and off by default. For how these relate to the other Copilot cost and value figures (Copilot spend, Copilot investment and the credit history preview), see the [cost and value map](Copilot#good-to-know-about-cost-and-value-figures).
 
+<a id="copilot-studio-consumption-status"></a>
+> ⚠️ **Copilot Studio consumption: what works today, and what changes ([#914](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/914))**
+>
+> - **Builds without the usage reports import - every stable release up to and including 1861 - no longer import Copilot Studio consumption, in any tenant.** They read Microsoft's Power Platform licensing *Entitlement Insight* consumption routes. Microsoft has marked every one of them deprecated ([Microsoft Learn](https://learn.microsoft.com/rest/api/power-platform/licensing/entitlement-insight)) and now refuses them with **HTTP 403**, whatever the account's roles. It is not a missing role or a broken connection: reconnecting, or giving the account more roles, does not help. Stable 1861's connection page reports it as **Microsoft is refusing Copilot Studio usage reads**; earlier builds show **Reconnect needed**. The Copilot Credits **capacity** tiles and **Azure costs** are unaffected and keep importing.
+> - **From the first stable release that includes [PR #944](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/944) (its release notes say so):** per-agent daily consumption comes from Microsoft's [Copilot Credit usage reports API](https://learn.microsoft.com/power-platform/admin/programmability-tutorial-download-copilot-credit-usage-reports), through the **same billing-administrator connection**. The connected account must be a **Global Administrator, Power Platform Administrator or Dynamics 365 Administrator**. Microsoft labels the API a **public preview** ("not meant for production use") and keeps **30 days** of report history, and a report takes a few minutes to generate, so new figures appear a cycle or two after each daily run. See [How the per-agent figures are imported](Agent%20Costs%20Billing%20Connection#connect-a-billing-administrator).
+> - **Per-person Copilot Studio credits are gone.** No supported Microsoft API reports them any more: the usage reports are per agent, environment and billing feature only. With the usage reports import, the **Who is spending the credits** panel is removed. The per-person rows that 1852-1861 imported stay in the database (`copilot_studio_credit_user_daily`) but are no longer shown on the Agent costs page or updated. [Copilot spend](Copilot%20Spend) and [Copilot investment](Copilot%20Investment) still read them, for the days they cover.
+
 > **Release status:** the delegated consumption connection below shipped in **Stable build 1852**, published on **14 October 2026**. Older releases attempt app-only consumption; do not use their refusal as proof that a Reader role was never assigned. Capacity and Azure costs remain separate app-only paths.
 
 Two separate things are imported, from two different Microsoft APIs:
 
 | Import | Source | Answers |
 |---|---|---|
-| **Copilot Studio credits** | Power Platform licensing API | Which agent burned Copilot Credits, on which day, doing what — and, where Microsoft reports it, which person |
+| **Copilot Studio credits** | Consumption: Microsoft's Copilot Credit usage reports (preview), in builds with the usage reports import. Capacity: the Power Platform licensing API | Which agent burned Copilot Credits, on which day, under which billing feature, and how much capacity is left. Not which person: no supported Microsoft API reports that |
 | **Azure costs** | Microsoft Cost Management | Daily Azure spend for the subscriptions and meters you point it at |
 
 Once imported, both appear on the **Agent costs** page in the portal (Insights → Agent costs).
 
-**Since Stable 1857** ([PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)), the ledger the **Copilot Studio credits** import fills also feeds two further pages, [Copilot spend](Copilot%20Spend), which shows who consumed credits and when, and [Copilot investment](Copilot%20Investment), which sets billed Studio credits beside licence cost.
+**Since Stable 1857** ([PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)), the ledgers the **Copilot Studio credits** import fills also feed two further pages, [Copilot spend](Copilot%20Spend), which shows who consumed credits and when, and [Copilot investment](Copilot%20Investment), which sets billed Studio credits beside licence cost. Their per-person Studio figures come from the per-person ledger, which is no longer updated (see the status note above).
 
 For guided setup, including manual application settings, finding the correct enterprise application Object ID and a rerunnable role-assignment script, see [Agent costs setup](Agent%20Costs%20Setup).
 
@@ -37,34 +44,35 @@ Read this before promising anyone a chargeback report.
 | Question | Answer |
 |---|---|
 | Which agent cost the most? | **Yes.** Per agent, per environment, per day. |
-| What was it charged *for*? | **The billing feature only** (for example *Generative answer*), and the harness that implies. Microsoft's licensing API does not report the AI model, tool, knowledge source or channel, so the portal does not offer them. |
-| Which *person* spent Copilot Studio credits? | **In 1852: with a connected billing administrator and See PII for the reader.** These are Microsoft's attributed figures, not an allocation of unattributed credits. The page resolves people to their imported UPN where possible. |
+| What was it charged *for*? | **The billing feature only** (for example *Generative answer*), and the harness that implies. Microsoft's usage report also splits each agent's usage by channel, model, tool and knowledge source, but this product does not store that split, so the portal does not offer it. |
+| Which *person* spent Copilot Studio credits? | **No.** Microsoft has withdrawn the per-person routes 1852-1861 read, and its usage reports have no person column. The per-person rows those builds imported stay in the database but are no longer shown here or updated. |
 | Which *person* caused an Azure charge? | **No, and this can never be added.** Azure bills by resource. No Azure billing report — including the full cost export — records who caused a charge. |
 | What did Microsoft Cowork cost? | **Pay-as-you-go spend only, and only once you separate it.** Microsoft documents that Cowork, Copilot Studio and Work IQ API consumption all appear under the one `Microsoft Copilot Studio` service. See [Microsoft Cowork](Agent%20Costs%20Verification%20and%20Troubleshooting#microsoft-cowork) on the Verification and Troubleshooting page. |
 
-> **Per-agent figures are derived from the per-person data.** They cover only consumption Microsoft attributes to a person; the capacity tile's tenant total is authoritative. See [Connect a billing administrator](Agent%20Costs%20Billing%20Connection#connect-a-billing-administrator).
+> **Each import replaces the days it reads.** With the usage reports import, every daily run asks Microsoft for a report of the last few complete days (seven by default, ending yesterday in UTC) and replaces everything stored for those days with it, including figures an earlier build stored for the same days. Recent days are read again so that usage Microsoft restates later is corrected. The capacity tile's month-to-date total is a separate Microsoft figure and can differ slightly.
 
-> **People are matched to your directory automatically.** Microsoft's per-user report identifies each person by their Entra object ID (a GUID). The importer matches that against the object ID it already stores for every user it has imported, so the report shows the person's user principal name. Anyone it cannot match — most often somebody deleted from the directory, or created since the last user import — is shown as **"Unresolved user"** with the raw GUID, and **their credits are still counted**. Unresolved people are retried automatically on later import cycles, so a new starter normally resolves on the next run without you doing anything. Name resolution uses the **same Graph permission the user import already holds** — it needs no extra grant. To identify a GUID yourself, look it up in **Microsoft Entra ID → Users → search by Object ID**.
-> **The per-agent "people" counts cannot be added up.** In the 1852 import, distinct contributing people are counted per stored agent/day/billing slice. The same person can contribute to several slices or days. The portal shows the maximum, labelled **busiest slice**, not a unique-person count for the whole period.
+> **No number of people.** Rows imported by 1852-1861 carry a count of the people who contributed to each agent, day and billing feature; rows from the usage reports do not, because the reports have no people. The portal no longer shows the **busiest slice** or **People** figures.
 
 > **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #878](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/878)): for readers without See PII, the Copilot Studio figures are built only from billed lines that Microsoft reports 5 or more people on. Agents and environments used by fewer people, such as a developer's own environment, are combined into one row with no names or figures, and narrowing to one of them shows **Withheld**. The page explains that its totals leave those lines out. The capacity tiles and Azure spend are unchanged. See [Portal permissions → Small groups withheld from readers without See PII](Portal%20Permissions#small-groups-withheld-from-readers-without-see-pii).
+>
+> A line with no number of people is withheld too. So with the usage reports import, whose reports give no number of people, **a reader without See PII sees no per-agent Copilot Studio lines for the days those reports supply**, only the capacity tiles and Azure spend (older lines that 1852-1861 counted 5 or more people on can still appear). Readers with See PII see every line.
 
 ---
 
 ## Prerequisites
 
-Both imports use the **runtime** app registration you already created ([App registrations setup](App%20Registrations%20Setup)). Azure costs and Copilot Studio capacity use application authentication. In 1852, **all consumption reads require the connected billing administrator; there is no app-only consumption fallback**. The installer does not make these extra grants or consent on your behalf:
+Both imports use the **runtime** app registration you already created ([App registrations setup](App%20Registrations%20Setup)). Azure costs and Copilot Studio capacity use application authentication. Since 1852, **all consumption reads require the connected billing administrator; there is no app-only consumption fallback** (Microsoft's usage reports accept only a signed-in administrator's token). The installer does not make these extra grants or consent on your behalf:
 
 | Import | Extra grant needed | Who can grant it |
 |---|---|---|
-| Copilot Studio credits | Consumption: runtime app's Power Platform API consent and a connected administrator with billing access. Capacity: Power Platform Reader for the runtime service principal (app-only) | Power Platform / Entra administrator |
+| Copilot Studio credits | Consumption: runtime app's Power Platform API consent and a connected **Global, Power Platform or Dynamics 365 Administrator**. Capacity: Power Platform Reader for the runtime service principal (app-only) | Power Platform / Entra administrator |
 | Azure costs | `Cost Management Reader` on each scope you want to read | Owner / User Access Administrator on that scope (or a billing admin for EA/MCA) |
 
 ---
 
 ## Configuring Power Platform access
 
-An Entra token is not proof of permission to a licensing endpoint. Power Platform has its own role checks, and the capacity, per-agent consumption and per-user consumption routes can accept different identity types.
+An Entra token is not proof of permission to a licensing endpoint. Power Platform has its own role checks, and the capacity route and the usage reports accept different identity types.
 
 A refusal can include:
 
@@ -72,7 +80,7 @@ A refusal can include:
 {"code":"ForbiddenAccess","message":"Caller is not an authorized app. Tenant '<your-tenant-id>'."}
 ```
 
-For app-only access, [Option A](Agent%20Costs%20Billing%20Connection#option-a--assign-a-power-platform-role-least-privilege-try-first) is the least-privilege starting point, and it is only needed for the **capacity** read: Microsoft refuses app-only access to every consumption route, so consumption needs the [connected billing administrator](Agent%20Costs%20Power%20Platform%20Access#consumption-connect-the-billing-administrator). Do not repeatedly recreate assignments or grant broader roles just because a consumption request returns 403.
+For app-only access, [Option A](Agent%20Costs%20Billing%20Connection#option-a--assign-a-power-platform-role-least-privilege-try-first) is the least-privilege starting point, and it is only needed for the **capacity** read: consumption needs the [connected billing administrator](Agent%20Costs%20Power%20Platform%20Access#consumption-connect-the-billing-administrator). Do not repeatedly recreate assignments or grant broader roles just because a consumption request returns 403: on 1861 and earlier that 403 is Microsoft's withdrawal of the routes, not a missing role.
 
 ## Configuring Azure Cost Management access
 

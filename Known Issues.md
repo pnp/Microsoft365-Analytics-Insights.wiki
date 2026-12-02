@@ -6,6 +6,16 @@ This page is for anyone checking whether a problem is already known, before trou
 
 ## Open issues and common errors
 
+### Copilot Studio consumption stopped importing (HTTP 403, "Microsoft is refusing Copilot Studio usage reads")
+
+**Affects:** every tenant with the **Copilot Studio credits** import switched on, on Stable 1852 to 1861 ([#914](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/914)).
+
+**Symptom:** per-agent and per-person Copilot Studio figures stop at a date and the import fails every day. `agent_cost_import_log` records `agentCosts.import.routeRefused` (1861) or `agentCosts.import.reconnectNeeded` (earlier builds), and the connection page says **Microsoft is refusing Copilot Studio usage reads** (1861) or **Reconnect needed**. Reconnecting fails at the verification step with the same HTTP 403.
+
+**Cause:** those builds read Microsoft's Power Platform licensing *Entitlement Insight* consumption routes. Microsoft has marked them deprecated ([Microsoft Learn](https://learn.microsoft.com/rest/api/power-platform/licensing/entitlement-insight)) and now refuses them to customer tokens, whatever the account's roles. **It is not a missing role, consent or broken connection**: giving the account more roles, re-granting consent or reconnecting does not help. Copilot Credits **capacity** and **Azure costs** are unaffected.
+
+**Workaround:** none on those builds. Builds with the usage reports import read Microsoft's [Copilot Credit usage reports API](https://learn.microsoft.com/power-platform/admin/programmability-tutorial-download-copilot-credit-usage-reports) (preview) through the same connection, per agent only. Per-person Copilot Studio credits are not available from any supported Microsoft API any more. See the [Agent costs status note](Agent%20Costs#copilot-studio-consumption-status).
+
 ### This subscription cannot create TextAnalytics until you agree to Responsible AI terms for this resource
 
 **Reason:** the subscription/resource creation request requires the relevant Azure AI terms to be accepted. This error is specific evidence about that request, not a reason to consent to unrelated services or enable prompt processing.

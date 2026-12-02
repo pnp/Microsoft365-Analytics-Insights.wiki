@@ -79,8 +79,8 @@ Two separate imports from two different Microsoft APIs. See [Agent costs](Agent%
 
 | Element | Description |
 |-|-|
-| Copilot Studio credits, per agent *(delegated connection)* | Derived from permitted per-user/resource consumption, grouped by agent/environment/day/billing slice. Current billing-feature/harness evidence is shown; the schema's model/tool/channel columns do not mean Microsoft supplied those values. |
-| Copilot Studio credits, per person *(same delegated reads; See PII to view)* | Attributed credits and directory resolution where possible. Unresolved people remain counted. Stored person rows follow import scope; agent/billing reads remain tenant-wide. |
+| Copilot Studio credits, per agent *(delegated connection)* | Builds with the usage reports import: Microsoft's Copilot Credit usage reports (preview), stored per agent/environment/day/billing feature; the report's channel, model, tool and knowledge-source split is summed, not stored. Stable 1852-1861 derived these rows from per-person licensing routes that Microsoft has withdrawn, so those builds no longer import consumption ([status](Agent%20Costs#copilot-studio-consumption-status)). |
+| Copilot Studio credits, per person *(historical: Stable 1852-1861 only)* | No longer collected: no supported Microsoft API reports Copilot Studio credits per person any more. Rows those builds stored stay in the database, are no longer updated, and are still removed by the user-data purge. |
 | Copilot Studio credit capacity *(app-only Reader)* | Entitled/consumed/allocated/available/pay-as-you-go/status snapshots. **Copilot Studio capacity**, not Cowork funding or rollout headroom. |
 | Azure costs *(needs `Cost Management Reader` on each scope)* | Daily Azure spend for the scopes and meters you point it at: subscription, resource, resource group, service, meter category/sub-category/name, cost, currency, quantity, and whether the figure is still an estimate. |
 

@@ -74,6 +74,8 @@ The first tab puts the two sources next to each other without combining them:
 
 ## Copilot Studio billed usage
 
+> ⚠️ **The per-person Copilot Studio ledger is no longer updated.** It was filled by Stable 1852-1861 from Microsoft's per-person licensing routes, which Microsoft has withdrawn; no supported API replaces them. So this section and the overview show the days the ledger already holds, and later days appear as *not in the ledger yet*. The **by agent (tenant agent ledger)** list keeps updating in builds with the usage reports import, which read Microsoft's per-agent Copilot Credit usage reports. See the [Agent costs status note](Agent%20Costs#copilot-studio-consumption-status).
+
 *Credits billed for Copilot Studio agents, day by day, from the imported ledger. These add up over the period.*
 
 **Facts shown:** people with billed usage; how many of those credits were not matched to a person; the date the ledger starts; the latest day in the ledger; and when the last import ran.

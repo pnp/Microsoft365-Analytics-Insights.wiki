@@ -42,7 +42,7 @@ So Administration includes decisions that reach beyond the portal. Its holders c
 | Activity analysis | Every filter (people, licence and activity range), because any of them can narrow the figures to one person; a department's people; and **Top people**, the champions |
 | Teams Explorer | Named lists (top meeting organisers and attendees, champions, dormant users) and the people sections of its export |
 | DLP impact | The table of people affected |
-| Agent costs | **Who is spending the credits** |
+| Agent costs | **Who is spending the credits** (Stable 1852-1861 only; removed with the usage reports import, because no supported Microsoft API reports Copilot Studio credits per person any more) |
 | Copilot investment (since Stable 1857) | The **People** tab and a person's detail, the user filter, grouping by manager or a custom attribute, and the **People** sheet of the Excel report. Saving the [assumptions](Copilot%20Investment%20Assumptions) needs **Administration** instead, and Administration does not include See PII |
 | Copilot spend (since Stable 1857) | The **People** tab and a person's detail, the user filter, grouping by manager, individual amounts in the spread, and the per-person sheets of the Excel report |
 | User data lookup (Administration area) | The whole page. It needs **both** permissions |
