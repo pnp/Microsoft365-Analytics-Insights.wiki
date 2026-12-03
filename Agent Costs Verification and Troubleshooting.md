@@ -79,7 +79,7 @@ role assignment is missing. See [connection troubleshooting](Agent%20Costs%20Bil
 
 ### Consumption is not importing
 
-**On Stable 1861 and earlier this is expected, in every tenant.** Microsoft has withdrawn the per-person licensing routes those builds read and answers them with HTTP 403. 1861 records `agentCosts.import.routeRefused` and shows **Microsoft is refusing Copilot Studio usage reads**; earlier builds show **Reconnect needed**. Neither a role, consent nor a reconnect brings the routes back. Capacity and Azure costs keep importing. Upgrade to a build with the usage reports import ([status note](Agent%20Costs#copilot-studio-consumption-status)).
+**On Stable 1861 and earlier, expect this on any tenant.** Microsoft has marked the per-person licensing routes those builds read deprecated. On our test tenant they now refuse every identity we tried with HTTP 403 - including accounts with the Power Platform Administrator role, and Microsoft's own Azure CLI - and other customers report the same refusal on a related route. 1861 records `agentCosts.import.routeRefused` and shows **Microsoft is refusing Copilot Studio usage reads**; earlier builds show **Reconnect needed**. Neither a role, consent nor a reconnect brings the routes back. Capacity and Azure costs keep importing. Upgrade to a build with the usage reports import ([status note](Agent%20Costs#copilot-studio-consumption-status)).
 
 With the usage reports import, consumption needs a connected Global, Power Platform or Dynamics 365 Administrator. With none connected the portal shows "connection required" and the capacity figures still import. Otherwise check the latest `CopilotStudioCredits` row in `agent_cost_import_log`:
 

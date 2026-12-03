@@ -5,7 +5,7 @@ The **Agent costs** page in the [web portal](Web%20Portal) shows what Microsoft 
 
 > **Stable 1852, published 14 October 2026:** Copilot Studio **consumption** requires a durable delegated billing-administrator connection. **Capacity** remains app-only. Stable build 1850 has no connection page; its app-only consumption refusals are not resolved merely by repeating a Reader-role assignment.
 
-> ⚠️ **Stable 1861 and earlier no longer import Copilot Studio consumption.** Microsoft has withdrawn the per-person licensing routes those builds read, for every tenant; no role, consent or reconnect brings them back. Builds with the usage reports import ([#914](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/914)) read Microsoft's Copilot Credit usage reports (preview) through the same connection. See the [status note](Agent%20Costs#copilot-studio-consumption-status).
+> ⚠️ **Stable 1861 and earlier should be expected to stop importing Copilot Studio consumption.** Microsoft has marked the per-person licensing routes those builds read deprecated. On our test tenant they now refuse every identity we tried with HTTP 403 - including accounts with the Power Platform Administrator role, and Microsoft's own Azure CLI - and other customers report the same refusal on a related route. Adding roles or reconnecting doesn't bring them back. Builds with the usage reports import ([#914](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/914)) read Microsoft's Copilot Credit usage reports (preview) through the same connection. See the [status note](Agent%20Costs#copilot-studio-consumption-status).
 
 Both imports are off by default. The installer's *Test Configuration* does not check them, so confirm the result after the first import cycle (step 5).
 
@@ -82,7 +82,7 @@ Azure costs are estimates until Microsoft closes the billing period. They can't 
 
 ## 4. Who can see what
 
-Aggregate figures are visible to every signed-in user, but a reader without the **See PII** portal role sees only the Copilot Studio lines Microsoft reports 5 or more people on. Microsoft's usage reports give no number of people, so in builds with the usage reports import such a reader sees no per-agent Copilot Studio lines for the days those reports supply, only the capacity tiles and Azure spend. There is no per-person Copilot Studio figure for anyone. See [Security & permissions model](Security%20Model).
+Aggregate figures are visible to every signed-in user. A reader without the **See PII** portal role doesn't see Copilot Studio lines that Microsoft reported fewer than 5 people on. On Stable 1861 and earlier they don't see lines with no number of people either. From the first stable release that includes [PR #944](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/944), lines with no number of people - every line from Microsoft's usage reports - are shown to every signed-in reader, like Azure costs, except in a month that still has a small line from an older build ([details](Agent%20Costs#what-this-can-and-cannot-tell-you)). There is no per-person Copilot Studio figure for anyone. See [Security & permissions model](Security%20Model).
 
 ## 5. Check it worked
 

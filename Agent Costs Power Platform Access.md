@@ -6,7 +6,7 @@
 
 Since 1852, consumption is **delegated only**, with no application-only fallback. Use the **same account** for portal sign-in and the billing connection, holding `Portal.Administration` and, for builds with the usage reports import, the **Global Administrator, Power Platform Administrator or Dynamics 365 Administrator** role - Microsoft's [Copilot Credit usage reports](https://learn.microsoft.com/power-platform/admin/programmability-tutorial-download-copilot-credit-usage-reports) accept no other. See PII is not needed to configure this operational connection, and there are no per-person Copilot Studio figures to read.
 
-> **Stable 1861 and earlier:** whatever this account's roles, Microsoft now refuses the per-person licensing routes those builds read (HTTP 403), so their consumption import cannot succeed. See the [status note](Agent%20Costs#copilot-studio-consumption-status).
+> **Stable 1861 and earlier:** Microsoft has marked the per-person licensing routes those builds read deprecated, and on our test tenant they refuse every identity we tried (HTTP 403), whatever its roles, so expect their consumption import to fail. See the [status note](Agent%20Costs#copilot-studio-consumption-status).
 
 1. On the runtime app registration's **Authentication → Web** platform, keep the portal root URI and add **`https://contosoanalytics.azurewebsites.net/signin-agent-costs`** (synthetic). The real URI is `WebAppURL.TrimEnd('/')` plus `/signin-agent-costs`: no hash route, query or trailing slash. Register each slot/custom domain/local instance separately.
 2. Under **API permissions → APIs my organization uses**, select **Power Platform API**, public application ID **`8578e004-a5c6-46e7-913e-12f58912df43`**. Add **Delegated** `CopilotStudio.Licenses.Read` and `EnvironmentManagement.Environments.Read`, then grant admin consent. If unavailable, consult Microsoft; do not invent a scope or substitute write access. The flow requests the configured permissions through `https://api.powerplatform.com/.default`.
@@ -20,14 +20,14 @@ The encrypted MSAL cache is in **`AnalyticsState` / `AgentCostDelegatedAuth`**. 
 |---|---|
 | `AADSTS50011` | Register the exact **Web** callback sent by this instance; correct a wrong `WebAppURL` rather than authorising an unintended host |
 | `AADSTS650057`, consent/admin approval required | Add the correct Power Platform resource/delegated permissions and grant consent; start a fresh connection |
-| Account mismatch / consumption access refused | Use the same authorised account; with the usage reports import it must be a Global, Power Platform or Dynamics 365 Administrator (**Administrator role required**, HTTP 403). On 1861 and earlier a 403 is the withdrawn route, not the account |
+| Account mismatch / consumption access refused | Use the same authorised account; with the usage reports import it must be a Global, Power Platform or Dynamics 365 Administrator (**Administrator role required**, HTTP 403). On 1861 and earlier a 403 is the deprecated route, not the account |
 | Storage unavailable | Check `Storage`, Table endpoint/DNS and runtime Table permissions; do not paste refresh tokens into app settings |
 | **Reconnect needed** | Review consent/account access, renewal and encryption credential, then reconnect |
 | **Connection required** | No usable connection is configured; capacity can still import. This is not measured zero consumption |
 
 **Scale (builds with the usage reports import):** one report per daily run - a request, a check or two while Microsoft generates it, and one download - whatever the number of users. The rows grow with agents × billing features × days, not with people. Microsoft's service-protection limits on report requests are tenant-wide, so keep the normal daily cadence; a 429 makes the importer wait at least as long as Microsoft asks. `UserGroupsFilter` does not apply: the reports carry no people. See [full connection guidance](Agent%20Costs%20Billing%20Connection#connect-a-billing-administrator).
 
-> **Stable 1852-1861** read one per-person route per active person per day (about 70,000 calls a week for 10,000 daily active users) and kept the per-person figures; those routes are now refused, and the per-person import is removed.
+> **Stable 1852-1861** read one per-person route per active person per day (about 70,000 calls a week for 10,000 daily active users) and kept the per-person figures; those routes are deprecated, and the per-person import is removed.
 
 ### Capacity: grant the runtime enterprise application Reader
 

@@ -37,8 +37,10 @@ So:
 
 > **Stable 1861 and earlier** read the Entitlement Insight per-person routes instead
 > (`/licensing/entitlements/MCSMessages/users`), one request per person with consumption per day. Microsoft
-> has marked those routes deprecated and refuses them to every customer (HTTP 403), so on those builds
-> consumption no longer imports whatever the account's roles. See the [status note](Agent%20Costs#copilot-studio-consumption-status).
+> has marked those routes deprecated. On our test tenant they now refuse every identity we tried (HTTP 403),
+> including accounts with the Power Platform Administrator role and Microsoft's own Azure CLI, and other
+> customers report the same refusal on a related route, so expect consumption to stop importing on those
+> builds whatever the account's roles. See the [status note](Agent%20Costs#copilot-studio-consumption-status).
 
 Connecting requires **Administration → Copilot Studio billing connection**:
 1. Open **Microsoft Entra ID → App registrations → your runtime app → Authentication → Add a platform → Web**
@@ -127,7 +129,7 @@ successful connection and subsequent importer run.
 | **The account signed in, but Microsoft refused its Copilot Credit usage report request (HTTP 403)** | Builds with the usage reports import: the account is not a Global, Power Platform or Dynamics 365 Administrator. | Give the account one of those roles, or connect with an account that has one. Do not grant write roles to the runtime app. The previous connection is preserved. |
 | **Microsoft's service protection is turning down usage report requests (HTTP 429)** | Microsoft's tenant-wide limits refused the check; no report was started. Nothing is wrong with the account. | Wait a while, then try again. The previous connection is preserved. |
 | **Copilot Credit usage reports aren't available for this tenant (HTTP 404)** | Microsoft says licensing reports aren't offered to the tenant (the API is in preview and not in sovereign clouds). | Nothing in this product can change that; consumption can't be imported until Microsoft offers the reports. Capacity and Azure costs still work. |
-| **Microsoft refused the Copilot Studio usage request (HTTP 403)** (Stable 1861) | 1861 checks a per-person route that Microsoft has withdrawn and refuses to everyone. | No role or reconnect fixes it on 1861. Upgrade to a build with the usage reports import. |
+| **Microsoft refused the Copilot Studio usage request (HTTP 403)** (Stable 1861) | 1861 checks a per-person route that Microsoft has marked deprecated; where it was tested, it refuses every identity. | No role or reconnect fixes it on 1861. Upgrade to a build with the usage reports import. |
 | Storage unavailable / reconnect needed | Durable credential storage or token renewal failed. | Check the shared Storage/Table access, runtime encryption credential, consent and Conditional Access. Do not paste tokens into app settings or bypass policy. |
 
 After connecting, refresh the connection status and confirm the next credit import succeeds on the
