@@ -15,7 +15,7 @@ Categorisation is **off by default**. A configured model alone does not enable i
 
 The feature is an optional prompt-only enrichment, with aggregate-only reporting and an administrator-defined taxonomy. You can use an existing deployment or explicitly enable the optional service in the installer. It does **not** perform response analysis, create per-person intent profiles, or implement the complete four-mode model proposed in #651.
 
-The existing opt-in [interaction-history import](Copilot%20Reports%20and%20Prompt%20History#copilot-ai-interaction-history-prompt-history) reads Microsoft Graph user prompts and responses. Categorisation sends **user prompts only** to the administrator's Azure AI Foundry model deployment while those prompts are in importer memory. **Copilot responses are never sent.** The audit feed cannot supply prompt text; it cannot provide categorisation coverage.
+The opt-in [interaction-history import](Copilot%20Reports%20and%20Prompt%20History#copilot-ai-interaction-history-prompt-history) reads user prompts and responses from Microsoft Graph. Categorisation sends **user prompts only**, not responses, to the administrator's Azure AI Foundry model. The audit feed cannot supply prompt text. Response summaries and full-text capture are separate choices. Administering categories doesn't grant [permission to read Copilot conversations](Portal%20Permissions#copilot-conversations).
 
 Categorisation stores a single allowlisted category id, the immutable taxonomy version and an optional administrator-assigned human-mode annotation. It stores **no prompt, response, rationale or model response** in SQL, Azure Tables or logs; the existing statistical/AI Language enrichments remain unchanged. Prompt contents can still contain names and sensitive information: this is **not** a PII-redaction service. The Azure service receives that prompt: assess the deployment's service-side content filtering, abuse monitoring, retention and applicable Microsoft data-processing terms separately. The categorisation no-text-retention rule is not a claim about the model service's own policies.
 
@@ -108,7 +108,7 @@ An administrator can define 2–20 categories, including the reserved stable id 
 
 Changing an id, label, description or human annotation produces a content-addressed taxonomy version. Changing the opt-in or spending cap alone does not. Labels used by old facts are immutable; reports require one version at a time and never silently mix them. Simultaneous editor saves are last-completed-save-wins, but cannot rewrite an old version's meaning. Reload before editing if another administrator may be working on it.
 
-**Historical prompts cannot be recategorised.** Their text was discarded. A failed or capped classification is not retried automatically from stored text, and the ordinary watermark overlap de-duplicates an already-imported interaction before enrichment. Do not interpret a taxonomy edit as a backfill.
+**Historical prompts cannot be recategorised.** Categorisation doesn't read retained conversations. A failed or capped classification is not retried automatically from stored text, and the ordinary watermark overlap de-duplicates an already-imported interaction before enrichment. Do not interpret a taxonomy edit as a backfill.
 
 ## Safety, cost and throughput controls
 

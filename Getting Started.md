@@ -1,6 +1,6 @@
 **New here?** This page takes you from nothing to your first Copilot report. You need to be comfortable administering Azure and Microsoft 365, but you don't need to know anything about this solution.
 
-> **The short version:** create two app registrations, give the runtime one three or four read permissions, run the installer, assign yourself two portal roles, then give Copilot data a few days to build up. Everything else is optional and can be added later.
+> **The short version:** create two app registrations, give the runtime one three or four read permissions, run the installer, [assign Portal Administration to the operator](Portal%20Permissions), then give Copilot data a few days to build up.
 
 ## What is Microsoft 365 Advanced Analytics?
 
@@ -13,7 +13,7 @@ Most organisations use it to answer questions like these:
 - In which apps, and with which agents, do people use Copilot, and is it becoming a habit?
 - What do our Copilot Studio agents cost?
 
-It can answer them because it keeps the detail that the Microsoft 365 admin centre summarises or throws away: every Copilot interaction (who, when, in which app, with which agent and which files, but never the prompt or response text), joined to your directory (licences, department, manager), for as long as you choose to keep it.
+It can answer them because it keeps the detail that the Microsoft 365 admin centre summarises or throws away: Copilot interactions (who, when, in which app, with which agent and which files), joined to your directory (licences, department, manager). This starter setup doesn't collect conversation text.
 
 To see how the pieces fit together, read **[How it works](How%20It%20Works)**. It takes five minutes and has a diagram.
 
@@ -126,15 +126,9 @@ More detail: [Install with the installer](Deployment%20Guidance) and the [instal
 ## Step 6: Let people sign in
 
 1. **Register the portal's address.** On the **runtime** app registration, add a **Web** redirect URI with your App Service address, over HTTPS and *with* a trailing slash, for example `https://contoso-analytics.azurewebsites.net/`, and tick **ID tokens**. See [Runtime app reply URLs](Runtime%20App%20Reply%20URLs).
-2. **Create the two portal roles** on the runtime app registration, then assign them to the right people:
-
-   | Role (value) | Lets people… |
-   |---|---|
-   | `Portal.Administration` | Use the **Administration** area: service health, settings and connections |
-   | `Portal.SeePII` | See individual people: named lists, per-person detail and their exports |
-
-   Everyone who can sign in sees the **aggregate** figures without either role. Nobody holds a role until you assign it, not even you. See [Portal permissions](Portal%20Permissions).
-3. **Optional:** to limit who can sign in at all, turn on **Assignment required** for the runtime app's enterprise application and assign the people or groups who should have access.
+2. **[Create and assign portal roles (with screenshots)](Portal%20Permissions).** Assign `Portal.Administration` to whoever will check service health in Step 7. The installer doesn't grant it automatically. If already signed in, sign out and back in after assignment.
+3. **Grant extra access only where needed.** Named reports need `Portal.SeePII`. Reading retained Copilot conversations needs `Portal.ConversationContent`. These are separate permissions; aggregate reports need none of the three.
+4. **Optional:** [restrict who can sign in](Portal%20Permission%20Verification#restrict-who-can-sign-in). Include aggregate-only readers before enabling **Assignment required?**
 
 ## Step 7: Check it's working
 
@@ -165,7 +159,7 @@ Switch these on when you're ready. Each one has its own setup page.
 |---|---|---|
 | [Microsoft's Copilot usage reports](Copilot%20Reports%20and%20Prompt%20History#copilot-usage-reports) | Microsoft's own per-person and tenant Copilot figures | `Reports.Read.All` |
 | [File and meeting details](Copilot#what-is-tracked) | The names of the files and meetings Copilot worked with | `Sites.Read.All`, and `OnlineMeetings.Read.All` with a [Teams application access policy](Copilot#meeting-enrichment-also-needs-a-teams-application-access-policy) |
-| [Prompt statistics](Copilot%20Reports%20and%20Prompt%20History#copilot-ai-interaction-history-prompt-history) | Prompt length, attachments and response times, never the text | `AiEnterpriseInteraction.Read.All`, scoped to a group of people |
+| [Prompt statistics](Copilot%20Reports%20and%20Prompt%20History#copilot-ai-interaction-history-prompt-history) | Prompt length, attachments and response times. [Conversation content](Portal%20Permissions#copilot-conversations) is a separate opt-in | `AiEnterpriseInteraction.Read.All`, scoped to a group of people |
 | [Older Copilot history](Copilot%20Backfill) (Preview) | Interactions from before you installed | `AuditLogsQuery.Read.All` |
 | [DLP impact](Copilot%20DLP%20and%20Governance) | Which agents and people data loss prevention policies blocked | Nothing extra |
 | [Prompt categories](Prompt%20Categories) | What people use Copilot for, by category | An Azure OpenAI deployment and an explicit opt-in |
@@ -180,8 +174,8 @@ Switch these on when you're ready. Each one has its own setup page.
 | Symptom | Usual cause |
 |---|---|
 | `AADSTS50011` when you sign in | The reply URL is missing or has no trailing slash; see [Runtime app reply URLs](Runtime%20App%20Reply%20URLs) |
-| No **Administration** area in the portal | You haven't been assigned `Portal.Administration`, or you need to sign out and back in |
-| Named lists and exports are hidden | You don't hold `Portal.SeePII` |
+| No **Administration** area in the portal | [Check the `Portal.Administration` assignment](Portal%20Permissions#step-3-check-access), then sign out and back in |
+| Named lists and exports are hidden | You need [See PII](Portal%20Permissions#which-role-does-this-person-need) |
 | No Copilot data after a few days | The **Copilot interactions** import is off, `ActivityFeed.Read` isn't consented, or Purview auditing is off |
 | Usage reports are refused | Concealed names are switched on in the Microsoft 365 admin centre |
 | The installer is blocked by SmartScreen | See [Run the installer](Deployment%20Guidance#run-the-installer) |

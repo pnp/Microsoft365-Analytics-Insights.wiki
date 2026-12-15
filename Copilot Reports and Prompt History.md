@@ -19,7 +19,7 @@ The importer previously downloaded and parsed the full Copilot audit record but 
 
 Two consequences worth planning for:
 
-- **`copilot_event_messages` roughly doubles in row count**, because prompt rows are now imported alongside response rows (payloads typically carry one of each). Message *text* is still never stored.
+- **`copilot_event_messages` roughly doubles in row count**, because prompt rows are now imported alongside response rows (payloads typically carry one of each). The audit import doesn't store message *text*.
 - **`copilot_event_accessed_resources` can gain rows for interactions it already covered**, because a resource that was both read and written in one interaction is now two rows rather than one collapsed row.
 
 ## Copilot usage reports
@@ -53,9 +53,11 @@ Imports Copilot prompt history from `/copilot/users/{id}/interactionHistory/getA
 
 ### What is stored — and what is not
 
-**Never stored:** prompt text, response text.
+**By default:** interaction history doesn't store full prompt or response text.
 
 **Stored:** derived statistics per interaction — body character and word counts, attachment / link / mention / context counts, response latency, app class, conversation type, locale, device.
+
+**Optional conversation content (since Stable 1867):** keeping full prompts and responses and generating response summaries are separate choices, both off by default. Only [approved conversation readers](Portal%20Permissions#copilot-conversations) should have `Portal.ConversationContent`. [Creating or assigning the role](Portal%20Permissions) doesn't turn on capture. Prompt statistics don't require this role.
 
 **Additionally stored when [Cognitive Services](Configuration%20Reference#cognitive-services-optional) is configured:** a detected language, a positive-sentiment confidence score (0.0–1.0), and extracted keywords.
 

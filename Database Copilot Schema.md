@@ -46,7 +46,7 @@ Microsoft's **own** official Copilot usage figures, from the Graph reporting API
 
 ### Copilot AI interaction history / prompt history (optional)
 
-Derived statistics about prompts. Config flag `CopilotInteractionHistory`, off by default; needs `AiEnterpriseInteraction.Read.All`, which the installer does **not** request. **Prompt text and response text are never stored.**
+Derived statistics about prompts. Config flag `CopilotInteractionHistory`, off by default; needs `AiEnterpriseInteraction.Read.All`, which the installer does **not** request. The tables below don't store full prompts or responses. If enabled, [retained conversation content](Portal%20Permissions#copilot-conversations) lives in the separate `conversation_content` schema with [its own SQL permissions](Portal%20Permission%20Verification#what-this-does-and-does-not-protect).
 
 | Table Name                          | Comments                                                                                                       |
 | -| -|

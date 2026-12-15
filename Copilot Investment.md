@@ -331,7 +331,7 @@ Selecting a person opens *What supports {name}'s investment*, with the caveat *M
 - **Summary:** licence, active days, active weeks (*{active} of {total}*), modelled cost, modelled value (range), realised hours (base case) and days a month to break even (*{need} needed · {actual} used*).
 - **Evidence chips:** *No Copilot use in the period*; *Uses Copilot most weeks / some weeks / Rarely*; *Uses it across several apps*; *Works with agents*; *Uses Cowork*; *Use is growing / Use is falling*; *Prompt history available*; *Reached a credit limit*; *Billed Copilot Studio usage*.
 - **Week by week** and **Where Copilot is used**, from the audit evidence.
-- **Agents and Cowork**, and **Prompts and responses** (*{prompts} prompts, {responses} responses* and *What the prompts were about*). Without the interaction-history import it says *Interaction history is not imported, so prompts are not counted.* The product stores prompt and response *metadata*, never their text.
+- **Agents and Cowork**, and **Prompts and responses** (*{prompts} prompts, {responses} responses* and *What the prompts were about*). Without the interaction-history import it says *Interaction history is not imported, so prompts are not counted.* This report uses prompt and response *metadata*, not message text.
 - **Consumed credits by service (latest reading)**, with remaining, limit and *Not evaluated*, and **Consumed credits by sweep**. A reason is shown where the source gave one: *Allowed, Not entitled, Limit used up, Source could not evaluate, No policy applies* or *Other reason*.
 - **Billed Copilot Studio usage by environment** (*Environment not reported* where Microsoft did not say). Stable 1861 and earlier only: from the release after 1861 a person has no Copilot Studio figures.
 
@@ -456,7 +456,7 @@ The generator's own documentation is the [Tests.FakeDataGen README](https://gith
 - **People beyond the adoption analysis's row limit are not analysed.** They count as licences and are left out of value, and the page says how many.
 - **The weekly trend covers the whole tenant** and needs the Copilot audit import.
 - **Licence history.** Where it is missing, the licence cost assumes today's licence was held all period, and says so. The demo does not generate licence history.
-- **Prompt detail is metadata.** The interaction history stores no prompt text, so the page can count prompts and show what they were about, but never what was typed.
+- **Prompt detail is metadata.** This page counts prompts and shows what they were about. See PII doesn't grant [access to retained Copilot conversations](Portal%20Permissions#copilot-conversations).
 - **Very large tenants.** At 200,000 users an unscoped, long-window credit trend still reads about 2 GB of service rows (the result is cached afterwards). On the pull request's synthetic tenant the same 90-day trend scoped to 20,000 people took about a fifth of the page reads and about a quarter of the time, so a filter that narrows the people helps on a tenant that size. Those timings are from LocalDB on one machine; Azure SQL was not measured.
 
 ---

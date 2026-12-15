@@ -4,7 +4,7 @@ This page is for portal administrators, and for anyone who sees an error message
 
 Elsewhere:
 
-* A **403**, a missing menu item or a role problem: [Portal permission verification](Portal%20Permission%20Verification).
+* A **403**, missing **Administration**, hidden names or missing **Copilot conversations**: [check the current permissions](Portal%20Permission%20Verification) or [create and assign portal roles (screenshots)](Portal%20Permissions).
 * `AADSTS65001` when connecting to Microsoft Teams: [Known issues → AADSTS65001](Known%20Issues#aadsts65001-the-user-or-administrator-has-not-consented-to-use-the-application-with-id).
 * A person counted as licensed or unlicensed when they shouldn't be: [User licence diagnostics](User%20Licence%20Diagnostics).
 * Agent and Copilot Studio costs: [Agent costs verification and troubleshooting](Agent%20Costs%20Verification%20and%20Troubleshooting).

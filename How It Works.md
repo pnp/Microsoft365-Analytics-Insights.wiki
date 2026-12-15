@@ -97,23 +97,24 @@ A failure in one import is logged and tried again on the next cycle, without sto
 
 ## Who can see what
 
-Signing in to the portal uses the **runtime app registration**. On top of that, two Entra ID app roles decide what each person can do:
+Signing in uses the **runtime app registration**. With the default role checks, each person gets only the extra permissions you assign:
 
-| | Without a role | With `Portal.Administration` | With `Portal.SeePII` |
-|---|---|---|---|
-| Aggregate figures and charts | ✔ | ✔ | ✔ |
-| The Administration area | | ✔ | |
-| Named people: lists, per-person detail and their exports | | | ✔ |
+| To see… | They need… |
+|---|---|
+| Aggregate figures and charts | Sign-in only |
+| The Administration area | `Portal.Administration` |
+| Named people in reports and exports | `Portal.SeePII` |
+| Retained Copilot conversations | `Portal.ConversationContent`. Add `Portal.SeePII` for sign-in names and searches by person. |
 
-The two roles are independent: Administration doesn't include See PII. You can also limit who may sign in at all. See [Portal permissions](Portal%20Permissions).
+The roles are independent. See [Create and assign portal roles](Portal%20Permissions) or [restrict who can sign in](Portal%20Permission%20Verification#restrict-who-can-sign-in).
 
 ## Where your data lives, and what leaves it
 
-Everything the solution imports stays in **your** SQL database, in **your** Azure subscription. Its permissions only read Microsoft 365, and it never stores Copilot prompt or response text. Three things are worth knowing:
+The reporting data lives in **your** SQL database, in **your** Azure subscription. The solution reads Microsoft 365. It doesn't keep full prompts or responses by default.
 
 - **Anonymous usage statistics.** By default the importer sends the project team anonymous, aggregate statistics: the build, which imports are on, table sizes and row counts, and bounded adoption aggregates. No names, identities or content. Untick **Allow anonymous usage reporting** in the installer's **Review & deploy** section to stop it. See [Telemetry service](Telemetry%20Service).
 - **Azure AI Language (optional, your own resource).** If you configure it, text the solution analyses is sent to it to detect language, sentiment and keywords; with prompt statistics on, that includes prompt text, and the keywords it extracts are stored. See [Security model](Security%20Model).
-- **Azure OpenAI (optional, your own deployment).** [Prompt categories](Prompt%20Categories) only send prompts to your model after an administrator explicitly opts in.
+- **Azure OpenAI (optional, your own deployment).** [Prompt categories](Prompt%20Categories) send prompts to your model only after an administrator opts in. Separately, [Copilot conversation content](Portal%20Permissions#copilot-conversations) can retain full text or send responses to a model for summaries.
 
 ## How it's installed and updated
 

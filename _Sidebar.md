@@ -48,8 +48,8 @@
 * [Licence activity](Licence%20Activity)
   * [Licence activity diagnostics](Licence%20Activity%20Diagnostics)
 * [Activity analysis](Activity%20Analysis)
-* [Portal permissions](Portal%20Permissions)
-  * [Permission verification](Portal%20Permission%20Verification)
+* [Portal permissions: create and assign roles](Portal%20Permissions)
+  * [Check access and troubleshoot](Portal%20Permission%20Verification)
 
 ### Install & configure
 * [Prerequisites](Prerequisites)

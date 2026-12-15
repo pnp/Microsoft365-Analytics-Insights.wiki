@@ -1,10 +1,12 @@
 A portal administrator can set conditions that **every report in Insights applies for everyone**, on top of any filter a reader adds. One definition can give each reader a different part of the organisation: *Management chain includes the viewer*, for example, shows every manager only the people who report to them.
 
+> **Copilot conversations are not a report.** This filter never limits which conversations a reader can search. Review [who has Conversation Content](Portal%20Permissions#copilot-conversations) separately.
+
 > **Availability:** the global report filter is present since Stable build 1849. Stable build 1846 and earlier ignore it, so rolling back to those builds restores unfiltered reports.
 >
 > **Current stable rule (since 1852):** switching the filter off for your own view requires **both Administration and See PII**, just like editing it. 1850 allowed Administration alone. The stricter check does not grant See PII automatically.
 
-> ⚠️ **It is not a security boundary while `EnforcePortalRoles` is `false`.** Every signed-in user then holds both portal permissions, so anyone can change the filter or switch it off for their own view. The editor warns about this. See [Portal permissions → Switching enforcement off temporarily](Portal%20Permission%20Verification#switching-enforcement-off-temporarily).
+> ⚠️ **It is not a security boundary while `EnforcePortalRoles` is `false`.** Every signed-in user then holds Administration and See PII, so anyone can change the filter or switch it off for their own view. The editor warns about this. See [Portal permissions → Switching enforcement off temporarily](Portal%20Permission%20Verification#switching-enforcement-off-temporarily).
 
 ### On this page
 
@@ -18,7 +20,7 @@ A portal administrator can set conditions that **every report in Insights applie
 
 ## Who can set it
 
-The filter is edited on **Administration → Copilot & reporting → Report filter**; the page itself is titled *Global report filter*. Editing it needs **both** portal permissions:
+The filter is edited on **Administration → Copilot & reporting → Report filter**; the page itself is titled *Global report filter*. Editing it needs **both of these** permissions:
 
 | Permission | Why |
 |---|---|
@@ -73,7 +75,7 @@ customEvents
 
 ## What readers see
 
-Every Insights page shows the filter near the top, above the reader's own filter, as locked conditions labelled **Set by your administrator**. Beside them, a sentence reads the filter back and says how many people it covers, for example *120 of 4,000 people*. Readers can't change or remove it, and any filter they add applies on top of it. A printed page says which filter it was narrowed by.
+Insights reports show the filter near the top, above the reader's own filter, as locked conditions labelled **Set by your administrator**. Beside them, a sentence reads the filter back and says how many people it covers, for example *120 of 4,000 people*. Readers can't change or remove it, and any filter they add applies on top of it. A printed page says which filter it was narrowed by.
 
 The server applies the filter to every report request, whatever the page sends, so an edited address or a direct API call gets the same narrowed data. CSV and Excel exports follow it, and the Excel files describe it.
 

@@ -12,6 +12,7 @@ Screenshots elsewhere in these guides use synthetic data. They illustrate contro
 | Which reports are available? | `/insights/reports` | Report landing page; each workload requires its own enabled import |
 | How is Copilot used? | `/insights/reports/copilot` | Audit-based [Copilot reports](Copilot%20Reports%20and%20Prompt%20History), not billing |
 | What derived prompt statistics/categories exist? | `/insights/reports/copilot-prompts` | History can make this reachable without audit; [Prompt Categories](Prompt%20Categories) still requires separate opt-in |
+| Who can read retained Copilot messages? | `/insights/copilot-conversations` (since Stable 1867) | [Conversation Content](Portal%20Permissions#copilot-conversations) for text; add See PII for sign-in names and selecting a person |
 | Which agents ran? | `/insights/reports/copilot-agents` | Audit agent evidence, counted turns and maker-testing exclusions; [Copilot Agent Evidence](Copilot%20Agent%20Evidence) |
 | What do workload usage reports say? | `/insights/reports/usage` | Imported Microsoft 365 usage reports, `GraphUsageReports` |
 | Which Office apps/platforms are used? | `/insights/reports/office-apps` | Imported usage reports; not per-user Teams app-install tracking, which was removed |

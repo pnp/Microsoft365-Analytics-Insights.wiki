@@ -21,7 +21,7 @@ Permissions are the slowest part for most organisations, because they need appro
 - **Runtime app permissions**, with admin consent: `ActivityFeed.Read` (Office 365 Management APIs), and `User.Read.All` and `Organization.Read.All` (Microsoft Graph). Add `Reports.Read.All` if you import usage reports. See [minimum permissions for Copilot Adoption](Copilot%20Adoption%20Setup).
 - **Microsoft Purview auditing** turned on. It is on by default.
 - **Concealed names switched off** in Microsoft 365 reports, if you import usage reports. See [Tenant & subscription configuration](#tenant--subscription-configuration).
-- **The portal's two app roles**, `Portal.Administration` and `Portal.SeePII`, created on the runtime app and assigned to people. See [Portal app roles](#portal-app-roles-for-people).
+- **Portal access for the operator**: [create and assign `Portal.Administration`](Portal%20Permissions) to check service health. Decide separately who needs [named reports or conversation content](#portal-app-roles-for-people).
 
 ### Only for the features that use them
 
@@ -81,16 +81,17 @@ The runtime app needs Microsoft 365 permissions, which an administrator grants w
 
 ### Portal app roles (for people)
 
-From Stable build 1846, the web portal checks two Entra ID **app roles** that you create on the runtime app registration and assign to people or groups:
+Follow the **[illustrated portal roles guide](Portal%20Permissions)**. Create the roles on the **runtime app registration** and assign people or groups on its **enterprise application**.
 
 App role | Grants
 -|-
 `Portal.Administration` | The portal's **Administration** area.
 `Portal.SeePII` | Data about identifiable people: per-person lists, named rankings and their exports, plus the user filter that can narrow figures to a few people.
+`Portal.ConversationContent` | Retained Copilot prompts, responses and summaries (since Stable 1867). Add `Portal.SeePII` for sign-in names and selecting a person. This does not enable capture.
 
-Nobody holds either role until you assign it, including whoever runs the installer, so decide who gets which before you upgrade. They are not API permissions and need no admin consent. See [Portal permissions](Portal%20Permissions).
+The installer grants none of these. They are not API permissions and need no admin consent. Aggregate reports need no portal role. [Restricting sign-in](Portal%20Permission%20Verification#restrict-who-can-sign-in) is optional and separate.
 
-**Current upgrade check:** global report-filter bypass requires both roles. Score settings, leadership configuration, catalog reporting, prompt opt-in and billing connection are Administration operations; that role does not grant See PII. User lookup and one-person licence diagnostics/refresh require **both**. Operational records may identify the administering account; person-level analytics/exports require See PII.
+**Current upgrade check:** bypassing the global report filter, user lookup and one-person licence diagnostics/refresh require **Administration and See PII**. Score settings, leadership configuration, catalog reporting, prompt opt-in and billing connection are Administration operations. Operational records may identify the administering account. Neither role grants conversation access.
 
 ---
 

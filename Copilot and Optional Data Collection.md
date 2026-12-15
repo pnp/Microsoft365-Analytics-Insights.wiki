@@ -40,7 +40,7 @@ Microsoft's own official Copilot usage figures — the same ones the Microsoft 3
 
 *Config flag: `CopilotInteractionHistory`. Off by default. Needs `AiEnterpriseInteraction.Read.All` — **explicit admin consent, not granted by the installer**.*
 
-Copilot prompt history. **Prompt and response text are never stored.**
+Copilot prompt history. By default the import stores statistics, not full prompts or responses. Since Stable 1867, a deployment can separately opt in to keeping full text or generating response summaries. [Check who can read this content](Portal%20Permissions#copilot-conversations) before opting in.
 
 | Element | Description |
 |-|-|

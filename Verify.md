@@ -5,8 +5,9 @@ Use this checklist after you install or upgrade. It confirms that the solution i
 The web portal is where you check that the service is healthy, and where people read the reports.
 
 1. **Sign in.** Browse to your App Service's root address, for example `https://contoso-analytics.azurewebsites.net/`. You should be sent to the Microsoft sign-in page and then back to the portal. An `AADSTS50011` error means the reply URL isn't registered correctly; see [Runtime app reply URLs](Runtime%20App%20Reply%20URLs).
-2. **Give the right people the portal's permissions.** The **Administration** area needs the `Portal.Administration` app role, and data about individual people needs `Portal.SeePII`. Nobody holds either until you assign them, including you. See [Portal permissions](Portal%20Permissions).
-3. **Limit who can sign in, if you need to.** Depending on your directory's policies, anyone in your organisation may be able to sign in and see the aggregate figures. To restrict that, set **Enterprise application → Properties → Assignment required?** to **Yes** for the runtime app, and assign everyone who should use the portal: report readers as well as operators. For people who should only see aggregates, create and assign a third role such as `Portal.Reader`, which the portal ignores, so it only lets them sign in. The two portal roles don't replace this sign-in assignment. See [Portal permission verification](Portal%20Permission%20Verification).
+2. **[Create and assign portal roles](Portal%20Permissions).** Give the operator `Portal.Administration` for Service health. Grant named reports (`Portal.SeePII`) and retained Copilot conversations (`Portal.ConversationContent`) separately, only where approved.
+3. **[Check access after a fresh sign-in](Portal%20Permissions#step-3-check-access).** Check the intended pages are available and unassigned ones are hidden. You can [check the effective permissions](Portal%20Permission%20Verification#check-what-someone-holds) without reading private messages.
+4. **[Restrict sign-in if needed](Portal%20Permission%20Verification#restrict-who-can-sign-in).** Before setting **Assignment required?** to **Yes**, include aggregate-only readers. A custom assignment such as `Portal.Reader` lets them sign in without giving them any of the three portal permissions.
 
 <a id="verify-import-jobs-are-running"></a>
 ## Check the import jobs are running
@@ -47,7 +48,7 @@ An empty row is not proof of zero activity while an import is failing: check **L
 Your deployment is healthy when **all** of these are true:
 
 - [ ] You can sign in to the web portal, and **Administration → Service health** loads for someone holding `Portal.Administration`.
-- [ ] `Portal.Administration` and `Portal.SeePII` are assigned only to the people who need them, and the `EnforcePortalRoles` app setting is absent or `true`.
+- [ ] `Portal.Administration`, `Portal.SeePII` and `Portal.ConversationContent` are assigned only to approved people or groups, and `EnforcePortalRoles` is absent or `true`.
 - [ ] Sign-in assignments match the authorised report/operations audiences, including aggregate-only readers where intended.
 - [ ] Both web-jobs — **AppInsightsImporter** and **Office365ActivityImporter** — show **Running** in the App Service *web-jobs* blade. (Without SharePoint page tracking, AppInsightsImporter runs but waits idle.)
 - [ ] Each web-job prints its configured values at start-up with no authentication or connection errors.
@@ -70,7 +71,7 @@ Check only the features you switched on. Each feature's page explains where to l
 | Leadership comparison | The importer has completed the leadership read from current direct group membership, and small groups are suppressed for every reader. | [Leadership comparison](Copilot%20Adoption%20Leadership%20Comparison) |
 | Agent 365 package catalog | A dated completed catalog, or an explicit failed or not-reported state. Missing metrics are not zero, and not billed usage. | [Agent 365 package catalog](Agent%20365%20Package%20Catalog) |
 | Copilot Adoption settings | The settings editor loads the expected version. | [Copilot Adoption settings](Copilot%20Adoption%20Settings) |
-| Licence diagnostics | With both roles, one-person diagnostics distinguish stored, current and history evidence, and a queued refresh shows its outcome. | [User licence diagnostics](User%20Licence%20Diagnostics) |
+| Licence diagnostics | With Administration and See PII, one-person diagnostics distinguish stored, current and history evidence, and a queued refresh shows its outcome. | [User licence diagnostics](User%20Licence%20Diagnostics) |
 | Health alerts | The installer's monitoring step succeeded, the rules' scopes match your hosting plan, and a test notification reached its recipient. Client-secret expiry isn't monitored. | [Installer health monitoring](Installer-health-monitoring) |
 | Copilot audit backfill (Preview) | A backfill shows its progress, and any gaps, cancellation or quota warnings. | [Copilot backfill](Copilot%20Backfill) |
 | Copilot credit history (preview) | **Check scheduled collection** shows the inventory and the completed, failed and deferred work. | [Copilot credit history](Experimental%20Copilot%20Credit%20Connection) |

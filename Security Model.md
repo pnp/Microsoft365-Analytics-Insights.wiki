@@ -29,19 +29,20 @@ All Microsoft 365 access is **read-only** — the solution never writes back to 
 
 ## Who can use the web portal
 
-Access to the [web portal](Web%20Portal) has three layers, all set in Entra ID on the **runtime** app registration. [Portal permissions](Portal%20Permissions) has the steps.
+For the [web portal](Web%20Portal), decide **who may sign in** and **which extra permissions each person needs**. [Create the app roles on the runtime registration and assign them on its enterprise application](Portal%20Permissions).
 
-1. **Sign-in.** Anyone who can sign in sees the aggregate insights. By default that is every account in your directory, guests included; set **Assignment required?** on the enterprise application to limit it to people you assign.
+1. **Sign-in.** Anyone who can sign in sees the aggregate insights. By default that includes guests, subject to your directory policies. [Require assignment](Portal%20Permission%20Verification#restrict-who-can-sign-in) to restrict sign-in.
 2. **Administration** — the `Portal.Administration` app role. Unlocks the Administration area: service health, configuration, Teams authorisation, user organisations, user import, user scope, the report filter and the Copilot audit backfill. Editing the report filter needs See PII as well.
 3. **See PII** — the `Portal.SeePII` app role. Unlocks data about identifiable people: per-person lists, named rankings and their exports, plus the user filter that can narrow figures to a few people.
+4. **Conversation Content** — the `Portal.ConversationContent` app role (since Stable 1867). Allows audited reads of [retained Copilot conversations](Portal%20Permissions#copilot-conversations). Sign-in names and searches by person also require See PII. Hiding those names doesn't redact message text.
 
-The two roles are independent: Administration does not imply See PII, so the service can be run by someone who never sees data about an individual. The web app enforces both on every request, from Stable build 1846, unless the `EnforcePortalRoles` app setting is `false`; hiding a control in the browser is not the boundary. The roles control the **portal**, not the database: anyone with direct SQL access can read everything. See [Portal permissions → What this does and does not protect](Portal%20Permission%20Verification#what-this-does-and-does-not-protect).
+The three roles are independent. The server checks protected requests, not just the visibility of controls. Keep role enforcement on: [the effect of `EnforcePortalRoles=false` depends on your build](Portal%20Permission%20Verification#switching-enforcement-off-temporarily). Portal roles don't govern [direct SQL or Power BI access](Portal%20Permission%20Verification#what-this-does-and-does-not-protect).
 
 **Cross-site request forgery (CSRF).** The portal's API signs people in with a cookie, which a browser attaches whichever page starts the request. **Since Stable 1859** ([PR #825](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/825)), every API call that can change something (any method but GET, HEAD, OPTIONS and TRACE) must carry `X-Requested-With: XMLHttpRequest` and, when the browser sends `Sec-Fetch-Site`, come from the same origin. Any other call gets a bare `403`, and the action doesn't run. The portal sends the header on every call, so normal use is unaffected, but scripts that change something through the API must send it, and a reverse proxy or Application Gateway in front of the portal must not strip it. Two anonymous endpoints that other systems call are exempt: Microsoft Graph's call-record notifications (`POST api/CallRecordWebhook`) and the AITracker's configuration request from SharePoint pages (`POST api/ImportConfig`).
 
 **Sign out and Connect to Microsoft Teams.** **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #865](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/865)), both accept only a `POST` from the portal's own pages, which the **Sign out** button in the header and the **Connect to Microsoft Teams** button on the **Teams permissions** page send. Before, both were plain links, so a link or an image on any other site could sign an administrator out, or, once consent had been granted, start the Teams connection without a prompt. **A bookmarked or linked `GET /Account/SignOut` or `GET /Account/ConnectTeams` now returns 404**: replace such bookmarks and documentation links with an instruction to use the buttons.
 
-A portal administrator can also set a [report filter](Report%20Filter) that every Insights report applies for everyone, so that, for example, each manager sees only their own organisation. The server enforces it on every report request, and it fails closed. It is not a security boundary while `EnforcePortalRoles` is `false`, because everyone can then switch it off for their own view.
+A portal administrator can also set a [report filter](Report%20Filter) that narrows Insights reports, for example to a manager's own organisation. The server enforces it on report requests and fails closed. **It does not limit conversation searches.** While `EnforcePortalRoles` is `false`, everyone can switch the filter off for their own view.
 
 **Since 1852:** editing **and bypassing** that filter require **Administration AND See PII**. 1850 allowed Administration alone to bypass it; upgrading tightens the check without granting another role. User lookup and 1854's one-person diagnostics/refresh also require both roles.
 
@@ -130,12 +131,14 @@ The solution prefers **Entra ID (RBAC) authentication over keys** wherever the s
 
 *Applies to the `CopilotInteractionHistory` import, added in Stable build 1807. Off by default.*
 
-There are two independent prompt-enrichment decisions: Azure AI Language and Foundry categorisation. Neither is implied by ordinary audit collection or a model resource's existence.
+Azure AI Language and Foundry categorisation are separate prompt-enrichment decisions. Neither is implied by ordinary audit collection or a model resource's existence.
+
+**Retention is a separate decision.** Since Stable 1867, full capture can store prompt and response text in SQL, and response summaries can send responses to a model and store its summaries. Both are off by default. Review [who can read Copilot conversations](Portal%20Permissions#copilot-conversations) before opting in. Granting a role does not turn either option on.
 
 **With history on, Azure AI Language absent and Foundry categorisation disabled:** default analytics persistence keeps only derived statistics, not prompt/response text. The history endpoint itself returns that text in importer memory; leaving Language unconfigured alone is not sufficient if Foundry is independently opted in.
 
 **With `CopilotInteractionHistory` on and Cognitive Services _also_ configured:**
-prompt text is **sent to Azure AI Language** so that a language, a sentiment score and keywords can be extracted. The prompt text itself is still not stored — but the **extracted keywords are**, and a keyword can amount to a whole short prompt. So:
+prompt text is **sent to Azure AI Language** so that a language, a sentiment score and keywords can be extracted. Even with full capture off, the **extracted keywords are stored**, and a keyword can amount to a whole short prompt. So:
 
 - Prompt content leaves the tenant boundary for analysis.
 - A recognisable fragment of it is persisted in `copilot_interaction_keywords` → `keywords`.
@@ -158,4 +161,4 @@ The pipeline stores category/version facts and optional **administrator-authored
 
 The default cap is 1,000 prompts/cycle (1–10,000 configurable), batches are at most ten with two concurrent requests, and inputs are bounded/truncated. Sampling, refusals, suppression and failed/capped coverage mean this is not a tenant census. Assess model-service processing region/deployment type, abuse-monitoring/retention terms, token costs and your own approved accuracy evaluation separately.
 
-Taxonomy versions are immutable. Discarded prior prompt text means failed/capped prompts are **not automatically retried or recategorised**. Saving disable applies to the next cycle's captured configuration; **pause the Office365ActivityImporter immediately** to halt a current cycle. Submitted requests can still finish at the service.
+Taxonomy versions are immutable. Failed or capped prompts are **not automatically retried or recategorised**, even if conversation content is retained. Saving disable applies to the next cycle's captured configuration; **pause the Office365ActivityImporter immediately** to halt a current cycle. Submitted requests can still finish at the service.

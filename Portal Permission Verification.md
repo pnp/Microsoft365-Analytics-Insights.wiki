@@ -1,48 +1,79 @@
 [Portal Permissions](Portal%20Permissions) → **Portal Permission Verification**
 
+**Setting this up for the first time?** Follow the [illustrated guide to creating and assigning portal roles](Portal%20Permissions). If access is already configured, start with the symptom:
+
+| What happened? | Start here |
+|---|---|
+| Sign-in works, but a page, a name or a role is missing | [Check the current sign-in](#check-what-someone-holds) · [Troubleshooting](#troubleshooting) |
+| Entra blocks sign-in, or too many people can get in | [Restrict who can sign in](#restrict-who-can-sign-in) |
+| Someone can see more than you assigned | [Check role enforcement](#switching-enforcement-off-temporarily) · [What portal roles protect](#what-this-does-and-does-not-protect) |
+| The Teams connection asks for consent | [Teams deep analytics](#teams-deep-analytics-delegated-graph-permissions) |
+
 ## Check what someone holds
 
-- **In Entra ID, for one person:** go to **Entra ID → Users**, open the person and select **Applications**. Filter to the Runtime enterprise application. Read the **Role** and assignment source for each row: a person assigned both `Portal.Administration` and `Portal.SeePII` has two role assignments. Group inheritance and direct assignment are different sources; verify the intended one. See [assign app roles](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/assign-user-or-group-access-portal).
+1. **Check the app.** On *You do not have access to this page*, note the role and **Application ID**. Match that ID to the [runtime registration](Portal%20Permissions#find-the-runtime-app), not the installer registration.
+2. **Check the person.** In **Entra ID → Users**, open the person and select **Applications**. Find the runtime enterprise application. Check each role and its source: a direct assignment or direct membership of an assigned group. Nested groups don't count.
+3. **Check the assignments.** In the enterprise application's **Users and groups**, look for [one row per assignment](Portal%20Permissions#step-3-check-access). **Role assigned** is often already ticked under **Manage view → Edit columns**, but off screen. Scroll sideways or zoom out. Allow a few minutes, then **Refresh** before deciding a role was replaced.
+4. **Check a fresh sign-in.** Ask the affected person to **Sign out** of the portal, sign back in and [check the expected pages](Portal%20Permissions#step-3-check-access). Your own sign-in only shows your permissions.
 
-- **In Entra ID, for the whole app:** the enterprise application's **Users and groups** list has a row per assignment, so someone with both permissions appears twice. The role is in the **Role assigned** column, which is often off the right-hand edge of the list: the columns are a fixed width, so on many screens only *Display name* and *Object type* fit. Hold **Shift** and turn the mouse wheel over the list (or swipe sideways on a touchpad) to scroll it, or zoom the browser out until the column appears. It is normally already ticked under **Manage view** → **Edit columns**, so ticking it there doesn't help.
-- **Give that list a few minutes.** A new assignment can take a few minutes to show in **Users and groups**. Straight after a second role was added, the list showed only the new one for a minute or two. Refresh before deciding a role was replaced.
-- **To withdraw one permission,** find the person's row for that role in **Users and groups**, tick it and select **Remove assignment**. Their other roles are separate rows and are not affected.
-- **In the portal:** only holders of `Portal.Administration` see **Administration** in the area switcher. A page the person can't use shows *"You do not have access to this page"*, with the permission, the app role to assign, and the **Application ID** the portal signs in with. If that ID isn't the app you assigned roles on, the roles are on the wrong app.
-- **From a script or an export link:** a refused request gets `403`. A script receives JSON like the example below; a browser that opens an export link directly gets the `message` as plain text.
+### Check the effective permissions without opening personal data
 
-  ```json
-  {
-    "code": "portalPermissionRequired",
-    "permission": "seePii",
-    "role": "Portal.SeePII",
-    "message": "This shows information about individual people, which needs the See PII permission. Ask an Entra ID administrator to assign you the Portal.SeePII app role."
-  }
-  ```
+In the **same signed-in browser**, open `/api/PortalAccess` on the portal's own site, for example `https://contoso-analytics.azurewebsites.net/api/PortalAccess`. This read-only check doesn't retrieve reports or messages.
+
+| Field | What to check |
+|---|---|
+| `applicationId` | Matches the runtime **Application (client) ID**. |
+| `enforced` | Normally `true`. If `false`, [check the deployment setting](#switching-enforcement-off-temporarily) before trusting an assignment test. |
+| `permissions` | The **effective** flags `administration`, `seePii` and, since Stable 1867, `conversationContent`. For the [two-role example](Portal%20Permissions#step-3-check-access) expect `true`, `true`, `false` respectively. |
+| `roles` | The role **values the portal recognises**, not a list of grants. Seeing `Portal.ConversationContent` here doesn't mean the person can read conversations. |
+
+On **Stable 1867** with `enforced: false`, `seePii: true` applies to reports but doesn't prove the person can see names in conversations. Check for `Portal.SeePII` in Entra. [Compare builds](#switching-enforcement-off-temporarily).
+
+### When an API refuses access
+
+A missing permission on a protected operation returns `403`. A browser opening an export link directly gets the message as plain text. A script gets JSON, for example:
+
+```json
+{
+  "code": "portalPermissionRequired",
+  "permission": "seePii",
+  "role": "Portal.SeePII",
+  "message": "This shows information about individual people, which needs the See PII permission. Ask an Entra ID administrator to assign you the Portal.SeePII app role."
+}
+```
 
 ## Restrict who can sign in
 
-The roles decide what people can see once they are in. They don't decide who gets in. By default **any account in your directory, guests included, can sign in** and read the aggregate insights. To limit sign-in to people you name:
+**Optional.** Giving one person an app role doesn't stop others signing in. By default, anyone in your directory who passes your sign-in policies, including guests, can read aggregate insights.
 
-1. Open the enterprise application (see [Step 2](Portal%20Permissions#step-2-assign-the-roles)) and select **Properties**.
-2. Set **Assignment required?** to **Yes** (older versions of the portal call it *User assignment required?*), then select **Save**.
+**Before restricting sign-in**, assign everyone who should still be able to use the portal. An existing portal role assignment counts. For an aggregate-only reader, don't give them a privileged role just to get them in:
 
-From then on only people assigned to the application, directly or through a group, can sign in. Anyone else is stopped at sign-in with `AADSTS50105` (*"…to block users unless they are specifically granted ('assigned') access to the application"*).
+- [Create an additional role](Portal%20Permissions#fill-in-one-form-per-role) with **Users/Groups**, display name `Portal reader`, value `Portal.Reader` and description *Read aggregate insights only*. Enable it and [assign it](Portal%20Permissions#step-2-assign-the-roles). This is a **custom sign-in assignment**, not a fourth portal permission. The portal ignores that value. It doesn't cancel any other permission.
+- Older **Default Access** assignments also grant no portal permissions. Check for grants from groups as well. Keep role enforcement on.
+- When assignment is required, people can't grant user consent to the app themselves. Have an administrator review the app's required consents first.
 
-- **Everyone now needs an assignment, including people who should only see aggregates.** Both portal roles grant more than that, so create a third app role for them — for example with the **Value** `Portal.Reader`, the display name `Portal reader (aggregate insights only)` and **Users/Groups** — and assign that. The portal ignores roles it doesn't recognise, so this role only lets the person sign in.
-- **Assignments made before the roles existed** show the role **Default Access**. They grant neither permission.
-- **Global Administrators can always sign in**, whatever this setting says. Without a role they too see only the aggregates.
-- Leave **Enabled for users to sign-in?** at **Yes**. Setting it to **No** switches off the whole application, including for the import web-jobs, which authenticate as the same app.
+1. On the [runtime enterprise application](Portal%20Permissions#open-the-matching-enterprise-application), select **Manage → Properties**. Leave **Enabled for users to sign-in?** at **Yes**. Disabling this app can also stop the import jobs that use it.
+2. Change **Assignment required?** from **No** (shown below) to **Yes**, then select **Save**. Older versions call this *User assignment required?*
 
-See [Restrict a Microsoft Entra app to a set of users](https://learn.microsoft.com/en-us/entra/identity-platform/howto-restrict-your-app-to-a-set-of-users).
+![Enterprise application Properties before restriction. Keep Enabled for users to sign-in at Yes; change Assignment required, shown at No, to Yes to restrict sign-in.](media/screenshots/portal-roles-sign-in.png)
+
+**Verify with a non-admin account.** An assigned reader should get in. An unassigned user is stopped at sign-in with `AADSTS50105`. Entra **Global Administrators** are exempt from this sign-in requirement, but don't automatically get portal permissions. See [Restrict a Microsoft Entra app to a set of users](https://learn.microsoft.com/en-us/entra/identity-platform/howto-restrict-your-app-to-a-set-of-users).
 
 ## Switching enforcement off temporarily
 
-If you can't assign the roles in time for an upgrade, set the web app's `EnforcePortalRoles` app setting to `false` (**App Service** → **Environment variables** → **App settings**). Saving app settings restarts the web app.
+**Keep `EnforcePortalRoles` absent or `true`.** Don't switch it off to fix one person's access. With `false`, **every signed-in user** gets Administration and See PII. Anyone can change or bypass the [report filter](Report%20Filter). An aggregate-only assignment no longer protects you.
 
-- `false` restores the behaviour from before build 1846: **everyone who can sign in holds both permissions**, including access to data about individual people. While it's off, the Administration area shows a warning.
-- While it's off, an administrator's [report filter](Report%20Filter) is not a security boundary: anyone can change it, or switch it off for their own view.
-- Only `false`, in any letter case, switches enforcement off. A missing or empty setting, or any other value (`0`, `no`, a typo), leaves the roles enforced: a typo in a security switch never widens access.
-- The installer doesn't write this setting, and keeps it when you re-run it. Remove it, or set it to `true`, once the roles are assigned.
+**Check this before upgrading a deployment that retains conversations.** The installer preserves the setting.
+
+| Portal build | With `EnforcePortalRoles=false` |
+|---|---|
+| Stable 1846–1866 | Everyone who signs in has Administration and See PII. The conversations page doesn't exist. |
+| [Stable 1867](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1867) | Reading retained conversations still requires the actual `Portal.ConversationContent` assignment. Sign-in names and searching by person on that page still require the actual `Portal.SeePII` assignment. |
+| Builds containing the [post-1867 change in PR #1003](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1003) | **Every signed-in user gets all three permissions**, including retained conversation text and names. This does not enable capture. |
+
+The setting is under **App Service → Environment variables → App settings**. Only `false` (case-insensitive) turns checks off. Missing, empty or mistyped values, including `0` and `no`, leave them on. The portal warns when checks are off. Saving app settings restarts the web app.
+
+If an earlier upgrade left it off, [assign the intended roles](Portal%20Permissions#step-2-assign-the-roles), remove the setting or set it to `true`, then check a fresh sign-in for an operator and an aggregate-only reader.
 
 ## Teams deep analytics: delegated Graph permissions
 
@@ -91,7 +122,12 @@ The admin comes back to the page, still signed in, with *"Microsoft Teams isn't 
 | *"You do not have access to this page"* | The permission it names is missing | Assign the app role it names, on the app whose Application ID it shows |
 | *"Individual details are hidden"* | No `Portal.SeePII` | Assign it, if that person should see individual people |
 | A role is assigned but nothing changed | The session started before the assignment; the person is only in a *nested* group; the role's **Value** is misspelt; or the role is on another app registration | Sign out and back in; assign a group they belong to directly; correct the Value; compare the Application ID on the access-denied message |
-| Someone who should hold both permissions has only one | The second role was given with **Edit assignment**, which replaces the role instead of adding one | Add the missing role with **Add user/group** ([Step 2](Portal%20Permissions#step-2-assign-the-roles)), then check the person's **Applications** page ([Check what someone holds](#check-what-someone-holds)) |
+| Only **Default Access** is offered | The app has no enabled user roles yet, or this is the wrong enterprise application | Match the client ID, check **Users/Groups** and **Enabled** in [Step 1](Portal%20Permissions#step-1-create-the-app-roles), then reopen **Add user/group** |
+| A previous role disappeared | **Edit assignment** replaces a role instead of adding one | Use **Add user/group** again for the missing role ([Step 2](Portal%20Permissions#step-2-assign-the-roles)), then [check all assignment sources](#check-what-someone-holds) |
+| **Copilot conversations** is missing | Older portal build or no `Portal.ConversationContent` | Check the portal is Stable 1867 or later and [check the current sign-in](#check-what-someone-holds). Neither Administration nor See PII grants content access. |
+| Conversations open, but people have labels and there's no person filter | No `Portal.SeePII` for conversations | This is expected with Conversation Content alone. Only [add See PII](Portal%20Permissions#step-2-assign-the-roles) if approved. |
+| Conversations open, but there's no content for the period | Capture is separate from access. A period can predate capture, be outside retention or not have been imported yet. | Check **What this deployment keeps** and the coverage notes. An empty result isn't proof of no activity. [How conversation access works](Portal%20Permissions#copilot-conversations) |
+| The portal reports `conversation_content_service` is missing | The portal's database identity lacks its SQL service role | Ask the DBA to check the deployment's database permissions. Giving the human reader more Entra app roles won't fix it. |
 | **Users and groups** doesn't show which role someone has | The **Role assigned** column is off the right-hand edge of the list | Scroll the list sideways (**Shift** + mouse wheel) or zoom out, or use the person's **Applications** page — see [Check what someone holds](#check-what-someone-holds) |
 | `AADSTS50105` at sign-in | **Assignment required?** is **Yes** and the person has no assignment | Assign them a role — the [reader role](#restrict-who-can-sign-in) if they should only see aggregates |
 | *"Portal permissions could not be checked, so administration features and individual details are hidden."* | The portal couldn't read `/api/PortalAccess` | Reload. If it persists, check the web app's Application Insights |
@@ -103,8 +139,9 @@ The admin comes back to the page, still signed in, with *"Microsoft Teams isn't 
 
 ## What this does and does not protect
 
-- **It controls what the portal shows, not what the database holds.** Anyone with direct access to the SQL database can read everything, including every table these permissions hide in the portal. Give database access only to people who may see data about individuals: see [Security model → Give yourself access to query the database](SQL%20Entra%20Access#give-yourself-access-to-query-the-database).
-- **Aggregates are shown to everyone who can sign in.** Copilot Adoption leaves out segments smaller than its minimum size (`MinSeatsPerSegment`, 5 seats), but other reports can show a small count, and a small enough group can point to a person.
+- **Portal roles don't govern direct SQL or separately published Power BI reports.** Review [database access](SQL%20Entra%20Access#give-yourself-access-to-query-the-database) separately. Conversation content has its own SQL controls: `db_datareader` alone doesn't grant access to the content tables. `conversation_content_reader` uses the audited procedure; `conversation_content_auditor` reads the audit, not the messages. Privileged database administrators can read outside the portal's audit.
+- **Conversation text can identify people.** Hiding account names doesn't redact the text. The global report filter doesn't restrict [Copilot conversation searches](Portal%20Permissions#copilot-conversations).
+- **Aggregate reports are available to everyone who can sign in.** [Small-group withholding](Portal%20Permissions#small-groups-withheld-from-readers-without-see-pii) reduces the risk of identifying a person but doesn't make every figure anonymous.
 - **Page addresses are not treated as personal.** Web activity lists the pages people visited, and every portal user sees those addresses. An address can contain a person's name, as a OneDrive address does.
 - **Azure resource names and tags are not treated as personal.** Agent costs can break Azure spend down by resource, resource group, subscription, or the tag you chose to import (`TagKey:` in `AzureCostGroupBy`). If a name or tag value identifies a person, for example an `Owner` tag holding an email address, every portal user sees it. Import a tag such as a cost centre instead if that matters to you.
 - **The Administration area shows operational records, not reports about people, but they can still name accounts.** The install log records who ran the installer and the installer configuration, which includes the SQL administrator and database user accounts. Service health can show an error message that names a user. Assign Administration to people you trust with that.

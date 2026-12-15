@@ -151,7 +151,7 @@ Selecting a person opens their detail (`api/CopilotSpend/person/{id}`, See PII, 
 - **Rank** — *Ranked N of M people, X % of the total.*, for consumed credits.
 - **Billed Studio credits** by day and by environment: Stable 1861 and earlier only.
 - **Consumed credits** by category, and the readings history — *each reading is the credits consumed as of that date, not a day's spend* — with a marker for readings at the credit limit.
-- **What they used Copilot for**, from the Copilot audit log and interaction history for the same period. It shows counts, apps, agents, goals and key phrases only. **The text of prompts and responses is never stored**, so it is never shown.
+- **What they used Copilot for**, from the Copilot audit log and interaction history for the same period. It shows counts, apps, agents, goals and key phrases only. See PII doesn't grant [access to retained Copilot conversations](Portal%20Permissions#copilot-conversations).
   - Interactions by day (all, and with agents) and by kind: *Copilot without an agent, With an agent, Cowork, Testing agents in Copilot Studio*.
   - Interactions by app.
   - Agents used: kind (declarative, custom engine or not recorded), who built it, interactions, interactions in the test pane, estimated credits and last used.
@@ -226,7 +226,7 @@ The generator's own documentation is the [Tests.FakeDataGen README](https://gith
 - **Copilot Studio credits name no person.** From the release after Stable 1861 they come from Microsoft's per-agent usage reports, which have no person in them. So they can't be filtered, grouped, ranked or spread by people. The per-person rows that Stable 1852-1861 stored stay in SQL, but from that release no page shows them or adds to them.
 - **Consumed credits are each person's latest reading only.** The page cannot turn successive readings into a daily bill, and the workbook has no readings curve.
 - **Preview accounting periods are unverified**, and the source is a beta Microsoft Graph API whose contract may change.
-- **Prompt detail is metadata.** The product stores counts, apps, agents, goals and key phrases, never the text of a prompt or response.
+- **Prompt detail is metadata.** This report shows counts, apps, agents, goals and key phrases, not full prompts or responses.
 - **Very large tenants.** At 200,000 users an unscoped, long-window credit trend still reads about 2 GB of service rows (the result is cached afterwards). On the pull request's synthetic tenant the same 90-day trend scoped to 20,000 people took about a fifth of the page reads and about a quarter of the time, so a filter that narrows the people helps on a tenant that size. Those timings are from LocalDB on one machine; Azure SQL was not measured.
 - **Credit estimates are not bills.** The importer's per-turn estimate is an approximation and is never added to billed or consumed credits.
 

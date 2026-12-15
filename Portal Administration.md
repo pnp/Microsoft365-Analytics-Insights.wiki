@@ -1,5 +1,7 @@
 [Web Portal](Web%20Portal) → **Portal Administration**
 
+**Can't see Administration?** The installer doesn't grant access. [Create and assign `Portal.Administration` in Entra](Portal%20Permissions), then sign out and back in. Named reports and Copilot conversations need separate roles.
+
 ### Manage
 
 #### Teams permissions

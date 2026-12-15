@@ -100,6 +100,8 @@ When it reports no errors, there's a good chance the installation will work. Rev
 
 Before running the installer, create and configure the two Entra ID app registrations (installer + runtime). This is a one-time setup. See **[App registrations setup](App%20Registrations%20Setup)**.
 
+The installer doesn't give you access to **Administration → Service health**. [Create and assign portal roles in Entra](Portal%20Permissions) on the runtime app, including `Portal.Administration` for the operator who will verify the deployment.
+
 ## Solution installation – Automatic Setup
 
 >**Note**: Follow these steps using the installer application. For manual installation and creation of the required Azure resources, visit this page: [Install manually](Installation-–-Manual-Setup)

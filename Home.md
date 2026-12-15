@@ -36,6 +36,7 @@ Microsoft 365 Advanced Analytics is a free, open-source solution that you deploy
 |---|---|
 | Understand what this is and how it works | [How it works](How%20It%20Works) |
 | Install it | [Getting started](Getting%20Started), then [Prerequisites](Prerequisites) and [Install with the installer](Deployment%20Guidance) |
+| Give someone portal access, including Copilot conversations | [Create and assign portal roles (screenshots)](Portal%20Permissions) · [Check access](Portal%20Permission%20Verification) |
 | Run a Copilot licence review | [Copilot Adoption user guide](Copilot%20Adoption%20User%20Guide) |
 | Understand the Copilot data and its limits | [Copilot analytics](Copilot) |
 | Track what agents cost | [Agent costs](Agent%20Costs) |

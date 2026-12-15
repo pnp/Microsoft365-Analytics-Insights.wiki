@@ -62,9 +62,9 @@ Use [Prerequisites](Prerequisites), [Configuration Reference](Configuration%20Re
 The API permissions above control what the **runtime app** can import; they do not grant people access to the portal.
 
 - Any signed-in portal user can view aggregate Copilot Adoption results.
-- To view identifiable per-user information or its exports, assign the user the `Portal.SeePII` app role on the runtime app registration.
+- For identifiable per-user information or exports, [assign `Portal.SeePII` on the runtime enterprise application](Portal%20Permissions#step-2-assign-the-roles).
 - `Portal.Administration` is not required to use the Copilot Adoption page. It is needed for the admin pages: Copilot Adoption settings, the leadership group, **Service health**, the prompt-category opt-in, the billing connection and the Agent 365 catalog report. It does **not** grant See PII.
-- Switching off the global [report filter](Report%20Filter) for your own view needs **both** roles. Neither role overrides the small-group suppression on any report; see [Portal permissions](Portal%20Permissions).
+- Switching off the global [report filter](Report%20Filter) for your own view needs **Administration and See PII**. Neither grants [access to Copilot conversations](Portal%20Permissions#copilot-conversations). Copilot Adoption still withholds very small segments for all readers.
 - Keep portal-role enforcement on: don't switch it off to make a small cohort reportable. See [Portal permission verification](Portal%20Permission%20Verification#switching-enforcement-off-temporarily).
 
 These are separate from the installer's Azure RBAC permissions and the runtime app's Azure data-plane roles, which are still required to deploy and operate the solution. See [Prerequisites](Prerequisites#permissions) for the complete deployment requirements.

@@ -62,10 +62,10 @@ For a manual (DBA) upgrade instead, run every pending script in order, each from
 ### Upgrading from before 1846: portal roles
 
 <a id="portal-permissions-when-upgrading-to-stable-build-1846-or-later"></a>
-From build 1846 the web portal enforces two Entra ID app roles: `Portal.Administration` for the Administration area, and `Portal.SeePII` for data about individual people. Nobody holds them until you assign them, so after an upgrade without them, signed-in users see only aggregate insights and the Administration area disappears — including for whoever ran the installer.
+Stable 1846 introduced `Portal.Administration` for the Administration area and `Portal.SeePII` for data about individual people. The installer doesn't grant them, even to the person running it. Stable 1867 added `Portal.ConversationContent` for approved readers of retained Copilot conversations.
 
-1. **Before upgrading**, create both roles on the runtime app registration and assign them. See [Portal permissions](Portal%20Permissions).
-2. If that can't be done in time, set the web app's `EnforcePortalRoles` app setting to `false` for the changeover, and remove it once the roles are assigned. See [Portal permission verification → Switching enforcement off temporarily](Portal%20Permission%20Verification#switching-enforcement-off-temporarily).
+1. **Before upgrading**, [create missing roles and assign only the access needed](Portal%20Permissions).
+2. Check `EnforcePortalRoles` is absent or `true`. If an earlier upgrade left it `false`, [review what every signed-in user can see](Portal%20Permission%20Verification#switching-enforcement-off-temporarily) before deploying, especially if you keep conversations.
 3. If you use Teams deep analytics, **authorise each Team again** after upgrading: see [Upgrading from a release that used Redis](Upgrade%20from%20Redis#upgrading-from-a-release-that-used-redis).
 
 ## Upgrade with the installer

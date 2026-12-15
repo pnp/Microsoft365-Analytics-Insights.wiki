@@ -6,7 +6,7 @@ For both accounts follow this process:
 
 #### Create Runtime Application
 
-In the [Microsoft Entra admin center](https://entra.microsoft.com/), open **Identity → Applications → App registrations → New registration**. Use an account authorised to register applications. Follow Microsoft's [app-registration procedure](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app) if your tenant restricts this operation.
+In the [Microsoft Entra admin center](https://entra.microsoft.com/), open **Entra ID → App registrations → New registration**. Use an account authorised to register applications. Follow Microsoft's [app-registration procedure](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app) if your tenant restricts this operation.
 
 New registration name: `Microsoft 365 Advanced Analytics - Runtime` or `Microsoft 365 Advanced Analytics - Installer` (you need to repeat this process for each registration).
 
@@ -76,9 +76,9 @@ This is documented on its own page — including the exact URL format (the HTTPS
 
 #### Create the portal app roles on the Runtime application
 
-From Stable build 1846, the web portal decides who may use its **Administration** area, and who may see data about individual people, from two **app roles** on the runtime app registration: `Portal.Administration` and `Portal.SeePII`. Nobody holds them until you assign them — including whoever runs the installer — so create and assign them as part of setup. This is also where you limit who can sign in to the portal at all:
+Stay on the **runtime** app registration. Under **App roles**, define `Portal.Administration` for operators, `Portal.SeePII` for named reports and `Portal.ConversationContent` for authorised readers of retained Copilot conversations. These are **not** API permissions. Assign each role separately under **Users and groups** on the matching **enterprise application**.
 
-> 📄 **[Portal permissions](Portal%20Permissions)**
+> **[Create, assign and check portal roles in Entra (annotated screenshots)](Portal%20Permissions)** · [Restrict who can sign in](Portal%20Permission%20Verification#restrict-who-can-sign-in)
 
 #### Create Installation application
 
@@ -128,6 +128,6 @@ This time add `reader` role:
 
 Great! The installer should now be able to create all the resources needed.
 
-Finally, register the web app's URL as a reply URL on the runtime app registration so users can sign in to the website — see **[Runtime app reply URLs](Runtime%20App%20Reply%20URLs)** (we recommend doing this once the app service exists, as you'll need its URL) — and assign the portal's app roles to the people who will use it — see **[Portal permissions](Portal%20Permissions)**.
+Once the App Service exists, [register its reply URL](Runtime%20App%20Reply%20URLs) on the runtime app registration so users can sign in. Then [check their portal access](Portal%20Permissions#step-3-check-access).
 
 **Optional billing setup:** the same runtime registration needs the separate **Web `/signin-agent-costs` URI**, delegated Power Platform permissions/admin consent and a connected authorised account. Creating the two registrations or assigning Power Platform Reader for capacity is not this consumption connection. See [Agent costs setup](Agent%20Costs%20Power%20Platform%20Access#consumption-connect-the-billing-administrator).

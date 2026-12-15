@@ -10,13 +10,13 @@ The solution ships a web portal — the ASP.NET **Web** app service — that eve
 
 The portal opens on **Insights**. Each area has its own left-hand navigation; switching areas keeps you signed in and does not reload the page.
 
-> **Who can see what.** Anyone who can sign in sees the **Insights** area's aggregate figures. The **Administration** area needs the **Administration** permission, and data about individual people — per-person lists, named rankings and their exports, plus the user filter that can narrow figures to a few people — needs **See PII**. Both are Entra ID app roles on the runtime app registration (`Portal.Administration` and `Portal.SeePII`), enforced from Stable build 1846. They are independent: Administration does not include See PII. You can also limit who may sign in at all. See [Portal permissions](Portal%20Permissions).
+> **Who can see what?** Sign-in gives access to aggregate Insights. **Administration**, **See PII** (named reports and exports) and **Conversation Content** (retained Copilot messages) are independent permissions. [Create and assign portal roles in Entra (screenshots)](Portal%20Permissions) · [Check someone's access](Portal%20Permission%20Verification) · [Restrict sign-in](Portal%20Permission%20Verification#restrict-who-can-sign-in)
 
 ---
 
 ## Insights
 
-**The administrator's report filter.** A portal administrator can set a filter that every Insights page applies for everyone, on top of any filter a reader adds; for example, so that each manager sees only their own organisation. When one is set, every page shows its conditions near the top, labelled **Set by your administrator**, and readers can't remove them. See [Report filter](Report%20Filter).
+**The administrator's report filter.** A portal administrator can narrow Insights reports on top of any filter a reader adds, for example so that each manager sees only their own organisation. Reports show these conditions near the top, labelled **Set by your administrator**. The [report filter](Report%20Filter) doesn't limit Copilot conversation searches.
 
 ### Overview
 The landing page. How much of each workload is in the database (audit events, web hits, Copilot interactions, users, and so on) and how fresh it is — the newest audit event and the newest web hit.
@@ -51,6 +51,10 @@ For a walkthrough of the page and how to run a licence review with it, see the [
 
 ### Copilot spend
 **Since Stable 1857** ([PR #787](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/787)). Who consumed Copilot credits, when, from which source and where in the organisation, as the billing sources state it: **no prices, no value and no recommendations**. It lays billed Copilot Studio credits (a daily ledger) beside the preview consumed-credit readings and never adds them together. Anything that names a person needs **See PII**. If a billing connection needs attention, a warning banner says so, here and on Copilot investment. See [Copilot spend](Copilot%20Spend).
+
+### Copilot conversations
+
+Open **Insights → Copilot → Copilot conversations** to check what prompts, responses or summaries this deployment keeps. This page needs [`Portal.ConversationContent`](Portal%20Permissions#copilot-conversations) (since Stable 1867), not Administration. **See PII** is also needed for sign-in names and searching by person. Reads are audited.
 
 ### Licence activity
 Always visible, including when its user-metadata prerequisite is disabled. It compares every licence side by side — people assigned, an **adoption score** and each service's active share, sortable on any column, with licences nobody holds hidden by default — against **everyone holding a licence**. Selecting a licence shows its services in place, read against everyone or any other licence. The **People** tab — the most and least active people across every licence or for one licence, with UPN/email search and bounded paging — is for readers with **See PII**, and **By department & country** shows the same activity by department and country. Its own date controls support presets and a validated custom UTC range. **Export to Excel** saves the current bounded snapshot with coverage and interpretation notes. See [Licence activity](Licence%20Activity) for prerequisites and important data limitations.

@@ -8,7 +8,7 @@ This page lists every kind of data the solution can collect, if everything is sw
 | **Copilot interactions**: apps, agents, files, meetings, resources, models and estimated credits | Copilot interactions | [Copilot events](Copilot%20and%20Optional%20Data%20Collection#copilot-events) |
 | **People and licences**: department, manager, job title, office, licences and licence history | User Entra ID extended metadata | [User information & attributes](#user-information--attributes) |
 | Microsoft's Copilot usage reports | Copilot usage reports (Microsoft Graph) | [Copilot usage reports](Copilot%20and%20Optional%20Data%20Collection#copilot-usage-reports-optional) |
-| Copilot prompt statistics, never the text | Copilot AI interaction history | [Copilot AI interaction history](Copilot%20and%20Optional%20Data%20Collection#copilot-ai-interaction-history-optional) |
+| Copilot prompt statistics; full text and response summaries are separate opt-ins | Copilot AI interaction history | [What's collected](Copilot%20and%20Optional%20Data%20Collection#copilot-ai-interaction-history-optional) · [Who can read conversations](Portal%20Permissions#copilot-conversations) |
 | DLP impact on Copilot | Copilot interactions; tenant-wide DLP events need DLP policy events | [DLP impact on Copilot](Copilot%20and%20Optional%20Data%20Collection#dlp-impact-on-copilot) |
 | Agent costs: billed Copilot Studio credits and Azure spend | Copilot Studio credits; Azure costs | [Agent costs](Copilot%20and%20Optional%20Data%20Collection#agent-costs-optional) |
 | Copilot credit history (preview) | Copilot credit history (preview) | [Copilot credit history](Experimental%20Copilot%20Credit%20Connection) |

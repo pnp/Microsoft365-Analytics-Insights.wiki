@@ -37,7 +37,7 @@ It never captures:
 - responses that aren't JSON, such as the Copilot usage reports, which Microsoft Graph normally returns as CSV files;
 - sign-in (token) responses, Azure Key Vault responses, or any response that contains an access or refresh token;
 - **Microsoft Graph change-notification subscriptions** (`/v1.0/subscriptions`, `/beta/subscriptions`), since Stable 1856 ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)). Their responses echo the Teams calls webhook's `clientState`, which on builds before 1856 was the runtime app registration's client secret, so a capture made by such a build can contain it: see [Teams and calls troubleshooting → After upgrading from a build before 1856](Teams%20and%20Calls%20Troubleshooting#after-upgrading-from-a-build-before-1856);
-- **Copilot AI interaction history.** Prompt and response text is never stored, by this or anything else in the solution.
+- **Copilot AI interaction history.** Message tracing skips these responses even if the deployment separately keeps [Copilot conversation content](Portal%20Permissions#copilot-conversations) in SQL.
 
 A capture is the **whole response**, not just the part that matched. One Activity API response can hold thousands of audit records about many people.
 

@@ -78,9 +78,9 @@ See below to check if these settings are correct & valid.
 
 ## Configure Portal App Roles
 
-From Stable build 1846, the web portal's **Administration** area needs the `Portal.Administration` app role, and data about individual people needs `Portal.SeePII`. Create both roles on the runtime app registration and assign them to the people who will use the portal — nobody holds them until you do. You can also limit who may sign in to the portal at all.
+Define app roles on the **runtime app registration**. Assign them on its **enterprise application**: `Portal.Administration` for operators, `Portal.SeePII` for identifiable people in reports, `Portal.ConversationContent` for approved readers of retained Copilot conversations. Signed-in readers need none of these for aggregate reports.
 
-> For the steps — role values, assigning users and groups, restricting sign-in and troubleshooting — see **[Portal permissions](Portal%20Permissions)**.
+> **[Create and assign portal roles (screenshots)](Portal%20Permissions)** · [Restrict sign-in](Portal%20Permission%20Verification#restrict-who-can-sign-in)
 
 ## Configure Filtered URLs
 
