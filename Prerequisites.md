@@ -37,7 +37,7 @@ Permissions are the slowest part for most organisations, because they need appro
 | Teams and channels | `Group.Read.All`. It also covers reading each channel's tabs and the Teams apps behind them; see [Runtime permissions](Runtime%20Permissions#microsoft-graph--microsoft-365-api-permissions-application) about `AppCatalog.Read.All` |
 | Teams calls | `CallRecords.Read.All`, and Service Bus (`Microsoft.ServiceBus`) |
 | Teams deep analytics | The delegated `Team.ReadBasic.All` and `ChannelMessage.Read.All` permissions |
-| Sent email | `Mail.Read`, which on its own can read **every** mailbox, so restrict it in Exchange Online to the approved mailboxes. Also needs **User Entra ID extended metadata**: the sent-email import scans the mailboxes of users the user import has stored. See [Runtime permissions](Runtime%20Permissions#microsoft-graph--microsoft-365-api-permissions-application) |
+| Sent email | `Mail.ReadBasic.All` for metadata, or `Mail.Read` when Azure AI Language sentiment scoring reads message bodies. Restrict access in Exchange Online to approved mailboxes. Also needs **User Entra ID extended metadata**: the sent-email import scans the mailboxes of users the user import has stored. See [Runtime permissions](Runtime%20Permissions#microsoft-graph--microsoft-365-api-permissions-application) |
 | Limiting imports to Entra groups | See [group scoping permissions](Runtime%20Permissions#microsoft-graph--microsoft-365-api-permissions-application). Without a resolved scope, most imports run unfiltered; Copilot interaction history reads nobody. See [Security model → Data privacy](Security%20Model#data-privacy). |
 | <a id="power-platform-auditing-must-be-turned-on"></a>Power Platform activity | Power Platform auditing turned on for each environment. See [Power Platform auditing must be turned on](Runtime%20Permissions#power-platform-auditing-must-be-turned-on) |
 | SharePoint page tracking | A SharePoint administrator to sign in during installation, the tenant app catalog, and `Data.Read` on the Application Insights API. Classic pages also need custom scripts allowed |
@@ -46,6 +46,8 @@ Permissions are the slowest part for most organisations, because they need appro
 | Private endpoints | `Microsoft.Network`, a virtual network, and an installer machine inside it. See [Private endpoints](Private%20Endpoints) |
 
 [Runtime permissions](Runtime%20Permissions) lists every permission the runtime app can use, and what each one is for.
+
+For sent-email sentiment, optionally set `SentEmailSentimentLanguage` in the importer's App Service application settings to a [supported language code](https://learn.microsoft.com/azure/ai-services/language-service/sentiment-opinion-mining/language-support), such as `es`. This setting selects one model for all newly scored email, so it is best for deployments where one language predominates. Leave it unset to keep English. It does not detect each email's language, add permissions or charges, or rescore previously imported email.
 
 ---
 
