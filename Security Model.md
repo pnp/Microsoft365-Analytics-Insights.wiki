@@ -144,6 +144,14 @@ prompt text is **sent to Azure AI Language** so that a language, a sentiment sco
 - A recognisable fragment of it is persisted in `copilot_interaction_keywords` → `keywords`.
 - Anyone with access to the Reports page can see the resulting keyword word cloud.
 
+**Upcoming: near-verbatim phrase filtering.** The importer discards an extracted phrase if it
+matches at least 80% of the submitted prompt as one contiguous span, ignoring differences in case
+and whitespace. This happens after Azure AI Language returns its results, so it does not change
+what is sent to the service. Previously stored phrases are not rewritten. Shorter phrases can
+still contain sensitive information and are not governed by the conversation-content role.
+Set `CopilotInteractionKeyPhrasesEnabled=false` to stop extracting new key phrases without
+turning off sentiment or language detection.
+
 Three controls are worth knowing about:
 
 | Control | Effect |
