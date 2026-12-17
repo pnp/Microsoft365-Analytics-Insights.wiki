@@ -28,17 +28,17 @@ Permissions are the slowest part for most organisations, because they need appro
 | Feature | Extra prerequisites |
 |---|---|
 | Copilot file and meeting details | `Sites.Read.All`; `OnlineMeetings.Read.All` plus a [Teams application access policy](Copilot#meeting-enrichment-also-needs-a-teams-application-access-policy) |
-| <a id="copilot-ai-interaction-history-needs-its-own-consent"></a>Copilot prompt statistics (interaction history) | `AiEnterpriseInteraction.Read.All`, granted explicitly. See [Copilot AI interaction history needs its own consent](Runtime%20Permissions#copilot-ai-interaction-history-needs-its-own-consent) |
+| <a id="copilot-ai-interaction-history-needs-its-own-consent"></a>Copilot prompt statistics (interaction history) | `AiEnterpriseInteraction.Read.All`, granted explicitly. For pilot groups or the optional licensed-only filter, see [Copilot AI interaction history needs its own consent](Runtime%20Permissions#copilot-ai-interaction-history-needs-its-own-consent). |
 | Copilot audit backfill (Preview) | `AuditLogsQuery.Read.All`, granted explicitly |
 | Tenant-wide DLP events | `ActivityFeed.ReadDlp` |
-| Agent costs | A Power Platform role for the runtime app, a delegated billing connection, and Cost Management Reader for Azure costs. See [Agent costs setup](Agent%20Costs%20Setup) |
+| Agent costs | A Power Platform role for app-only capacity, a delegated billing connection for Copilot Studio usage reports, and Cost Management Reader for Azure costs. Environment-name lookup is optional. See [Agent costs setup](Agent%20Costs%20Setup). |
 | Agent 365 package catalog | `CopilotPackages.Read.All` and a Microsoft Agent 365 licence |
 | Microsoft 365 usage reports | `Reports.Read.All`, and the `Microsoft.Automation` resource provider for the profiling runbooks |
 | Teams and channels | `Group.Read.All`. It also covers reading each channel's tabs and the Teams apps behind them; see [Runtime permissions](Runtime%20Permissions#microsoft-graph--microsoft-365-api-permissions-application) about `AppCatalog.Read.All` |
 | Teams calls | `CallRecords.Read.All`, and Service Bus (`Microsoft.ServiceBus`) |
 | Teams deep analytics | The delegated `Team.ReadBasic.All` and `ChannelMessage.Read.All` permissions |
 | Sent email | `Mail.Read`, which on its own can read **every** mailbox, so restrict it in Exchange Online to the approved mailboxes. Also needs **User Entra ID extended metadata**: the sent-email import scans the mailboxes of users the user import has stored. See [Runtime permissions](Runtime%20Permissions#microsoft-graph--microsoft-365-api-permissions-application) |
-| Limiting imports to Entra groups | `Group.Read.All`. If the runtime app can't read the groups, the imports fail open and import everyone. See [Security model → Data privacy](Security%20Model#data-privacy) |
+| Limiting imports to Entra groups | See [group scoping permissions](Runtime%20Permissions#microsoft-graph--microsoft-365-api-permissions-application). Without a resolved scope, most imports run unfiltered; Copilot interaction history reads nobody. See [Security model → Data privacy](Security%20Model#data-privacy). |
 | <a id="power-platform-auditing-must-be-turned-on"></a>Power Platform activity | Power Platform auditing turned on for each environment. See [Power Platform auditing must be turned on](Runtime%20Permissions#power-platform-auditing-must-be-turned-on) |
 | SharePoint page tracking | A SharePoint administrator to sign in during installation, the tenant app catalog, and `Data.Read` on the Application Insights API. Classic pages also need custom scripts allowed |
 | Sentiment, language and keywords | Azure AI Language (`Microsoft.CognitiveServices`) |
