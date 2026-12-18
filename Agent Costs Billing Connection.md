@@ -53,16 +53,16 @@ Connecting requires **Administration → Copilot Studio billing connection**:
    Do not include a hash route, query string or trailing slash after `signin-agent-costs`.
 2. Open **API permissions → Add a permission → APIs my organization uses** and search by the public
    application ID `8578e004-a5c6-46e7-913e-12f58912df43` (**Power Platform API**).
-   Select **Delegated permissions**, add **CopilotStudio.Licenses.Read** (Read Copilot Studio Licenses)
-   and **EnvironmentManagement.Environments.Read** (Read Environments), then select
-   **Grant admin consent for your organization** and confirm their granted status.
-   These are read-only delegated permissions advertised by that API; do not choose application
-   permissions or a similarly named legacy resource. If a permission is unavailable in your tenant,
-   consult Microsoft rather than substituting a write permission.
+   Under **Delegated permissions**, configure read-only access to Copilot Studio licensing reports,
+   then **Grant admin consent for your organization**. Microsoft documents the OAuth and administrator
+   requirements for the report, but its public reference does not identify a granular licensing-report
+   scope. If the appropriate consent is unclear, confirm it with Microsoft rather than substituting
+   write access, application permissions or a similarly named legacy resource.
+   `EnvironmentManagement.Environments.Read` (Read Environments) is optional; the usage import still works
+   without friendly environment names.
    The flow requests `https://api.powerplatform.com/.default` and `openid profile offline_access`:
    `.default` uses the configured delegated permissions; it is not itself a permission to add.
-   The entitlement reference does not document a `Licensing.Read` scope. The connection's
-   probe checks actual report access; configuring a resource does not guarantee that access.
+   The connection's probe checks actual report access; configuring a resource does not guarantee that access.
    See [Microsoft's authentication setup](https://learn.microsoft.com/power-platform/admin/programmability-authentication-v2)
    and [Generate Licensing Report](https://learn.microsoft.com/rest/api/power-platform/copilotstudio/licensing-reports/generate-licensing-report).
 3. Configure the existing `Storage` connection string and Table service access for both portal and

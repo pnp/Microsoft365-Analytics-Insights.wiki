@@ -129,7 +129,7 @@ Since [Stable 1867](https://github.com/pnp/Microsoft365-Analytics-Insights/relea
 - **Names:** without `Portal.SeePII`, the portal uses labels instead of sign-in names and doesn't let the reader select a person. It doesn't redact names or other personal information **inside** messages.
 - **Capture:** for the [interaction history import](Copilot%20Reports%20and%20Prompt%20History#copilot-ai-interaction-history-prompt-history), the installer configuration has separate settings for full prompts and responses (`ConversationContent.FullCaptureEnabled`) and model-generated response summaries (`ConversationContent.SummariesEnabled`). Both are off by default. Neither the role nor a search starts collection.
 - **Retention:** turning capture off doesn't remove earlier messages. Check **What this deployment keeps** for the capture dates and retention period before interpreting empty results.
-- **Audit:** readers must choose a reason. Each search and each further page of results records who read it, when, the scope and the reason. Use a ticket number, not message text, in the optional case reference. [SQL access is separate](Portal%20Permission%20Verification#what-this-does-and-does-not-protect).
+- **Audit:** from Stable 1871, readers do not enter a reason and reads write no new product access-audit records. Historical records are still subject to their existing retention. See [SQL roles and independent auditing](Copilot%20Conversation%20Content#read-permissions-and-auditing).
 
 ### Managing access
 

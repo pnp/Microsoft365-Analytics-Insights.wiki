@@ -47,7 +47,7 @@ Permissions are the slowest part for most organisations, because they need appro
 
 [Runtime permissions](Runtime%20Permissions) lists every permission the runtime app can use, and what each one is for.
 
-For sent-email sentiment, optionally set `SentEmailSentimentLanguage` in the importer's App Service application settings to a [supported language code](https://learn.microsoft.com/azure/ai-services/language-service/sentiment-opinion-mining/language-support), such as `es`. This setting selects one model for all newly scored email, so it is best for deployments where one language predominates. Leave it unset to keep English. It does not detect each email's language, add permissions or charges, or rescore previously imported email.
+**Upcoming:** [Sent-email sentiment language](Importer%20Tuning%20Reference) adds the optional `SentEmailSentimentLanguage` App Service setting. It selects one model for all newly scored email, not automatic language detection, and doesn't change the permissions or rescore older mail.
 
 ---
 
