@@ -48,6 +48,7 @@ The `CopilotInteractionHistory` import is deliberately harder to turn on than th
 `CopilotInteractionHistoryCopilotLicensedOnly=true` further limits the import to users whose last imported licence inventory shows a supported Copilot seat. Enable and run the user and licence inventory first: without recorded eligible holdings, this option imports nobody.
 
 After a schema-only upgrade, check the [runtime SQL role for conversation content](Copilot%20Conversation%20Content#runtime-sql-access) so the importer can keep expiring existing content even when capture is off.
+The [conversation list paging upgrade](Copilot%20Conversation%20Content#conversation-list-upgrade-and-paging) requires no additional grant to the importer, portal or direct SQL readers.
 
 > **Privacy — read before enabling.** Interaction history stores derived statistics by default. Keeping full prompts and responses and generating response summaries are two separate opt-ins. The runtime app's Graph permission does not give a person [permission to read retained conversations in the portal](Portal%20Permissions#copilot-conversations). Even with full capture off, if Cognitive Services is configured, prompt text is sent to Azure AI Language so that language, sentiment and keywords can be extracted and stored. Extracted keywords can amount to a whole short prompt. Review [Security model → Copilot prompt content](Security%20Model#copilot-prompt-content).
 

@@ -22,6 +22,7 @@ Permissions are the slowest part for most organisations, because they need appro
 - **Microsoft Purview auditing** turned on. It is on by default.
 - **Concealed names switched off** in Microsoft 365 reports, if you import usage reports. See [Tenant & subscription configuration](#tenant--subscription-configuration).
 - **Portal access for the operator**: [create and assign `Portal.Administration`](Portal%20Permissions) to check service health. Decide separately who needs [named reports or conversation content](#portal-app-roles-for-people).
+- **If upgrading a database for Copilot conversation paging**, have the DBA follow the [conversation list upgrade and paging steps](Copilot%20Conversation%20Content#conversation-list-upgrade-and-paging). There are no new runtime grants; the importer and portal should pause for the procedure change.
 
 ### Only for the features that use them
 
