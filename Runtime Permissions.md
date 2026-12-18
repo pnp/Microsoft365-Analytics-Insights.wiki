@@ -135,6 +135,10 @@ Beyond the API permissions above, the runtime service principal needs **data-pla
 >
 > The Azure import additionally does nothing until you set the **`AzureCostScopes`** app setting — it has no default. Without these, ticking the boxes produces authorization failures or an empty report rather than data. Full setup: [Agent costs](Agent%20Costs).
 
+#### App Service SQL permissions
+
+These are database grants, not Azure RBAC or Graph permissions. With Microsoft Entra authentication, the App Service's contained user needs `db_datareader`, `db_datawriter`, `conversation_content_service`, `EXECUTE`, `CREATE TABLE` and `ALTER ON SCHEMA::dbo`. Replace the earlier direct `db_ddladmin` grant only after the scoped permissions are in place. See [SQL Entra access](SQL%20Entra%20Access#microsoft-entra-id-for-azure-sql) for the installer upgrade path and the Test Configuration check.
+
 ---
 
 [Return to Prerequisites](Prerequisites) · [All topics in this guide](Prerequisites#guide-topics)

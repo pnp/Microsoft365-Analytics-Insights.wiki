@@ -4,7 +4,7 @@
 
 The solution can connect to Azure SQL with Entra ID instead of a SQL login, so the server can have **SQL authentication disabled entirely**.
 
-**Nothing changes for an existing deployment.** The auth method is inferred from the connection string, not from a flag: a token is only used when the string has **no** `User ID`, **no** `Integrated Security`, **no** `Authentication=` keyword, and its data source is `*.database.windows.net`. Every existing deployment's connection string carries a user ID, so this path is inert for them and no action is required on upgrade.
+**An upgrade does not switch your authentication mode.** The auth method is inferred from the connection string: the runtime obtains a token for an Azure SQL endpoint when the string has no SQL login, Integrated Security setting or explicit authentication method. A SQL-authentication deployment continues to use its SQL login.
 
 **Turning it on.** Tick **Use Microsoft Entra ID authentication (recommended)** in the installer's **Database & storage** section. The username/password fields remain (greyed out) and are retained in the saved config as deprecated.
 
@@ -13,13 +13,15 @@ The solution can connect to Azure SQL with Entra ID instead of a SQL login, so t
 
 **How the App Service and Automation account get access.** Azure SQL has no ARM role that grants data-plane access, so this is a **contained database user**, not an RBAC assignment:
 
-| Principal | Database roles | Why |
+| Principal | Database grants | Why |
 |---|---|---|
-| App Service (system-assigned managed identity) | `db_datareader`, `db_datawriter`, `db_ddladmin` | `db_ddladmin` is functional, not defensive — the importer's `InsertBatch` creates and drops real `dbo` staging tables at runtime. |
+| App Service (system-assigned managed identity) | `db_datareader`, `db_datawriter`, `conversation_content_service`, `EXECUTE`, `CREATE TABLE`, `ALTER ON SCHEMA::dbo` | Importers create, use and drop real staging tables in `dbo`. The app does not need `db_ddladmin` to do that. Migrations use the separate installer identity. |
 | Automation account (system-assigned managed identity) | `db_owner` | Its runbooks run Ola Hallengren's `IndexOptimize` and create objects in the `profiling` schema. |
 | People/groups listed in **Database & storage → SQL database users…** | `db_owner` | How humans get to query the data. They are the deployment's own administrators, and read-only would not let them run the shipped reporting procedures. This exists so nobody has to reassign the server's single Entra administrator, which would lock the installer out of future schema upgrades. |
 
 Users are created `WITH SID = 0x…, TYPE = E` rather than `FROM EXTERNAL PROVIDER`, deliberately: the latter makes the SQL server call Microsoft Graph to resolve the name and fails with *"Principal '…' could not be found"* unless the server's identity holds the tenant-wide **Directory Readers** role — a Global-Administrator-only grant the installer cannot assume. Granting is best-effort: a failure logs the manual `CREATE USER` remedy rather than aborting the install.
+
+**Upgrading an Entra deployment that still grants `db_ddladmin`.** Rerun deployment with an installer that includes the scoped grants. It confirms the App Service's contained user, grants the staging permissions, then removes that user's direct `db_ddladmin` membership in the same SQL transaction. It will not narrow rights on an existing user it cannot verify. For a schema-only upgrade, a database administrator must apply the equivalent change separately against the verified user. Test Configuration with the detected SQL target checks direct staging grants, not managed-identity sign-in or rights inherited through other roles. Verify a normal import run after the change. SQL-authentication installs and the separate Automation account's grants are unchanged.
 
 **Which credential is used.** The runtime prefers the host's **system-assigned managed identity**, detected from `IDENTITY_ENDPOINT`/`MSI_ENDPOINT`, and falls back to the runtime service principal only when no managed identity is present. As elsewhere in this solution, `DefaultAzureCredential` is deliberately **not** used. The Automation runbooks use `Connect-AzAccount -Identity`; the `SQLCredential` automation credential is skipped on the Entra path, because an empty one would make the runbooks take the SQL branch and fail.
 

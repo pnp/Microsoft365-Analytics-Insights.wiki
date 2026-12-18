@@ -23,6 +23,8 @@ Permissions are the slowest part for most organisations, because they need appro
 - **Concealed names switched off** in Microsoft 365 reports, if you import usage reports. See [Tenant & subscription configuration](#tenant--subscription-configuration).
 - **Portal access for the operator**: [create and assign `Portal.Administration`](Portal%20Permissions) to check service health. Decide separately who needs [named reports or conversation content](#portal-app-roles-for-people).
 
+For Microsoft Entra authentication to Azure SQL, keep the deployment database owner separate from the App Service's contained user. That runtime user needs staging DDL in `dbo`, not database-wide DDL. See [SQL Entra access](SQL%20Entra%20Access#microsoft-entra-id-for-azure-sql) for the exact grants and the upgrade check.
+
 ### Only for the features that use them
 
 | Feature | Extra prerequisites |
