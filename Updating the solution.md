@@ -151,6 +151,19 @@ GitHub replaces the spaces in attachment names with dots: in the repository, the
 
 Each script records itself in `__MigrationHistory` only if its predecessor is already recorded there; otherwise it stops with a severity-16 error. Some scripts check that before they change anything, and some only at that final step, so an error doesn't always mean nothing changed. The scripts are safe to re-run: fix the order and run them again. Don't edit `__MigrationHistory` by hand.
 
+## Historical reporting limits after upgrading to 1859 or later
+
+Stable 1859 corrected how the importers write the records below. Upgrading does not rewrite records already stored by earlier builds. The cutoff for a comparison is when the corrected importer started writing, not necessarily the timestamp of the underlying event: imports can pick up older events.
+
+| Data | What can still be wrong in existing records | What to do |
+| --- | --- | --- |
+| SharePoint and OneDrive audit site attribution | Per-site totals can be too high for the root or a sibling site and too low for the site where an event took place. A retained item URL may identify a site collection but does not establish the subsite boundary. | Do not use old per-site totals as a precise baseline. There is no supported bulk reassignment; guessing from item URLs could move valid subsite records. |
+| OneDrive file events under Audit.General | An event can have both its correct SharePoint metadata and a redundant general metadata row. Older data can inflate **Other general workload audit events** in User data lookup and make a Copilot Adoption window look as though the general feed was present. | Treat that historical coverage signal as unverified, not proof of a complete import. No cleanup ships for the redundant rows. Do not delete every OneDrive row from general metadata: events without SharePoint metadata may need that row. |
+| Teams call feedback | The rating can be missing or linked to the wrong participant. Call ratings and User data lookup can be incomplete, and a per-user purge follows the stored link, not the feedback's original author. | Do not treat an old rating or purge count as proof of who left feedback. The original endpoint was not retained, so there is no supported reassignment or blanket purge by date. Raise historical erasure concerns with your data owner. |
+| Teams channel statistics | Some replies by people outside the filter were included. A rejected delta token could also lead to previously counted messages and reactions being counted again, affecting historical conversation trends and sentiment. | Use readings written by the corrected importer for comparisons that need consistent counting. The stored aggregates cannot be recomputed from message text because the text was not retained. |
+
+See [PR #819](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/819), [PR #826](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/826) and [PR #827](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/827) for the fixes. These four limitations are documented rather than repaired. The separate [page-load time repair](Web%20Tracking%20Troubleshooting#repairing-page-load-times-stored-by-older-builds) still applies where needed.
+
 ## Plan the downtime
 
 <a id="schema-change-considerations"></a>

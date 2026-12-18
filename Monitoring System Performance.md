@@ -163,6 +163,8 @@ It applies a cutoff to the statements it contains; it is **not a complete “del
 | Prompt history | Interactions, empty sessions, extracted keyword links/orphaned phrases and import logs; classifications are deleted before their interactions |
 | Deliberately retained | Per-user watermarks/checkpoints, immutable taxonomy definitions, raw `copilot_chats` and Copilot Studio billing rows are not a general retention target of this script |
 
+The dated audit deletes prune only the workload metadata listed above; they leave the parent `audit_events` records in place. The script also does not apply its cutoff to every per-person history, including Teams call feedback and licence-assignment history. This scope is unchanged: do not use this script to enforce a global data-age limit or to certify per-person erasure. Review the retained families separately under your approved policy, and use the [per-user purge](User%20Scope%20and%20Purge#purging-people-outside-the-scope) for identity-based removal.
+
 The cut-off is set at the top of the script:
 
 ```sql
