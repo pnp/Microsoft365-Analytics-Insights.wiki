@@ -174,6 +174,7 @@ Operators can switch on **prompt categorisation**, which sends prompts to your A
 | Licence activity | The **People** tab (ranking, search and paging) and the people in its Excel export |
 | Activity analysis | Every filter (people, licence and activity range), because any of them can narrow the figures to one person; a department's people; and **Top people**, the champions |
 | Teams Explorer | Named lists (top meeting organisers and attendees, champions, dormant users) and the people sections of its export |
+| Prompt insights (in builds that restrict prompt rankings) | The prompt phrase word cloud and detected-language ranking, regardless of population or reporting period |
 | DLP impact | The table of people affected |
 | Agent costs | **Who is spending the credits** (Stable 1852-1861 only; removed with the usage reports import, because no supported Microsoft API reports Copilot Studio credits per person any more) |
 | Copilot investment (since Stable 1857) | The **People** tab and a person's detail, the user filter, grouping by manager or a custom attribute, and the **People** sheet of the Excel report. Saving the [assumptions](Copilot%20Investment%20Assumptions) needs **Administration** instead, and Administration does not include See PII |
