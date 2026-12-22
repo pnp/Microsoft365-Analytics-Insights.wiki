@@ -94,6 +94,12 @@ The same figures are in its trace, `AppInsightsDay: Day=<date>; Outcome=Saved; M
 
 If `SaveSeconds`, or the time in `Hits batch imported and merged`, is what's growing, the database is the bottleneck. If `FetchSeconds` is the slow part, the Application Insights API is the bottleneck and the SQL cleanup below will not help.
 
+### 2.4 Microsoft 365 Copilot CSV request timeouts
+
+On builds with the streamed-download fix for [#846](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/846), each CSV request has one default **60-minute** HTTP budget. Header attempts, waits between attempts (including `Retry-After`), and reading the final response body all use the same budget. This is a per-request limit, not a limit for the full import section or its SQL writes.
+
+`HTTP retry budget exhausted while reading the response body from …` means the request reached its deadline after the final headers. The importer discards the incomplete download rather than accepting partial rows or falling back to another report. `HTTP attempt timed out calling …` refers to an attempt timeout; `Retryable HTTP 429` refers to throttling by the service. These messages identify the endpoint shape, not the download URL.
+
 ## 3. Compare to previous metrics
 
 ### 3.1 Measure table size and row counts
