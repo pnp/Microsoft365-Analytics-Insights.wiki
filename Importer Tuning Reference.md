@@ -99,6 +99,15 @@ Any of these override the value the preset would otherwise supply:
 
 > The gate's "last run" timestamps are stored in `AnalyticsState` (`PartitionKey = ImportSchedule`), so the gate survives WebJob restarts. Storage read/write failures are **fail-open** — a storage blip never skips an import.
 
+### HTTP time limits
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `HttpResponseHeadersTimeoutSeconds` | 600 | Longest wait, in seconds, for a service to start answering one attempt of a request. |
+| `HttpResponseStallTimeoutSeconds` | 300 | Longest gap, in seconds, with no data arriving during a download. It does not limit how long the whole download takes. |
+
+Both are optional and apply to both importers after a restart. A missing, zero, negative or non-numeric value means the default. The defaults are far above normal response times, so raise them only if the log shows `limit=response-headers` or `limit=response-stall` for a service you know is slow but working. `ImportAggressiveness` does not change them. See [Monitoring System Performance](Monitoring%20System%20Performance#24-http-time-limits) for the log lines.
+
 <a id="teams-channel-work-budget-pending-release"></a>
 ### Teams channel-work budget
 

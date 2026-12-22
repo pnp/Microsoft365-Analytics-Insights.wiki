@@ -94,11 +94,29 @@ The same figures are in its trace, `AppInsightsDay: Day=<date>; Outcome=Saved; M
 
 If `SaveSeconds`, or the time in `Hits batch imported and merged`, is what's growing, the database is the bottleneck. If `FetchSeconds` is the slow part, the Application Insights API is the bottleneck and the SQL cleanup below will not help.
 
-### 2.4 Microsoft 365 Copilot CSV request timeouts
+### 2.4 HTTP time limits
 
-On builds with the streamed-download fix for [#846](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/846), each CSV request has one default **60-minute** HTTP budget. Header attempts, waits between attempts (including `Retry-After`), and reading the final response body all use the same budget. This is a per-request limit, not a limit for the full import section or its SQL writes.
+On builds with the fix for [#846](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/846), each request the importers make directly to Microsoft Graph, the Management Activity API, Power Platform or Azure Cost Management has three time limits:
 
-`HTTP retry budget exhausted while reading the response body from …` means the request reached its deadline after the final headers. The importer discards the incomplete download rather than accepting partial rows or falling back to another report. `HTTP attempt timed out calling …` refers to an attempt timeout; `Retryable HTTP 429` refers to throttling by the service. These messages identify the endpoint shape, not the download URL.
+| Limit | Default | What happens |
+|---|---|---|
+| Time to start answering | 10 minutes | Tried again, at most twice |
+| Longest gap with no data during a download | 5 minutes | Tried again, at most twice. A Microsoft 365 Copilot CSV that stalls part-way is discarded instead |
+| Whole request, including retries, waits and the download | 60 minutes | The request fails |
+
+A slow download that keeps arriving is not cut off until the 60 minutes are up. At the defaults, a service that never answers holds its import for about 30 minutes, and one that keeps answering late and then stalling for about 45. The limits are for one request, not for a whole import section or its SQL writes.
+
+| Log text | Meaning |
+|---|---|
+| `HTTP attempt timed out calling … (limit=response-headers, 600s)` | The service had not started to answer in time |
+| `HTTP attempt timed out calling … (limit=response-stall, 300s)` | The download started, then stopped arriving |
+| `HTTP response timed out: no data arrived from … while reading the response body` | A Copilot CSV stalled. The incomplete report is not saved |
+| `HTTP retry budget exhausted …` | The whole request reached 60 minutes |
+| `Retryable HTTP 429` | The service asked the importer to slow down. This is throttling, not a timeout |
+
+These lines name the type of endpoint, never the full URL. An audit download that times out is read again in the next cycle.
+
+To change the first two limits, see [HTTP time limits](Importer%20Tuning%20Reference#http-time-limits).
 
 ## 3. Compare to previous metrics
 
