@@ -99,6 +99,8 @@ The installer grants none of these. They are not API permissions and need no adm
 
 **Current upgrade check:** bypassing the global report filter, user lookup and one-person licence diagnostics/refresh require **Administration and See PII**. Score settings, leadership configuration, catalog reporting, prompt opt-in and billing connection are Administration operations. Operational records may identify the administering account. Neither role grants conversation access.
 
+**Prompt insights:** in builds that restrict prompt phrase and language rankings to See PII, assign the existing `Portal.SeePII` role only to approved readers who need those rankings. Weekly sentiment does not require this role. No new runtime permission or consent is needed.
+
 ---
 
 ## Deployment credentials

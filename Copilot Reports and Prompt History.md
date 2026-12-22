@@ -75,6 +75,8 @@ The **Prompt insights** report (**Insights → Copilot → Prompt insights**) sh
 
 **Since [Stable build 1860](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1860)** ([PR #866](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/866)), readers without See PII don't see prompt phrases or languages used by fewer than 5 people. See [Portal permissions → Small groups withheld from readers without See PII](Portal%20Permissions#small-groups-withheld-from-readers-without-see-pii).
 
+**In builds that restrict prompt rankings to See PII**, readers without that role do not see the prompt phrase word cloud or detected-language ranking, regardless of the population or reporting period. Weekly prompt sentiment and the separate Prompt Categories report keep their existing access rules.
+
 ### Tables
 
 `copilot_interactions`, `copilot_interaction_sessions`, `copilot_interaction_keywords`, `copilot_interaction_user_watermarks`, plus lookups (`copilot_interaction_types`, `copilot_interaction_app_classes`, `copilot_interaction_conversation_types`, `copilot_interaction_locales`, `copilot_interaction_devices`) and `copilot_interaction_import_log`.

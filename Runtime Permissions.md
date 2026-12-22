@@ -9,6 +9,8 @@ The runtime account needs **two kinds** of access, both described below:
 
 > **Note:** the solution can run without some of the API permissions if an incomplete dataset is acceptable. Where access isn't granted, it logs an error and continues working.
 
+Portal reader roles are separate from these runtime grants. Builds that restrict [Prompt insights rankings](Copilot%20Reports%20and%20Prompt%20History#what-it-powers) use the existing `Portal.SeePII` role; no new runtime permission or consent is needed.
+
 #### Microsoft Graph & Microsoft 365 API permissions (application)
 
 > **Important:** without an Azure AD administrator's consent, these permissions will not be active.
