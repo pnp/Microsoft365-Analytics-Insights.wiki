@@ -50,7 +50,7 @@ Derived statistics about prompts. Config flag `CopilotInteractionHistory`, off b
 
 | Table Name                          | Comments                                                                                                       |
 | -| -|
-| copilot_interactions                | One row per interaction: body character/word counts, attachment / link / mention / context counts, response latency, app class, conversation type, locale and device. Plus, when [Cognitive Services](Configuration%20Reference#cognitive-services-optional) is configured, a detected language and a positive-sentiment confidence score (0.0–1.0). |
+| copilot_interactions                | One row per interaction: body character/word counts, attachment / link / mention / context counts, response latency, app class, conversation type, locale and device. Plus, when [Cognitive Services](Configuration%20Reference#cognitive-services-optional) is configured, a detected language and a positive-sentiment confidence score (0.0–1.0). **Upcoming** ([PR #1126](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1126)): `id`, and `interaction_id` in every table that refers to it, become `bigint`. |
 | copilot_interaction_sessions        | Conversation/session grouping for the interactions above.                                                      |
 | copilot_interaction_keywords        | Keywords extracted by Azure AI Language. Only populated when Cognitive Services is configured.                  |
 | copilot_interaction_user_watermarks | How far the import got **per user**. Deliberately **not** cleaned by the retention job — deleting it would make the next run re-scan every user's whole backfill window. |

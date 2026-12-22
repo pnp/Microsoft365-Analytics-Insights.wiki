@@ -198,10 +198,13 @@ The same reasoning applies to the [report filter](Report%20Filter) an administra
 - **Exports and workbooks follow the same rules** as the page.
 - **Some limits apply to everyone.** For example, Copilot Adoption leaves out segments of fewer than five seats even for readers with See PII. Granting See PII doesn't remove these limits.
 
-**Upcoming** ([PR #1128](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1128)): the same rule also covers figures about everyone in the report, not only the rows of a list. This applies to Reports, Copilot Adoption, Copilot investment, Copilot spend, DLP impact, Web activity and Teams Explorer.
+**Upcoming** ([PR #1128](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1128)): the same rule also covers figures about everyone in the report, not only the rows of a list. This applies to Reports, Activity analysis, Copilot Adoption, Copilot investment, Copilot spend, DLP impact, Web activity and Teams Explorer.
 
 - **Totals, weeks, days, hours and distribution bands** with one to four people behind them are hidden. A larger one next to them can be hidden too, when it would give the first one away.
+- **Activity analysis checks each metric separately.** A large department keeps its row, but the total for a metric is hidden when only one to four of its people had any of that activity.
+- **Averages in Copilot Adoption**, such as prompts per active user, need at least five active people.
 - **An agent used by one to four people** is still listed by name with its health verdict, but without figures.
+- **How many people there are can still be shown**, even when it is one to four. For example, Copilot Adoption can say "3 habitual users", and Teams Explorer can say that 16 of 19 people used Teams. What those few people did is hidden.
 - **If the portal can't count the people behind a figure**, it hides the figure and says so. Refresh the page to try again.
 - **Expect many dashes on a very small tenant.** With around 20 active people, some weeks, most hours in the heatmaps and some totals can be blank. A longer period may include enough people.
 - Readers with See PII, and portals with `EnforcePortalRoles=false`, see the same figures as before.
@@ -210,10 +213,11 @@ Tell report readers that a dash means withheld, not zero, and review who holds S
 
 **Known gaps.** A few combinations are still open, tracked in [#844](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/844): comparing the same figure across report windows that all end today; tenants with only a few Copilot consumers; very small Copilot investment views; and, on DLP impact, a policy's figures compared with its rows under each agent, when every match for that policy came through an agent.
 
-**Upcoming** ([PR #1128](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1128)): the last three of these are closed. Comparing overlapping report windows is still open.
+**Upcoming** ([PR #1128](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1128)): the last three of these are closed. Comparing report windows stays possible, as described below.
 
 **What the rule does not promise.** It stops a reader from seeing a small group's figure, or getting it by simple subtraction inside one report. Someone who combines several reports, or who already knows the people, can sometimes still narrow a figure down to a few of them:
 
+- **Two periods of the same report can be compared.** Periods such as 28 and 90 days both end today, so one less the other gives what happened in the days between, even if only a few people were active then. It doesn't say who they were.
 - **A figure inside a larger row can be about fewer people than the row.** For example, a page's average load time covers only the visits that reported one.
 - **Two lists of the same thing can differ.** A site with one page, or a country with one city, has the same figures as that page or city.
 - **Counts of what exists, or of what nobody did, stay visible.** Examples are the number of teams, licences without activity, and prompts without a sentiment score.
