@@ -37,8 +37,8 @@ For Microsoft Entra authentication to Azure SQL, keep the deployment database ow
 | Agent 365 package catalog | `CopilotPackages.Read.All` and a Microsoft Agent 365 licence |
 | Microsoft 365 usage reports | `Reports.Read.All`, and the `Microsoft.Automation` resource provider for the profiling runbooks |
 | Teams and channels | `Group.Read.All`. It also covers reading each channel's tabs and the Teams apps behind them; see [Runtime permissions](Runtime%20Permissions#microsoft-graph--microsoft-365-api-permissions-application) about `AppCatalog.Read.All` |
-| Teams calls | `CallRecords.Read.All`, and Service Bus (`Microsoft.ServiceBus`) |
-| Teams deep analytics | The delegated `Team.ReadBasic.All` and `ChannelMessage.Read.All` permissions |
+| Teams calls | `CallRecords.Read.All`, Service Bus (`Microsoft.ServiceBus`) and the runtime app's client secret. A certificate alone cannot run call-record ingestion or check the webhook subscription. |
+| Teams deep analytics | The delegated `Team.ReadBasic.All` and `ChannelMessage.Read.All` permissions, and the runtime app's client secret to connect Teams and refresh that connection. Team metadata such as membership, channels and tabs uses a separate app-only connection and can use a certificate. |
 | Sent email | `Mail.ReadBasic.All` for metadata, or `Mail.Read` when Azure AI Language sentiment scoring reads message bodies. Restrict access in Exchange Online to approved mailboxes. Also needs **User Entra ID extended metadata**: the sent-email import scans the mailboxes of users the user import has stored. See [Runtime permissions](Runtime%20Permissions#microsoft-graph--microsoft-365-api-permissions-application) |
 | Limiting imports to Entra groups | See [group scoping permissions](Runtime%20Permissions#microsoft-graph--microsoft-365-api-permissions-application). Without a resolved scope, most imports run unfiltered; Copilot interaction history reads nobody. See [Security model → Data privacy](Security%20Model#data-privacy). |
 | <a id="power-platform-auditing-must-be-turned-on"></a>Power Platform activity | Power Platform auditing turned on for each environment. See [Power Platform auditing must be turned on](Runtime%20Permissions#power-platform-auditing-must-be-turned-on) |
@@ -82,6 +82,8 @@ The installer (control-panel) application creates the solution's Azure resources
 ### Runtime service principal
 
 The runtime app needs Microsoft 365 permissions, which an administrator grants with admin consent, and Azure roles on the solution's resources, which the installer assigns for you. Which permissions you need depends on the imports you switch on. Both are listed in full in **[Runtime permissions](Runtime%20Permissions)**; [At a glance](#at-a-glance) above summarises them by feature.
+
+For Teams, **Test Configuration** can explain the credential requirement, but it doesn't prove which credential the deployed web app and importer will use. Check **Service health** after deployment. Supply the secret through your normal deployment process, not in the exported Prerequisites report.
 
 ### Portal app roles (for people)
 
