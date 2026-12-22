@@ -96,6 +96,8 @@ These tables are specific for Viva Engage (Yammer) activity only. See also `yamm
 | yammer_device_activity_log | With what devices are users accessing Yammer                                                            |
 | yammer_group_activity_log  | Activity per group: messages posted, read, liked, number of members                                     |
 
+> **Communities with the same name share one set of figures.** Microsoft's Viva Engage groups report identifies a community only by its display name; it has no community ID. If two communities have the same name, or a deleted community is replaced by one with the same name, `yammer_group_activity_log` can't tell them apart, and one community's figures for a day can replace the other's. To report on them separately, give each community a different name. Renaming affects new days only.
+
 > **Retired:** `yammer_messages` and `yammer_msg_to_stream` belonged to a legacy Viva Engage **message** import that no longer exists in the codebase, and were removed by the `RetireUnusedAuditYammerStreamTables` migration. The Viva Engage **usage report** import above is unaffected.
 
 ---

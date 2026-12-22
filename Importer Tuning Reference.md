@@ -126,6 +126,7 @@ The two optional Graph-based Copilot imports are paced separately from `ImportAg
 | `CopilotInteractionHistoryMaxDaysBackOnFirstRun` | `30` | How far back to reach for a user the importer has never seen. Bounds the initial backfill. |
 | `CopilotInteractionHistoryEmptyUserBackOffHours` | `72` | How long to wait before re-checking a user who returned nothing — typically someone without the `M365_COPILOT_BUSINESS_CHAT` service plan. Stops the import spending its per-cycle budget on users who will never have data. |
 | `SentEmailNoMailboxRetryHours` | `24` | How long to wait before retrying a user whose mailbox could not be read by the optional [sent-email import](Configuration%20Reference#what-to-import--importjobsettings). |
+| `SentEmailMaxMinutesPerCycle` | `60` | **Upcoming** ([PR #1122](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1122)). The most minutes one import cycle spends reading sent emails, which it does after every other import. When the time is up, mailboxes being read are finished and saved, and the next cycle carries on with the ones not reached. `0` means no limit. A negative or non-numeric value means the default. Raise it if sent email lags too far behind; lower it if audit data must arrive sooner. See [Sent emails are behind on a large tenant](Usage%20Reports%20and%20Email%20Troubleshooting#sent-emails-are-behind-on-a-large-tenant). |
 
 ### Environment-variable switches
 

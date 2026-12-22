@@ -2,7 +2,7 @@
 
 This page is for administrators whose Microsoft 365 usage reports (Teams, Outlook, OneDrive, SharePoint, Viva Engage and Microsoft 365 apps activity) or sent-email data stop arriving or look wrong. It explains each error the importer logs and what to do, including the one-off deletion of placeholder users after upgrading to Stable 1856. It describes Stable 1856 and later. On an older build, check [Known issues → Fixed issues](Known%20Issues#fixed-issues-upgrade-to-resolve) first: upgrading may be the fix.
 
-The **Office365ActivityImporter** WebJob reads the daily usage reports once a day, in the background at the end of an import cycle, and the weekly SharePoint site usage report on a schedule of its own. Sent emails are read in each cycle's Graph import, when that import is switched on.
+The **Office365ActivityImporter** WebJob reads the daily usage reports once a day, in the background at the end of an import cycle, and the weekly SharePoint site usage report on a schedule of its own. Sent emails are read in each cycle's Graph import, when that import is switched on. **Upcoming** ([PR #1122](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1122)): they are read at the end of each cycle, after every other import, and for a limited time.
 
 On this page:
 
@@ -11,6 +11,7 @@ On this page:
 * [SharePoint site usage (weekly report) isn't updating](#sharepoint-site-usage-weekly-report-isnt-updating)
 * [Other usage-report messages](#other-usage-report-messages)
 * [Sent emails: a mailbox is read again from the start, or its first read takes several cycles](#sent-emails-a-mailbox-is-read-again-from-the-start-or-its-first-read-takes-several-cycles)
+* [Sent emails are behind on a large tenant](#sent-emails-are-behind-on-a-large-tenant)
 * [A Microsoft Graph page has no value collection](#a-microsoft-graph-page-has-no-value-collection), which any import that reads Microsoft Graph can report
 
 ## Usage reports are refused because identities are concealed
@@ -132,6 +133,17 @@ Sent emails: Microsoft Graph rejected the stored sync checkpoint for 'user@conto
 Only a refusal of the stored checkpoint itself (HTTP `410`, `syncStateNotFound` or `Request_UnsupportedQuery`, or for a saved continuation link any `400` or `410`) discards it. Throttling, `401`/`403`, server errors and timeouts keep it.
 
 **Reads are bounded.** One mailbox read returns at most **1,000 messages per import cycle**, or **200** when message bodies are read for sentiment scoring. So the first read of a large Sent Items folder, or a read from the start after a rejected checkpoint, is spread over several cycles. Each cycle saves its messages first, then records where it stopped, under `SentEmailsNextPage-<UPN>` in the `SentEmails` partition of `AnalyticsState`, and the next cycle carries on from there. The mailbox's delta token is only saved once the messages it covers are in SQL. Ordinary incremental reads fit in one cycle and are unaffected.
+
+## Sent emails are behind on a large tenant
+
+**Upcoming** ([PR #1122](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1122)). Look for `SentEmailTimeLimit:` in the importer log:
+
+| Reason | What it means |
+|---|---|
+| `reason=limitReached` | Normal. The import used its time and carries on in the next cycle. |
+| `reason=throttledPastLimit` | Microsoft Graph asked the importer to wait for longer than the time left. The import carries on in the next cycle. |
+
+Neither is an error, and no mail is lost. A full round of mailboxes takes about `toRead ÷ read` cycles. If that is too slow, raise [`SentEmailMaxMinutesPerCycle`](Importer%20Tuning%20Reference). The trade-off is that audit, Copilot and cost data then arrive less often.
 
 ## A Microsoft Graph page has no value collection
 

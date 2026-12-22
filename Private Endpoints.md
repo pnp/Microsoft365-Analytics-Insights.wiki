@@ -64,6 +64,51 @@ The installer does not handle the following steps, which must be completed manua
 4. **Teams calls** — Microsoft Graph delivers call-record notifications to the website's webhook, so keep that webhook reachable by Graph over HTTPS; the Service Bus queue itself can be private. If the App Service is private-only, disable call imports. See [Disable Call Imports](Private%20Endpoint%20Manual%20Setup#disable-call-imports) and [Limitations](#limitations).
 5. **Power BI** — if using PBI reports with private SQL. See [Power BI Service](Private%20Endpoint%20Manual%20Setup#power-bi-service-optional).
 
+### Clean up private networking manually
+
+**Upcoming** ([PR #1123](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1123)).
+
+When you move a deployment from private to public networking, the installer removes only the private networking it can prove it created for that deployment. It never removes anything else, and it never deletes a private DNS zone, a virtual network or a subnet.
+
+If something is left, the installer lists it for you:
+
+- **During an install:** a "Manual cleanup needed" warning, then the full list at the end of the log.
+- **In Test Configuration:** the same list, when the configuration uses public networking.
+- **In a report:** run `AnalyticsInstaller.exe --review-networking <saved-config.json> <new-report.json>` and read the `ManualCleanup` section. Set `M365_ANALYTICS_CONFIG_PASSWORD` first. The report contains resource names and IDs, so keep it private.
+
+For each item you see why it was left, what happens if you leave it, and what to do.
+
+| Why it's left | What it means |
+| --- | --- |
+| There's no record of who created it | It was created by an installer build before 1854, or by someone else |
+| It already existed | The installer reused it and didn't create it |
+| Other resources use it | Removing it could break something else |
+| It doesn't match this deployment | It connects to something else, or it changed after the installer created it |
+| The installer never confirmed creating it | An earlier run was interrupted |
+
+**Does it stop the install?** Items marked "The installer stops until this is gone" do. The switch to public access waits until you've removed them. Other items are only a warning.
+
+**Why it matters:** while a `privatelink` DNS zone is linked to a virtual network, computers in that network keep getting the old private address, or "name not found", even after the resource is public.
+
+#### Steps
+
+Use the commands from your own log or report, because they contain your resource names. Run them in Azure Cloud Shell (Bash), one at a time. The installer never runs them. Skip any step that isn't in your list.
+
+1. **Check that nothing else uses the resources.** Open each one in the Azure portal. For a private DNS zone, check **Recordsets** and **Virtual Network Links**. If you don't recognise something, ask its owner first.
+2. **Delete the private endpoints.** Search for **Private endpoints**, open each one and select **Delete**. Do this in a change window: the solution can't reach those resources again until you've run the installer.
+3. **Remove DNS records that are still there.** Deleting an endpoint normally removes its own records. Delete only the ones on your list, in the private DNS zone under **Recordsets**.
+4. **Unlink the virtual network.** In the private DNS zone, open **Virtual Network Links** and delete the link. If other resources need the zone and your list says to keep the link, edit it and turn on **Enable fallback to internet** instead.
+5. **Disconnect the web app.** Open the web app, then **Networking** > **VNet integration**, and select **Disconnect**. This restarts the web app.
+6. **Remove the subnet from the key vault firewall.** Open the key vault, then **Networking** > **Firewalls and virtual networks**, remove the subnet and select **Apply**.
+7. **Delete a private DNS zone only if it's empty and unused.** **Recordsets** must show only the `@` SOA record, and **Virtual Network Links** must be empty. Deleting a zone deletes every record in it. Keeping an empty zone does no harm.
+8. **Check the result.** If an item stopped the installer, run the installer again with the same configuration; it turns public access back on. Otherwise run Test Configuration. Anything you've removed is no longer listed.
+
+**If something else in the same virtual network needs the DNS zone** and your list says the link stops the installer, don't unlink it. Keep the deployment on private networking until nothing else needs the zone.
+
+**If you see "Couldn't check for leftover private networking"**, something may still be left. The installer account needs to read private endpoints, private DNS zones, the web app and the key vault in the resource group. The Contributor role covers this. Fix the problem, then run Test Configuration again.
+
+Only the deployment's own resource group is checked. If your private DNS zones are in another resource group, check them yourself.
+
 <a id="returning-to-public-connectivity-pending-release"></a>
 ### Returning to public connectivity
 
