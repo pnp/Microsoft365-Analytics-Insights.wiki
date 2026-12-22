@@ -1,4 +1,4 @@
-This page is for **Copilot programme leads** who need to act on Copilot Adoption: run a licence reclaim review, plan an enablement programme, show whether a programme worked, and compare usage with an employee survey. It also explains the Excel report and how to compare two of them.
+This page is for **Copilot programme leads** who need to act on Copilot Adoption: run a licence reclaim review, plan an enablement programme, see what changed after a programme, and compare usage with an employee survey. It also explains the Excel report and how to compare two of them.
 
 **On this page:** [Three things people actually use it for](#three-things-people-actually-use-it-for) · [Comparing two exports](#comparing-two-exports) · [Pairing usage with an employee survey](#pairing-usage-with-an-employee-survey) · [The Excel report](#the-excel-report)
 
@@ -26,7 +26,7 @@ This page is for **Copilot programme leads** who need to act on Copilot Adoption
 
 For enablement, use the action's linked Microsoft resources rather than treating a score as a plan on its own. The guidance links include the [2026 Work Trend Index](https://www.microsoft.com/en-us/worklab/work-trend-index/agents-human-agency-and-the-opportunity-for-every-organization) for **Build a first habit** and **Recruit as advocate**. It is context, not an external score or target applied to your tenant.
 
-### 3. Proving a programme worked
+### 3. Checking what changed after a programme
 
 1. **Before you start**, download the **Excel report** and keep it.
 2. Run your programme.
@@ -58,7 +58,7 @@ The workbook's **Snapshot facts** sheet and the `Compare-CopilotAdoptionWorkbook
    .\Compare-CopilotAdoptionWorkbooks.ps1 -Before .\copilot-adoption-28d-2026-01-05.xlsx -After .\copilot-adoption-28d-2026-04-05.xlsx
    ```
 
-   For a board pack, write a CSV instead. It is UTF-8 with a byte-order mark, so Excel opens non-Latin text correctly:
+   To review the comparison in Excel, write a private CSV instead. It is UTF-8 with a byte-order mark, so Excel opens non-Latin text correctly:
 
    ```powershell
    .\Compare-CopilotAdoptionWorkbooks.ps1 -Before .\copilot-adoption-28d-2026-01-05.xlsx -After .\copilot-adoption-28d-2026-04-05.xlsx -Format Csv -OutFile .\copilot-adoption-change.csv
@@ -82,6 +82,9 @@ Comparability
   OK        Settings                  79 options identical (fromUtc, toUtc and toExclusiveUtc place the period in time and are not compared)
   OK        Reporting period length   28 days
   OK        Population scope          Whole tenant
+
+Cautions
+  - Interpretation: Observational scope comparison only: matching scope text does not prove fixed membership, disjoint groups or comparable source coverage. No control-adjusted change or intervention effect is estimated. Modelled hours are not observed time saved.
 
 Snapshot facts: 8 changed, 0 added in a later build, 0 removed in the later build, 1 blank in one file, 218 unchanged.
 A blank value is unknown, never zero, so no change is calculated for it.
@@ -112,7 +115,7 @@ Read a rate together with its count. `adoptionRatePct` rising while `activeUsers
 
 If any check fails, the script names each failed check, shows both values, and exits with code **1** without comparing anything. If the product was upgraded between your two exports, the fair fix is to export the earlier period again under the current build: choose an explicit date range on the Copilot Adoption page. `-Force` compares anyway and prints the failed checks at the top of the report and on the error stream. Some of the change it shows may then come from the product rather than from adoption.
 
-It also prints **cautions** that don't stop the comparison: one file exported with the See PII permission and the other without it (the row counts of lists that name people differ for that reason alone), a file whose figures are incomplete because a query failed, and two files given the wrong way round.
+The comparison is observational. It checks that the written scope matches, not that it still contains the same people. It also prints **cautions** that don't stop the comparison: one file exported with the See PII permission and the other without it (the row counts of lists that name people differ for that reason alone), a file whose figures are incomplete because a query failed, and two files given the wrong way round.
 
 ### What the script reports
 
@@ -134,6 +137,20 @@ For what each *Snapshot facts* key holds, see [Snapshot facts keys](Copilot%20Ad
 - **Read counts with rates.** A detail list's count can move because of a cap or a change in who exported it (with or without See PII), not because adoption changed. Workbook person sheets are capped at 20,000 rows by default; the aggregates over the scored population aren't.
 - **Some figures aren't compared.** The **Leadership comparison** sheet has its own membership-read time, and **Run diagnostics** is operational: neither is in *Snapshot facts* or compared by the script. Prompt categories and DLP governance are separate reports, not part of the workbook.
 - **The product keeps imported history, not saved analyses.** Re-exporting an earlier period under a newer build can align the counting rules if the evidence is still there, but department, manager and leadership membership are always today's, and older unpaired agent records can't be reconstructed. A new build can change how usage is counted; that isn't adoption growth.
+
+### Why this is not a pilot/control evaluation
+
+Even if two exports show the same filter and headcount, the people underneath can change. Different filters can share people: a pilot department and the whole tenant are not disjoint. A flat tenant result can hide changes in the pilot and changes in the rest of the tenant; it does not establish an unchanged control.
+
+| What the export contains | What it does not establish |
+|---|---|
+| *Report* scope text and *Snapshot facts* totals | An immutable participant list, unchanged membership or absence of overlap. Some figures for a narrowed report remain tenant-wide; check the cover sheet. |
+| *Licensed users* rows for authorised current-range exports | A stable person identifier: a sign-in name or email can change or be reused. Explicit past ranges omit person lists. The workbook row cap keeps the least-engaged rows, and there is a separate analysis cap. A short list cannot prove who's absent. |
+| *Report* source availability, import coverage where reported, and warnings | Complete, comparable observations for every person and outcome in all windows. Report-native prompts and selected-window audit interactions are different measures; neither proves time saved. |
+
+**What to do today:** keep the original baseline and compare equal-length, nonoverlapping, settled windows using the usual two-file procedure for each scope independently. Check the source dates, incomplete-data warnings, caps, and the eligible and observed denominators; leave unknowns unknown. Report only supported scope-level changes, labelled observational. Do not subtract two scope deltas or call a movement an intervention effect. Keep modelled hours separate from observed activity. Keep source files and any roster private, and review any shared aggregate for small groups and for totals or complementary groups that would reveal suppressed values by subtraction.
+
+A future offline evaluation would need a private, approved roster with stable identity keys in a common namespace, fixed pilot and control assignments, and predefined dates, eligibility, outcome and matching rules **before** the intervention. For each window it would then need complete, uncapped evidence of membership and eligibility, proof of which participants' outcomes were measured or missing, comparable source coverage across all four exports, and aggregate disclosure safeguards. Refuse the estimate when those conditions cannot be checked. Even with them, a non-randomised comparison is observational; regression to the mean, other changes and differing trends can still affect it. No participant roster is uploaded to this product for evaluation.
 
 ---
 
