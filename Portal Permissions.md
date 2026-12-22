@@ -169,13 +169,13 @@ Operators can switch on **prompt categorisation**, which sends prompts to your A
 
 | Page | What needs See PII |
 |---|---|
-| Copilot Adoption | The **Licensed users** tab, including its detail of the time already saved by seat holders (the headline card still shows that estimate, without a link to the tab); the people lists for licence opportunities and Cowork readiness; their CSV exports; the *Direct manager* breakdown; the page-wide user filter; the per-person sheets of the Excel report |
+| Copilot Adoption | The **Licensed users** tab, including its detail of the time already saved by seat holders (the headline card still shows that estimate, without a link to the tab); the people lists for licence opportunities and Cowork readiness; their CSV exports; the *Direct manager* breakdown; the page-wide user filter; the per-person sheets of the Excel report. **Upcoming** ([PR #1094](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1094)): also the department, country and email domain values offered in the page's filters |
 | Copilot Adoption → Agents | **Heaviest agent users**, a targeted named ranking for licence/advocate review; not a general employee-performance score |
 | Licence activity | The **People** tab (ranking, search and paging) and the people in its Excel export |
 | Activity analysis | Every filter (people, licence and activity range), because any of them can narrow the figures to one person; a department's people; and **Top people**, the champions |
 | Teams Explorer | Named lists (top meeting organisers and attendees, champions, dormant users) and the people sections of its export |
 | Prompt insights (in builds that restrict prompt rankings) | The prompt phrase word cloud and detected-language ranking, regardless of population or reporting period |
-| DLP impact | The table of people affected |
+| DLP impact | The table of people affected. **Upcoming** ([PR #1095](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1095)): also the list of policies under each agent |
 | Agent costs | **Who is spending the credits** (Stable 1852-1861 only; removed with the usage reports import, because no supported Microsoft API reports Copilot Studio credits per person any more) |
 | Copilot investment (since Stable 1857) | The **People** tab and a person's detail, the user filter, grouping by manager or a custom attribute, and the **People** sheet of the Excel report. Saving the [assumptions](Copilot%20Investment%20Assumptions) needs **Administration** instead, and Administration does not include See PII |
 | Copilot spend (since Stable 1857) | The **People** tab and a person's detail, the user filter, grouping by manager, individual amounts in the spread, and the per-person sheets of the Excel report |
@@ -198,9 +198,29 @@ The same reasoning applies to the [report filter](Report%20Filter) an administra
 - **Exports and workbooks follow the same rules** as the page.
 - **Some limits apply to everyone.** For example, Copilot Adoption leaves out segments of fewer than five seats even for readers with See PII. Granting See PII doesn't remove these limits.
 
+**Upcoming** ([PR #1128](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1128)): the same rule also covers figures about everyone in the report, not only the rows of a list. This applies to Reports, Copilot Adoption, Copilot investment, Copilot spend, DLP impact, Web activity and Teams Explorer.
+
+- **Totals, weeks, days, hours and distribution bands** with one to four people behind them are hidden. A larger one next to them can be hidden too, when it would give the first one away.
+- **An agent used by one to four people** is still listed by name with its health verdict, but without figures.
+- **If the portal can't count the people behind a figure**, it hides the figure and says so. Refresh the page to try again.
+- **Expect many dashes on a very small tenant.** With around 20 active people, some weeks, most hours in the heatmaps and some totals can be blank. A longer period may include enough people.
+- Readers with See PII, and portals with `EnforcePortalRoles=false`, see the same figures as before.
+
 Tell report readers that a dash means withheld, not zero, and review who holds See PII. What each page leaves out is described with the page: [Teams Explorer](Portal%20Workload%20Reports#explore-teams), [Web activity](Portal%20Workload%20Reports#explore-sharepoint-web-activity), [the Copilot agents and Office apps reports](Portal%20Workload%20Reports#choose-the-page-and-source), [Prompt insights](Copilot%20Reports%20and%20Prompt%20History#what-it-powers), [Agent costs](Agent%20Costs#what-this-can-and-cannot-tell-you), [DLP impact](Copilot%20DLP%20and%20Governance#dlp-impact-on-copilot), [Copilot spend](Copilot%20Spend#what-the-page-withholds), [Copilot investment](Copilot%20Investment#what-the-page-withholds), [Copilot Adoption](Copilot%20Adoption%20Interpretation#when-a-figure-is-blank) and [Licence activity](Licence%20Activity#prerequisites-and-access).
 
 **Known gaps.** A few combinations are still open, tracked in [#844](https://github.com/pnp/Microsoft365-Analytics-Insights/issues/844): comparing the same figure across report windows that all end today; tenants with only a few Copilot consumers; very small Copilot investment views; and, on DLP impact, a policy's figures compared with its rows under each agent, when every match for that policy came through an agent.
+
+**Upcoming** ([PR #1128](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1128)): the last three of these are closed. Comparing overlapping report windows is still open.
+
+**What the rule does not promise.** It stops a reader from seeing a small group's figure, or getting it by simple subtraction inside one report. Someone who combines several reports, or who already knows the people, can sometimes still narrow a figure down to a few of them:
+
+- **A figure inside a larger row can be about fewer people than the row.** For example, a page's average load time covers only the visits that reported one.
+- **Two lists of the same thing can differ.** A site with one page, or a country with one city, has the same figures as that page or city.
+- **Counts of what exists, or of what nobody did, stay visible.** Examples are the number of teams, licences without activity, and prompts without a sentiment score.
+- **Copilot Studio billing per agent stays visible** when Microsoft gives no people count for it, even if few people used the agent.
+- **Teams channel messages don't record who posted.** They are shown when the team has at least 5 members, even if only one or two of them post.
+
+Give portal access only to people who may see aggregated figures about your staff, whatever their other roles.
 
 ### Create roles with Azure CLI
 
