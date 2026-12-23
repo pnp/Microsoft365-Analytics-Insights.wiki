@@ -186,7 +186,7 @@ These are the migrations with a real operational cost, with the published stable
 
 | Migration | Introduced in | Impact | Stop the importer? |
 |---|---|---|---|
-| `WidenCopilotInteractionIds` | **Upcoming** ([PR #1126](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1126)) | Changes the ID of Copilot interactions from `int` to `bigint`, so that a very large tenant can't run out of IDs. Every row, ID, index, key and permission is kept. The indexes of `copilot_interactions`, `copilot_interaction_keywords`, `copilot_prompt_classifications` and the `conversation_content` tables are rebuilt **offline on every edition**. Measured on Azure SQL with 1 million synthetic interactions (about 900 MB of tables and indexes): **15 minutes on S2, 2.5 minutes on P2**. With 10 million (about 9 GB): **3 hours on S2, 26 minutes on P2**, with about 10 GB of extra free space. An empty or small database takes seconds. See [64-bit Copilot interaction IDs](#64-bit-copilot-interaction-ids). | **Yes, and the website.** The installer stops both. Until the upgrade finishes, writes to these tables are refused with error 51232. |
+| `WidenCopilotInteractionIds` | **Upcoming** ([PR #1126](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1126)) | Changes the IDs of Copilot interactions and of their keywords from `int` to `bigint`, so that a very large tenant can't run out of IDs. Every row, ID, index, key and permission is kept. The indexes of `copilot_interactions`, `copilot_interaction_keywords`, `copilot_prompt_classifications` and the `conversation_content` tables are rebuilt **offline on every edition**. Measured on Azure SQL with 1 million synthetic interactions (about 900 MB of tables and indexes): **15 to 17 minutes on S2, 2.5 minutes on P2**. With 10 million (about 9 GB): **3 hours on S2, 26 minutes on P2**, with about 1.3 GB more space in use at the peak. An empty or small database takes seconds. See [64-bit Copilot interaction IDs](#64-bit-copilot-interaction-ids). | **Yes, and the website.** The installer stops both. Until the upgrade finishes, writes to these tables are refused with error 51232. |
 | `IndexSentEmailRecipientAddresses` | **Upcoming** ([PR #1059](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1059)) | Builds one index on `dbo.sent_email_recipients`. It took about 1 to 2 seconds for 2 million recipient links on a local test server and added about 27 MB; a service tier with slow storage takes longer. `ONLINE` is attempted on Enterprise / Azure SQL DB / Azure SQL MI, with an offline fallback; elsewhere it is offline and blocks sent-email writes while it builds. | **Yes**, on editions without `ONLINE` index builds. |
 | `UniqueOnlineMeetingIds` | 1856 ([PR #768](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/768)) | De-duplicates `dbo.online_meetings`: repoints `copilot_event_meetings` onto one row per meeting and deletes the copies, in short separately committed batches, then narrows `meeting_id` to `nvarchar(850)` and builds a unique index. `ONLINE` is attempted on Enterprise / Azure SQL DB / Azure SQL MI, with an offline fallback; elsewhere the column change and index build are **offline and lock the table**. Disk-bound: about 12,000 copies a second on a quiet disk, as low as 45 to 64 a second on a heavily contended one. See [Migration 003](Upgrade%20to%20Build%201856#migration-003-how-long-it-takes-what-it-locks-and-the-space-it-needs). | **Yes.** The 1856 release notes require both importers stopped, and importers from an older build must not run against the database once it has finished. (The migration itself tolerates an importer that is left running.) |
 | `DropCopilotAdoptionPeriodTables` | 1835 | **Deletes data, irreversibly.** Drops the seven tables that held Copilot Adoption's comparison over time: published periods, targets, digest sends, cohorts and interventions. Each drop logs how many rows it destroyed. The period, target and digest tables only ever filled on deployments that configured the Copilot Adoption digest email, but cohorts and interventions could be created on any deployment. The drops themselves are instant metadata operations. | No. But **back up first** if you used the digest, cohorts or interventions: rolling back recreates the tables empty. |
@@ -205,19 +205,51 @@ Estimate from **your** table sizes before choosing the window: the index builds 
 
 ### 64-bit Copilot interaction IDs
 
-**Upcoming** ([PR #1126](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1126)). Plan for this only if you import [Copilot interaction history](Copilot%20Reports%20and%20Prompt%20History) and have millions of interactions. To check:
+**Upcoming** ([PR #1126](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1126)). Plan for this only if you import [Copilot interaction history](Copilot%20Reports%20and%20Prompt%20History) and have a lot of it. Otherwise it takes seconds.
 
-```sql
-SELECT SUM(row_count) AS interactions
-FROM sys.dm_db_partition_stats
-WHERE object_id = OBJECT_ID(N'dbo.copilot_interactions') AND index_id IN (0, 1);
-```
+**Before the day**
 
-1. **Plan the window.** Scale the times in the table above to your number of interactions. How fast the service tier can write the transaction log sets the pace, so a higher tier for the length of the upgrade shortens it.
-2. **Check the space.** Leave free database space of a little more than the current size of the interaction tables and their indexes. The upgrade writes about twice that size to the transaction log.
-3. **Let the installer do it.** It stops the WebJobs and the website, upgrades the database, deploys the matching version and starts everything again.
-4. **If a DBA runs the script instead,** stop both WebJobs and the website first. Run script #26 after #25, outside a transaction, as `dbo` or a member of `db_owner`. Then deploy the matching version before you start anything: older versions can't read the new IDs.
-5. **If it stops part-way,** fix the error it reported and run it again. It carries on from where it stopped. Until it finishes, the importer logs error 51232 and saves no Copilot interactions. None are lost: the import reads them again afterwards.
+1. **Get an estimate for your database.** Run `202612221200001_WidenCopilotInteractionIds.sizing.sql`, attached to the release, against it. It only reads and takes a second or two. It says how many interactions you have, how long to allow, how much free space to leave and how much transaction log will be written. The installer shows the same estimate before it stops anything.
+   - Run it with the account that will do the upgrade. SQL hides tables an account has no rights to, and the figures would leave them out. A status of `DON'T USE THESE FIGURES` means that can be the case.
+   - The time depends on how fast the service tier may write its log, so run it on the tier you will upgrade on, or compare with the table below.
+   - Allow more if the database is geo-replicated or shares a busy elastic pool. Neither has been measured, and the script can't see how full the pool's own storage is.
+   - Basic, S0, S1 and elastic pools may show their limit only to the server admin. Without it, the script leaves out the time.
+2. **Shorten it if you need to.** Raise the service tier for the upgrade and lower it afterwards.
+3. **Rehearse it above about 10 million interactions.** Copy the database, run the manual scripts on the copy and time them:
+
+   ```sql
+   CREATE DATABASE [analytics_rehearsal] AS COPY OF [<your database>] (SERVICE_OBJECTIVE = 'P2');
+   ```
+
+   The copy holds the same personal data. Protect it the same way, and delete it afterwards.
+4. **Know your way back.** Once the upgrade has started, you can only finish it or restore the database. Note the time you start, for a point-in-time restore.
+
+| Azure SQL tier | 1 million interactions | 10 million interactions |
+|---|---:|---:|
+| Basic | 66 min | |
+| S0 | 33 min | |
+| S1 | 22 min | |
+| S2 | 15 to 17 min | 2 h 57 min |
+| S3 | 11 min | |
+| Standard elastic pool, 100 DTU | 12 min | |
+| P1, or S4 | 5 min | |
+| General Purpose, 2 vCores | 3.5 min | |
+| P2 | 2.5 min | 26 min |
+| Business Critical, 2 vCores | 1.5 min | |
+| Hyperscale, 2 vCores | 1 min | |
+
+These were measured with synthetic data. The time grows in proportion to the number of interactions.
+
+**On the day**
+
+1. **Let the installer from the new release do it.** It checks the database first, then stops the WebJobs and the website, upgrades the database, deploys the matching version and starts everything again. It refuses to start the upgrade, with nothing stopped and the database untouched, if:
+   - **the database is too full.** Raise its maximum size. Basic can't go above 2 GB, so it may need a higher tier.
+   - **you import Teams calls and the upgrade could take more than 4 hours.** Microsoft Graph [gives up on a call notification after 4 hours](https://learn.microsoft.com/graph/change-notifications-delivery-webhooks), so calls that end while the website is stopped for longer would be lost. Raise the tier for the upgrade, or have a DBA run the scripts first with the WebJobs stopped and the website left running.
+
+   An older installer that downloads the latest stable release stops everything before this can be checked. If Teams calls could be lost, the new release then ends the upgrade with the database unchanged, and the installer starts the website and WebJobs again. Run the new release's installer instead.
+2. **If a DBA runs the script instead,** stop both WebJobs first, and the website too unless you need it to keep receiving Teams call notifications. Run script #26 after #25, outside a transaction, as `dbo` or a member of `db_owner`. Then deploy the matching version before you start the WebJobs: older versions can't read the new IDs.
+3. **If it stops part-way,** fix the error it reported and run it again. It carries on from where it stopped. Until it finishes, the importer logs error 51232 and saves no Copilot interactions. None are lost: the import reads them again afterwards.
+4. **If it's started twice,** the second run waits for the first, then finishes normally. After an hour it gives up with error 51234, and nothing is harmed.
 
 <a id="audit-events-fk-upgrade-when-upgrading-past-the-release-that-introduced-it"></a>
 ### Upgrading from an older build
