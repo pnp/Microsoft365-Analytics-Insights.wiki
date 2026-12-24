@@ -3,6 +3,13 @@
 
 This page is for administrators who run Microsoft 365 Advanced Analytics and want to move it to a newer build, to get a fix or to use new capabilities. It applies to every release. It explains how to upgrade with the installer or by hand, how to skip several releases in one upgrade, how much downtime to plan, and how to check that the upgrade worked. A release that needs more than these steps has its own page: see [Release-specific upgrade pages](#release-specific-upgrade-pages).
 
+> **Stable 1875 was withdrawn on 24 December 2026. The latest release is [1871](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1871).**
+>
+> - **Why:** its last database step, `202612221200001_WidenCopilotInteractionIds`, can stop with SQL error 229 (`SELECT` and `UPDATE` permission denied on `conversation_content.read_audit`) when the account that runs it is a member of `db_owner` but not `dbo`.
+> - **If you downloaded 1875,** don't install it. Wait for the build that replaces it.
+> - **If its upgrade stopped on your database,** leave the database as it is. Don't remove the `DENY` on the `conversation_content` schema, and don't disable the upgrade's triggers. Copilot interaction history can't be saved until the upgrade finishes, but the other imports and the website keep working.
+> - **Links to 1875 downloads** don't work for now. Whatever this wiki describes as "since Stable 1875" arrives with the replacement build.
+
 **On this page**
 
 - [Before you start](#before-you-start)
@@ -58,7 +65,7 @@ What you can't skip is the **admin actions** of each release you pass. Work thro
 | <a id="stable-build-1866"></a>[1866](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1866) | None | No change (3.6.0) | **Before deploying,** register `Microsoft.Network` even for a public-only installation. **Afterwards,** reconnect the Copilot Studio billing administrator if prompted; keep an existing connection marked **Connected**. Review [the reporting changes](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1866) if you consume per-person Studio exports. |
 | <a id="stable-build-1867"></a>[1867](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1867) | 2; the index builds need a maintenance window | → 3.7.0 | Use JSON rather than XML with the portal API. After a schema-only upgrade, check [runtime SQL access to conversation content](Copilot%20Conversation%20Content#runtime-sql-access). |
 | <a id="stable-build-1871"></a>[1871](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1871) | 3; no table backfill or index build | → 3.8.0 | **Before deploying,** approve [changes to conversation access and auditing](Copilot%20Conversation%20Content#read-permissions-and-auditing). Keep role enforcement on unless access for every signed-in reader is intended. |
-| <a id="stable-build-1875"></a>[1875](https://github.com/pnp/Microsoft365-Analytics-Insights/releases/tag/1875) | 11; one rebuilds the Copilot interaction tables offline and needs a maintenance window if you have millions of interactions | No change (3.8.0) | **Before deploying,** run the sizing script and plan the window ([64-bit Copilot interaction IDs](#64-bit-copilot-interaction-ids)). Tell report readers without See PII that more figures about small groups are hidden ([details](Portal%20Permissions#small-groups-withheld-from-readers-without-see-pii)). If you show the portal inside another site, plan for that to stop working. **Deploy** with this release's installer, and deploy every package: older web jobs and portals don't work with the upgraded database. **Afterwards,** if a DBA upgraded the database by hand and the App Service signs in to SQL with its managed identity, narrow its SQL rights ([SQL Entra access](SQL%20Entra%20Access)). Start any open conversation search again, and download the new Power BI templates if you use them |
+| <a id="stable-build-1875"></a>1875 (**withdrawn**, see the top of this page) | 11; one rebuilds the Copilot interaction tables offline and needs a maintenance window if you have millions of interactions | No change (3.8.0) | **Before deploying,** run the sizing script and plan the window ([64-bit Copilot interaction IDs](#64-bit-copilot-interaction-ids)). Tell report readers without See PII that more figures about small groups are hidden ([details](Portal%20Permissions#small-groups-withheld-from-readers-without-see-pii)). If you show the portal inside another site, plan for that to stop working. **Deploy** with this release's installer, and deploy every package: older web jobs and portals don't work with the upgraded database. **Afterwards,** if a DBA upgraded the database by hand and the App Service signs in to SQL with its managed identity, narrow its SQL rights ([SQL Entra access](SQL%20Entra%20Access)). Start any open conversation search again, and download the new Power BI templates if you use them |
 
 For a manual (DBA) upgrade instead, run every pending script in order, each from the release it is attached to: see [the full script chain](#manual-dba-upgrade-the-full-script-chain) below.
 
@@ -206,7 +213,7 @@ Estimate from **your** table sizes before choosing the window: the index builds 
 
 ### 64-bit Copilot interaction IDs
 
-**Since Stable 1875** ([PR #1126](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1126)). Plan for this only if you import [Copilot interaction history](Copilot%20Reports%20and%20Prompt%20History) and have a lot of it. Otherwise it takes seconds.
+**Since Stable 1875, which has been withdrawn** ([PR #1126](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1126)): don't run this upgrade until the replacement build is out. Plan for it only if you import [Copilot interaction history](Copilot%20Reports%20and%20Prompt%20History) and have a lot of it. Otherwise it takes seconds.
 
 **Before the day**
 
