@@ -142,9 +142,9 @@ prompt text is **sent to Azure AI Language** so that a language, a sentiment sco
 
 - Prompt content leaves the tenant boundary for analysis.
 - A recognisable fragment of it is persisted in `copilot_interaction_keywords` → `keywords`.
-- Anyone with access to the Reports page can see the resulting keyword word cloud.
+- **Since Stable 1875** ([PR #1076](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1076)), the resulting keyword word cloud is shown only to readers with [See PII](Portal%20Permissions). In earlier builds, anyone with access to the Reports page can see it; from Stable 1860, readers without See PII see only phrases used by 5 or more people.
 
-**Upcoming: near-verbatim phrase filtering.** The importer discards an extracted phrase if it
+**Since Stable 1875: near-verbatim phrase filtering.** The importer discards an extracted phrase if it
 matches at least 80% of the submitted prompt as one contiguous span, ignoring differences in case
 and whitespace. This happens after Azure AI Language returns its results, so it does not change
 what is sent to the service. Previously stored phrases are not rewritten. Shorter phrases can

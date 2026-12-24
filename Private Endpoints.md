@@ -66,7 +66,7 @@ The installer does not handle the following steps, which must be completed manua
 
 ### Clean up private networking manually
 
-**Upcoming** ([PR #1123](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1123)).
+**Since Stable 1875** ([PR #1123](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1123)).
 
 When you move a deployment from private to public networking, the installer removes only the private networking it can prove it created for that deployment. It never removes anything else, and it never deletes a private DNS zone, a virtual network or a subnet.
 

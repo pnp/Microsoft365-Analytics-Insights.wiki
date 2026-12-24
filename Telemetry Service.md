@@ -57,7 +57,7 @@ Components under `src/TelemetryService/`:
 Cosmos DB stores two containers:
 
 * **Current** — one document per `AnonClientId`, overwritten on each update. Used by the dashboard for "what is deployed right now".
-* **History** — append-only `HistoricalUpdate` documents, used for trend lines over time. **Upcoming** ([PR #1121](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1121)): each one is deleted automatically a year after it was stored.
+* **History** — append-only `HistoricalUpdate` documents, used for trend lines over time. **Planned** ([PR #1121](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1121)): each one will be deleted automatically a year after it was stored. This isn't active yet: see [Privacy](#privacy).
 
 > **Since Stable 1859** ([PR #813](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/813)): the deployment template also provisions the **annotations** container (partition key `/id`) that holds maintainers' notes. The service no longer tries to create containers, which its Entra identity isn't allowed to do: at start-up it checks each one and logs an error naming any container that is missing or partitioned differently. Until `deploy.ps1` has provisioned `annotations` in an environment, its annotation endpoints keep failing there.
 
@@ -92,5 +92,5 @@ Cosmos DB stores two containers:
 
 * Current builds send no tenant identifiers, user identifiers, domains, email addresses, file/site URLs, or audit event content. Earlier builds identified each deployment by an unsalted ID derived from the tenant ID; current builds replace it with a random one (see [What gets sent to the service](#what-gets-sent-to-the-service)).
 * The `AnonClientId` is generated locally by the engine, so the project maintainers can't tell from the telemetry which organisation a client is. A maintainer records that only when a customer asks for their reports to be recognised and gives the client ID from their own importer logs.
-* **Upcoming** ([PR #1121](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1121)): the service keeps the history of reports for **one year at most**. The latest report from each deployment is kept until a newer one replaces it. The limit takes effect when the maintainers next deploy the service.
+* **Planned** ([PR #1121](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1121)): the service will keep the history of reports for **one year at most**. The latest report from each deployment will be kept until a newer one replaces it. The limit isn't active yet. It starts when the maintainers next run the service's infrastructure deployment (`deploy.ps1`).
 * Reporting is **on by default, and can be switched off**. Official release builds include the service's address, and the installer's **Allow anonymous usage reporting to help improve the product** option, under **Review & deploy**, starts ticked. Untick it and deploy again, and the importer stops sending reports: it checks the most recently applied configuration before each upload.

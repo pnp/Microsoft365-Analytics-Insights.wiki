@@ -50,7 +50,7 @@ For Microsoft Entra authentication to Azure SQL, keep the deployment database ow
 
 [Runtime permissions](Runtime%20Permissions) lists every permission the runtime app can use, and what each one is for.
 
-**Upcoming:** [Sent-email sentiment language](Importer%20Tuning%20Reference) adds the optional `SentEmailSentimentLanguage` App Service setting. It selects one model for all newly scored email, not automatic language detection, and doesn't change the permissions or rescore older mail.
+**Since Stable 1875:** [Sent-email sentiment language](Importer%20Tuning%20Reference) adds the optional `SentEmailSentimentLanguage` App Service setting. It selects one model for all newly scored email, not automatic language detection, and doesn't change the permissions or rescore older mail.
 
 ---
 
@@ -100,7 +100,7 @@ The installer grants none of these. They are not API permissions and need no adm
 
 **Current upgrade check:** bypassing the global report filter, user lookup and one-person licence diagnostics/refresh require **Administration and See PII**. Score settings, leadership configuration, catalog reporting, prompt opt-in and billing connection are Administration operations. Operational records may identify the administering account. Neither role grants conversation access.
 
-**Prompt insights:** in builds that restrict prompt phrase and language rankings to See PII, assign the existing `Portal.SeePII` role only to approved readers who need those rankings. Weekly sentiment does not require this role. No new runtime permission or consent is needed.
+**Prompt insights:** since Stable 1875, the prompt phrase and language rankings need See PII. Assign the existing `Portal.SeePII` role only to approved readers who need those rankings. Weekly sentiment does not require this role. No new runtime permission or consent is needed.
 
 ---
 
@@ -112,7 +112,7 @@ User credentials | Description | When
 -|-|-
 An admin who is **SharePoint Administrator** (or Global Administrator) **and** Site Collection Administrator on each target site | Signs in interactively (a browser window opened by the installer) so the installer can deploy the SPFx add-in to the tenant app-catalog and register the tracker on each site collection. **No password is stored** — the token lives in memory for the install only — and **no extra app registration is required.** | **Only if tracking SharePoint web traffic** (**Web sessions** in the installer's **Workloads** section)
 Azure subscription owner credentials. | Needed to grant **owner** rights to the installer service account on the Azure resource-group and **read** rights to the subscription.  Once granted, these user credentials should not be needed again. | Initial deployment
-An identity with **CONTROL** on the analytics database (`dbo` or a member of `db_owner`) | Applies the database upgrade: either the installer's SQL deployment identity, or a DBA who runs the manual scripts. The upgrade to 64-bit Copilot interaction IDs (**Upcoming** ([PR #1126](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1126))) replaces tables' keys, types and procedures, and without CONTROL it stops before changing anything. **Never give it to the App Service's identity.** | Initial deployment and updates
+An identity with **CONTROL** on the analytics database (`dbo` or a member of `db_owner`) | Applies the database upgrade: either the installer's SQL deployment identity, or a DBA who runs the manual scripts. The upgrade to 64-bit Copilot interaction IDs (since Stable 1875, [PR #1126](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1126)) replaces tables' keys, types and procedures, and without CONTROL it stops before changing anything. **Never give it to the App Service's identity.** | Initial deployment and updates
 Windows 10/11 machine with local administrator rights for installer machine. | Needed to install the solution — see [Installer machine](#installer-machine). | Initial deployment and updates
 
 > **Nothing new to register for SharePoint.** The interactive sign-in uses Microsoft's built-in *SharePoint Online Management Shell* application. Only tenants that block that app need their own Entra ID app registration — see [Optional: use your own Entra ID app registration](Legacy%20SPO%20Web%20Setup#optional-use-your-own-entra-id-app-registration).

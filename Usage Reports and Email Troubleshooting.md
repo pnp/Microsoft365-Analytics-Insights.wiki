@@ -2,7 +2,7 @@
 
 This page is for administrators whose Microsoft 365 usage reports (Teams, Outlook, OneDrive, SharePoint, Viva Engage and Microsoft 365 apps activity) or sent-email data stop arriving or look wrong. It explains each error the importer logs and what to do, including the one-off deletion of placeholder users after upgrading to Stable 1856. It describes Stable 1856 and later. On an older build, check [Known issues → Fixed issues](Known%20Issues#fixed-issues-upgrade-to-resolve) first: upgrading may be the fix.
 
-The **Office365ActivityImporter** WebJob reads the daily usage reports once a day, in the background at the end of an import cycle, and the weekly SharePoint site usage report on a schedule of its own. Sent emails are read in each cycle's Graph import, when that import is switched on. **Upcoming** ([PR #1122](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1122)): they are read at the end of each cycle, after every other import, and for a limited time.
+The **Office365ActivityImporter** WebJob reads the daily usage reports once a day, in the background at the end of an import cycle, and the weekly SharePoint site usage report on a schedule of its own. Sent emails are read in each cycle's Graph import, when that import is switched on. **Since Stable 1875** ([PR #1122](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1122)): they are read at the end of each cycle, after every other import, and for a limited time.
 
 On this page:
 
@@ -136,7 +136,7 @@ Only a refusal of the stored checkpoint itself (HTTP `410`, `syncStateNotFound` 
 
 ## Sent emails are behind on a large tenant
 
-**Upcoming** ([PR #1122](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1122)). Look for `SentEmailTimeLimit:` in the importer log:
+**Since Stable 1875** ([PR #1122](https://github.com/pnp/Microsoft365-Analytics-Insights/pull/1122)). Look for `SentEmailTimeLimit:` in the importer log:
 
 | Reason | What it means |
 |---|---|
